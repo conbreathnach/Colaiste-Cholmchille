@@ -6799,7 +6799,7 @@ function buildWalkData() {
       }
     }
     // Carve scheduled openings back out of any wall rectangles that overlap them.
-    for (const d of L.doors || []) if (d.box) fill(g, d.box, 0);
+    for (const d of L.doors || []) if (d.box && d.kind !== 'lift') fill(g, d.box, 0);
     WK.grids[L.id] = g;
   }
   const f = new Uint8Array(nx * nz);
@@ -6832,7 +6832,16 @@ function wallAt(x, z, y) {
   const k = j * WK.nx + i, b0 = y + 0.35, b1 = y + 1.6;
   for (const id in WK.grids) {
     const [lo, hi] = LEVEL_SPAN[id];
-    if (b0 < hi && b1 > lo && WK.grids[id][k]) return true;
+    if (!(b0 < hi && b1 > lo) || !WK.grids[id][k]) continue;
+    // Lift-shaft openings are traversable only when the car is present and the
+    // corresponding lift doors are actually open at this floor.
+    const openLiftDoor = SCHOOL.doors.some((door) => {
+      if (!door.lift || door.L !== id || door.angle < 1.2 || !door.liftRef) return false;
+      const box = door.d.box, lift = door.liftRef;
+      return Math.abs(lift.y - door.d.base) < 0.1 && !lift.moving &&
+        x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3];
+    });
+    if (!openLiftDoor) return true;
   }
   return false;
 }
