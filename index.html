@@ -2705,19 +2705,7 @@ function buildSiteWorks() {
   }
   surf(S, 'paving', rectP(53.8, 58.2, 17.2, 20.6), Y_PAVE);  // path through verge
 
-  // New entrance railings and gates (grid 04-06)
-  for (const [a, b] of [[16.7, 22.4], [26.2, 30.0], [33.9, 37.3]]) {
-    fenceLine(S, [[a, 2.9], [b, 2.9]], 1.5, 0.15, false);
-    S.g('steel').box(a - 0.05, b + 0.05, 1.42, 1.5, 2.86, 2.94);
-  }
-  for (const [x, dir] of [[22.4, 1], [26.2, -1], [30.0, 1], [33.9, -1]]) { // open gate leaves, swung inwards
-    const g = S.g('steel');
-    g.box(x - 0.05, x + 0.05, Y_PAVE, 1.6, 2.85, 2.95);
-    for (let k = 0; k <= 12; k++) g.box(x - 0.025, x + 0.025, Y_PAVE + 0.05, 1.45, 2.9 - k * 0.15, 2.9 - k * 0.15 + 0.03);
-    g.box(x - 0.04, x + 0.04, 1.38, 1.46, 1.0, 2.9);
-  }
-
-  // Courtyard: sculpture garden (stone ring, stepped granite seats, standing stone)
+  // No fence or gate is placed across the internal access road here.\n\n  // Courtyard: sculpture garden (stone ring, stepped granite seats, standing stone)
   const cx = 61.5, cz = -18.4;
   const ringPts = (r) => polyCircle(cx, cz, r, 40);
   surf(S, 'grass', ringPts(2.0), 0.5);
@@ -4822,6 +4810,7 @@ function furnishWorkshop(r, kind) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 17 + F.cz * 3));
   const eng = /Engineer/i.test(r.name), constr = /Construction|Wood/i.test(r.name);
   if (kind === 'art') return furnishArt(r);
+  if (eng) return furnishEngineering(r);
   if (kind === 'homeec') return furnishHomeEc(r);
   if (kind === 'textiles') return furnishTextiles(r);
   let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
@@ -4871,6 +4860,67 @@ function furnishWorkshop(r, kind) {
   }
   if (constr) { const back = opposite(tSide), run = freeRuns(r, back, { top: 2.3, min: 2.5 })[0]; if (run) atWall(r, back, (run[0] + run[1]) / 2, 'timberRack', F.y); }
   if (doors.length) { const dS = doorSide(r), run = slots(freeRuns(r, dS, { top: 2.0, min: 0.8 }), 0.8, 0.2, 2); if (run[0] !== undefined) atWall(r, dS, run[0], 'extinguishers', F.y, null, 1, 0.02); if (run[1] !== undefined) { atWall(r, dS, run[1], 'firstAidBox', F.y + 1.45); wallSign(r, dS, run[1], F.y + 2.05, safetyCell('goggles'), 0.3, 0.3); } }
+}
+function furnishEngineering(r) {
+  // Metal fabrication / engineering teaching room: distinct from the wood-machining
+  // room. Use metalworking stations, welding bays and a clear central assembly zone.
+  const F = roomFrame(r), doors = doorPts(r);
+  let front = 1;
+  if (doors.length) {
+    const [dx, dz] = doors[0], a = F.alongX ? dx - F.cx : dz - F.cz;
+    front = a > 0 ? -1 : 1;
+  }
+  const teachingSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
+  teachingWall(r, teachingSide, 11);
+  const [tx, tz] = F.toW(front * (F.L / 2 - 1.15), 0);
+  const tr = F.rot(front > 0 ? Math.PI : 0);
+  put('tdesk', tx, F.y, tz, tr);
+  pcAt(...P2(lp(tx, tz, tr, 0.1, 0.1), F.y + 0.75), tr);
+  put('swivel', ...P2(lp(tx, tz, tr, -0.6, 0), F.y), tr, '#2b3a4a');
+  STANDS.push({ x: F.toW(front * (F.L / 2 - 0.9), 0)[0], y: F.y, z: F.toW(front * (F.L / 2 - 0.9), 0)[1], h: tr, room: r.code });
+
+  // Four separate metal-fabrication islands rather than the generic paired
+  // woodworking benches used by the workshop template.
+  const stationA = [-F.L * 0.28, F.L * 0.08];
+  for (const a of stationA) for (const b of [-1.45, 1.45]) {
+    const [x, z] = F.toW(front * a, b);
+    fb(x, F.y + 0.43, z, 1.55, 0.86, 0.82, F.rot(0), '#58636a');
+    fb(x, F.y + 0.88, z, 1.62, 0.045, 0.88, F.rot(0), '#aeb8bd');
+    // compact vice and metal stock on each fabrication island
+    fb(...P2(lp(x, z, F.rot(0), -0.42, -0.18), F.y + 0.96), 0.22, 0.16, 0.18, F.rot(0), '#34434a');
+    fb(...P2(lp(x, z, F.rot(0), 0.35, 0.12), F.y + 0.96), 0.5, 0.025, 0.07, F.rot(0), '#b7c1c5');
+    for (const sideSign of [-1, 1]) {
+      const [sx, sz] = F.toW(front * a, b + sideSign * 0.62);
+      stoolSeat(sx, F.y, sz, F.rot(sideSign > 0 ? Math.PI : 0), r.code, '#46535b');
+    }
+  }
+
+  // Dedicated metalworking equipment and extraction along the two long walls.
+  const equipment = ['metalLathe', 'pillarDrill', 'bandsaw', 'sander'];
+  let n = 0;
+  for (const sideName of (F.alongX ? ['z0', 'z1'] : ['x0', 'x1'])) {
+    const S = side(r, sideName);
+    const positions = slots(freeRuns(r, S, { top: 1.0, min: 1.4 }), 2.4, 0.25, 3);
+    for (const a of positions) {
+      const name = equipment[n++ % equipment.length];
+      atWall(r, sideName, a, name, F.y, null, 1, 0.48);
+      atWall(r, sideName, a + 0.85, 'eStop', F.y + 1.35);
+    }
+    const ductRun = freeRuns(r, S, { top: 2.6, min: 2.0 })[0];
+    if (ductRun) atWall(r, sideName, (ductRun[0] + ductRun[1]) / 2, 'toolBoard', F.y + 1.3);
+  }
+
+  // A screened hot-work bay at the rear, with brazing hearth and welding screen.
+  const rear = opposite(teachingSide);
+  const rearSlots = slots(freeRuns(r, rear, { top: 2.2, min: 1.4 }), 1.4, 0.55, 2);
+  if (rearSlots[0] !== undefined) atWall(r, rear, rearSlots[0], 'hearth', F.y, null, 1, 0.45);
+  if (rearSlots[1] !== undefined) atWall(r, rear, rearSlots[1], 'weldScreen', F.y, null, 1, 0.9);
+  if (doors.length) {
+    const dSide = doorSide(r);
+    const safe = slots(freeRuns(r, dSide, { top: 2.0, min: 0.7 }), 0.7, 0.2, 2);
+    if (safe[0] !== undefined) atWall(r, dSide, safe[0], 'extinguishers', F.y, null, 1, 0.02);
+    if (safe[1] !== undefined) atWall(r, dSide, safe[1], 'firstAidBox', F.y + 1.4);
+  }
 }
 function furnishMachining(r) { // wood machining and preparation room: dust collector, machines, timber (SDG 02-03 7.18)
   const F = roomFrame(r);
