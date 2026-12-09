@@ -5085,6 +5085,108 @@ function furnishLibrary(r) {
   const [ax, az] = F.toW(F.L / 2 - 1.2, F.W / 2 - 1.0); put('sofa', ax, F.y, az, F.rot(Math.PI), '#566b7c');
   { const [qx, qz] = F.toW(-F.L / 2 + 0.5, F.W / 2 - 0.5); plant(qx, F.y, qz, 1.2); }
 }
+function furnishPrincipal(r) {
+  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 13 + F.cz * 7));
+  // Formal headteacher office: principal desk, two visitor seats, small meeting area,
+  // confidential storage, school display and a clear wheelchair-accessible route.
+  const desk = F.toW(F.L / 2 - 1.15, 0);
+  const rot = F.rot(Math.PI);
+  put('tdesk', desk[0], F.y, desk[1], rot);
+  pcAt(...P2(lp(desk[0], desk[1], rot, 0.12, 0.18), F.y + 0.75), rot);
+  put('swivel', ...P2(lp(desk[0], desk[1], rot, -0.62, 0), F.y), rot, '#263746');
+  for (const b of [-0.85, 0.85]) {
+    const [vx, vz] = F.toW(F.L / 2 - 2.45, b);
+    chair(vx, F.y, vz, F.rot(0), '#566b7c', true, r.code);
+  }
+  const meet = F.toW(-F.L / 2 + 1.55, 0);
+  roundTable(meet[0], F.y, meet[1], 0.55, '#b98b5c');
+  for (let k=0;k<3;k++) {
+    const a=k*Math.PI*2/3;
+    chair(meet[0]+Math.cos(a)*0.82,F.y,meet[1]+Math.sin(a)*0.82,a,'#405c70',true,r.code);
+  }
+  const wall = ['x0','x1','z0','z1'].filter(q=>q!==doorSide(r));
+  if (wall[0]) {
+    const run=freeRuns(r,wall[0],{top:2.2,min:1.0})[0];
+    if(run){atWall(r,wall[0],(run[0]+run[1])/2,'cupboard',F.y,'#6e563f',[1.2,1,0.65]);}
+  }
+  if (wall[1]) {
+    const run=freeRuns(r,wall[1],{top:2.2,min:1.0})[0];
+    if(run){atWall(r,wall[1],(run[0]+run[1])/2,'pinboard',F.y+0.9,'#28577a');}
+  }
+  const plantPos=F.toW(-F.L/2+0.45,F.W/2-0.45); plant(plantPos[0],F.y,plantPos[1],0.85);
+  put('globe',...P2(F.toW(-F.L/2+1.1,F.W/2-0.65),F.y+0.68),0);
+  if(doors.length){const [dx,dz]=doors[0]; if(!nearDoor(doors,meet[0],meet[1],1.2)) void R;}
+}
+function furnishParentsRoom(r) {
+  const F=roomFrame(r), doors=doorPts(r);
+  // Calm confidential meeting room: soft seating grouped around a low table,
+  // not a conventional staff office workstation.
+  const centre=F.toW(0,0);
+  put('sofa',...P2(F.toW(-F.L*0.22,0),F.y),F.rot(0),'#6b8190');
+  put('armchair',...P2(F.toW(F.L*0.22,-F.W*0.22),F.y),F.rot(Math.PI/2),'#9a7b5c');
+  put('armchair',...P2(F.toW(F.L*0.22,F.W*0.22),F.y),F.rot(-Math.PI/2),'#9a7b5c');
+  put('coffeeTable',centre[0],F.y,centre[1],F.rot(0));
+  const teaSide=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:1.4,min:0.9}).length);
+  if(teaSide){const run=freeRuns(r,teaSide,{top:1.4,min:0.9})[0];const p=atWall(r,teaSide,(run[0]+run[1])/2,'kitchenRun',F.y);put('kettle',...P2(lp(p.x,p.z,p.rot,0.2,0.35),F.y+0.92),p.rot);put('mug',...P2(lp(p.x,p.z,p.rot,-0.2,0.3),F.y+0.92),p.rot);}
+  const notice=['x0','x1','z0','z1'].find(q=>q!==teaSide&&freeRuns(r,q,{top:2.0,min:1.0}).length);
+  if(notice){const run=freeRuns(r,notice,{top:2.0,min:1.0})[0];atWall(r,notice,(run[0]+run[1])/2,'pinboard',F.y+0.9,'#8a6c48');}
+  const p=F.toW(-F.L/2+0.45,F.W/2-0.4);plant(p[0],F.y,p[1],0.9);
+  if(doors.length){const [dx,dz]=doors[0]; if(nearDoor(doors,centre[0],centre[1],0.9)) return;}
+}
+function furnishFrontOffice(r) {
+  const F=roomFrame(r), doors=doorPts(r);
+  const rot=F.rot(Math.PI), p=F.toW(F.L/2-0.95,0);
+  put('tdesk',p[0],F.y,p[1],rot);pcAt(...P2(lp(p[0],p[1],rot,0.1,0.12),F.y+0.75),rot);
+  put('swivel',...P2(lp(p[0],p[1],rot,-0.6,0),F.y),rot,'#2b3a4a');
+  const visitor=F.toW(-F.L/2+1.0,0);
+  for(const b of [-0.55,0.55]){const q=F.toW(-F.L/2+1.15,b);chair(q[0],F.y,q[1],F.rot(0),'#566b7c',true,r.code);}
+  const wall=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.0,min:0.8}).length);
+  if(wall){const run=freeRuns(r,wall,{top:2.0,min:0.8})[0];atWall(r,wall,(run[0]+run[1])/2,'filing',F.y);}
+  if(!nearDoor(doors,visitor[0],visitor[1],1.0)) put('leaflets',...P2(F.toW(-F.L/2+0.5,F.W/2-0.3),F.y+0.75),F.rot(0));
+}
+function furnishSENLearning(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  // A differentiated learning-support room: a small-group teaching zone,
+  // individual adjustable work points, a low-stimulation retreat and storage.
+  const front=doors.length?(F.alongX?(doors[0][0]-F.cx):(doors[0][1]-F.cz)>0?-1:1):1;
+  const tSide=F.alongX?(front>0?'x1':'x0'):(front>0?'z1':'z0');
+  teachingWall(r,tSide,18);
+  const group=F.toW(-front*(F.L*0.12),0);
+  roundTable(group[0],F.y,group[1],0.72,'#e6d9c4');
+  for(let k=0;k<4;k++){const a=k*Math.PI/2;chair(group[0]+Math.cos(a)*0.95,F.y,group[1]+Math.sin(a)*0.95,a,'#4e8d82',true,r.code);}
+  for(const [a,b] of [[front*(F.L/2-1.0),-F.W/2+1.0],[front*(F.L/2-1.0),F.W/2-1.0]]) {
+    const q=F.toW(a,b);put('workstation',q[0],F.y,q[1],F.rot(front>0?Math.PI:0));
+    const c=F.toW(a-front*0.55,b);chair(c[0],F.y,c[1],F.rot(front>0?Math.PI:0),'#2f9c95',true,r.code);
+  }
+  const den=F.toW(-front*(F.L/2-1.0),F.W/2-1.0);put('quietDen',den[0],F.y,den[1],F.rot(0));
+  const mat=F.toW(-front*(F.L/2-2.0),-F.W/2+1.2);put('softMat',mat[0],F.y,mat[1],F.rot(0),'#91b5a7',[1.8,0.18,1.5]);
+  put('beanbag',...P2(F.toW(mat[0]-F.cx+0.4,mat[1]-F.cz+0.25),F.y+0.08),0.7,'#c27b75');
+  const storeSide=opposite(tSide),run=freeRuns(r,storeSide,{top:2.2,min:1.0})[0];
+  if(run)atWall(r,storeSide,(run[0]+run[1])/2,'cupboard',F.y,'#d7e1dc');
+  const boardSide=['x0','x1','z0','z1'].find(q=>q!==tSide&&q!==storeSide&&freeRuns(r,q,{top:2.0,min:1.0}).length);
+  if(boardSide){const rr=freeRuns(r,boardSide,{top:2.0,min:1.0})[0];atWall(r,boardSide,(rr[0]+rr[1])/2,'pinboard',F.y+0.9,'#4d7894');}
+}
+function furnishSENPractical(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  // Independent living / practical skills room: teaching kitchen, accessible
+  // dining/work table, laundry station and a clear route between them.
+  const kitchenSide=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:1.5,min:1.6}).length);
+  if(kitchenSide){
+    const runs=freeRuns(r,kitchenSide,{top:1.5,min:1.6});
+    for(const a of slots(runs,1.2,0.12,3)){
+      const p=atWall(r,kitchenSide,a,'kitchenRun',F.y);
+      if(a===slots(runs,1.2,0.12,3)[0]){put('sink',...P2(lp(p.x,p.z,p.rot,0,0.15),F.y+0.9),p.rot);put('kettle',...P2(lp(p.x,p.z,p.rot,0.2,0.3),F.y+0.92),p.rot);}
+      else put('microwave',...P2(lp(p.x,p.z,p.rot,0,0.2),F.y+0.92),p.rot);
+    }
+  }
+  const dining=F.toW(0.35,0);table(dining[0],F.y,dining[1],1.6,0.85,F.rot(0),'#d7c5a5');
+  for(const [a,b] of [[-0.65,-0.62],[-0.65,0.62],[0.65,-0.62],[0.65,0.62]]){const q=F.toW(0.35+a,b);chair(q[0],F.y,q[1],F.rot(b>0?Math.PI:0),'#4f8d80',true,r.code);}
+  const laundry=['x0','x1','z0','z1'].find(q=>q!==kitchenSide&&freeRuns(r,q,{top:2.0,min:0.7}).length);
+  if(laundry){const rr=freeRuns(r,laundry,{top:2.0,min:0.7})[0];const p=atWall(r,laundry,rr[0]+0.45,'washer',F.y);atWall(r,laundry,Math.min(rr[1]-0.3,rr[0]+1.25),'shelving',F.y);}
+  const p=F.toW(-F.L/2+0.75,-F.W/2+0.7);put('ironBoard',p[0],F.y,p[1],F.rot(0.15));
+  const cupboardSide=opposite(kitchenSide||'x0'),cr=freeRuns(r,cupboardSide,{top:2.1,min:0.8})[0];if(cr)atWall(r,cupboardSide,(cr[0]+cr[1])/2,'lowCupboard',F.y);
+  if(doors.length) void nearDoor(doors,dining[0],dining[1],0.8);
+}
 function furnishOffice(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 23 + F.cz * 29));
   const principal = /Principal/i.test(r.name) && !/Vice/i.test(r.name);
@@ -5552,14 +5654,26 @@ function furnishAll() {
       else if (t === 'textiles') furnishWorkshop(r, 'textiles');
       else if (t === 'graphics' || t === 'media') furnishComputers(r);
       else if (t === 'library') furnishLibrary(r);
-      else if (t === 'office') (r.code === 'ER.009' ? furnishMeeting : r.code === 'ER.013' ? furnishLobby : furnishOffice)(r);
+      else if (t === 'office') {
+        if (/Principal/i.test(r.name)) furnishPrincipal(r);
+        else if (/Parents/i.test(r.name)) furnishParentsRoom(r);
+        else if (r.code === 'ER.014b') furnishFrontOffice(r);
+        else if (/DCC|First aid|control|Resource|HSCL/i.test(r.name)) furnishOffice(r);
+        else if (r.code === 'ER.009') furnishMeeting(r);
+        else if (r.code === 'ER.013') furnishLobby(r);
+        else furnishOffice(r);
+      }
       else if (t === 'staff') furnishStaff(r);
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);
       else if (t === 'hall') furnishHall(r);
       else if (t === 'atrium') furnishAtrium(r);
       else if (t === 'music') furnishMusic(r);
-      else if (t === 'sen' || t === 'sensory') furnishSEN(r);
+      else if (t === 'sensory') furnishSEN(r);
+      else if (t === 'sen') {
+        if (/Practical activities/i.test(r.name)) furnishSENPractical(r);
+        else furnishSENLearning(r);
+      }
       else if (t === 'fitness') furnishFitness(r);
       else if (t === 'store') furnishStore(r);
       else if (t === 'plant') furnishPlant(r);
