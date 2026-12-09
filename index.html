@@ -5133,6 +5133,33 @@ function furnishParentsRoom(r) {
   const p=F.toW(-F.L/2+0.45,F.W/2-0.4);plant(p[0],F.y,p[1],0.9);
   if(doors.length){const [dx,dz]=doors[0]; if(nearDoor(doors,centre[0],centre[1],0.9)) return;}
 }
+function furnishVicePrincipal(r) {
+  const F=roomFrame(r),doors=doorPts(r),d=F.toW(F.L/2-1.0,0),rot=F.rot(Math.PI);
+  put('tdesk',d[0],F.y,d[1],rot);pcAt(...P2(lp(d[0],d[1],rot,0.12,0.15),F.y+0.75),rot);
+  put('swivel',...P2(lp(d[0],d[1],rot,-0.6,0),F.y),rot,'#2b3a4a');
+  const meeting=F.toW(-F.L/2+1.25,0);roundTable(meeting[0],F.y,meeting[1],0.55,'#c7b18e');
+  for(let k=0;k<3;k++){const a=k*Math.PI*2/3;chair(meeting[0]+Math.cos(a)*0.82,F.y,meeting[1]+Math.sin(a)*0.82,a,'#405c70',true,r.code);}
+  const sideName=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.2,min:1.0}).length);
+  if(sideName){const run=freeRuns(r,sideName,{top:2.2,min:1.0})[0];atWall(r,sideName,(run[0]+run[1])/2,'filing',F.y);atWall(r,sideName,run[0]+0.55,'pinboard',F.y+0.9,'#496f87');}
+  const p=F.toW(-F.L/2+0.4,F.W/2-0.4);plant(p[0],F.y,p[1],0.8);
+  if(doors.length&&nearDoor(doors,meeting[0],meeting[1],0.8)) return;
+}
+function furnishPastoralGuidance(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  // Private pastoral / guidance conversation setting with a small staff desk,
+  // two comfortable visitor chairs and confidential document storage.
+  const desk=F.toW(F.L/2-0.9,-F.W/2+0.65),rot=F.rot(Math.PI);
+  put('tdesk',desk[0],F.y,desk[1],rot);pcAt(...P2(lp(desk[0],desk[1],rot,0.1,0.1),F.y+0.75),rot);
+  put('swivel',...P2(lp(desk[0],desk[1],rot,-0.6,0),F.y),rot,'#2b3a4a');
+  const c=F.toW(-F.L/2+1.05,F.W/2*0.35);
+  put('sofa',c[0],F.y,c[1],F.rot(0),'#6b8190');
+  const v=F.toW(F.L/2-1.1,F.W/2*0.25);
+  put('armchair',v[0],F.y,v[1],F.rot(Math.PI),'#9a7b5c');
+  const t=F.toW(-0.15,0);put('coffeeTable',t[0],F.y,t[1],F.rot(0));
+  const storage=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.1,min:0.7}).length);
+  if(storage){const rr=freeRuns(r,storage,{top:2.1,min:0.7})[0];atWall(r,storage,(rr[0]+rr[1])/2,'lowCupboard',F.y);}
+  if(doors.length&&nearDoor(doors,t[0],t[1],0.7))return;
+}
 function furnishFrontOffice(r) {
   const F=roomFrame(r), doors=doorPts(r);
   const rot=F.rot(Math.PI), p=F.toW(F.L/2-0.95,0);
@@ -5690,9 +5717,11 @@ function furnishAll() {
       else if (t === 'graphics' || t === 'media') furnishComputers(r);
       else if (t === 'library') furnishLibrary(r);
       else if (t === 'office') {
-        if (/Principal/i.test(r.name)) furnishPrincipal(r);
+        if (/Principal/i.test(r.name) && !/Vice/i.test(r.name)) furnishPrincipal(r);
+        else if (/Vice principal/i.test(r.name)) furnishVicePrincipal(r);
         else if (/Parents/i.test(r.name)) furnishParentsRoom(r);
         else if (r.code === 'ER.014b') furnishFrontOffice(r);
+        else if (/Guidance|Pastoral|SEN office/i.test(r.name)) furnishPastoralGuidance(r);
         else if (/DCC|First aid|control|Resource|HSCL/i.test(r.name)) furnishOffice(r);
         else if (r.code === 'ER.009') furnishMeeting(r);
         else if (r.code === 'ER.013') furnishLobby(r);
