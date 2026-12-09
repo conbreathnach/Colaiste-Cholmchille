@@ -2705,7 +2705,19 @@ function buildSiteWorks() {
   }
   surf(S, 'paving', rectP(53.8, 58.2, 17.2, 20.6), Y_PAVE);  // path through verge
 
-  // No fence or gate is placed across the internal access road here.\n\n  // Courtyard: sculpture garden (stone ring, stepped granite seats, standing stone)
+  // New entrance railings and gates (grid 04-06), kept on the pedestrian entrance route.
+  for (const [a, b] of [[16.7, 22.4], [26.2, 30.0], [33.9, 37.3]]) {
+    fenceLine(S, [[a, 2.9], [b, 2.9]], 1.5, 0.15, false);
+    S.g('steel').box(a - 0.05, b + 0.05, 1.42, 1.5, 2.86, 2.94);
+  }
+  for (const [x, dir] of [[22.4, 1], [26.2, -1], [30.0, 1], [33.9, -1]]) { // open pedestrian gate leaves
+    const g = S.g('steel');
+    g.box(x - 0.05, x + 0.05, Y_PAVE, 1.6, 2.85, 2.95);
+    for (let k = 0; k <= 12; k++) g.box(x - 0.025, x + 0.025, Y_PAVE + 0.05, 1.45, 2.9 - k * 0.15, 2.9 - k * 0.15 + 0.03);
+    g.box(x - 0.04, x + 0.04, 1.38, 1.46, 1.0, 2.9);
+  }
+
+  // Courtyard: sculpture garden (stone ring, stepped granite seats, standing stone)
   const cx = 61.5, cz = -18.4;
   const ringPts = (r) => polyCircle(cx, cz, r, 40);
   surf(S, 'grass', ringPts(2.0), 0.5);
@@ -2991,7 +3003,8 @@ function buildSiteDetail() {
   for (const z of [-91.2, -64.9]) { const g = S.g('steel'); for (let x = 79.1; x <= 95.8; x += 2.78) g.box(x - 0.04, x + 0.04, Y_PITCH, Y_PITCH + 3.0, z - 0.04, z + 0.04); S.g('netting').face([V3(79.1, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 3.0, z), V3(79.1, Y_PITCH + 3.0, z)], 1, V3(87, 0, z + (z < -80 ? 1 : -1))); }
   for (const gx of [4.1 - 3.5, 4.1 + 71.6 + 3.5]) { const zc = -100.2 + 36.3 / 2; for (const z of [zc - 9, zc - 3, zc + 3, zc + 9]) S.g('steel').box(gx - 0.05, gx + 0.05, Y_PITCH, Y_PITCH + 5.5, z - 0.05, z + 0.05); S.g('netting').face([V3(gx, Y_PITCH + 0.5, zc - 9), V3(gx, Y_PITCH + 0.5, zc + 9), V3(gx, Y_PITCH + 5.5, zc + 9), V3(gx, Y_PITCH + 5.5, zc - 9)], 1, V3(gx + (gx < 20 ? -1 : 1), 0, zc)); }
 
-  // No sliding gate is shown across this access route in the submitted site plan.
+  // New entrance sliding gate at the east access (site plan), perpendicular to the driveway.
+  putX('slidingGate', 111.8, Y_ROAD, 3.2, 0);
 
   // ---- lights over external doors and CCTV on the building corners ----
   for (const door of SCHOOL.doors) {
