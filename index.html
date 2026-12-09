@@ -3346,7 +3346,33 @@ const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // ---------------------------------------------------------------- floors & ceilings
 const LIGHTS = [];
+// Keep coplanar room surfaces from overlapping. Overlapping room rectangles are common
+// at corridor junctions (and were causing depth-buffer flicker when zoomed in).
+function subtractSurfaceRect(rect, cut) {
+  const [x0, x1, z0, z1] = rect, [cx0, cx1, cz0, cz1] = cut;
+  const ix0 = Math.max(x0, cx0), ix1 = Math.min(x1, cx1);
+  const iz0 = Math.max(z0, cz0), iz1 = Math.min(z1, cz1);
+  if (ix1 - ix0 <= 1e-4 || iz1 - iz0 <= 1e-4) return [rect];
+  const out = [];
+  if (iz0 - z0 > 1e-4) out.push([x0, x1, z0, iz0]);
+  if (z1 - iz1 > 1e-4) out.push([x0, x1, iz1, z1]);
+  if (ix0 - x0 > 1e-4) out.push([x0, ix0, iz0, iz1]);
+  if (x1 - ix1 > 1e-4) out.push([ix1, x1, iz0, iz1]);
+  return out;
+}
+function uncoveredSurfaceRects(rect, y, coverage) {
+  const key = Math.round(y * 1000);
+  let pieces = [rect];
+  for (const occupied of coverage.get(key) || []) {
+    pieces = pieces.flatMap((piece) => subtractSurfaceRect(piece, occupied));
+    if (!pieces.length) break;
+  }
+  if (!coverage.has(key)) coverage.set(key, []);
+  coverage.get(key).push(...pieces);
+  return pieces;
+}
 function buildFloorsCeilings() {
+  const floorCoverage = new Map(), ceilingCoverage = new Map();
   for (const L of BLD.levels) {
     for (const f of L.floors) {
       const fin = f.type === 'threshold' ? ROOM_FINISH.threshold : finishOf(f.type);
@@ -3361,9 +3387,12 @@ function buildFloorsCeilings() {
         continue;
       }
       if (f.rect) {
-        const [x0, x1, z0, z1] = f.rect;
-        quadUp(P.g(fin[1]), x0, x1, z0, z1, f.y);
-        P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
+        const floorY = f.y + (f.type === 'threshold' ? 0.006 : 0);
+        const pieces = uncoveredSurfaceRects(f.rect, floorY, floorCoverage);
+        for (const [x0, x1, z0, z1] of pieces) {
+          quadUp(P.g(fin[1]), x0, x1, z0, z1, floorY);
+          P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
+        }
       } else {
         const [ccx, ccz, r] = f.circle;
         discGeom(P.g(fin[1]), ccx, ccz, r, f.y, true);
@@ -3375,9 +3404,9 @@ function buildFloorsCeilings() {
       const cx = c.rect ? (c.rect[0] + c.rect[1]) / 2 : c.circle[0], cz = c.rect ? (c.rect[2] + c.rect[3]) / 2 : c.circle[1];
       const P = spart(L.id, cx, cz);
       if (c.rect) {
-        const [x0, x1, z0, z1] = c.rect;
-        quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y);
-        addLights(c, x0, x1, z0, z1);
+        const pieces = uncoveredSurfaceRects(c.rect, c.y, ceilingCoverage);
+        for (const [x0, x1, z0, z1] of pieces) quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y);
+        addLights(c, c.rect[0], c.rect[1], c.rect[2], c.rect[3]);
       } else discGeom(P.g(fin[2]), c.circle[0], c.circle[1], c.circle[2], c.y, false);
     }
   }
@@ -3621,7 +3650,7 @@ function roomAt(x, z, y) {
     const dy = Math.abs(y - r.y);
     const lvY = LVL[r.level].y;
     const dl = r.type === 'stair' ? Math.min(dy, Math.abs(y - lvY)) : dy;
-    if (dl < bd) { bd = dl; best = r; }
+    if (dl < bd - 1e-3 || (Math.abs(dl - bd) <= 1e-3 && best && r.area < best.area)) { bd = dl; best = r; }
   }
   return bd < 2.2 ? best : null;
 }
