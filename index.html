@@ -6775,7 +6775,7 @@ function updateBall(dt) {
 // Walking inside and around the school: floors, stairs, ramps, lifts, doors
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
-const LEVEL_SPAN = { G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
+const LEVEL_BASE = Object.fromEntries(BLD.levels.map((L) => [L.id, L.y]));
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
   const fill = (g, r, v = 1) => {
@@ -6829,21 +6829,29 @@ function insideFoot(x, z) {
 function wallAt(x, z, y) {
   const i = Math.floor((x - WK.x0) / WK.cell), j = Math.floor((z - WK.z0) / WK.cell);
   if (i < 0 || j < 0 || i >= WK.nx || j >= WK.nz) return false;
-  const k = j * WK.nx + i, b0 = y + 0.35, b1 = y + 1.6;
-  for (const id in WK.grids) {
-    const [lo, hi] = LEVEL_SPAN[id];
-    if (!(b0 < hi && b1 > lo) || !WK.grids[id][k]) continue;
-    // Lift-shaft openings are traversable only when the car is present and the
-    // corresponding lift doors are actually open at this floor.
-    const openLiftDoor = SCHOOL.doors.some((door) => {
-      if (!door.lift || door.L !== id || door.angle < 1.2 || !door.liftRef) return false;
-      const box = door.d.box, lift = door.liftRef;
-      return Math.abs(lift.y - door.d.base) < 0.1 && !lift.moving &&
-        x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3];
-    });
-    if (!openLiftDoor) return true;
+  const k = j * WK.nx + i;
+  // Test only the floor the player is standing on. The old broad vertical spans
+  // overlapped several storeys, so a ground-floor wall could block a first-floor
+  // doorway directly above it.
+  const room = roomAt(x, z, y);
+  let id = room?.level;
+  if (!id) {
+    let best = Infinity;
+    for (const L of BLD.levels) {
+      const dist = Math.abs(y - LEVEL_BASE[L.id]);
+      if (dist < best) { best = dist; id = L.id; }
+    }
   }
-  return false;
+  if (!id || !WK.grids[id] || !WK.grids[id][k]) return false;
+  // Lift-shaft openings are traversable only when the car is present and the
+  // corresponding lift doors are actually open at this floor.
+  const openLiftDoor = SCHOOL.doors.some((door) => {
+    if (!door.lift || door.L !== id || door.angle < 1.2 || !door.liftRef) return false;
+    const box = door.d.box, lift = door.liftRef;
+    return Math.abs(lift.y - door.d.base) < 0.1 && !lift.moving &&
+      x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3];
+  });
+  return !openLiftDoor;
 }
 function siteBlocked(x, z) {
   for (const b of COLLIDERS) if (x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) return true;
