@@ -4887,8 +4887,8 @@ function furnishEngineering(r) {
     fb(x, F.y + 0.43, z, 1.55, 0.86, 0.82, F.rot(0), '#58636a');
     fb(x, F.y + 0.88, z, 1.62, 0.045, 0.88, F.rot(0), '#aeb8bd');
     // compact vice and metal stock on each fabrication island
-    fb(...P2(lp(x, z, F.rot(0), -0.42, -0.18), F.y + 0.96), 0.22, 0.16, 0.18, F.rot(0), '#34434a');
-    fb(...P2(lp(x, z, F.rot(0), 0.35, 0.12), F.y + 0.96), 0.5, 0.025, 0.07, F.rot(0), '#b7c1c5');
+    { const [vx, vz] = lp(x, z, F.rot(0), -0.42, -0.18); fb(vx, F.y + 0.96, vz, 0.22, 0.16, 0.18, F.rot(0), '#34434a'); }
+    { const [mx, mz] = lp(x, z, F.rot(0), 0.35, 0.12); fb(mx, F.y + 0.96, mz, 0.5, 0.025, 0.07, F.rot(0), '#b7c1c5'); }
     for (const sideSign of [-1, 1]) {
       const [sx, sz] = F.toW(front * a, b + sideSign * 0.62);
       stoolSeat(sx, F.y, sz, F.rot(sideSign > 0 ? Math.PI : 0), r.code, '#46535b');
