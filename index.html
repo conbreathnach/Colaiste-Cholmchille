@@ -2640,12 +2640,12 @@ function buildSiteWorks() {
   S.g('kerb').box(-3, 98, 0, 0.16, 10.45, 10.7);
   // One connected school set-down road: straight lane with two open landscaped turning bulbs.
   surf(S, 'asphalt', rectP(-10, 104.3, 10.7, 17.2), Y_ROAD);
-  surf(S, 'asphalt', ringSector(-10, 15.4, 12.2, 5.6, 180, 312, 48), Y_ROAD);
-  surf(S, 'asphalt', ringSector(104.3, 15.4, 12.2, 5.6, 228, 360, 48), Y_ROAD);
-  strip(S, 'asphalt', [[-24.5, 22.2], [-21, 20.6], [-19.2, 17.6], [-18.9, 15.4]], 6.6, () => Y_ROAD + 0.002);
-  strip(S, 'asphalt', [[-4.05, 8.79], [1, 11.8]], 6.6, () => Y_ROAD + 0.002);
-  strip(S, 'asphalt', [[92, 11.6], [98.35, 8.79]], 6.6, () => Y_ROAD + 0.002);
-  strip(S, 'asphalt', [[115.9, 15.4], [113.1, 18.4], [114.6, 20.9], [117.5, 22.4]], 6.6, () => Y_ROAD + 0.002);
+  surf(S, 'asphalt', ringSector(-10, 15.4, 12.2, 5.6, 180, 312, 48), Y_ROAD + 0.002);
+  surf(S, 'asphalt', ringSector(104.3, 15.4, 12.0, 5.4, 228, 360, 48), Y_ROAD + 0.002);
+  strip(S, 'asphalt', [[-24.5, 22.2], [-21, 20.6], [-19.2, 17.6], [-18.9, 15.4]], 6.6, () => Y_ROAD + 0.004);
+  strip(S, 'asphalt', [[-4.05, 8.79], [1, 11.8]], 6.6, () => Y_ROAD + 0.004);
+  strip(S, 'asphalt', [[92, 11.6], [98.35, 8.79]], 6.6, () => Y_ROAD + 0.004);
+  strip(S, 'asphalt', [[113.0, 15.4], [113.1, 18.4], [114.6, 20.9], [117.5, 22.4]], 6.6, () => Y_ROAD + 0.004);
   // Staff parking aisle and its two parking rows remain inside the school site.
   surf(S, 'asphalt', rectP(100.8, 108, -28.5, 3), Y_ROAD);
   surf(S, 'asphalt', rectP(14, 114, -60, -55.5), Y_PITCH + 0.03);    // service road
