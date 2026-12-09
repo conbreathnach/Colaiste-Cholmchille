@@ -5087,6 +5087,17 @@ function furnishLibrary(r) {
 }
 function furnishPrincipal(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 13 + F.cz * 7));
+  // The small ancillary principal's office (ER.010b) is deliberately furnished
+  // as a compact private workroom rather than receiving the full-size office set.
+  if(F.L<3.4||F.W<2.6){
+    const rot=F.rot(Math.PI),d=F.toW(F.L/2-0.65,0);
+    put('tdesk',d[0],F.y,d[1],rot);pcAt(...P2(lp(d[0],d[1],rot,0.08,0.1),F.y+0.75),rot);
+    put('swivel',...P2(lp(d[0],d[1],rot,-0.55,0),F.y),rot,'#263746');
+    const q=F.toW(-F.L/2+0.55,0);put('filing',q[0],F.y,q[1],F.rot(0));
+    const wall=['x0','x1','z0','z1'].find(v=>v!==doorSide(r)&&freeRuns(r,v,{top:2.0,min:0.6}).length);
+    if(wall){const run=freeRuns(r,wall,{top:2.0,min:0.6})[0];atWall(r,wall,(run[0]+run[1])/2,'pinboard',F.y+0.9,'#28577a');}
+    return;
+  }
   // Formal headteacher office: principal desk, two visitor seats, small meeting area,
   // confidential storage, school display and a clear wheelchair-accessible route.
   const desk = F.toW(F.L / 2 - 1.15, 0);
