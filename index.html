@@ -5157,6 +5157,17 @@ function furnishVicePrincipal(r) {
 }
 function furnishPastoralGuidance(r) {
   const F=roomFrame(r),doors=doorPts(r);
+  // Small pastoral offices need a compact interview arrangement, not a full sofa suite.
+  if(F.L<4.0||F.W<3.0){
+    const rot=F.rot(Math.PI),d=F.toW(F.L/2-0.7,-F.W/2+0.55);
+    put('tdesk',d[0],F.y,d[1],rot);pcAt(...P2(lp(d[0],d[1],rot,0.08,0.1),F.y+0.75),rot);
+    put('swivel',...P2(lp(d[0],d[1],rot,-0.52,0),F.y),rot,'#2b3a4a');
+    const v=F.toW(-F.L/2+0.75,F.W/2-0.55);chair(v[0],F.y,v[1],F.rot(0),'#566b7c',true,r.code);
+    const sideName=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.0,min:0.65}).length);
+    if(sideName){const run=freeRuns(r,sideName,{top:2.0,min:0.65})[0];atWall(r,sideName,(run[0]+run[1])/2,'lowCupboard',F.y);}
+    if(doors.length&&nearDoor(doors,v[0],v[1],0.7))return;
+    return;
+  }
   // Private pastoral / guidance conversation setting with a small staff desk,
   // two comfortable visitor chairs and confidential document storage.
   const desk=F.toW(F.L/2-0.9,-F.W/2+0.65),rot=F.rot(Math.PI);
