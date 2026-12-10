@@ -2485,6 +2485,13 @@ function polyCircle(cx, cz, r, seg = 40, zMax = Infinity) {
   for (let i = 0; i < seg; i++) { const a = (i / seg) * Math.PI * 2; pts.push([cx + Math.cos(a) * r, Math.min(cz + Math.sin(a) * r, zMax)]); }
   return pts;
 }
+// Annular sectors form the two open turning bulbs shown on the 1:500 site plan.
+function ringSector(cx, cz, outerR, innerR, startDeg, endDeg, seg = 48) {
+  const pts = [], a0 = startDeg * Math.PI / 180, a1 = endDeg * Math.PI / 180;
+  for (let i = 0; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg; pts.push([cx + Math.cos(a) * outerR, cz + Math.sin(a) * outerR]); }
+  for (let i = seg; i >= 0; i--) { const a = a0 + (a1 - a0) * i / seg; pts.push([cx + Math.cos(a) * innerR, cz + Math.sin(a) * innerR]); }
+  return pts;
+}
 function surf(part, key, poly, y) { part.g(key).prism(poly, y - 0.05, y, undefined, { sides: false }); }
 function slab(part, key, poly, y0, y1) { part.g(key).prism(poly, y0, y1); }
 // quad strip along a polyline (roads, paths, stream). yFn(x,z) gives height.
@@ -2631,12 +2638,16 @@ function buildSiteWorks() {
   surf(S, 'pathConcrete', rectP(-4.4, -0.5, -45.5, 0.5), 0.06);       // east footpath (brushed concrete)
   // kerb between plaza and set-down lane
   S.g('kerb').box(-3, 98, 0, 0.16, 10.45, 10.7);
-  // set-down lane, turning circles and car park (asphalt)
+  // One connected school set-down road: straight lane with two open landscaped turning bulbs.
   surf(S, 'asphalt', rectP(-10, 104.3, 10.7, 17.2), Y_ROAD);
-  surf(S, 'asphalt', polyCircle(-10, 12.8, 11.6, 48, 20.65), Y_ROAD);
-  surf(S, 'asphalt', polyCircle(104.3, 12.8, 11.6, 48, 20.65), Y_ROAD);
+  surf(S, 'asphalt', ringSector(-10, 15.4, 12.2, 5.6, 180, 312, 48), Y_ROAD + 0.002);
+  surf(S, 'asphalt', ringSector(104.3, 15.4, 12.0, 5.4, 228, 360, 48), Y_ROAD + 0.002);
+  strip(S, 'asphalt', [[-24.5, 22.2], [-21, 20.6], [-19.2, 17.6], [-18.9, 15.4]], 6.6, () => Y_ROAD + 0.004);
+  strip(S, 'asphalt', [[-4.05, 8.79], [1, 11.8]], 6.6, () => Y_ROAD + 0.004);
+  strip(S, 'asphalt', [[92, 11.6], [98.35, 8.79]], 6.6, () => Y_ROAD + 0.004);
+  strip(S, 'asphalt', [[113.0, 15.4], [113.1, 18.4], [114.6, 20.9], [117.5, 22.4]], 6.6, () => Y_ROAD + 0.004);
+  // Staff parking aisle and its two parking rows remain inside the school site.
   surf(S, 'asphalt', rectP(100.8, 108, -28.5, 3), Y_ROAD);
-  strip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, () => Y_ROAD + 0.002);
   surf(S, 'asphalt', rectP(14, 114, -60, -55.5), Y_PITCH + 0.03);    // service road
   strip(S, 'asphalt', [[112.5, -57.7], [114.5, -57.7]], 4.5, () => Y_PITCH + 0.03);
   // islands
@@ -2670,18 +2681,6 @@ function buildSiteWorks() {
   for (let z = -26; z <= -3.5; z += 2.5) lineMark(S, 'markings', 108, z, 112.8, z, 0.1, Y_ROAD + 0.012);
   surf(S, 'asphalt', rectP(96.5, 100.8, -27.2, -1.8), Y_ROAD - 0.005);
   surf(S, 'asphalt', rectP(108, 112.9, -26.2, -3.3), Y_ROAD - 0.005);
-  { // angled bays along the diagonal aisle (west side)
-    const a = V3(104.4, 0, -27.5), b = V3(116.6, 0, -66); const d = b.clone().sub(a).normalize(); const n = V3(d.z, 0, -d.x); // n points west (+x)
-    const p0 = a.clone().addScaledVector(n, 3.3), p1 = b.clone().addScaledVector(n, 3.3);
-    const q0 = p0.clone().addScaledVector(n, 4.8), q1 = p1.clone().addScaledVector(n, 4.8);
-    S.g('asphalt').face([V3(p0.x, Y_ROAD, p0.z), V3(q0.x, Y_ROAD, q0.z), V3(q1.x, Y_ROAD, q1.z), V3(p1.x, Y_ROAD, p1.z)], undefined, V3(p0.x, -1, p0.z));
-    const L = a.distanceTo(b);
-    for (let t = 3; t < L - 2; t += 2.5) {
-      const s0 = a.clone().addScaledVector(d, t).addScaledVector(n, 3.3), s1 = s0.clone().addScaledVector(n, 4.8);
-      lineMark(S, 'markings', s0.x, s0.z, s1.x, s1.z, 0.1, Y_ROAD + 0.012);
-      CAR_PARK_BAYS.push({ x: (s0.x + s1.x) / 2 - d.x * 1.25, z: (s0.z + s1.z) / 2 - d.z * 1.25, rot: Math.atan2(n.x, n.z) });
-    }
-  }
   for (let z = -27; z < -2; z += 2.5) CAR_PARK_BAYS.push({ x: 98.7, z: z + 1.25, rot: Math.PI / 2 });
   for (let z = -26; z < -3.5; z += 2.5) CAR_PARK_BAYS.push({ x: 110.4, z: z + 1.25, rot: -Math.PI / 2 });
   // EV charging point
@@ -2706,12 +2705,12 @@ function buildSiteWorks() {
   }
   surf(S, 'paving', rectP(53.8, 58.2, 17.2, 20.6), Y_PAVE);  // path through verge
 
-  // New entrance railings and gates (grid 04-06)
+  // New entrance railings and gates (grid 04-06), kept on the pedestrian entrance route.
   for (const [a, b] of [[16.7, 22.4], [26.2, 30.0], [33.9, 37.3]]) {
     fenceLine(S, [[a, 2.9], [b, 2.9]], 1.5, 0.15, false);
     S.g('steel').box(a - 0.05, b + 0.05, 1.42, 1.5, 2.86, 2.94);
   }
-  for (const [x, dir] of [[22.4, 1], [26.2, -1], [30.0, 1], [33.9, -1]]) { // open gate leaves, swung inwards
+  for (const [x, dir] of [[22.4, 1], [26.2, -1], [30.0, 1], [33.9, -1]]) { // open pedestrian gate leaves
     const g = S.g('steel');
     g.box(x - 0.05, x + 0.05, Y_PAVE, 1.6, 2.85, 2.95);
     for (let k = 0; k <= 12; k++) g.box(x - 0.025, x + 0.025, Y_PAVE + 0.05, 1.45, 2.9 - k * 0.15, 2.9 - k * 0.15 + 0.03);
@@ -2822,11 +2821,6 @@ function buildSiteWorks() {
     const g = S.g(key);
     for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2, a2 = ((i + 1) / 10) * Math.PI * 2; g.face([V3(x + Math.cos(a) * r, Y_PAVE, z + Math.sin(a) * r), V3(x + Math.cos(a2) * r, Y_PAVE, z + Math.sin(a2) * r), V3(x, Y_PAVE + r * 0.8, z)], 1, V3(x, Y_PAVE - 1, z)); }
   }
-  // School warning signs on the R336
-  for (const [x, z, face] of [[-45, 19.4, 1], [150, 29.4, -1]]) {
-    S.g('steel').box(x - 0.04, x + 0.04, 0, 2.4, z - 0.04, z + 0.04);
-    S.g('yellowPaint').obox(V3(x, 2.3, z + 0.06 * face), V3(0.7071, 0.7071, 0), V3(0, 0, face), 0.42, 0.42, 0.02);
-  }
   S.build();
 }
 const CAR_PARK_BAYS = [];
@@ -2921,17 +2915,7 @@ function buildSiteDetail() {
   const S = new Part('Landscape_Detail', G.site);
   const yR = Y_ROAD + 0.013;
 
-  // ---- zebra crossing at the pedestrian gate: stripes, zig-zags, Belisha beacons and tactile paving ----
-  const zx0 = 54.4, zx1 = 57.6;
-  for (let z = 11.0; z < 17.0; z += 1.0) lineMark(S, 'markings', zx0, z + 0.25, zx1, z + 0.25, 0.5, yR);
-  for (const zl of [11.0, 16.9]) for (const [a, b] of [[44.5, zx0 - 1], [zx1 + 1, 59.4]]) for (let x = a; x < b - 0.5; x += 1.0) lineMark(S, 'markings', x, zl, x + 0.5, zl + (Math.round((x - a) / 1.0) % 2 ? -0.22 : 0.22), 0.1, yR);
-  for (const [x, z] of [[zx0 - 0.4, 10.15], [zx1 + 0.4, 10.15], [zx0 - 0.4, 17.65], [zx1 + 0.4, 17.65]]) { putX('belisha', x, z > 15 ? 0.04 : Y_PAVE, z, 0); putX('belishaGlobe', x, z > 15 ? 0.04 : Y_PAVE, z, 0); }
-  surf(S, 'tactile', rectP(zx0 - 0.2, zx1 + 0.2, 9.2, 10.43), Y_PAVE + 0.012);
-  surf(S, 'tactile', rectP(zx0 - 0.2, zx1 + 0.2, 17.25, 18.3), 0.07);
-  // kerb along the verge side of the lane, dropped at the crossing
-  S.g('kerb').box(-1, zx0 - 0.2, 0, 0.14, 17.2, 17.42); S.g('kerb').box(zx1 + 0.2, 98, 0, 0.14, 17.2, 17.42);
-  S.g('kerb').box(zx0 - 0.2, zx1 + 0.2, 0, 0.04, 17.2, 17.42);
-
+  // The submitted 1:500 site plan does not show a zebra crossing or Belisha beacons.
   // ---- accessible and EV bays (SDG 02-03 11.5: at least two accessible bays; dual EV charger serving an accessible bay) ----
   flatDecal(baySymbolCell('wc'), 98.6, yR + 0.002, -3.25, Math.PI / 2, 1.3, 1.3);
   flatDecal(baySymbolCell('ev'), 98.6, yR + 0.002, -5.75, Math.PI / 2, 1.3, 1.3);
@@ -2943,18 +2927,9 @@ function buildSiteDetail() {
   flatDecal(baySymbolCell('wc'), 78.5, yR + 0.002, 12.15, -Math.PI / 2, 1.3, 1.3);
   // car park kerbs and a speed ramp on the aisle; wheel stops
   S.g('kerb').box(96.25, 96.5, 0, 0.14, -27.3, -1.7); S.g('kerb').box(112.9, 113.15, 0, 0.14, -26.4, -3.1);
-  putX('speedRamp', 104.4, Y_ROAD, -1.0, 0, null, [1, 1, 1.1]);
-  putX('speedRamp', 2.5, Y_ROAD, 13.9, Math.PI / 2, null, [1, 1, 1.05]);
 
-  // ---- R336 school zone: GO MALL / SCOIL road markings in Irish (Gaeltacht) on both approaches, yield at the exit ----
-  flatDecal(roadTextCell('GO MALL'), -30, yR + 0.004, 22.5, -Math.PI / 2, 3.0, 2.0);
-  flatDecal(roadTextCell('SCOIL'), -21, yR + 0.004, 22.5, -Math.PI / 2, 3.0, 2.0);
-  flatDecal(roadTextCell('GO MALL'), 135, yR + 0.004, 26.3, Math.PI / 2, 3.0, 2.0);
-  flatDecal(roadTextCell('SCOIL'), 126, yR + 0.004, 26.3, Math.PI / 2, 3.0, 2.0);
-  putX('signpost', 114.8, 0, 19.0, 0, '#9aa1a6', [0.6, 0.85, 0.6]);
-  signQuad(yieldCell(), 114.8, 2.15, 18.93, Math.PI / 2, 0.75, 0.66, 'decal', 0, true);
-  for (let x = 93; x < 115.5; x += 1.2) { lineMark(S, 'markings', x, 20.15, x + 0.6, 20.15, 0.12, yR); lineMark(S, 'markings', x, 20.45, x + 0.6, 20.45, 0.12, yR); }
-
+  // No unreferenced road lettering, yield sign or extra carriageway markings.
+  
   // ---- street furniture: benches, picnic tables, bins, bollards ----
   for (const [x, z, rot] of [[22.7, 2.3, Math.PI / 2], [22.7, 3.1, -Math.PI / 2], [31.4, 2.3, Math.PI / 2], [31.4, 3.1, -Math.PI / 2], [15.0, -51.6, Math.PI / 2], [30.0, -51.6, Math.PI / 2], [62.0, -51.6, Math.PI / 2], [79.0, -51.6, Math.PI / 2]]) putX('parkBench', x, Y_PAVE, z, rot);
   // courtyard benches facing the sculpture garden (outdoor learning)
@@ -3028,7 +3003,7 @@ function buildSiteDetail() {
   for (const z of [-91.2, -64.9]) { const g = S.g('steel'); for (let x = 79.1; x <= 95.8; x += 2.78) g.box(x - 0.04, x + 0.04, Y_PITCH, Y_PITCH + 3.0, z - 0.04, z + 0.04); S.g('netting').face([V3(79.1, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 3.0, z), V3(79.1, Y_PITCH + 3.0, z)], 1, V3(87, 0, z + (z < -80 ? 1 : -1))); }
   for (const gx of [4.1 - 3.5, 4.1 + 71.6 + 3.5]) { const zc = -100.2 + 36.3 / 2; for (const z of [zc - 9, zc - 3, zc + 3, zc + 9]) S.g('steel').box(gx - 0.05, gx + 0.05, Y_PITCH, Y_PITCH + 5.5, z - 0.05, z + 0.05); S.g('netting').face([V3(gx, Y_PITCH + 0.5, zc - 9), V3(gx, Y_PITCH + 0.5, zc + 9), V3(gx, Y_PITCH + 5.5, zc + 9), V3(gx, Y_PITCH + 5.5, zc - 9)], 1, V3(gx + (gx < 20 ? -1 : 1), 0, zc)); }
 
-  // ---- sliding gate at the west entrance (road layout drawing), shown open ----
+  // New entrance sliding gate at the east access (site plan), perpendicular to the driveway.
   putX('slidingGate', 111.8, Y_ROAD, 3.2, Math.PI / 2);
 
   // ---- lights over external doors and CCTV on the building corners ----
@@ -3346,38 +3321,63 @@ const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
 
 // ---------------------------------------------------------------- floors & ceilings
 const LIGHTS = [];
+function surfaceRectArea(r) { return r ? Math.max(0, r[1] - r[0]) * Math.max(0, r[3] - r[2]) : 0; }
+function subtractSurfaceRect(rect, cut) {
+  const [x0, x1, z0, z1] = rect, [cx0, cx1, cz0, cz1] = cut;
+  const ix0 = Math.max(x0, cx0), ix1 = Math.min(x1, cx1), iz0 = Math.max(z0, cz0), iz1 = Math.min(z1, cz1);
+  if (ix1 - ix0 <= 1e-4 || iz1 - iz0 <= 1e-4) return [rect];
+  const out = [];
+  if (iz0 - z0 > 1e-4) out.push([x0, x1, z0, iz0]);
+  if (z1 - iz1 > 1e-4) out.push([x0, x1, iz1, z1]);
+  if (ix0 - x0 > 1e-4) out.push([x0, ix0, iz0, iz1]);
+  if (x1 - ix1 > 1e-4) out.push([ix1, x1, iz0, iz1]);
+  return out;
+}
+function uncoveredSurfaceRects(rect, y, levelId, coverage) {
+  const key = levelId + ':' + Math.round(y * 1000);
+  let pieces = [rect];
+  for (const occupied of coverage.get(key) || []) {
+    pieces = pieces.flatMap((piece) => subtractSurfaceRect(piece, occupied));
+    if (!pieces.length) break;
+  }
+  if (!coverage.has(key)) coverage.set(key, []);
+  coverage.get(key).push(...pieces);
+  return pieces;
+}
 function buildFloorsCeilings() {
+  const floorCoverage = new Map(), ceilingCoverage = new Map();
   for (const L of BLD.levels) {
-    for (const f of L.floors) {
+    const floors = [...L.floors].sort((a, b) => surfaceRectArea(a.rect) - surfaceRectArea(b.rect));
+    for (const f of floors) {
       const fin = f.type === 'threshold' ? ROOM_FINISH.threshold : finishOf(f.type);
       const cx = f.rect ? (f.rect[0] + f.rect[1]) / 2 : f.circle[0], cz = f.rect ? (f.rect[2] + f.rect[3]) / 2 : f.circle[1];
       const P = spart(L.id, cx, cz);
-      if (f.room === 'R.032') { // sports hall floor with court markings
-        const [x0, x1, z0, z1] = f.rect;
-        const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2);
-        const m = new THREE.Mesh(g, MAT['f:sports']); m.position.set(cx, f.y + 0.002, cz); m.receiveShadow = true; m.name = 'Hall_Floor'; m.layers.set(INTERIOR_LAYER);
-        G.newBuild.add(m);
-        P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.01, z0, z1, undefined, { top: false });
-        continue;
-      }
       if (f.rect) {
-        const [x0, x1, z0, z1] = f.rect;
-        quadUp(P.g(fin[1]), x0, x1, z0, z1, f.y);
-        P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
+        const floorY = f.y + (f.type === 'threshold' ? 0.006 : 0);
+        const pieces = uncoveredSurfaceRects(f.rect, floorY, L.id, floorCoverage);
+        for (const [x0, x1, z0, z1] of pieces) {
+          if (f.room === 'R.032') {
+            const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0); g.rotateX(-Math.PI / 2);
+            const m = new THREE.Mesh(g, MAT['f:sports']); m.position.set((x0 + x1) / 2, f.y + 0.002, (z0 + z1) / 2);
+            m.receiveShadow = true; m.name = 'Hall_Floor'; m.layers.set(INTERIOR_LAYER); G.newBuild.add(m);
+          } else quadUp(P.g(fin[1]), x0, x1, z0, z1, floorY);
+          P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
+        }
       } else {
         const [ccx, ccz, r] = f.circle;
         discGeom(P.g(fin[1]), ccx, ccz, r, f.y, true);
         if (f.y > 1.0) discGeom(P.g('f:slab'), ccx, ccz, r, f.y - 0.3, false);
       }
     }
-    for (const c of L.ceils) {
+    const ceils = [...L.ceils].sort((a, b) => surfaceRectArea(a.rect) - surfaceRectArea(b.rect));
+    for (const c of ceils) {
       const fin = finishOf(c.type);
       const cx = c.rect ? (c.rect[0] + c.rect[1]) / 2 : c.circle[0], cz = c.rect ? (c.rect[2] + c.rect[3]) / 2 : c.circle[1];
       const P = spart(L.id, cx, cz);
       if (c.rect) {
-        const [x0, x1, z0, z1] = c.rect;
-        quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y);
-        addLights(c, x0, x1, z0, z1);
+        const pieces = uncoveredSurfaceRects(c.rect, c.y, L.id, ceilingCoverage);
+        for (const [x0, x1, z0, z1] of pieces) quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y);
+        for (const [x0, x1, z0, z1] of pieces) addLights({ ...c, rect: [x0, x1, z0, z1] }, x0, x1, z0, z1);
       } else discGeom(P.g(fin[2]), c.circle[0], c.circle[1], c.circle[2], c.y, false);
     }
   }
@@ -3613,15 +3613,15 @@ function collectRooms() {
   }
 }
 function roomAt(x, z, y) {
-  let best = null, bd = 1e9;
+  let best = null, bd = 1e9, bestArea = Infinity;
   for (const r of SCHOOL.rooms) {
     if (r.type === 'void') continue;
     const inside = r.rect ? x >= r.rect[0] && x <= r.rect[1] && z >= r.rect[2] && z <= r.rect[3] : Math.hypot(x - r.circle[0], z - r.circle[1]) <= r.circle[2];
     if (!inside) continue;
-    const dy = Math.abs(y - r.y);
-    const lvY = LVL[r.level].y;
+    const dy = Math.abs(y - r.y), lvY = LVL[r.level].y;
     const dl = r.type === 'stair' ? Math.min(dy, Math.abs(y - lvY)) : dy;
-    if (dl < bd) { bd = dl; best = r; }
+    const area = r.rect ? Math.max(0, r.rect[1] - r.rect[0]) * Math.max(0, r.rect[3] - r.rect[2]) : Math.PI * r.circle[2] * r.circle[2];
+    if (dl < bd - 1e-3 || (Math.abs(dl - bd) <= 1e-3 && area < bestArea)) { bd = dl; bestArea = area; best = r; }
   }
   return bd < 2.2 ? best : null;
 }
@@ -4659,10 +4659,11 @@ function pcAt(x, y, z, rot, content = 'desktop') {
 }
 // things on a student desk and a bag by the chair (walk-only detail)
 function deskLife(R, x, y, z, rot, chairX, chairZ) {
-  if (R() < 0.75) { const [px, pz] = lp(x, z, rot, (R() - 0.5) * 0.15, (R() - 0.5) * 0.3); put('copies', px, y + 0.73, pz, rot + (R() - 0.5) * 0.6, null); }
-  if (R() < 0.5) { const [px, pz] = lp(x, z, rot, 0.12, (R() - 0.5) * 0.4); put('pencilCase', px, y + 0.73, pz, rot + 1.2, ['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21', '#8e44ad'][Math.floor(R() * 5)]); }
-  if (R() < 0.35) { const [px, pz] = lp(x, z, rot, 0.15, 0.25 * (R() < 0.5 ? -1 : 1)); put('bottle', px, y + 0.73, pz, 0, ['#4fc3f7', '#ff8a65', '#aed581', '#e0e0e0'][Math.floor(R() * 4)]); }
-  if (chairX !== undefined && R() < 0.65) { const [bx, bz] = lp(chairX, chairZ, rot, 0.05, 0.38 * (R() < 0.5 ? -1 : 1)); put('bag', bx, y, bz, rot + (R() - 0.5) * 1.2, ['#1f2f4d', '#2b2b2b', '#7a2531', '#3e5c3a', '#24486b', '#b36b2a'][Math.floor(R() * 6)]); }
+  // Occasional classroom props keep desks legible instead of cluttering every aisle.
+  if (R() < 0.28) { const [px, pz] = lp(x, z, rot, (R() - 0.5) * 0.1, (R() - 0.5) * 0.2); put('copies', px, y + 0.73, pz, rot + (R() - 0.5) * 0.25, null); }
+  if (R() < 0.12) { const [px, pz] = lp(x, z, rot, 0.12, (R() - 0.5) * 0.25); put('pencilCase', px, y + 0.73, pz, rot, ['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21'][Math.floor(R() * 4)]); }
+  if (R() < 0.08) { const [px, pz] = lp(x, z, rot, 0.15, 0.2 * (R() < 0.5 ? -1 : 1)); put('bottle', px, y + 0.73, pz, 0, ['#4fc3f7', '#ff8a65', '#aed581'][Math.floor(R() * 3)]); }
+  if (chairX !== undefined && R() < 0.16) { const [bx, bz] = lp(chairX, chairZ, rot, 0.05, 0.34 * (R() < 0.5 ? -1 : 1)); put('bag', bx, y, bz, rot, ['#1f2f4d', '#2b2b2b', '#7a2531', '#3e5c3a'][Math.floor(R() * 4)]); }
 }
 
 // ---- teaching wall: interactive panel between whiteboards, clock above (SDG 02-03 7.1) ----
@@ -4700,51 +4701,40 @@ function furnishClassroom(r) {
   if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
   const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
   teachingWall(r, tSide, Math.floor(R() * 8));
-  // teacher's desk in the front corner away from the door, facing the class
+  // Teacher workstation at the front, offset from the door swing and main aisle.
   const dSide = doorSide(r);
   let bSign = 1;
-  if (dSide && dSide !== tSide && dSide !== opposite(tSide)) { const S = side(r, dSide); const [dx, dz] = S.at((S.a0 + S.a1) / 2, 0); const b = F.alongX ? dz - F.cz : dx - F.cx; bSign = b > 0 ? -1 : 1; }
+  if (dSide && dSide !== tSide && dSide !== opposite(tSide)) {
+    const S = side(r, dSide), [dx, dz] = S.at((S.a0 + S.a1) / 2, 0);
+    const b = F.alongX ? dz - F.cz : dx - F.cx; bSign = b > 0 ? -1 : 1;
+  }
   const deskRot = F.rot(front > 0 ? Math.PI : 0);
   const [tx, tz] = F.toW(front * (F.L / 2 - 1.25), bSign * (F.W / 2 - 1.15));
   put('tdesk', tx, F.y, tz, deskRot);
   pcAt(...P2(lp(tx, tz, deskRot, 0.12, 0.15), F.y + 0.75), deskRot);
   { const [cx2, cz2] = lp(tx, tz, deskRot, -0.6, 0); put('swivel', cx2, F.y, cz2, deskRot, '#2b3a4a'); }
   { const [sx0, sz0] = F.toW(front * (F.L / 2 - 1.0), -bSign * 0.8); STANDS.push({ x: sx0, y: F.y, z: sz0, h: F.rot(front > 0 ? Math.PI : 0), room: r.code }); }
-  // student desks: rows of double desks facing the front, or pods of four for group work (Junior Cycle)
-  const pods = R() < 0.45 && F.W > 6;
+
+  // Consistent forward-facing paired desks. No random group pods or ad-hoc clusters.
   const col = CHAIR_COLS[Math.floor(R() * CHAIR_COLS.length)];
-  const aFront = F.L / 2 - 2.35, aBack = -F.L / 2 + 1.0;
-  if (pods) {
-    for (let a = aFront - 0.95; a >= aBack + 0.9; a -= 2.35) for (let b = -F.W / 2 + 1.55; b <= F.W / 2 - 1.5; b += 2.15) {
-      const [px, pz] = F.toW(front * a, b);
-      if (nearDoor(doors, px, pz, 1.9)) continue;
-      for (const sa of [-1, 1]) for (const sb of [-1, 1]) {
-        const rot = F.rot(sa * front > 0 ? Math.PI : 0); // desks face each other across the pod
-        const [dx, dz] = F.toW(front * (a + sa * 0.25), b + sb * 0.35);
-        put('desk1', dx, F.y, dz, rot);
-        const [cx2, cz2] = F.toW(front * (a + sa * 0.72), b + sb * 0.35);
-        chair(cx2, F.y, cz2, rot, col, true, r.code);
-        deskLife(R, dx, F.y, dz, rot, cx2, cz2);
-      }
-    }
-  } else {
-    const nb = F.W > 6 ? 3 : 2;
-    for (let a = aFront; a >= aBack + 0.4; a -= 1.25) for (let k = 0; k < nb; k++) {
-      const b = (k - (nb - 1) / 2) * (F.W > 6 ? 2.05 : 2.0);
+  const aFront = F.L / 2 - 2.35, aBack = -F.L / 2 + 1.0, rowGap = 1.45;
+  const columns = F.W > 6 ? [-2.0, 0, 2.0] : [-1.0, 1.0];
+  for (let a = aFront; a >= aBack + 0.35; a -= rowGap) {
+    for (const b of columns) {
       const [dx, dz] = F.toW(front * a, b);
-      if (nearDoor(doors, dx, dz, 1.4)) continue;
+      if (nearDoor(doors, dx, dz, 1.55)) continue;
       const rot = F.rot(front > 0 ? 0 : Math.PI);
       put('desk2', dx, F.y, dz, rot);
       for (const sb of [-0.3, 0.3]) {
         const [cx2, cz2] = F.toW(front * (a - 0.47), b + sb);
         chair(cx2, F.y, cz2, rot, col, true, r.code);
-        deskLife(R, ...P2(F.toW(front * a, b + sb), F.y), rot, cx2, cz2);
+        deskLife(R, dx, F.y, dz, rot, cx2, cz2);
       }
     }
   }
-  // back wall: storage press, bookcase and pinboards; corridor wall: display board; recycling bins by the door
-  const bSide = opposite(tSide);
-  const backRuns = freeRuns(r, bSide, { top: 2.2, min: 1.0 });
+
+  // Back-wall storage and displays only in wall runs clear of openings.
+  const bSide = opposite(tSide), backRuns = freeRuns(r, bSide, { top: 2.2, min: 1.0 });
   if (backRuns.length) {
     const [a0, a1] = backRuns[0];
     atWall(r, bSide, a0 + 0.5, 'cupboard', F.y, '#e8e4da');
@@ -4752,8 +4742,13 @@ function furnishClassroom(r) {
     if (a1 - a0 > 2.8) { const [sx, sz] = S.at(a0 + 1.95, 0.18); shelf(sx, F.y, sz, 1.6, 0.35, 1.2, S.rot - Math.PI / 2); }
   }
   postersOn(r, bSide, 1, R, null, 1.55);
-  if (dSide && dSide !== tSide) postersOn(r, dSide, 1, R);
-  if (doors.length) { const [dx, dz] = doors[0]; const S = side(r, dSide || bSide); const a = S.alongX ? dx : dz; const runs = freeRuns(r, S, { top: 1.0, min: 1.1 }); const near = slots(runs, 1.05).sort((p, q) => Math.abs(p - a) - Math.abs(q - a))[0]; if (near !== undefined) atWall(r, S.s, near, 'bins3', F.y, null, 1, 0.02); }
+  if (doors.length && dSide && dSide !== tSide) postersOn(r, dSide, 1, R);
+  if (doors.length) {
+    const [dx, dz] = doors[0], S = side(r, dSide || bSide), a = S.alongX ? dx : dz;
+    const runs = freeRuns(r, S, { top: 1.0, min: 1.1 });
+    const near = slots(runs, 1.05).sort((p, q) => Math.abs(p - a) - Math.abs(q - a))[0];
+    if (near !== undefined) atWall(r, S.s, near, 'bins3', F.y, null, 1, 0.02);
+  }
 }
 function furnishLab(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 31 + F.cz * 7));
@@ -4827,6 +4822,9 @@ function furnishWorkshop(r, kind) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 17 + F.cz * 3));
   const eng = /Engineer/i.test(r.name), constr = /Construction|Wood/i.test(r.name);
   if (kind === 'art') return furnishArt(r);
+  if (eng) return furnishEngineering(r);
+  if (/Construction/i.test(r.name)) return furnishConstructionStudies(r);
+  if (/Technology room/i.test(r.name)) return furnishTechnologyRoom(r);
   if (kind === 'homeec') return furnishHomeEc(r);
   if (kind === 'textiles') return furnishTextiles(r);
   let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
@@ -4876,6 +4874,123 @@ function furnishWorkshop(r, kind) {
   }
   if (constr) { const back = opposite(tSide), run = freeRuns(r, back, { top: 2.3, min: 2.5 })[0]; if (run) atWall(r, back, (run[0] + run[1]) / 2, 'timberRack', F.y); }
   if (doors.length) { const dS = doorSide(r), run = slots(freeRuns(r, dS, { top: 2.0, min: 0.8 }), 0.8, 0.2, 2); if (run[0] !== undefined) atWall(r, dS, run[0], 'extinguishers', F.y, null, 1, 0.02); if (run[1] !== undefined) { atWall(r, dS, run[1], 'firstAidBox', F.y + 1.45); wallSign(r, dS, run[1], F.y + 2.05, safetyCell('goggles'), 0.3, 0.3); } }
+}
+function furnishEngineering(r) {
+  // Metal fabrication / engineering teaching room: distinct from the wood-machining
+  // room. Use metalworking stations, welding bays and a clear central assembly zone.
+  const F = roomFrame(r), doors = doorPts(r);
+  let front = 1;
+  if (doors.length) {
+    const [dx, dz] = doors[0], a = F.alongX ? dx - F.cx : dz - F.cz;
+    front = a > 0 ? -1 : 1;
+  }
+  const teachingSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
+  teachingWall(r, teachingSide, 11);
+  const [tx, tz] = F.toW(front * (F.L / 2 - 1.15), 0);
+  const tr = F.rot(front > 0 ? Math.PI : 0);
+  put('tdesk', tx, F.y, tz, tr);
+  pcAt(...P2(lp(tx, tz, tr, 0.1, 0.1), F.y + 0.75), tr);
+  put('swivel', ...P2(lp(tx, tz, tr, -0.6, 0), F.y), tr, '#2b3a4a');
+  STANDS.push({ x: F.toW(front * (F.L / 2 - 0.9), 0)[0], y: F.y, z: F.toW(front * (F.L / 2 - 0.9), 0)[1], h: tr, room: r.code });
+
+  // Four separate metal-fabrication islands rather than the generic paired
+  // woodworking benches used by the workshop template.
+  const stationA = [-F.L * 0.28, F.L * 0.08];
+  for (const a of stationA) for (const b of [-1.45, 1.45]) {
+    const [x, z] = F.toW(front * a, b);
+    fb(x, F.y + 0.43, z, 1.55, 0.86, 0.82, F.rot(0), '#58636a');
+    fb(x, F.y + 0.88, z, 1.62, 0.045, 0.88, F.rot(0), '#aeb8bd');
+    // compact vice and metal stock on each fabrication island
+    { const [vx, vz] = lp(x, z, F.rot(0), -0.42, -0.18); fb(vx, F.y + 0.96, vz, 0.22, 0.16, 0.18, F.rot(0), '#34434a'); }
+    { const [mx, mz] = lp(x, z, F.rot(0), 0.35, 0.12); fb(mx, F.y + 0.96, mz, 0.5, 0.025, 0.07, F.rot(0), '#b7c1c5'); }
+    for (const sideSign of [-1, 1]) {
+      const [sx, sz] = F.toW(front * a, b + sideSign * 0.62);
+      stoolSeat(sx, F.y, sz, F.rot(sideSign > 0 ? Math.PI : 0), r.code, '#46535b');
+    }
+  }
+
+  // Dedicated metalworking equipment and extraction along the two long walls.
+  const equipment = ['metalLathe', 'pillarDrill', 'bandsaw', 'sander'];
+  let n = 0;
+  for (const sideName of (F.alongX ? ['z0', 'z1'] : ['x0', 'x1'])) {
+    const S = side(r, sideName);
+    const positions = slots(freeRuns(r, S, { top: 1.0, min: 1.4 }), 2.4, 0.25, 3);
+    for (const a of positions) {
+      const name = equipment[n++ % equipment.length];
+      atWall(r, sideName, a, name, F.y, null, 1, 0.48);
+      atWall(r, sideName, a + 0.85, 'eStop', F.y + 1.35);
+    }
+    const ductRun = freeRuns(r, S, { top: 2.6, min: 2.0 })[0];
+    if (ductRun) atWall(r, sideName, (ductRun[0] + ductRun[1]) / 2, 'toolBoard', F.y + 1.3);
+  }
+
+  // A screened hot-work bay at the rear, with brazing hearth and welding screen.
+  const rear = opposite(teachingSide);
+  const rearSlots = slots(freeRuns(r, rear, { top: 2.2, min: 1.4 }), 1.4, 0.55, 2);
+  if (rearSlots[0] !== undefined) atWall(r, rear, rearSlots[0], 'hearth', F.y, null, 1, 0.45);
+  if (rearSlots[1] !== undefined) atWall(r, rear, rearSlots[1], 'weldScreen', F.y, null, 1, 0.9);
+  if (doors.length) {
+    const dSide = doorSide(r);
+    const safe = slots(freeRuns(r, dSide, { top: 2.0, min: 0.7 }), 0.7, 0.2, 2);
+    if (safe[0] !== undefined) atWall(r, dSide, safe[0], 'extinguishers', F.y, null, 1, 0.02);
+    if (safe[1] !== undefined) atWall(r, dSide, safe[1], 'firstAidBox', F.y + 1.4);
+  }
+}
+function furnishConstructionStudies(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  let front=1;
+  if(doors.length){const [dx,dz]=doors[0],a=F.alongX?dx-F.cx:dz-F.cz;front=a>0?-1:1;}
+  const tSide=F.alongX?(front>0?'x1':'x0'):(front>0?'z1':'z0');
+  teachingWall(r,tSide,16);
+  // A central drawing / model-making island, deliberately not the metalwork
+  // fabrication benches used in Engineering.
+  const centre=F.toW(0,0);
+  table(centre[0],F.y,centre[1],Math.min(2.6,F.L-2.0),1.25,F.rot(0),'#c5a27c');
+  for(const [a,b] of [[-0.8,-0.82],[-0.8,0.82],[0.8,-0.82],[0.8,0.82]]){
+    const p=F.toW(a,b); stoolSeat(p[0],F.y,p[1],F.rot(b>0?Math.PI:0),r.code,'#687b86');
+  }
+  // Timber cutting/assembly trestles and material sample racks.
+  for(const a of [-F.L*0.25,F.L*0.25]){
+    const p=F.toW(a,-F.W*0.22);
+    fb(p[0],F.y+0.43,p[1],Math.min(1.7,F.L*0.22),0.86,0.72,F.rot(0),'#806346');
+    fb(p[0],F.y+0.89,p[1],Math.min(1.8,F.L*0.23),0.06,0.78,F.rot(0),'#c5a27c');
+    for(let k=0;k<3;k++)fb(p[0]-0.45+k*0.45,F.y+0.95,p[1],0.32,0.025,0.12,F.rot(0),['#b28b60','#8c9a9e','#c3b9a2'][k]);
+  }
+  const longSides=F.alongX?['z0','z1']:['x0','x1'];
+  for(const sideName of longSides){
+    const runs=freeRuns(r,sideName,{top:2.4,min:1.2});
+    const positions=slots(runs,1.8,0.25,3);
+    positions.forEach((a,i)=>atWall(r,sideName,a,['timberRack','pillarDrill','bandsaw'][i%3],F.y,null,1,0.4));
+    const boards=freeRuns(r,sideName,{top:2.7,min:1.2});
+    if(boards.length)atWall(r,sideName,(boards[0][0]+boards[0][1])/2,'toolBoard',F.y+1.35);
+  }
+  const back=opposite(tSide),br=freeRuns(r,back,{top:2.3,min:1.3})[0];
+  if(br){atWall(r,back,br[0]+0.55,'shelving',F.y);atWall(r,back,br[1]-0.55,'timberRack',F.y);}
+  if(doors.length){const ds=doorSide(r),rr=slots(freeRuns(r,ds,{top:2,min:0.6}),0.6,0.15,2);if(rr[0]!==undefined)atWall(r,ds,rr[0],'extinguishers',F.y,null,1,0.02);if(rr[1]!==undefined)atWall(r,ds,rr[1],'firstAidBox',F.y+1.4);}
+}
+function furnishTechnologyRoom(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  let front=1;
+  if(doors.length){const [dx,dz]=doors[0],a=F.alongX?dx-F.cx:dz-F.cz;front=a>0?-1:1;}
+  const tSide=F.alongX?(front>0?'x1':'x0'):(front>0?'z1':'z0');
+  teachingWall(r,tSide,19);
+  const rows=F.W>5.3?[-1.45,0,1.45]:[-0.9,0.9];
+  for(let a=F.L/2-2.0;a>-F.L/2+1.1;a-=1.85){
+    for(const b of rows){
+      const p=F.toW(front*a,b);if(nearDoor(doors,p[0],p[1],1.3))continue;
+      put('workstation',p[0],F.y,p[1],F.rot(front>0?Math.PI:0));
+      const q=F.toW(front*(a-0.65),b);chair(q[0],F.y,q[1],F.rot(front>0?Math.PI:0),'#397f83',true,r.code);
+      // Small electronics / coding project board on each station.
+      fb(p[0],F.y+0.76,p[1],0.38,0.035,0.24,F.rot(0),'#263b4a');
+    }
+  }
+  const sides=['x0','x1','z0','z1'].filter(q=>q!==tSide);
+  for(const sideName of sides){
+    const rr=slots(freeRuns(r,sideName,{top:2.2,min:1.1}),1.1,0.2,3);
+    rr.forEach((a,i)=>atWall(r,sideName,a,['lowCupboard','shelving','toolBoard'][i%3],F.y));
+  }
+  const back=opposite(tSide),br=freeRuns(r,back,{top:2.2,min:1.2})[0];
+  if(br){atWall(r,back,(br[0]+br[1])/2,'pinboard',F.y+0.9,'#28577a');}
 }
 function furnishMachining(r) { // wood machining and preparation room: dust collector, machines, timber (SDG 02-03 7.18)
   const F = roomFrame(r);
@@ -5027,6 +5142,177 @@ function furnishLibrary(r) {
   }
   const [ax, az] = F.toW(F.L / 2 - 1.2, F.W / 2 - 1.0); put('sofa', ax, F.y, az, F.rot(Math.PI), '#566b7c');
   { const [qx, qz] = F.toW(-F.L / 2 + 0.5, F.W / 2 - 0.5); plant(qx, F.y, qz, 1.2); }
+}
+function furnishPrincipal(r) {
+  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 13 + F.cz * 7));
+  // The small ancillary principal's office (ER.010b) is deliberately furnished
+  // as a compact private workroom rather than receiving the full-size office set.
+  if(F.L<3.4||F.W<2.6){
+    const rot=F.rot(Math.PI),d=F.toW(F.L/2-0.65,0);
+    put('tdesk',d[0],F.y,d[1],rot);pcAt(...P2(lp(d[0],d[1],rot,0.08,0.1),F.y+0.75),rot);
+    put('swivel',...P2(lp(d[0],d[1],rot,-0.55,0),F.y),rot,'#263746');
+    const q=F.toW(-F.L/2+0.55,0);put('filing',q[0],F.y,q[1],F.rot(0));
+    const wall=['x0','x1','z0','z1'].find(v=>v!==doorSide(r)&&freeRuns(r,v,{top:2.0,min:0.6}).length);
+    if(wall){const run=freeRuns(r,wall,{top:2.0,min:0.6})[0];atWall(r,wall,(run[0]+run[1])/2,'pinboard',F.y+0.9,'#28577a');}
+    return;
+  }
+  // Formal headteacher office: principal desk, two visitor seats, small meeting area,
+  // confidential storage, school display and a clear wheelchair-accessible route.
+  const desk = F.toW(F.L / 2 - 1.15, 0);
+  const rot = F.rot(Math.PI);
+  put('tdesk', desk[0], F.y, desk[1], rot);
+  pcAt(...P2(lp(desk[0], desk[1], rot, 0.12, 0.18), F.y + 0.75), rot);
+  put('swivel', ...P2(lp(desk[0], desk[1], rot, -0.62, 0), F.y), rot, '#263746');
+  for (const b of [-0.85, 0.85]) {
+    const [vx, vz] = F.toW(F.L / 2 - 2.45, b);
+    chair(vx, F.y, vz, F.rot(0), '#566b7c', true, r.code);
+  }
+  const meet = F.toW(-F.L / 2 + 1.55, 0);
+  roundTable(meet[0], F.y, meet[1], 0.55, '#b98b5c');
+  for (let k=0;k<3;k++) {
+    const a=k*Math.PI*2/3;
+    chair(meet[0]+Math.cos(a)*0.82,F.y,meet[1]+Math.sin(a)*0.82,a,'#405c70',true,r.code);
+  }
+  const wall = ['x0','x1','z0','z1'].filter(q=>q!==doorSide(r));
+  if (wall[0]) {
+    const run=freeRuns(r,wall[0],{top:2.2,min:1.0})[0];
+    if(run){atWall(r,wall[0],(run[0]+run[1])/2,'cupboard',F.y,'#6e563f',[1.2,1,0.65]);}
+  }
+  if (wall[1]) {
+    const run=freeRuns(r,wall[1],{top:2.2,min:1.0})[0];
+    if(run){atWall(r,wall[1],(run[0]+run[1])/2,'pinboard',F.y+0.9,'#28577a');}
+  }
+  const plantPos=F.toW(-F.L/2+0.45,F.W/2-0.45); plant(plantPos[0],F.y,plantPos[1],0.85);
+  put('globe',...P2(F.toW(-F.L/2+1.1,F.W/2-0.65),F.y+0.68),0);
+  // A headteacher's office should read as a working leadership office at close range:
+  // confidential files, a school information wall and framed school-life displays.
+  const sideA=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.2,min:1.0}).length);
+  if(sideA){const rr=freeRuns(r,sideA,{top:2.2,min:1.0});if(rr[0]){atWall(r,sideA,rr[0][0]+0.55,'filing',F.y);if(rr[0][1]-rr[0][0]>2.5)wallSign(r,sideA,rr[0][0]+1.9,F.y+1.85,periodicCell(),0.72,0.5,'sign');}}
+  if(doors.length){const [dx,dz]=doors[0]; if(!nearDoor(doors,meet[0],meet[1],1.2)) void R;}
+}
+function furnishParentsRoom(r) {
+  const F=roomFrame(r), doors=doorPts(r);
+  // Calm confidential meeting room: soft seating grouped around a low table,
+  // not a conventional staff office workstation.
+  const centre=F.toW(0,0);
+  put('sofa',...P2(F.toW(-F.L*0.22,0),F.y),F.rot(0),'#6b8190');
+  put('armchair',...P2(F.toW(F.L*0.22,-F.W*0.22),F.y),F.rot(Math.PI/2),'#9a7b5c');
+  put('armchair',...P2(F.toW(F.L*0.22,F.W*0.22),F.y),F.rot(-Math.PI/2),'#9a7b5c');
+  put('coffeeTable',centre[0],F.y,centre[1],F.rot(0));
+  const teaSide=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:1.4,min:0.9}).length);
+  if(teaSide){const run=freeRuns(r,teaSide,{top:1.4,min:0.9})[0];const p=atWall(r,teaSide,(run[0]+run[1])/2,'kitchenRun',F.y);put('kettle',...P2(lp(p.x,p.z,p.rot,0.2,0.35),F.y+0.92),p.rot);put('mug',...P2(lp(p.x,p.z,p.rot,-0.2,0.3),F.y+0.92),p.rot);}
+  const notice=['x0','x1','z0','z1'].find(q=>q!==teaSide&&freeRuns(r,q,{top:2.0,min:1.0}).length);
+  if(notice){const run=freeRuns(r,notice,{top:2.0,min:1.0})[0];atWall(r,notice,(run[0]+run[1])/2,'pinboard',F.y+0.9,'#8a6c48');}
+  const p=F.toW(-F.L/2+0.45,F.W/2-0.4);plant(p[0],F.y,p[1],0.9);
+  // Parent meetings need a welcoming, private feel rather than an office fit-out.
+  const storageSide=['x0','x1','z0','z1'].find(q=>q!==teaSide&&q!==notice&&freeRuns(r,q,{top:2.1,min:0.9}).length);
+  if(storageSide){const rr=freeRuns(r,storageSide,{top:2.1,min:0.9})[0];if(rr)atWall(r,storageSide,(rr[0]+rr[1])/2,'lowCupboard',F.y);}
+  if(doors.length){const [dx,dz]=doors[0]; if(nearDoor(doors,centre[0],centre[1],0.9)) return;}
+}
+function furnishVicePrincipal(r) {
+  const F=roomFrame(r),doors=doorPts(r),d=F.toW(F.L/2-1.0,0),rot=F.rot(Math.PI);
+  put('tdesk',d[0],F.y,d[1],rot);pcAt(...P2(lp(d[0],d[1],rot,0.12,0.15),F.y+0.75),rot);
+  put('swivel',...P2(lp(d[0],d[1],rot,-0.6,0),F.y),rot,'#2b3a4a');
+  const meeting=F.toW(-F.L/2+1.25,0);roundTable(meeting[0],F.y,meeting[1],0.55,'#c7b18e');
+  for(let k=0;k<3;k++){const a=k*Math.PI*2/3;chair(meeting[0]+Math.cos(a)*0.82,F.y,meeting[1]+Math.sin(a)*0.82,a,'#405c70',true,r.code);}
+  const sideName=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.2,min:1.0}).length);
+  if(sideName){const run=freeRuns(r,sideName,{top:2.2,min:1.0})[0];atWall(r,sideName,(run[0]+run[1])/2,'filing',F.y);atWall(r,sideName,run[0]+0.55,'pinboard',F.y+0.9,'#496f87');}
+  const p=F.toW(-F.L/2+0.4,F.W/2-0.4);plant(p[0],F.y,p[1],0.8);
+  if(doors.length&&nearDoor(doors,meeting[0],meeting[1],0.8)) return;
+}
+function furnishPastoralGuidance(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  // Small pastoral offices need a compact interview arrangement, not a full sofa suite.
+  if(F.L<4.0||F.W<3.0){
+    const rot=F.rot(Math.PI),d=F.toW(F.L/2-0.7,-F.W/2+0.55);
+    put('tdesk',d[0],F.y,d[1],rot);pcAt(...P2(lp(d[0],d[1],rot,0.08,0.1),F.y+0.75),rot);
+    put('swivel',...P2(lp(d[0],d[1],rot,-0.52,0),F.y),rot,'#2b3a4a');
+    const v=F.toW(-F.L/2+0.75,F.W/2-0.55);chair(v[0],F.y,v[1],F.rot(0),'#566b7c',true,r.code);
+    const sideName=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.0,min:0.65}).length);
+    if(sideName){const run=freeRuns(r,sideName,{top:2.0,min:0.65})[0];atWall(r,sideName,(run[0]+run[1])/2,'lowCupboard',F.y);}
+    if(doors.length&&nearDoor(doors,v[0],v[1],0.7))return;
+    return;
+  }
+  // Private pastoral / guidance conversation setting with a small staff desk,
+  // two comfortable visitor chairs and confidential document storage.
+  const desk=F.toW(F.L/2-0.9,-F.W/2+0.65),rot=F.rot(Math.PI);
+  put('tdesk',desk[0],F.y,desk[1],rot);pcAt(...P2(lp(desk[0],desk[1],rot,0.1,0.1),F.y+0.75),rot);
+  put('swivel',...P2(lp(desk[0],desk[1],rot,-0.6,0),F.y),rot,'#2b3a4a');
+  const c=F.toW(-F.L/2+1.05,F.W/2*0.35);
+  put('sofa',c[0],F.y,c[1],F.rot(0),'#6b8190');
+  const v=F.toW(F.L/2-1.1,F.W/2*0.25);
+  put('armchair',v[0],F.y,v[1],F.rot(Math.PI),'#9a7b5c');
+  const t=F.toW(-0.15,0);put('coffeeTable',t[0],F.y,t[1],F.rot(0));
+  const storage=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.1,min:0.7}).length);
+  if(storage){const rr=freeRuns(r,storage,{top:2.1,min:0.7})[0];atWall(r,storage,(rr[0]+rr[1])/2,'lowCupboard',F.y);}
+  if(doors.length&&nearDoor(doors,t[0],t[1],0.7))return;
+}
+function furnishFrontOffice(r) {
+  const F=roomFrame(r), doors=doorPts(r);
+  const rot=F.rot(Math.PI), p=F.toW(F.L/2-0.95,0);
+  put('tdesk',p[0],F.y,p[1],rot);pcAt(...P2(lp(p[0],p[1],rot,0.1,0.12),F.y+0.75),rot);
+  put('swivel',...P2(lp(p[0],p[1],rot,-0.6,0),F.y),rot,'#2b3a4a');
+  const visitor=F.toW(-F.L/2+1.0,0);
+  for(const b of [-0.55,0.55]){const q=F.toW(-F.L/2+1.15,b);chair(q[0],F.y,q[1],F.rot(0),'#566b7c',true,r.code);}
+  const wall=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.0,min:0.8}).length);
+  if(wall){const run=freeRuns(r,wall,{top:2.0,min:0.8})[0];atWall(r,wall,(run[0]+run[1])/2,'filing',F.y);}
+  if(!nearDoor(doors,visitor[0],visitor[1],1.0)) put('leaflets',...P2(F.toW(-F.L/2+0.5,F.W/2-0.3),F.y+0.75),F.rot(0));
+}
+function furnishSENLearning(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  // A differentiated learning-support room: a small-group teaching zone,
+  // individual adjustable work points, a low-stimulation retreat and storage.
+  let front=1;
+  if(doors.length){const along=F.alongX?doors[0][0]-F.cx:doors[0][1]-F.cz;front=along>0?-1:1;}
+  const tSide=F.alongX?(front>0?'x1':'x0'):(front>0?'z1':'z0');
+  teachingWall(r,tSide,18);
+  const group=F.toW(-front*(F.L*0.12),0);
+  roundTable(group[0],F.y,group[1],0.72,'#e6d9c4');
+  for(let k=0;k<4;k++){const a=k*Math.PI/2;chair(group[0]+Math.cos(a)*0.95,F.y,group[1]+Math.sin(a)*0.95,a,'#4e8d82',true,r.code);}
+  for(const [a,b] of [[front*(F.L/2-1.0),-F.W/2+1.0],[front*(F.L/2-1.0),F.W/2-1.0]]) {
+    const q=F.toW(a,b);put('workstation',q[0],F.y,q[1],F.rot(front>0?Math.PI:0));
+    const c=F.toW(a-front*0.55,b);chair(c[0],F.y,c[1],F.rot(front>0?Math.PI:0),'#2f9c95',true,r.code);
+  }
+  const den=F.toW(-front*(F.L/2-1.0),F.W/2-1.0);put('quietDen',den[0],F.y,den[1],F.rot(0));
+  const matLocal=[-front*(F.L/2-2.0),-F.W/2+1.2],mat=F.toW(matLocal[0],matLocal[1]);
+  put('softMat',mat[0],F.y,mat[1],F.rot(0),'#91b5a7',[1.8,0.18,1.5]);
+  // Keep the regulation seat in the same room-local frame as the mat. Converting
+  // world offsets back as if they were local coordinates misplaces it in rotated rooms.
+  const bean=F.toW(matLocal[0]+0.4,matLocal[1]+0.25);
+  put('beanbag',bean[0],F.y+0.08,bean[1],0.7,'#c27b75');
+  const storeSide=opposite(tSide),run=freeRuns(r,storeSide,{top:2.2,min:1.0})[0];
+  if(run)atWall(r,storeSide,(run[0]+run[1])/2,'cupboard',F.y,'#d7e1dc');
+  const boardSide=['x0','x1','z0','z1'].find(q=>q!==tSide&&q!==storeSide&&freeRuns(r,q,{top:2.0,min:1.0}).length);
+  if(boardSide){
+    const rr=freeRuns(r,boardSide,{top:2.0,min:1.0})[0];
+    if(rr){
+      const mid=(rr[0]+rr[1])/2;
+      atWall(r,boardSide,mid,'pinboard',F.y+0.9,'#4d7894');
+      wallSign(r,boardSide,mid,F.y+1.55,timetableCell(),Math.min(1.2,rr[1]-rr[0]-0.12),0.58);
+      if(rr[1]-rr[0]>2.0)atWall(r,boardSide,rr[0]+0.45,'sensoryPanel',F.y+0.12);
+    }
+  }
+}
+function furnishSENPractical(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  // Independent living / practical skills room: teaching kitchen, accessible
+  // dining/work table, laundry station and a clear route between them.
+  const kitchenSide=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:1.5,min:1.6}).length);
+  if(kitchenSide){
+    const runs=freeRuns(r,kitchenSide,{top:1.5,min:1.6});
+    for(const a of slots(runs,1.2,0.12,3)){
+      const p=atWall(r,kitchenSide,a,'kitchenRun',F.y);
+      if(a===slots(runs,1.2,0.12,3)[0]){put('labSink',...P2(lp(p.x,p.z,p.rot,0,0.15),F.y+0.9),p.rot);put('kettle',...P2(lp(p.x,p.z,p.rot,0.2,0.3),F.y+0.92),p.rot);}
+      else put('microwave',...P2(lp(p.x,p.z,p.rot,0,0.2),F.y+0.92),p.rot);
+    }
+  }
+  const dining=F.toW(0.35,0);table(dining[0],F.y,dining[1],1.6,0.85,F.rot(0),'#d7c5a5');
+  for(const [a,b] of [[-0.65,-0.62],[-0.65,0.62],[0.65,-0.62],[0.65,0.62]]){const q=F.toW(0.35+a,b);chair(q[0],F.y,q[1],F.rot(b>0?Math.PI:0),'#4f8d80',true,r.code);}
+  const laundry=['x0','x1','z0','z1'].find(q=>q!==kitchenSide&&freeRuns(r,q,{top:2.0,min:0.7}).length);
+  if(laundry){const rr=freeRuns(r,laundry,{top:2.0,min:0.7})[0];const p=atWall(r,laundry,rr[0]+0.45,'washer',F.y);atWall(r,laundry,Math.min(rr[1]-0.3,rr[0]+1.25),'shelving',F.y);}
+  const p=F.toW(-F.L/2+0.75,-F.W/2+0.7);put('ironBoard',p[0],F.y,p[1],F.rot(0.15));
+  const cupboardSide=opposite(kitchenSide||'x0'),cr=freeRuns(r,cupboardSide,{top:2.1,min:0.8})[0];if(cr)atWall(r,cupboardSide,(cr[0]+cr[1])/2,'lowCupboard',F.y);
+  if(doors.length) void nearDoor(doors,dining[0],dining[1],0.8);
 }
 function furnishOffice(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 23 + F.cz * 29));
@@ -5311,6 +5597,14 @@ function furnishHall(r) {
   for (let x = x0 + 6; x < x0 + 14; x += 1.0) fb(x, y + 1.25, z1 - 0.1, 0.9, 2.5, 0.08, 0, C.oak);
   // wire-guarded clock, speakers
   put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.3);
+  // Clearly legible multi-sport court markings, inset from the hall perimeter.
+  const lx0=x0+1.0,lx1=x1-1.0,lz0=z0+0.9,lz1=z1-0.9,midX=(lx0+lx1)/2,midZ=(lz0+lz1)/2;
+  const line=(ax,az,bx,bz,w=0.055)=>{const dx=bx-ax,dz=bz-az,len=Math.hypot(dx,dz),ang=Math.atan2(-dz,dx);fb((ax+bx)/2,y+0.012,(az+bz)/2,len,0.018,w,ang,'#f1eee1');};
+  line(lx0,lz0,lx1,lz0);line(lx1,lz0,lx1,lz1);line(lx1,lz1,lx0,lz1);line(lx0,lz1,lx0,lz0);
+  line(midX,lz0,midX,lz1,0.045);
+  for(let k=0;k<32;k++){const a=k*Math.PI*2/32,b=(k+1)*Math.PI*2/32;line(midX+Math.cos(a)*1.8,midZ+Math.sin(a)*1.8,midX+Math.cos(b)*1.8,midZ+Math.sin(b)*1.8,0.045);}
+  // Key / restricted-area boxes at each basketball end.
+  for(const gx of [lx0,lx1]){const sign=gx===lx0?1:-1,ex=gx+sign*4.8;line(gx,midZ-2.45,ex,midZ-2.45,0.045);line(ex,midZ-2.45,ex,midZ+2.45,0.045);line(ex,midZ+2.45,gx,midZ+2.45,0.045);}
 }
 function furnishPEStore(r) { // PE equipment store: shelving, mat trolley, ball cages, hurley rack (SDG 02-03 10.2)
   const F = roomFrame(r);
@@ -5400,6 +5694,12 @@ function furnishSEN(r) {
   // height-adjustable sink unit in the class base
   const ss = ['x0', 'x1', 'z0', 'z1'].find((s) => s !== tSide && s !== back && slots(freeRuns(r, s, { top: 1.4, min: 1.2 }), 1.2, 0, 1).length);
   if (ss) atWall(r, ss, slots(freeRuns(r, ss, { top: 1.4, min: 1.2 }), 1.2, 0, 1)[0], 'kitchenRun', F.y);
+  // SEN base rooms have a stronger visual structure than a standard classroom:
+  // visual timetable, tactile learning point and a clearly separated regulation corner.
+  const displaySide=['x0','x1','z0','z1'].find(q=>q!==tSide&&q!==back&&freeRuns(r,q,{top:2.2,min:1.2}).length);
+  if(displaySide){const rr=freeRuns(r,displaySide,{top:2.2,min:1.2})[0];if(rr){wallSign(r,displaySide,(rr[0]+rr[1])/2,F.y+1.55,timetableCell(),Math.min(1.45,rr[1]-rr[0]-0.15),0.62);atWall(r,displaySide,rr[0]+0.55,'sensoryPanel',F.y+0.15);}}
+  const spare=F.toW(-front*(F.L/2-0.85),-F.W/2+0.75);
+  if(!nearDoor(doors,spare[0],spare[1],0.8))put('beanbag',spare[0],F.y+0.08,spare[1],0.5,'#4e8d82');
 }
 function furnishStore(r) {
   const F = roomFrame(r);
@@ -5413,6 +5713,26 @@ function furnishStore(r) {
     for (let k = 0; k < 3; k++) { const [x, z] = F.toW(F.L / 2 - 0.8, -F.W / 2 + 0.7 + k * 0.8); for (let j = 0; j < 4; j++) put('desk1', x, F.y + j * 0.04, z, F.rot(0.02 * j)); }
   }
   for (const s of ['x0', 'x1', 'z0', 'z1']) for (const a of slots(freeRuns(r, s, { top: 2.3, min: 1.0 }), 1.0, 0.05)) atWall(r, s, a, 'shelving', F.y);
+}
+function furnishCirculation(r) {
+  const F=roomFrame(r),doors=doorPts(r),R=mulberry32(Math.round(F.cx*41+F.cz*17));
+  // Keep the travel route clear: circulation rooms receive wall-mounted
+  // wayfinding, notice points and safety equipment, not freestanding clutter.
+  const sides=['x0','x1','z0','z1'].filter(q=>freeRuns(r,q,{top:2.1,min:0.85}).length);
+  if(!sides.length)return;
+  const preferred=sides.filter(q=>q!==doorSide(r));
+  const boardSide=preferred[0]||sides[0],runs=freeRuns(r,boardSide,{top:2.1,min:0.85});
+  if(runs.length){
+    const run=runs.sort((a,b)=>(b[1]-b[0])-(a[1]-a[0]))[0],pos=(run[0]+run[1])/2;
+    atWall(r,boardSide,pos,'pinboard',F.y+0.9,['#28577a','#54765c','#8a6c48'][Math.floor(R()*3)]);
+    wallSign(r,boardSide,pos,F.y+1.55,periodicCell(),Math.min(0.9,run[1]-run[0]-0.12),0.52,'sign');
+    if(F.W>2.65&&F.L>4.0&&r.type==='lobby'){
+      const bench=F.toW(0,-F.W/2+0.48);
+      if(!nearDoor(doors,bench[0],bench[1],1.3))put('benchPE',bench[0],F.y,bench[1],F.rot(0),null,[0.65,1,0.65]);
+    }
+  }
+  const safetySide=sides.find(q=>q!==boardSide&&freeRuns(r,q,{top:2.0,min:0.55}).length);
+  if(safetySide){const rr=freeRuns(r,safetySide,{top:2.0,min:0.55})[0];atWall(r,safetySide,rr[0]+0.3,'extinguishers',F.y,null,0.85,0.02);}
 }
 function furnishPlant(r) {
   const F = roomFrame(r);
@@ -5441,6 +5761,12 @@ function furnishLobby(r) {
     put('aed', 39.56, r.y + 1.0, -11.6, 0);
     signQuad(safetyCell('aed'), 39.58, r.y + 1.75, -11.6, 0, 0.3, 0.3);
     put('matting', 42.1, r.y, -7.6, 0, null, [3.2, 1, 1.6]);
+    // Visitor waiting / orientation zone: paired seats, information point and
+    // a second planted edge; kept clear of the main entrance approach.
+    put('benchPE',42.3,r.y,-12.8,Math.PI/2,null,[0.72,1,0.72]);
+    put('benchPE',42.3,r.y,-8.6,Math.PI/2,null,[0.72,1,0.72]);
+    put('leaflets',44.0,r.y+0.65,-12.9,Math.PI);
+    put('recycleBinX',44.15,r.y,-8.0,0,null,0.65);
   }
   if (r.code === 'ER.013') { // reception / general office: counter with hatches, desk, CCTV and door-entry (SDG 02-03 8.2)
     put('receptionDesk', 41.4, r.y, -1.8, 0, null, [1, 1, 1.4]);       // visitors on the lobby (west) side, staff to the east
@@ -5495,20 +5821,35 @@ function furnishAll() {
       else if (t === 'textiles') furnishWorkshop(r, 'textiles');
       else if (t === 'graphics' || t === 'media') furnishComputers(r);
       else if (t === 'library') furnishLibrary(r);
-      else if (t === 'office') (r.code === 'ER.009' ? furnishMeeting : r.code === 'ER.013' ? furnishLobby : furnishOffice)(r);
+      else if (t === 'office') {
+        if (/Principal/i.test(r.name) && !/Vice/i.test(r.name)) furnishPrincipal(r);
+        else if (/Vice principal/i.test(r.name)) furnishVicePrincipal(r);
+        else if (/Parents/i.test(r.name)) furnishParentsRoom(r);
+        else if (r.code === 'ER.014b') furnishFrontOffice(r);
+        else if (/Guidance|Pastoral|SEN office/i.test(r.name)) furnishPastoralGuidance(r);
+        else if (/DCC|First aid|control|Resource|HSCL/i.test(r.name)) furnishOffice(r);
+        else if (r.code === 'ER.009') furnishMeeting(r);
+        else if (r.code === 'ER.013') furnishLobby(r);
+        else furnishOffice(r);
+      }
       else if (t === 'staff') furnishStaff(r);
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);
       else if (t === 'hall') furnishHall(r);
       else if (t === 'atrium') furnishAtrium(r);
       else if (t === 'music') furnishMusic(r);
-      else if (t === 'sen' || t === 'sensory') furnishSEN(r);
+      else if (t === 'sensory') furnishSEN(r);
+      else if (t === 'sen') {
+        if (/Practical activities/i.test(r.name)) furnishSENPractical(r);
+        else furnishSENLearning(r);
+      }
       else if (t === 'fitness') furnishFitness(r);
       else if (t === 'store') furnishStore(r);
       else if (t === 'plant') furnishPlant(r);
       else if (t === 'kitchen') furnishKitchenette(r);
       else if (t === 'meditation') furnishMeditation(r);
       else if (t === 'lobby') furnishLobby(r);
+      else if (t === 'corridor') furnishCirculation(r);
     } catch (e) { console.warn('furnish failed', r.code, e); }
   }
   CUR_FY = null;
@@ -6191,8 +6532,7 @@ function buildContext() {
   shed(64, 90, 50, 68, 9.5);
   shed(58, 70, 44, 52, 6, 'industrialBlue');
   IM.g('glass').box(59, 69, 0.4, 5.2, 43.6, 44.2);
-  surf(IM, 'asphalt', rectP(30, 98, 32, 46), 0.05);
-  for (let x = 32; x < 96; x += 2.6) lineMark(IM, 'markings', x, 33, x, 37.8, 0.1, 0.07);
+  // Neighbouring plots are shown without a fictitious car park absent from the submitted site plan.
   shed(87.5, 99.5, 31.5, 39.5, 6.5, 'houseWall');
   IM.build();
 
@@ -6267,6 +6607,22 @@ function crownGeometry(seed, blobs, detail = 1) {
   m.computeVertexNormals();
   return m;
 }
+function siteTreeOnRoad(x, z) {
+  const islands = [[-10, 15.4], [104.3, 15.4]];
+  const inIsland = islands.some(([cx, cz]) => Math.hypot(x - cx, z - cz) < 4.9);
+  if (x > -10 && x < 104.3 && z > 10.7 && z < 17.2 && !inIsland) return true;
+  const inSector = (cx, cz, a0, a1) => {
+    const dx = x - cx, dz = z - cz, r = Math.hypot(dx, dz);
+    let a = Math.atan2(dz, dx) * 180 / Math.PI; if (a < 0) a += 360;
+    return r > 5.0 && r < 12.2 && a >= a0 && a <= a1;
+  };
+  if (inSector(-10, 15.4, 180, 312) || inSector(104.3, 15.4, 228, 360)) return true;
+  if (z > 20.6 && z < 28.2) return true;
+  if (x > 100.8 && x < 108 && z > -28.5 && z < 3) return true;
+  if (x > 96.5 && x < 112.9 && z > -27.2 && z < -1.8) return true;
+  if (x > 14 && x < 114 && z > -60 && z < -55.5) return true;
+  return false;
+}
 function buildTrees() {
   const trunkG = new THREE.CylinderGeometry(0.12, 0.2, 1, 6); trunkG.translate(0, 0.5, 0);
   // crowns per species: broadleaf, shrub, willow, and the native mix from the landscape plan (birch, rowan, Scots pine, alder)
@@ -6295,17 +6651,18 @@ function buildTrees() {
   const crownMatV = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, vertexColors: true });
   const nm = new THREE.Matrix3(), v = new THREE.Vector3();
   for (const [list, parent, name, crowns, cast] of [[TREE_SITE, G.site, 'Trees_New_Landscaping', crownSets.hi, true], [TREE_CTX, G.trees, 'Trees_Surroundings', crownSets.lo, false]]) {
+    const visibleTrees = cast ? list.filter((t) => !siteTreeOnRoad(t.x, t.z)) : list;
     const grp = new THREE.Group(); grp.name = name; parent.add(grp);
-    const trunks = new THREE.InstancedMesh(trunkG, trunkMat, Math.max(1, list.length));
+    const trunks = new THREE.InstancedMesh(trunkG, trunkMat, Math.max(1, visibleTrees.length));
     trunks.name = name + '_trunks'; trunks.castShadow = cast;
     let ti = 0;
     // the site's own trees (seven species) are baked into one mesh; the distant ones stay instanced
     const bake = cast;
-    let nv = 0; if (bake) for (const t of list) nv += crowns[t.type].attributes.position.count;
+    let nv = 0; if (bake) for (const t of visibleTrees) nv += crowns[t.type].attributes.position.count;
     const BP = bake ? new Float32Array(nv * 3) : null, BN = bake ? new Float32Array(nv * 3) : null, BC = bake ? new Float32Array(nv * 3) : null;
     let bo = 0;
     for (const type of TYPES) {
-      const items = list.filter((t) => t.type === type);
+      const items = visibleTrees.filter((t) => t.type === type);
       if (!items.length) continue;
       const im = bake ? null : new THREE.InstancedMesh(crowns[type], crownMat, items.length);
       if (im) { im.name = name + '_' + type; im.castShadow = cast; im.receiveShadow = true; }
@@ -6735,7 +7092,7 @@ function buildActors() {
   }
   for (let i = 0; i < 4; i++) addVehicle({ kind: 'route', s: 130 + i * 160, vmax: 16, speed: 10, stopAt: pick(SETDOWN_S) });
   for (const b of CAR_PARK_BAYS) if (R() < 0.75) addVehicle({ parked: true, x: b.x, z: b.z, h: b.rot + Math.PI / 2 });
-  for (let x = 33; x < 95; x += 2.6) if (R() < 0.6) addVehicle({ parked: true, x: x + 1.3, z: 35.4, h: Math.PI / 2, ctx: true });
+  // No invented car park or parked-car row is placed on the far side of the R336.
   const cars = VEH.filter((v) => !v.isBus);
   cars.forEach((v, k) => { v.ci = k; });
   CARM = new THREE.InstancedMesh(carG, carMat, cars.length); CARM.name = 'Cars'; CARM.castShadow = false; CARM.frustumCulled = false;
@@ -6764,7 +7121,7 @@ function updateBall(dt) {
 // Walking inside and around the school: floors, stairs, ramps, lifts, doors
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
-const LEVEL_SPAN = { G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
+const LEVEL_BASE = Object.fromEntries(BLD.levels.map((L) => [L.id, L.y]));
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
   const fill = (g, r, v = 1) => {
@@ -6775,6 +7132,20 @@ function buildWalkData() {
   for (const L of BLD.levels) {
     const g = new Uint8Array(nx * nz);
     for (const r of L.coll) fill(g, r);
+    // Curved stair-tower walls were rendered but omitted from the collision grid.
+    for (const C of L.curved || []) {
+      const i0 = Math.max(0, Math.floor((C.cx - C.r1 - x0) / cell)), i1 = Math.min(nx, Math.ceil((C.cx + C.r1 - x0) / cell));
+      const j0 = Math.max(0, Math.floor((C.cz - C.r1 - z0) / cell)), j1 = Math.min(nz, Math.ceil((C.cz + C.r1 - z0) / cell));
+      for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+        const x = x0 + (i + 0.5) * cell, z = z0 + (j + 0.5) * cell;
+        const dx = x - C.cx, dz = z - C.cz, radius = Math.hypot(dx, dz);
+        let angle = Math.atan2(dz, dx) * 180 / Math.PI; if (angle < 0) angle += 360;
+        const onArc = (C.segs || []).some(([a, b]) => angle >= a && angle <= b);
+        if (onArc && radius >= C.r0 - 0.08 && radius <= C.r1 + 0.08) g[j * nx + i] = 1;
+      }
+    }
+    // Carve scheduled openings back out of any wall rectangles that overlap them.
+    for (const d of L.doors || []) if (d.box && d.kind !== 'lift') fill(g, d.box, 0);
     WK.grids[L.id] = g;
   }
   const f = new Uint8Array(nx * nz);
@@ -6804,12 +7175,29 @@ function insideFoot(x, z) {
 function wallAt(x, z, y) {
   const i = Math.floor((x - WK.x0) / WK.cell), j = Math.floor((z - WK.z0) / WK.cell);
   if (i < 0 || j < 0 || i >= WK.nx || j >= WK.nz) return false;
-  const k = j * WK.nx + i, b0 = y + 0.35, b1 = y + 1.6;
-  for (const id in WK.grids) {
-    const [lo, hi] = LEVEL_SPAN[id];
-    if (b0 < hi && b1 > lo && WK.grids[id][k]) return true;
+  const k = j * WK.nx + i;
+  // Test only the floor the player is standing on. The old broad vertical spans
+  // overlapped several storeys, so a ground-floor wall could block a first-floor
+  // doorway directly above it.
+  const room = roomAt(x, z, y);
+  let id = room?.level;
+  if (!id) {
+    let best = Infinity;
+    for (const L of BLD.levels) {
+      const dist = Math.abs(y - LEVEL_BASE[L.id]);
+      if (dist < best) { best = dist; id = L.id; }
+    }
   }
-  return false;
+  if (!id || !WK.grids[id] || !WK.grids[id][k]) return false;
+  // Lift-shaft openings are traversable only when the car is present and the
+  // corresponding lift doors are actually open at this floor.
+  const openLiftDoor = SCHOOL.doors.some((door) => {
+    if (!door.lift || door.L !== id || door.angle < 1.2 || !door.liftRef) return false;
+    const box = door.d.box, lift = door.liftRef;
+    return Math.abs(lift.y - door.d.base) < 0.1 && !lift.moving &&
+      x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3];
+  });
+  return !openLiftDoor;
 }
 function siteBlocked(x, z) {
   for (const b of COLLIDERS) if (x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) return true;
