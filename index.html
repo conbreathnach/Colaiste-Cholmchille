@@ -4978,8 +4978,7 @@ function furnishTechnologyRoom(r) {
   for(let a=F.L/2-2.0;a>-F.L/2+1.1;a-=1.85){
     for(const b of rows){
       const p=F.toW(front*a,b);if(nearDoor(doors,p[0],p[1],1.3))continue;
-      table(p[0],F.y,p[1],1.15,0.68,F.rot(0),'#aeb9bd');
-      put('workstation',...P2(F.toW(front*(a-0.35),b),F.y),F.rot(front>0?Math.PI:0));
+      put('workstation',p[0],F.y,p[1],F.rot(front>0?Math.PI:0));
       const q=F.toW(front*(a-0.65),b);chair(q[0],F.y,q[1],F.rot(front>0?Math.PI:0),'#397f83',true,r.code);
       // Small electronics / coding project board on each station.
       fb(p[0],F.y+0.76,p[1],0.38,0.035,0.24,F.rot(0),'#263b4a');
