@@ -4823,6 +4823,8 @@ function furnishWorkshop(r, kind) {
   const eng = /Engineer/i.test(r.name), constr = /Construction|Wood/i.test(r.name);
   if (kind === 'art') return furnishArt(r);
   if (eng) return furnishEngineering(r);
+  if (/Construction/i.test(r.name)) return furnishConstructionStudies(r);
+  if (/Technology room/i.test(r.name)) return furnishTechnologyRoom(r);
   if (kind === 'homeec') return furnishHomeEc(r);
   if (kind === 'textiles') return furnishTextiles(r);
   let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
@@ -4933,6 +4935,63 @@ function furnishEngineering(r) {
     if (safe[0] !== undefined) atWall(r, dSide, safe[0], 'extinguishers', F.y, null, 1, 0.02);
     if (safe[1] !== undefined) atWall(r, dSide, safe[1], 'firstAidBox', F.y + 1.4);
   }
+}
+function furnishConstructionStudies(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  let front=1;
+  if(doors.length){const [dx,dz]=doors[0],a=F.alongX?dx-F.cx:dz-F.cz;front=a>0?-1:1;}
+  const tSide=F.alongX?(front>0?'x1':'x0'):(front>0?'z1':'z0');
+  teachingWall(r,tSide,16);
+  // A central drawing / model-making island, deliberately not the metalwork
+  // fabrication benches used in Engineering.
+  const centre=F.toW(0,0);
+  table(centre[0],F.y,centre[1],Math.min(2.6,F.L-2.0),1.25,F.rot(0),'#c5a27c');
+  for(const [a,b] of [[-0.8,-0.82],[-0.8,0.82],[0.8,-0.82],[0.8,0.82]]){
+    const p=F.toW(a,b); stoolSeat(p[0],F.y,p[1],F.rot(b>0?Math.PI:0),r.code,'#687b86');
+  }
+  // Timber cutting/assembly trestles and material sample racks.
+  for(const a of [-F.L*0.25,F.L*0.25]){
+    const p=F.toW(a,-F.W*0.22);
+    fb(p[0],F.y+0.43,p[1],Math.min(1.7,F.L*0.22),0.86,0.72,F.rot(0),'#806346');
+    fb(p[0],F.y+0.89,p[1],Math.min(1.8,F.L*0.23),0.06,0.78,F.rot(0),'#c5a27c');
+    for(let k=0;k<3;k++)fb(p[0]-0.45+k*0.45,F.y+0.95,p[1],0.32,0.025,0.12,F.rot(0),['#b28b60','#8c9a9e','#c3b9a2'][k]);
+  }
+  const longSides=F.alongX?['z0','z1']:['x0','x1'];
+  for(const sideName of longSides){
+    const runs=freeRuns(r,sideName,{top:2.4,min:1.2});
+    const positions=slots(runs,1.8,0.25,3);
+    positions.forEach((a,i)=>atWall(r,sideName,a,['timberRack','pillarDrill','bandsaw'][i%3],F.y,null,1,0.4));
+    const boards=freeRuns(r,sideName,{top:2.7,min:1.2});
+    if(boards.length)atWall(r,sideName,(boards[0][0]+boards[0][1])/2,'toolBoard',F.y+1.35);
+  }
+  const back=opposite(tSide),br=freeRuns(r,back,{top:2.3,min:1.3})[0];
+  if(br){atWall(r,back,br[0]+0.55,'shelving',F.y);atWall(r,back,br[1]-0.55,'timberRack',F.y);}
+  if(doors.length){const ds=doorSide(r),rr=slots(freeRuns(r,ds,{top:2,min:0.6}),0.6,0.15,2);if(rr[0]!==undefined)atWall(r,ds,rr[0],'extinguishers',F.y,null,1,0.02);if(rr[1]!==undefined)atWall(r,ds,rr[1],'firstAidBox',F.y+1.4);}
+}
+function furnishTechnologyRoom(r) {
+  const F=roomFrame(r),doors=doorPts(r);
+  let front=1;
+  if(doors.length){const [dx,dz]=doors[0],a=F.alongX?dx-F.cx:dz-F.cz;front=a>0?-1:1;}
+  const tSide=F.alongX?(front>0?'x1':'x0'):(front>0?'z1':'z0');
+  teachingWall(r,tSide,19);
+  const rows=F.W>5.3?[-1.45,0,1.45]:[-0.9,0.9];
+  for(let a=F.L/2-2.0;a>-F.L/2+1.1;a-=1.85){
+    for(const b of rows){
+      const p=F.toW(front*a,b);if(nearDoor(doors,p[0],p[1],1.3))continue;
+      table(p[0],F.y,p[1],1.15,0.68,F.rot(0),'#aeb9bd');
+      put('workstation',...P2(F.toW(front*(a-0.35),b),F.y),F.rot(front>0?Math.PI:0));
+      const q=F.toW(front*(a-0.65),b);chair(q[0],F.y,q[1],F.rot(front>0?Math.PI:0),'#397f83',true,r.code);
+      // Small electronics / coding project board on each station.
+      fb(p[0],F.y+0.76,p[1],0.38,0.035,0.24,F.rot(0),'#263b4a');
+    }
+  }
+  const sides=['x0','x1','z0','z1'].filter(q=>q!==tSide);
+  for(const sideName of sides){
+    const rr=slots(freeRuns(r,sideName,{top:2.2,min:1.1}),1.1,0.2,3);
+    rr.forEach((a,i)=>atWall(r,sideName,a,['lowCupboard','shelving','toolBoard'][i%3],F.y));
+  }
+  const back=opposite(tSide),br=freeRuns(r,back,{top:2.2,min:1.2})[0];
+  if(br){atWall(r,back,(br[0]+br[1])/2,'pinboard',F.y+0.9,'#28577a');}
 }
 function furnishMachining(r) { // wood machining and preparation room: dust collector, machines, timber (SDG 02-03 7.18)
   const F = roomFrame(r);
