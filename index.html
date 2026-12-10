@@ -5274,12 +5274,24 @@ function furnishSENLearning(r) {
     const c=F.toW(a-front*0.55,b);chair(c[0],F.y,c[1],F.rot(front>0?Math.PI:0),'#2f9c95',true,r.code);
   }
   const den=F.toW(-front*(F.L/2-1.0),F.W/2-1.0);put('quietDen',den[0],F.y,den[1],F.rot(0));
-  const mat=F.toW(-front*(F.L/2-2.0),-F.W/2+1.2);put('softMat',mat[0],F.y,mat[1],F.rot(0),'#91b5a7',[1.8,0.18,1.5]);
-  put('beanbag',...P2(F.toW(mat[0]-F.cx+0.4,mat[1]-F.cz+0.25),F.y+0.08),0.7,'#c27b75');
+  const matLocal=[-front*(F.L/2-2.0),-F.W/2+1.2],mat=F.toW(matLocal[0],matLocal[1]);
+  put('softMat',mat[0],F.y,mat[1],F.rot(0),'#91b5a7',[1.8,0.18,1.5]);
+  // Keep the regulation seat in the same room-local frame as the mat. Converting
+  // world offsets back as if they were local coordinates misplaces it in rotated rooms.
+  const bean=F.toW(matLocal[0]+0.4,matLocal[1]+0.25);
+  put('beanbag',bean[0],F.y+0.08,bean[1],0.7,'#c27b75');
   const storeSide=opposite(tSide),run=freeRuns(r,storeSide,{top:2.2,min:1.0})[0];
   if(run)atWall(r,storeSide,(run[0]+run[1])/2,'cupboard',F.y,'#d7e1dc');
   const boardSide=['x0','x1','z0','z1'].find(q=>q!==tSide&&q!==storeSide&&freeRuns(r,q,{top:2.0,min:1.0}).length);
-  if(boardSide){const rr=freeRuns(r,boardSide,{top:2.0,min:1.0})[0];atWall(r,boardSide,(rr[0]+rr[1])/2,'pinboard',F.y+0.9,'#4d7894');}
+  if(boardSide){
+    const rr=freeRuns(r,boardSide,{top:2.0,min:1.0})[0];
+    if(rr){
+      const mid=(rr[0]+rr[1])/2;
+      atWall(r,boardSide,mid,'pinboard',F.y+0.9,'#4d7894');
+      wallSign(r,boardSide,mid,F.y+1.55,timetableCell(),Math.min(1.2,rr[1]-rr[0]-0.12),0.58);
+      if(rr[1]-rr[0]>2.0)atWall(r,boardSide,rr[0]+0.45,'sensoryPanel',F.y+0.12);
+    }
+  }
 }
 function furnishSENPractical(r) {
   const F=roomFrame(r),doors=doorPts(r);
