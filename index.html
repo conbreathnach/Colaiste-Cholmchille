@@ -5185,6 +5185,10 @@ function furnishPrincipal(r) {
   }
   const plantPos=F.toW(-F.L/2+0.45,F.W/2-0.45); plant(plantPos[0],F.y,plantPos[1],0.85);
   put('globe',...P2(F.toW(-F.L/2+1.1,F.W/2-0.65),F.y+0.68),0);
+  // A headteacher's office should read as a working leadership office at close range:
+  // confidential files, a school information wall and framed school-life displays.
+  const sideA=['x0','x1','z0','z1'].find(q=>q!==doorSide(r)&&freeRuns(r,q,{top:2.2,min:1.0}).length);
+  if(sideA){const rr=freeRuns(r,sideA,{top:2.2,min:1.0});if(rr[0]){atWall(r,sideA,rr[0][0]+0.55,'filing',F.y);if(rr[0][1]-rr[0][0]>2.5)wallSign(r,sideA,rr[0][0]+1.9,F.y+1.85,periodicCell(),0.72,0.5,'sign');}}
   if(doors.length){const [dx,dz]=doors[0]; if(!nearDoor(doors,meet[0],meet[1],1.2)) void R;}
 }
 function furnishParentsRoom(r) {
@@ -5201,6 +5205,9 @@ function furnishParentsRoom(r) {
   const notice=['x0','x1','z0','z1'].find(q=>q!==teaSide&&freeRuns(r,q,{top:2.0,min:1.0}).length);
   if(notice){const run=freeRuns(r,notice,{top:2.0,min:1.0})[0];atWall(r,notice,(run[0]+run[1])/2,'pinboard',F.y+0.9,'#8a6c48');}
   const p=F.toW(-F.L/2+0.45,F.W/2-0.4);plant(p[0],F.y,p[1],0.9);
+  // Parent meetings need a welcoming, private feel rather than an office fit-out.
+  const storageSide=['x0','x1','z0','z1'].find(q=>q!==teaSide&&q!==notice&&freeRuns(r,q,{top:2.1,min:0.9}).length);
+  if(storageSide){const rr=freeRuns(r,storageSide,{top:2.1,min:0.9})[0];if(rr)atWall(r,storageSide,(rr[0]+rr[1])/2,'lowCupboard',F.y);}
   if(doors.length){const [dx,dz]=doors[0]; if(nearDoor(doors,centre[0],centre[1],0.9)) return;}
 }
 function furnishVicePrincipal(r) {
@@ -5676,6 +5683,12 @@ function furnishSEN(r) {
   // height-adjustable sink unit in the class base
   const ss = ['x0', 'x1', 'z0', 'z1'].find((s) => s !== tSide && s !== back && slots(freeRuns(r, s, { top: 1.4, min: 1.2 }), 1.2, 0, 1).length);
   if (ss) atWall(r, ss, slots(freeRuns(r, ss, { top: 1.4, min: 1.2 }), 1.2, 0, 1)[0], 'kitchenRun', F.y);
+  // SEN base rooms have a stronger visual structure than a standard classroom:
+  // visual timetable, tactile learning point and a clearly separated regulation corner.
+  const displaySide=['x0','x1','z0','z1'].find(q=>q!==tSide&&q!==back&&freeRuns(r,q,{top:2.2,min:1.2}).length);
+  if(displaySide){const rr=freeRuns(r,displaySide,{top:2.2,min:1.2})[0];if(rr){wallSign(r,displaySide,(rr[0]+rr[1])/2,F.y+1.55,timetableCell(),Math.min(1.45,rr[1]-rr[0]-0.15),0.62);atWall(r,displaySide,rr[0]+0.55,'sensoryPanel',F.y+0.15);}}
+  const spare=F.toW(-front*(F.L/2-0.85),-F.W/2+0.75);
+  if(!nearDoor(doors,spare[0],spare[1],0.8))put('beanbag',spare[0],F.y+0.08,spare[1],0.5,'#4e8d82');
 }
 function furnishStore(r) {
   const F = roomFrame(r);
