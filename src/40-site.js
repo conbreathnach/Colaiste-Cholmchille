@@ -87,6 +87,38 @@ function strip(part, key, pts, width, yFn) {
     g.face(q, undefined, c.clone().setY(c.y - 5));
   }
 }
+// a strip laid on the drawn terrain (terrainY + dy): the centre line is resampled about every metre and split into
+// bands across, so the surface follows the ground instead of spanning it in long flat panels
+function groundStrip(part, key, pts, width, dy, bands = 3) {
+  const P = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [ax, az] = pts[i], [bx, bz] = pts[i + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az)));
+    for (let k = 0; k < n; k++) P.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n]);
+  }
+  P.push(pts[pts.length - 1]);
+  const rows = P.map((p, i) => {
+    const a = P[Math.max(0, i - 1)], c = P[Math.min(P.length - 1, i + 1)];
+    const l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, dx = (c[0] - a[0]) / l, dz = (c[1] - a[1]) / l;
+    const row = [];
+    for (let b = 0; b <= bands; b++) { const o = -width / 2 + (width * b) / bands, x = p[0] - dz * o, z = p[1] + dx * o; row.push(V3(x, terrainY(x, z) + dy, z)); }
+    return row;
+  });
+  const g = part.g(key);
+  for (let i = 0; i < rows.length - 1; i++) for (let b = 0; b < bands; b++) {
+    const q = [rows[i][b + 1], rows[i][b], rows[i + 1][b], rows[i + 1][b + 1]];
+    const c = q.reduce((s, v) => s.add(v), V3(0, 0, 0)).multiplyScalar(0.25);
+    g.face(q, undefined, c.clone().setY(c.y - 5));
+  }
+}
+// south of the building the outdoor surface falls with the ground: the terrace paving (terrain + 0.05) where it runs,
+// grass elsewhere. siteY: the surface a piece of street furniture stands on (east footpath, south side, else paving)
+const SOUTH_TERRACE = [[-3, -49.9], [20, -50.9], [40, -49.6], [72, -49.4], [85.6, -48.8]];
+function southY(x, z) { return terrainY(x, z) + (distToPolyline(x, z, SOUTH_TERRACE) <= 1.5 ? 0.05 : 0); }
+function siteY(x, z) {
+  if (x > -4.4 && x < -0.5 && z > -45.5 && z < 1.6) return 0.06; // east footpath (brushed concrete)
+  if (z < -46.5) return southY(x, z);
+  return Y_PAVE;
+}
 function lineMark(part, key, x0, z0, x1, z1, w, y) {
   const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz);
   const nx = (-dz / l) * w / 2, nz = (dx / l) * w / 2;
@@ -161,7 +193,7 @@ function fitTree(t) {
 function pruneTrees(list) { for (let i = list.length - 1; i >= 0; i--) { const s0 = list[i].s; if (!fitTree(list[i])) TREE_LOG.push(['drop', list.splice(i, 1)[0]]); else if (list[i].s < s0) TREE_LOG.push(['shrink', list[i], s0]); } }
 const TREE_LOG = [];
 function tree(list, x, z, s = 1, type = 'broad') {
-  const t = { x, z, y: groundHeight(x, z), s, type, r: rnd() * Math.PI * 2 };
+  const t = { x, z, y: terrainY(x, z), s, type, r: rnd() * Math.PI * 2 };
   if (WK.foot) { const s0 = t.s; if (!fitTree(t)) { TREE_LOG.push(['drop', t]); return null; } if (t.s < s0) TREE_LOG.push(['shrink', t, s0]); }
   list.push(t); return t;
 }
@@ -235,7 +267,7 @@ function buildSiteWorks() {
   for (const r of PAVE_RECTS) surf(S, 'paving', rectP(...r), Y_PAVE);
   for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners and the shared path round the east turning head
   surf(S, 'paving', rectP(47.9, 74.3, -28.6, -6.7), Y_PAVE);          // courtyard
-  strip(S, 'paving', [[-3, -49.9], [20, -50.9], [40, -49.6], [72, -49.4], [85.6, -48.8]], 3.0, (x, z) => groundHeight(x, z) + 0.05); // south terrace
+  groundStrip(S, 'paving', SOUTH_TERRACE, 3.0, 0.05); // south terrace, on the falling ground (was flat 20 m panels the ground poked through)
   surf(S, 'paving', rectP(86.2, 99.5, -44.5, -9.6), Y_PAVE);          // west service yard
   surf(S, 'pathConcrete', rectP(-4.4, -0.5, -45.5, 1.6), 0.06);       // east footpath (brushed concrete), up to the path round the turning head
   // kerb between plaza and set-down lane
@@ -245,7 +277,7 @@ function buildSiteWorks() {
   surf(S, 'asphalt', rectP(6.5, 92, LE.Z0, LE.Z1), Y_ROAD);
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
   surf(S, 'asphalt', rectP(100.8, 108, -28.5, 2.0), Y_ROAD);
-  strip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, () => Y_ROAD + 0.002);
+  groundStrip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, 0.032); // access road down to the service road (was flat at 0.03 and floated 1.5 m over the slope)
   surf(S, 'asphalt', rectP(14, 114, -60, -55.5), Y_PITCH + 0.03);    // service road
   strip(S, 'asphalt', [[112.5, -57.7], [114.5, -57.7]], 4.5, () => Y_PITCH + 0.03);
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
@@ -346,6 +378,7 @@ function buildSiteWorks() {
     g.box(x0 - 0.2, x1 + 0.2, 2.5, 2.62, z0 - 0.3, z1 + 0.2);
     S.g('shelterGlass').face([V3(x0, 0.2, z0), V3(x1, 0.2, z0), V3(x1, 2.4, z0), V3(x0, 2.4, z0)], 1, V3(66, 1, 12));
     S.g('door').box(x0 + 0.3, x1 - 0.3, 0.45, 0.5, z0 + 0.1, z0 + 0.5);
+    for (const x of [x0 + 0.7, (x0 + x1) / 2, x1 - 0.7]) g.box(x - 0.03, x + 0.03, Y_PAVE, 0.45, z0 + 0.2, z0 + 0.4); // bench legs
   }
   // sheltered bike parking: NE (diagonal) and W
   function bikeShelter(ax, az, bx, bz) {
@@ -406,7 +439,9 @@ function buildSiteWorks() {
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2, a2 = ((i + 1) / 12) * Math.PI * 2;
       g.face([V3(90.3, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(94.9, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(94.9, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r), V3(90.3, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r)], 1, V3(92.6, 1.0, z));
+      for (const [xe, xt] of [[90.3, 90.05], [94.9, 95.15]]) g.face([V3(xe, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(xe, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r), V3(xt, 1.0, z)], 1, V3(92.6, 1.0, z)); // shallow domed ends
     }
+    for (const x of [91.0, 94.2]) { S.g('concrete').box(x - 0.15, x + 0.15, Y_PAVE + 0.03, 0.62, z - 0.42, z + 0.42); S.g('steel').box(x - 0.17, x + 0.17, 0.5, 0.56, z - 0.36, z + 0.36); } // saddles up to the tank
   }
   const co = new Part('Caretaker_Office', G.site);
   co.g('render').box(90.7, 96.4, 0, 3.0, -39.4, -37.0);

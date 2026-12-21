@@ -223,7 +223,9 @@ function definePrefabs() {
   prefab('grabRail', 'small', (P) => { P.rod(0.07, 0, -0.3, 0.07, 0, 0.3, 0.018, PC.white); for (const z of [-0.3, 0.3]) P.rod(0, 0, z, 0.07, 0, z, 0.018, PC.white); }); // horizontal 600, tinted (contrasting)
   prefab('grabRailV', 'small', (P) => { P.rod(0.07, -0.3, 0, 0.07, 0.3, 0, 0.018, PC.white); for (const y of [-0.3, 0.3]) P.rod(0, y, 0, 0.07, y, 0, 0.018, PC.white); });
   prefab('dropRail', 'small', (P) => { P.box(0, 0.05, -0.08, 0.08, -0.06, 0.06, PC.white); P.rod(0.05, 0, 0, 0.75, 0, 0, 0.018, PC.white); P.rod(0.05, -0.05, 0, 0.72, -0.05, 0, 0.012, PC.white); });
-  prefab('pullCord', 'small', (P) => { P.box(-0.06, 0.06, 2.39, 2.4, -0.06, 0.06, PC.off); P.rod(0, 2.4, 0, 0, 0.08, 0, 0.004, PC.red); for (const y of [0.1, 0.9]) P.cyl(0, 0, 0.03, y - 0.02, y + 0.02, PC.red, 8); }); // emergency pull cord, bangles at 100 and 900 mm
+  prefab('pullCordTop', 'small', (P) => { P.rod(0, 0, 0, 0, -1, 0, 0.004, PC.red); }); // cord above 2.4 m, scaled in y up to the ceiling rose
+  prefab('ceilRose', 'small', (P) => { P.box(-0.06, 0.06, -0.012, 0, -0.06, 0.06, PC.off); });
+  prefab('pullCord', 'small', (P) => { P.rod(0, 2.4, 0, 0, 0.08, 0, 0.004, PC.red); for (const y of [0.1, 0.9]) P.cyl(0, 0, 0.03, y - 0.02, y + 0.02, PC.red, 8); }); // emergency pull cord, bangles at 100 and 900 mm
   prefab('hooks', 'small', (P) => { P.box(0, 0.02, -0.04, 0.04, -0.45, 0.45, PC.oak); for (let k = 0; k < 5; k++) { const z = -0.36 + k * 0.18; P.rod(0.02, 0, z, 0.08, 0.04, z, 0.008, PC.chrome); } });
   prefab('cubWall', 'prop', (P) => P.box(-0.5, 0.5, 0, 1, -0.5, 0.5, PC.white)); // scaled partition (full height, solid)
   prefab('cubDoor', 'prop', (P) => { // 800 wide cubicle door leaf, hinge at z = 0, closing along +z; handle and indicator lock
@@ -361,14 +363,14 @@ function definePrefabs() {
   prefab('microwave', 'small', (P) => { P.box(0, 0.38, 0, 0.28, -0.25, 0.25, PC.off); P.box(0.38, 0.385, 0.04, 0.24, -0.22, 0.1, PC.black); P.box(0.38, 0.385, 0.04, 0.24, 0.13, 0.22, PC.grey); });
   prefab('boiler', 'small', (P) => { P.box(0, 0.2, 0, 0.42, -0.2, 0.2, PC.chrome); P.box(0.2, 0.205, 0.05, 0.1, -0.15, 0.15, PC.black); P.cyl(0.24, 0, 0.012, -0.05, 0.03, PC.black, 6); }); // wall-mounted water boiler
   prefab('kettle', 'small', (P) => { P.cyl(0, 0, 0.085, 0, 0.22, PC.off, 10, 0.07); P.box(-0.1, -0.07, 0.05, 0.2, -0.015, 0.015, PC.dark); });
-  prefab('dishwasher', 'prop', (P) => { P.box(0, 0.6, 0.1, 0.85, -0.3, 0.3, PC.off); P.box(0.6, 0.605, 0.75, 0.82, -0.25, 0.25, PC.grey); });
+  prefab('dishwasher', 'prop', (P) => { P.box(0.05, 0.55, 0, 0.1, -0.3, 0.3, PC.dark); P.box(0, 0.6, 0.1, 0.85, -0.3, 0.3, PC.off); P.box(0.6, 0.605, 0.75, 0.82, -0.25, 0.25, PC.grey); });
   prefab('kitchenUnit', 'prop', (P) => { // 1.2 m base units, worktop and wall cupboard (no sink): the rest of a kitchen run
-    P.box(0, 0.6, 0.1, 0.88, -0.6, 0.6, PC.off); P.box(0, 0.62, 0.88, 0.92, -0.6, 0.6, '#7d6a58');
+    P.box(0, 0.55, 0, 0.1, -0.6, 0.6, PC.dark); P.box(0, 0.6, 0.1, 0.88, -0.6, 0.6, PC.off); P.box(0, 0.62, 0.88, 0.92, -0.6, 0.6, '#7d6a58');
     P.box(0.6, 0.605, 0.72, 0.84, -0.58, 0.58, '#e7ecee'); P.box(0.6, 0.605, 0.14, 0.7, -0.58, -0.01, '#e7ecee'); P.box(0.6, 0.605, 0.14, 0.7, 0.01, 0.58, '#e7ecee');
     P.box(0, 0.35, 1.45, 2.15, -0.6, 0.6, PC.off); P.box(0.35, 0.355, 1.47, 2.13, -0.58, 0.58, '#e7ecee');
   });
   prefab('kitchenRun', 'prop', (P) => { // 1.2 m staff / SEN kitchen unit with sink, worktop and wall cupboard
-    P.box(0, 0.6, 0.1, 0.88, -0.6, 0.6, PC.off); P.box(0, 0.62, 0.88, 0.92, -0.6, 0.6, '#7d6a58');
+    P.box(0, 0.55, 0, 0.1, -0.6, 0.6, PC.dark); P.box(0, 0.6, 0.1, 0.88, -0.6, 0.6, PC.off); P.box(0, 0.62, 0.88, 0.92, -0.6, 0.6, '#7d6a58');
     P.box(0.12, 0.5, 0.86, 0.925, -0.45, 0.05, '#b8bdbf'); P.cyl(0.08, -0.2, 0.016, 0.92, 1.12, PC.chrome, 6); P.rod(0.08, 1.12, -0.2, 0.25, 1.14, -0.2, 0.014, PC.chrome);
     P.box(0.6, 0.605, 0.14, 0.84, -0.58, -0.01, '#e7ecee'); P.box(0.6, 0.605, 0.14, 0.84, 0.01, 0.58, '#e7ecee');
     P.box(0, 0.35, 1.45, 2.15, -0.6, 0.6, PC.off); P.box(0.35, 0.355, 1.47, 2.13, -0.58, 0.58, '#e7ecee');
