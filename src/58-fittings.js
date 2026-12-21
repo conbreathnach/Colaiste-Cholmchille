@@ -36,8 +36,10 @@ function lockersPass() {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     const F = roomFrame(r);
     const sides = F.alongX ? ['z0', 'z1'] : ['x0', 'x1'];
+    const oneSide = F.W < 2.6; // a 2.4 m corridor keeps 1.95 m clear with lockers down one side only
+    let used = false;
     for (const s of sides) {
-      if (n >= target) break;
+      if (n >= target || (oneSide && used)) break;
       const S = side(r, s);
       for (const [a0, a1] of freeRuns(r, S, { top: 2.15, min: 1.25, margin: 0.4 })) {
         // banks of up to ten units with a 0.8 m gap between banks
@@ -47,7 +49,7 @@ function lockersPass() {
           const col = LOCKER_COLS[bank++ % LOCKER_COLS.length];
           for (let i = 0; i < k; i++) atWall(r, s, a + 0.2025 + i * 0.405, 'locker', r.y, col);
           claim(r, s, a, a + k * 0.405);
-          n += k; a += k * 0.405 + 0.8;
+          n += k; a += k * 0.405 + 0.8; used = true;
         }
       }
     }
