@@ -10,7 +10,7 @@ async function init() {
     progress('Mixing the materials…', 0.05); await nextFrame();
     buildMaterials();
     try { await Promise.race([Promise.all([document.fonts.load('400 80px "Uncial Antiqua"'), document.fonts.load('600 24px "IBM Plex Sans"'), document.fonts.load('400 16px "IBM Plex Sans"')]), new Promise((r) => setTimeout(r, 1800))]); } catch (e) { /* fallback font */ }
-    definePrefabs();
+    definePrefabs(); for (const f of HOOK.prefabs) f();
     TEX.sign = texSign('Coláiste Cholmcille', '400 80px "Uncial Antiqua", "Iowan Old Style", Georgia, serif');
     progress('Shaping the land down to Galway Bay…', 0.14); await nextFrame();
     buildTerrain(); buildHorizon(); SKY = buildSky();
@@ -24,7 +24,7 @@ async function init() {
     progress('Fitting out every room: desks, lockers, toilets, labs…', 0.6); await nextFrame();
     furnishAll();
     buildSiteDetail();
-    buildDrainageDetail();
+    buildDrainageDetail(); for (const f of HOOK.site) f();
     buildProps();
     prepDoors();
     progress('Building the neighbours and stone walls…', 0.7); await nextFrame();
@@ -49,6 +49,8 @@ async function init() {
     window.__ready = true;
     clock.start();
     renderer.setAnimationLoop(frame);
+    try { for (const f of HOOK.world) await f(); } catch (e) { console.error(e); } // the school stays usable if the wider world fails
+    window.__worldReady = true;
   } catch (err) {
     console.error(err);
     const el = document.getElementById('loadError');
@@ -85,6 +87,7 @@ function frame() {
   SKY.position.copy(camera.position);
   // the sky reflection map is rebuilt at most ~3 times a second while the time slider moves
   if (envDirty && elapsed - lastEnvT > 0.3) { updateEnv(SKY); lastEnvT = elapsed; }
+  for (const f of HOOK.frame) f(dt, elapsed);
   updateLabels();
   updateRoomTags();
   updateCompass();

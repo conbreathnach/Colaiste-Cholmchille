@@ -9,6 +9,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 // ---------------------------------------------------------------------------
 
 const IS_TOUCH = window.matchMedia('(pointer: coarse)').matches;
+// Extension points, so a new part of the model can live in its own file without editing the start-up code (90-main.js):
+//   HOOK.prefabs.push(() => {...})        more prefab() definitions, run at the end of definePrefabs
+//   HOOK.site.push(() => {...})           more objects on the site or in rooms, run after the furniture, before instancing
+//   HOOK.world.push(async () => {...})    the wider world, run after the first frame is on screen
+//   HOOK.frame.push((dt, elapsed) => {})  per-frame work (keep it cheap, allocate nothing)
+const HOOK = { prefabs: [], site: [], world: [], frame: [] };
 // matte surfaces use cheaper Lambert shading; only shiny ones (glass, metal, water) pay for PBR
 // Matte surfaces use cheap Lambert shading on the website; glass, metal and polished surfaces keep full PBR.
 // The PBR values are kept so the GLB download still gets proper materials.
