@@ -89,6 +89,9 @@ function strip(part, key, pts, width, yFn) {
 }
 function lineMark(part, key, x0, z0, x1, z1, w, y) {
   const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz);
+  // long lines go down in pieces of 6 m or less: a long thin sliver gets a wild depth slope on some GPUs, and the
+  // paint's polygon offset then pulls it through hedges and walls in front of it
+  if (l > 8) { const n = Math.ceil(l / 6); for (let k = 0; k < n; k++) lineMark(part, key, x0 + (dx * k) / n, z0 + (dz * k) / n, x0 + (dx * (k + 1)) / n, z0 + (dz * (k + 1)) / n, w, y); return; }
   const nx = (-dz / l) * w / 2, nz = (dx / l) * w / 2;
   part.g(key).face([V3(x0 + nx, y, z0 + nz), V3(x1 + nx, y, z1 + nz), V3(x1 - nx, y, z1 - nz), V3(x0 - nx, y, z0 - nz)], 1, V3(x0, y - 1, z0));
 }
