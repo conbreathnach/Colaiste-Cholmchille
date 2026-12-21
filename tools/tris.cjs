@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const [,, html, setup = ''] = process.argv;
 const THREE_DIR = path.join(__dirname, '../node_modules/three');
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await require('./lib.cjs').launch(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => {

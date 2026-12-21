@@ -5,7 +5,7 @@ const [,, html, outDir, levels, ...only] = process.argv;
 const THREE_DIR = path.join(__dirname, '../node_modules/three');
 (async () => {
   fs.mkdirSync(outDir, { recursive: true });
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await require('./lib.cjs').launch(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 640, height: 420 }, deviceScaleFactor: 1 })).newPage();
   const logs = [];
   page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));

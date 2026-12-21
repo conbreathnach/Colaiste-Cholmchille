@@ -19,7 +19,7 @@ new GLTFLoader().load('https://x.test/model.glb', (g) => {
 }, undefined, (e) => { window.done = 'ERR ' + e.message; });
 </script></body></html>`;
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await require('./lib.cjs').launch(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 1200, height: 750 } })).newPage();
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));
   await page.route('https://x.test/**', (route) => {

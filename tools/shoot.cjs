@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const [,, html, out, W = '1280', H = '800', mobile = '0', actionsJson = '[]'] = process.argv;
 const THREE_DIR = path.join(__dirname, '../node_modules/three');
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const browser = await require('./lib.cjs').launch(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const ctxOpts = Object.assign(mobile === '1' ? { ...devices['iPhone 13'] } : { viewport: { width: +W, height: +H }, deviceScaleFactor: 1 }, process.env.DARK ? { colorScheme: 'dark' } : {});
   const ctx = await browser.newContext(ctxOpts);
   const page = await ctx.newPage();

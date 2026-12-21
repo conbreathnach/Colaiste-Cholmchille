@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const [,, html, planFile, outPrefix] = process.argv;
 const THREE_DIR = path.join(__dirname, '../node_modules/three');
 (async () => {
-  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+  const browser = await require('./lib.cjs').launch(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await (await browser.newContext({ viewport: { width: 960, height: 600 } })).newPage();
   const logs = [];
   page.on('pageerror', (e) => logs.push('[pageerror] ' + e.message));
