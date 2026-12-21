@@ -24,9 +24,14 @@ near_vec.json = {
   "trees":  flat list [x, z, kind, flag, ...] x,z decimetres absolute; kind 0 hawthorn 1 sycamore 2 other broadleaf 3 conifer; flag 0 mapped 1 generated
   "places": [{ga, en, x, z, k, y}]  x,z metres (1 decimal); k kind; y priority 1 (most important) .. 4
 }
-far_vec.json = { "v":1, "roads":[{c,w,n,r,p}] (p in metres, delta coded, ints),
-   "buildings": flat [x, z, width, depth, angle*100, kind, ...] (metres ints; kind 0 house 1 shed 2 other/large 3 church 4 shop 5 school 6 factory),
-   "places": [{ga,en,x,z,k,y,h}], "coast": [] }
+far_vec.json = { "v":1, "roads":[{c,w,n,r,p}], "buildings": flat list, "places":[{ga,en,x,z,k,y,h}], "coast": [] }
+  roads: c "regional"|"local"|"lane", w metres (4-8), p = flat INTEGER METRES [x0,z0,dx,dz,...] (first absolute, then deltas); roads inside NEAR are cut away
+  buildings: six numbers per building, sorted by 500 m grid cell: [dx, dz, w, d, a, kind]
+        dx,dz: centre in integer metres as a DELTA from the previous building (first one from 0,0); w,d: oriented rectangle sides in DECIMETRES
+        (w along the axis, w >= d); a: angle of the w axis from model +x toward +z in 1/100 degree (multiples of 50, range -9000..9000);
+        kind 0 house 1 shed/garage/farm/ruin 2 other/large 3 church 4 shop/health 5 school 6 factory.  Footprints below 28 m2 and everything inside NEAR are left out.
+  places: x,z integer metres, k town|village|island|mountain|lake|headland|pier|airport|strand|castle|lighthouse|bay, y priority 1 (most) .. 4, h summit height m (mountains);
+        ga = Irish name (Logainm form, "" when none is known), en = English name
 """
 import sys, os, json, math, pickle, gzip, random, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -433,6 +438,181 @@ def near_main():
     util = mapped_utilities(infra)
     return write_near(items, blds, streams, lakes, lu, coast, walls, gates, trees, places, util)
 
+
+# ================================================================ FAR FILE
+import glob
+FOUT = os.path.join(HERE, '..', 'out')
+SCHOOL_LL = (-9.38957, 53.244563)
+def fload(name):
+    rows = pickle.load(open(os.path.join(FOUT, name), 'rb'))
+    return rows
+def fgeom(r):
+    return M(wkb.loads(r['geometry']))
+NEARBOX = box(*[NEAR[0], NEAR[2], NEAR[1], NEAR[3]])
+def within(g, rad=25000):
+    c = g.centroid; return math.hypot(c.x - 50, c.y + 20) <= rad
+ARAN_BOX_M = None
+def aran_box():
+    xs = [ll_to_model(lo, la) for lo, la in [(-9.82, 53.00), (-9.45, 53.00), (-9.82, 53.18), (-9.45, 53.18)]]
+    return Polygon([(float(a), float(b)) for a, b in xs]).convex_hull
+FROADC = {'motorway': ('regional', 8), 'trunk': ('regional', 8), 'primary': ('regional', 8), 'secondary': ('regional', 7), 'tertiary': ('regional', 6),
+          'unclassified': ('local', 5), 'residential': ('local', 4.5), 'living_street': ('local', 4.5), 'service': ('lane', 4)}
+def far_roads():
+    ab = aran_box(); out = []; seen = set()
+    for fn in sorted(glob.glob(os.path.join(FOUT, 'far_roads_*.pkl'))):
+        for r in pickle.load(open(fn, 'rb')):
+            if r['id'] in seen: continue
+            seen.add(r['id'])
+            c = r['class']
+            if c not in FROADC: continue
+            for L in parts(fgeom(r), 'LineString'):
+                minor = c in ('unclassified', 'residential', 'living_street', 'service')
+                if minor and not (within(L, 25000) or L.intersects(ab) or 'minor_sch' not in fn): continue
+                if c == 'service' and not (within(L, 6000) or L.intersects(ab)): continue
+                if c == 'service' and r.get('subclass') == 'driveway': continue
+                for q in parts(L.difference(NEARBOX), 'LineString'):
+                    if q.length < 20: continue
+                    q = q.simplify(4.0)
+                    k, w = FROADC[c]
+                    out.append(dict(c=k, w=w, n=nm(r), r='', L=q, cls=c))
+    return out
+def fenc(pts):
+    o = []; px = pz = 0
+    for i, (x, z) in enumerate(pts):
+        X, Z = int(round(x)), int(round(z))
+        o += [X, Z] if i == 0 else [X - px, Z - pz]; px, pz = X, Z
+    return o
+FKIND = {'house': 0, 'shed': 1, 'garage': 1, 'farm': 1, 'other': 2, 'church': 3, 'shop': 4, 'school': 5, 'factory': 6, 'health': 4, 'ruin': 1}
+def far_buildings(cap=60000):
+    ab = aran_box(); seen = set(); cand = []
+    towns = ('doolin', 'lisd', 'ballyv', 'letterf', 'clifden', 'roundst', 'cleggan', 'galway')
+    for fn in sorted(glob.glob(os.path.join(FOUT, 'far_bld_*.pkl'))):
+        tag = os.path.basename(fn)[8:-4]
+        for r in pickle.load(open(fn, 'rb')):
+            if r['id'] in seen: continue
+            seen.add(r['id'])
+            g = fgeom(r)
+            for pg in parts(g, 'Polygon'):
+                a = pg.area
+                if a < 28: continue
+                c = pg.centroid
+                if NEARBOX.contains(c): continue
+                if tag == 'sch' and not within(pg, 25000): continue
+                rect = pg.minimum_rotated_rectangle
+                if rect.geom_type != 'Polygon': continue
+                cs = list(rect.exterior.coords)
+                e1 = (cs[1][0] - cs[0][0], cs[1][1] - cs[0][1]); e2 = (cs[2][0] - cs[1][0], cs[2][1] - cs[1][1])
+                l1, l2 = math.hypot(*e1), math.hypot(*e2)
+                if l1 < l2: e1, l1, e2, l2 = e2, l2, e1, l1
+                ang = math.degrees(math.atan2(e1[1], e1[0])) % 180
+                if ang > 90: ang -= 180
+                k = FKIND.get(bkind(r, a), 2)
+                if a > 600 and k in (0, 1): k = 2
+                cand.append((a, c.x, c.y, l1, l2, ang, k))
+    cand.sort(key=lambda t: -t[0] * (4 if math.hypot(t[1] - 50, t[2] + 20) < 12000 else 1))
+    cand = cand[:cap]
+    cell = 500
+    cand.sort(key=lambda t: (int(t[2] // cell), int(t[1] // cell), t[1]))
+    return cand
+def far_places():
+    P = []
+    def add(ga, en, lon, lat, k, y, h=None):
+        x, z = ll_to_model(lon, lat); d = dict(ga=ga, en=en, x=round(float(x)), z=round(float(z)), k=k, y=y)
+        if h: d['h'] = int(h)
+        P.append(d)
+    EN = {'Ros an Mhíl': 'Rossaveal', 'An Cheathrú Rua': 'Carraroe', 'An Spidéal': 'Spiddal', 'Indreabhán': 'Inverin', 'Cill Rónáin': 'Kilronan', 'Leitir Móir': 'Lettermore',
+          'Leitir Mealláin': 'Lettermullan', 'Casla': 'Costelloe', 'Bearna': 'Barna', 'Na Forbacha': 'Furbo', 'Maigh Cuilinn': 'Moycullen', 'Baile Chláir': 'Claregalway',
+          'Ros Muc': 'Rosmuc', 'Cill Chiaráin': 'Kilkieran', 'Béal an Daingin': 'Bealadangan', 'An Caisleán Gearr': 'Castlegar', 'Mionlach': 'Minna', 'Camas': 'Camus',
+          'Tír an Fhia': 'Tir an Fhia', 'Baile na hAbhann': 'Ballynahown', 'Leitir Fraic': 'Letterfrack', 'Lionán': 'Leenaun', 'Cill Mheáin': 'Kilmaine'}
+    IMP = {'An Spidéal', 'Indreabhán', 'Ros an Mhíl', 'An Cheathrú Rua', 'Cill Rónáin', 'An Clochán', 'Leitir Fraic', 'Cloch na Rón', 'Dúlainn', 'Lios Dúin Bhearna', 'Baile Uí Bheacháin',
+           'Maigh Cuilinn', 'Bearna', 'Na Forbacha', 'An Cloigeann', 'Uachtar Ard', 'Casla', 'Leitir Móir', 'Ros Muc', 'Cill Chiaráin', 'Fánóir', 'Cill Fhionnúrach', 'Lios Ceannúir'}
+    seen = set()
+    for r in fload('far_div.pkl'):
+        if r['subtype'] != 'locality': continue
+        g = wkb.loads(r['geometry'])
+        n = r['names'] or {}; cm = dict(n.get('common') or []); prim = n.get('primary') or ''
+        ga = cm.get('ga') or (prim if any(ch in prim for ch in 'áéíóúÁÉÍÓÚ') or prim in ('Casla', 'Camas', 'Mionlach') else '')
+        if not ga: continue
+        en = cm.get('en') or (prim if prim != ga else EN.get(ga, ''))
+        en = EN.get(ga, en)
+        c = r['class']; x, z = ll_to_model(g.x, g.y)
+        d = math.hypot(x - 50, z + 20)
+        if c == 'hamlet' and d > 30000: continue
+        if c == 'village' and d > 45000 and ga not in IMP: continue
+        if d > 70000 and c != 'city': continue
+        if ga == 'Cathair na Gaillimhe': ga, en = 'Gaillimh', 'Galway'
+        if ga in seen: continue
+        seen.add(ga)
+        k = 'town' if c in ('city', 'town') else 'village'
+        y = 1 if c == 'city' else 2 if (ga in IMP or c == 'town') else 3 if c == 'village' else 4
+        add(ga, en, g.x, g.y, k, y)
+    # peaks
+    names = set()
+    for r in fload('far_land.pkl'):
+        g = wkb.loads(r['geometry']); n = r['names'] or {}; cm = dict(n.get('common') or []); prim = n.get('primary') or ''
+        c = r['class']
+        if c == 'peak':
+            h = r.get('elevation') or 0
+            if not prim or h < 250 or 'Top' in prim or 'top' in (cm.get('ga') or '') or 'barr' in (cm.get('ga') or '') or 'mullach' in (cm.get('ga') or ''): continue
+            ga = cm.get('ga') or prim
+            if ga in names: continue
+            names.add(ga)
+            en = prim if prim != ga else ''
+            add(ga, en, g.x, g.y, 'mountain', 2 if h >= 700 else 3 if h >= 500 else 4, h)
+    # fix known English / Irish forms
+    for p in P:
+        if p['ga'] == 'An Bhinn Bhán': p['en'] = 'Benbaun'
+        if p['ga'] == 'An Bhinn Dubh': p['en'] = 'Bencollaghduff'
+        if p['ga'] == 'Maol Réidh': p['en'] = 'Mweelrea'
+        if p['ga'] == 'Binn an Choire': p['en'] = 'Bencorr'
+        if p['ga'] == 'Binn Bhraoin': p['en'] = 'Benbreen'
+    # islands
+    ISL = {'Árainn': ('Inis Mór', 53.115, -9.69, 'island', 1), 'Inis Meáin': ('Inishmaan', 53.088, -9.585, 'island', 1), 'Inis Oírr': ('Inisheer', 53.064, -9.512, 'island', 1),
+           'Inis Bó Finne': ('Inishbofin', 53.62, -10.22, 'island', 2), 'Iomaidh': ('Omey Island', 53.5, -10.13, 'island', 3), 'Inis Airc': ('Inishshark', 53.61, -10.28, 'island', 4),
+           'Inis Toirc': ('Inishturk', 53.71, -10.12, 'island', 3), 'Leitir Móir': ('Lettermore', 53.2625, -9.7, 'island', 4), 'Garmna': ('Gorumna', 53.2565, -9.7, 'island', 4)}
+    for ga, (en, lat, lon, k, y) in ISL.items():
+        P = [p for p in P if not (p['ga'] == ga and p['k'] in ('village',))] if ga in ('Leitir Móir',) else P
+        add(ga, en, lon, lat, k, y)
+    add('Cill Rónáin', 'Kilronan', -9.667, 53.1185, 'village', 2) if 'Cill Rónáin' not in seen else None
+    # curated features (positions from the mapped data)
+    for ga, en, lon, lat, k, y, h in [
+        ('Na Beanna Beola', 'The Twelve Bens', -9.83, 53.495, 'mountain', 2, 0), ('Sléibhte Mhám Toirc', 'Maumturk Mountains', -9.65, 53.50, 'mountain', 2, 0),
+        ('Aillte an Mhothair', 'Cliffs of Moher', -9.41, 52.985, 'headland', 2, 0), ('Boirinn', 'The Burren', -9.05, 53.03, 'headland', 2, 0),
+        ('Ceann Boirne', 'Black Head', -9.264, 53.154, 'headland', 3, 0), ('Pointe Fhíonaigh Bheara', 'Finavarra Point', -9.137, 53.15, 'headland', 4, 0),
+        ('Ceann Ghólaim', 'Golam Head', -9.773, 53.23, 'headland', 4, 0), ('Gob na Cora', 'Gob na Cora', -9.501, 53.056, 'headland', 4, 0),
+        ('Ceann na Faochana', 'Ceann na Faochana', -9.556, 53.049, 'headland', 4, 0), ('Rinn na Spáinneach', 'Spanish Point', -9.45, 52.849, 'headland', 4, 0),
+        ('', 'Slyne Head', -10.236, 53.4, 'headland', 3, 0), ('', 'Rinvyle Point', -10.048, 53.61, 'headland', 4, 0),
+        ('Céibh an Spidéil', 'Spiddal Pier', -9.307, 53.244, 'pier', 4, 0), ('Céibh Chill Rónáin', 'Kilronan Pier', -9.667, 53.118, 'pier', 3, 0),
+        ('Céibh Inis Oírr', 'Inisheer Pier', -9.524, 53.066, 'pier', 4, 0), ('Céibh an Chloiginn', 'Cleggan Pier', -10.11, 53.557, 'pier', 4, 0),
+        ('Céibh Dhúlainne', 'Doolin Pier', -9.401, 53.016, 'pier', 3, 0), ('Calafort na Gaillimhe', 'Galway Harbour', -9.052, 53.27, 'pier', 3, 0),
+        ('Aerfort Chonamara', 'Connemara Airport', -9.47, 53.232, 'airport', 2, 0), ('Aerfort Inis Mór', 'Inis Mór Airport', -9.653, 53.1066, 'airport', 3, 0),
+        ('Aerfort na Gaillimhe', 'Galway Airport', -8.941, 53.302, 'airport', 3, 0),
+        ('An Trá Mhór', 'An Trá Mhór', -9.358, 53.243, 'strand', 4, 0), ('Trá Chuan an Mhada', "Dog's Bay", -9.964, 53.381, 'strand', 4, 0),
+        ('Trá an Dóilín', 'Coral Strand', -9.63, 53.249, 'strand', 4, 0), ('Trá Fhánórach', 'Fanore Beach', -9.29, 53.119, 'strand', 4, 0),
+        ('Trá na Leithinse', 'Lahinch Beach', -9.357, 52.938, 'strand', 4, 0), ('Trá na Sáile', 'Salthill Beach', -9.079, 53.258, 'strand', 4, 0),
+        ('Caisleán Dhún Guaire', 'Dunguaire Castle', -8.926, 53.142, 'castle', 4, 0), ('Caisleán Uí Bhriain', "O'Brien's Castle", -9.513, 53.061, 'castle', 4, 0),
+        ('Dún Aonghasa', 'Dún Aonghasa', -9.7663, 53.1236, 'castle', 3, 0), ('Caisleán Bhaile na hInse', 'Ballynahinch Castle', -9.862, 53.46, 'castle', 4, 0),
+        ('Caisleán Aill na Brón', 'Ballinalacken Castle', -9.339, 53.046, 'castle', 4, 0),
+        ('', 'Slyne Head Lighthouse', -10.234, 53.4, 'lighthouse', 3, 0), ('Teach Solais Inis Oírr', 'Inisheer Lighthouse', -9.5156, 53.0606, 'lighthouse', 4, 0),
+        ('Loch Coirib', 'Lough Corrib', -9.31, 53.45, 'lake', 2, 0), ('Loch an Leicín', 'Lickeen Lough', -9.19, 53.04, 'lake', 4, 0),
+        ('Cuan na Gaillimhe', 'Galway Bay', -9.2, 53.19, 'bay', 2, 0), ('Cuan Chill Chiaráin', 'Kilkieran Bay', -9.77, 53.32, 'bay', 3, 0),
+        ('Cuan Mhaoil Réidh', 'Killary Harbour', -9.8, 53.6, 'bay', 3, 0)]:
+        if ga == 'Teach Solais Inis Oírr': continue          # position not verified against the data
+        add(ga, en, lon, lat, k, y, h)
+    return P
+def write_far():
+    roads = far_roads(); blds = far_buildings(); places = far_places()
+    ro = [dict(c=r['c'], w=r['w'], n=r['n'], r=r['r'], p=fenc([q[:2] for q in r['L'].coords])) for r in roads]
+    bl = []; px = pz = 0
+    for (a, x, z, l1, l2, ang, k) in blds:
+        X, Z = int(round(x)), int(round(z))
+        bl += [X - px, Z - pz, int(round(l1 * 10)), int(round(l2 * 10)), int(round(ang * 2)) * 50, k]; px, pz = X, Z
+    out = dict(v=1, roads=ro, buildings=bl, places=places, coast=[])
+    p = os.path.join(DST, 'far_vec.json')
+    json.dump(out, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
+    print('far_vec.json', os.path.getsize(p), 'gz', gz_size(p), 'roads', len(ro), 'buildings', len(bl) // 6, 'places', len(places))
+
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'near'
     if what == 'near': near_main()
+    if what == 'far': write_far()
