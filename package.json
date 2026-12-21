@@ -1,0 +1,9 @@
+{
+  "name": "colaiste-cholmcille-3d",
+  "private": true,
+  "description": "Interactive 3D model of the Colaiste Cholmcille extension and refurbishment, Indreabhan, Co. Galway",
+  "dependencies": {
+    "gltf-validator": "2.0.0-dev.3.10",
+    "three": "0.170.0"
+  }
+}
