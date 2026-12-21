@@ -50,6 +50,24 @@ function groundHeight(x, z) {
   return h;
 }
 
+// The terrain mesh is linear between the vertices of its nested grids (1, 2, 4, 8 and 40 m), so on slopes it can sit
+// some centimetres (on the coarse grids, decimetres) off groundHeight. terrainY gives the height of the drawn surface,
+// for things that must stand on it (trees, posts, roads laid on the slope). Filled by buildTerrain.
+const TERRAIN_LV = [];
+function terrainY(x, z) {
+  const cell = (a, v) => { let lo = 0, hi = a.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= v) lo = m; else hi = m - 1; } return lo; };
+  for (let L = TERRAIN_LV.length - 1; L >= 0; L--) {
+    const T = TERRAIN_LV[L], R = T.rect;
+    if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
+    const i = cell(T.xs, x), j = cell(T.zs, z), x0 = T.xs[i], x1 = T.xs[i + 1], z0 = T.zs[j], z1 = T.zs[j + 1];
+    const ha = T.h.get(x0 + ',' + z0), hb = T.h.get(x1 + ',' + z0), hc = T.h.get(x0 + ',' + z1), hd = T.h.get(x1 + ',' + z1);
+    if (ha === undefined || hb === undefined || hc === undefined || hd === undefined) break;
+    const u = (x - x0) / (x1 - x0), v = (z - z0) / (z1 - z0); // cells are split along the b-c diagonal (u + v = 1)
+    return u + v <= 1 ? ha + u * (hb - ha) + v * (hc - ha) : hd + (1 - u) * (hc - hd) + (1 - v) * (hb - hd);
+  }
+  return groundHeight(x, z);
+}
+
 function texGroundDetail() {
   const R = mulberry32(101);
   const [c, x] = mkCanvas(256, 256);
@@ -142,6 +160,7 @@ function buildTerrain() {
       if ((x === child[0] || x === child[1]) && z >= child[2] && z <= child[3] || (z === child[2] || z === child[3]) && x >= child[0] && x <= child[1]) V(i, j);
     }
     parent = { xs, zs, rect: R, vid, h: hs };
+    TERRAIN_LV.push({ rect: R, xs, zs, h: hs });
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

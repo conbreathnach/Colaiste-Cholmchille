@@ -69,7 +69,20 @@ function sideBlocks(r, S, top) {
   }
   return out;
 }
-function sideIsWall(r, S, a) { const [x, z] = S.at(a, -0.06); return wallAt(x, z, r.y); }
+// a wall at (x, z) at the height of room r's fittings: wallAt also counts the floor below (its band reaches 3.9 m),
+// so a ground-floor wall under an open first-floor landing read as a wall and lights went up on thin air
+function wallBeside(x, z, r) {
+  const i = Math.floor((x - WK.x0) / WK.cell), j = Math.floor((z - WK.z0) / WK.cell);
+  if (i < 0 || j < 0 || i >= WK.nx || j >= WK.nz) return false;
+  const k = j * WK.nx + i, b0 = r.y + 1.0, b1 = r.y + 1.9;
+  for (const L of BLD.levels) {
+    const g = WK.grids[L.id], sp = LEVEL_SPAN[L.id];
+    if (!g || !sp || !g[k]) continue;
+    if (L.id === r.level || (L.y >= r.y - 1.0 && b0 < sp[1] && b1 > sp[0])) return true;
+  }
+  return false;
+}
+function sideIsWall(r, S, a) { const [x, z] = S.at(a, -0.06); return wallBeside(x, z, r); }
 function freeRuns(r, s, o = {}) {
   const S = typeof s === 'string' ? side(r, s) : s;
   const top = o.top ?? 2.1, margin = o.margin ?? 0.12, step = 0.1, min = o.min ?? 0.4;
@@ -397,7 +410,7 @@ function furnishWorkshop(r, kind) {
       atWall(r, s, a + 0.9, 'eStop', F.y + 1.4);
       void fx; void fz;
     }
-    if (pos.length) { const [dx, dz] = S.at((S.a0 + S.a1) / 2, 0.6); put('duct', dx, ceil - 0.35, dz, S.alongX ? 0 : Math.PI / 2, null, [S.a1 - S.a0 - 0.6, 1, 1]); }
+    if (pos.length) { const [dx, dz] = S.at((S.a0 + S.a1) / 2, 0.6); put('duct', dx, ceil - 0.35, dz, S.alongX ? 0 : Math.PI / 2, null, [S.a1 - S.a0 - 0.6, 1, 1]); ductHangers(S.at(S.a0 + 0.4, 0.6), S.at(S.a1 - 0.4, 0.6), ceil); }
     // tool boards on the upper wall where there are no windows
     const tb = slots(freeRuns(r, S, { top: 2.6, min: 1.9 }), 1.9, 0.4, 2);
     tb.forEach((a) => atWall(r, s, a, 'toolBoard', F.y + 1.3));
@@ -410,6 +423,11 @@ function furnishWorkshop(r, kind) {
   }
   if (constr) { const back = opposite(tSide), run = freeRuns(r, back, { top: 2.3, min: 2.5 })[0]; if (run) atWall(r, back, (run[0] + run[1]) / 2, 'timberRack', F.y); }
   if (doors.length) { const dS = doorSide(r), run = slots(freeRuns(r, dS, { top: 2.0, min: 0.8 }), 0.8, 0.2).filter((q) => { const [x, z] = side(r, dS).at(q, 0.24); return !solidNear(x, z, F.y); }); if (run[0] !== undefined) atWall(r, dS, run[0], 'extinguishers', F.y, null, 1, 0.02); if (run[1] !== undefined) { atWall(r, dS, run[1], 'firstAidBox', F.y + 1.45); wallSign(r, dS, run[1], F.y + 2.05, safetyCell('goggles'), 0.3, 0.3); } }
+}
+// drop rods every ~2 m from an extract duct (centre 0.35 m below the ceiling, radius 0.15) up to the ceiling
+function ductHangers([xa, za], [xb, zb], ceil) {
+  const n = Math.max(1, Math.round(Math.hypot(xb - xa, zb - za) / 2));
+  for (let k = 0; k <= n; k++) fc(xa + (xb - xa) * k / n, ceil - 0.1, za + (zb - za) * k / n, 0.01, 0.2, '#8d969b');
 }
 function furnishMachining(r) { // wood machining and preparation room: dust collector, machines, timber (SDG 02-03 7.18)
   const F = roomFrame(r);
@@ -426,6 +444,7 @@ function furnishMachining(r) { // wood machining and preparation room: dust coll
   // panel saw / planer table in the middle with a duct overhead
   fb(F.cx, F.y + 0.45, F.cz, 1.0, 0.9, 2.2, F.rot(0), '#3f6f5f'); fb(F.cx, F.y + 0.92, F.cz, 1.3, 0.04, 2.6, F.rot(0), '#9aa1a6');
   put('duct', F.cx, ceil - 0.35, F.cz, F.alongX ? 0 : Math.PI / 2, null, [F.L - 1, 1, 1]);
+  ductHangers(F.toW(-F.L / 2 + 0.6, 0), F.toW(F.L / 2 - 0.6, 0), ceil);
   put('ductDrop', F.cx, ceil - 1.55, F.cz, 0, null, [1, 1.2, 1]);
 }
 function furnishArt(r) { // art room: big tables, stools, easels, drying rack, plan chests, sinks, artwork on the walls (SDG 02-03 7.12)
@@ -767,7 +786,9 @@ function furnishWCSingle(r, accessible) {
     put('grabRail', ...P2(onSide(0.55), r.y + 0.68), faceA, '#1f4e8c');
     put('grabRailV', ...P2(onSide(0.98), r.y + 1.05), faceA, '#1f4e8c');
     put('dropRail', ...P2(S.at(aWC + 0.32, 0.2), r.y + 0.75), S.rot, '#1f4e8c');
-    put('pullCord', wx + fx * 0.55 + ax * 0.55, r.y, wz + fz * 0.55 + az * 0.55, 0);
+    const pcx = wx + fx * 0.55 + ax * 0.55, pcz = wz + fz * 0.55 + az * 0.55, pcTop = ceilOf(r);
+    put('pullCord', pcx, r.y, pcz, 0);
+    if (pcTop - r.y > 2.45) { put('pullCordTop', pcx, pcTop, pcz, 0, null, [1, pcTop - r.y - 2.4, 1]); put('ceilRose', pcx, pcTop, pcz, 0); } // cord runs from a ceiling rose
     put('rollHolder', ...P2(onSide(0.6), r.y + 0.55), faceA);
   } else if (aWC - S.a0 < 0.75) put('rollHolder', ...P2(onSide(0.6), r.y + 0.7), faceA);
   else put('rollHolder', ...P2(S.at(aWC - 0.38, 0.2), r.y + 0.75), S.rot);
@@ -840,17 +861,21 @@ function furnishWC(r) {
 // ---- multi-use / PE hall (SDG 02-03 10.1) ----
 function furnishHall(r) {
   const [x0, x1, z0, z1] = r.rect, y = r.y, cz = (z0 + z1) / 2, cx = (x0 + x1) / 2;
-  const ceil = Math.min(ceilOf(r), y + 7.6);
-  // ceiling-mounted, electrically operated basketball goals with transparent backboards, scoreboard, two shot clocks
+  const ceil = ceilOf(r); // the slatted ceiling (8.95 m)
+  // ceiling-mounted, electrically operated basketball goals with transparent backboards, scoreboard, two shot clocks:
+  // the goal stands on the floor datum (rim 3.05 m; it was lifted 0.7 m to reach a 7.6 m ceiling) and its mast carries on
+  // up to the ceiling
   for (const [x, dir] of [[x0 + 0.05, 1], [x1 - 0.05, -1]]) {
-    put('bballGoal', x + dir * 0.45, y + (ceil - y - 6.9), cz, dir > 0 ? 0 : Math.PI);
+    put('bballGoal', x + dir * 0.45, y, cz, dir > 0 ? 0 : Math.PI);
+    if (ceil - y > 6.95) fb(x + dir * 0.45, (y + 6.9 + ceil) / 2, cz, 0.1, ceil - y - 6.9, 0.1, 0, '#4a5560');
     put('shotClock', x + dir * 0.06, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
     signQuad(scoreCell('24'), x + dir * 0.215, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
   }
   fg(cx, y + 6.0, z1 - 0.06, 2.4, 1.0, 0.06, 0, '#1b2330');
   signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.1, Math.PI / 2, 2.3, 0.92, 'lit');
   // divisional net, raised, across the centre; short-throw projectors either side; six magnetic whiteboards
-  put('netRoll', cx, ceil - 0.6, cz, 0, null, [1, 1, z1 - z0 - 0.4]);
+  put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.4]);
+  for (let zz = z0 + 0.6; zz <= z1 - 0.5; zz += (z1 - z0 - 1.2) / 4) fc(cx, ceil - 0.165, zz, 0.012, 0.33, '#6b7479'); // drop rods to the ceiling
   for (const [px, s] of [[cx - 5.5, 1], [cx + 5.5, 1]]) { put('stProjector', px, y + 4.0, z0 + 0.02, -Math.PI / 2); void s; }
   for (let k = 0; k < 6; k++) {
     const onN = k < 3, x = x0 + 4 + (k % 3) * 8.6;
@@ -1074,10 +1099,11 @@ function furnishPlant(r) {
     rise(ca, cb, y + 0.08, y + 1.55, 0.5, '#e4e2dc');                    // unvented hot-water cylinder
     rise(ca, cb, y + 1.55, y + 1.62, 0.3, '#cfcdc6');
     rise(ca + sa * 0.12, cb, y + 1.62, top - 0.08, 0.042, COP);           // flow up to the ceiling
-    rise(ca + sa * 0.36, cb + sb * 0.02, y + 0.3, top - 0.08, 0.042, COP); // cold feed
-    rise(ca + sa * 0.36, cb + sb * 0.2, y + 0.3, top - 0.08, 0.06, LAG);   // lagged heating riser
-    const [vx, vz] = F.toW(ca + sa * 0.05, b + sb * 0.86);
-    fc(vx, y + 1.5, vz, 0.13, 0.42, '#f2f2ee');                           // potable expansion vessel
+    rise(ca + sa * 0.36, cb + sb * 0.02, y, top - 0.08, 0.042, COP);       // cold feed (up through the floor)
+    rise(ca + sa * 0.36, cb + sb * 0.2, y, top - 0.08, 0.06, LAG);         // lagged heating riser
+    const [vx, vz] = F.toW(a + sa * 0.145, b + sb * 0.86);
+    fc(vx, y + 1.5, vz, 0.13, 0.42, '#f2f2ee');                           // potable expansion vessel, on a wall bracket
+    box(a + sa * 0.008, b + sb * 0.86, y + 1.46, 0.016, 0.08, 0.12, '#6b7479');
     box(a + sa * 0.85, b + sb * 0.08, y + 1.15, 0.36, 0.42, 0.1, PANEL);  // controls on the wall
     box(a + sa * 0.85, b + sb * 0.135, y + 1.35, 0.12, 0.06, 0.01, '#20262b');
   } else {
@@ -1092,8 +1118,8 @@ function furnishPlant(r) {
       box(A0 + 0.75, B0 + 0.8, y + 1.59, 0.16, 0.03, 0.05, '#6b7479');               // hatch handle
       rise(A0 + 1.6, B0 + 1.2, y + 1.55, y + 1.7, 0.18, '#d0d6d3');                  // vent/filter cowl
       rise(A0 + 1.8, B0 + 0.4, y + 1.55, top - 0.2, 0.05, COP);                       // mains feed to float valve
-      run(A0 + 0.2, A0 + 1.95, B0 + 1.66, y + 1.2, 0.06, '#7d8a90');                   // overflow / warning pipe
-      run(A0 + 0.2, A1 - 0.3, B0 + 0.2, y + 1.85, 0.08, LAG);
+      run(A0 + 0.2, A0 + 1.95, B0 + 1.63, y + 1.2, 0.06, '#7d8a90');                   // overflow / warning pipe, off the tank side
+      run(A0 + 0.2, A1 - 0.3, B0 + 0.05, y + 1.85, 0.08, LAG);                        // on wall clips
     }
     rise(A1 - 0.55, B0 + 0.55, y, y + 1.7, 0.6, '#e4e2dc');                       // hot-water cylinder
     rise(A1 - 0.55, B0 + 0.55, y + 1.7, top - 0.1, 0.06, COP);
@@ -1121,8 +1147,8 @@ function furnishLobby(r) {
     fg(44.7, r.y + 1.7, -10.4, 0.03, 0.9, 1.6, 0, '#2a3f5a');
     signQuad(screenCell('welcome'), 44.67, r.y + 1.7, -10.4, Math.PI, 1.55, 0.86, 'lit');
     put('trophyCab', 39.56, r.y, -9.6, 0);
-    put('aed', 39.56, r.y + 1.0, -11.6, 0);
-    signQuad(safetyCell('aed'), 39.58, r.y + 1.75, -11.6, 0, 0.3, 0.3);
+    put('aed', 39.56, r.y + 1.0, -12.85, 0); // on the solid wall beside the glazed doors (it hung in front of the glass)
+    signQuad(safetyCell('aed'), 39.58, r.y + 1.75, -12.85, 0, 0.3, 0.3);
     put('matting', 42.1, r.y, -7.6, 0, null, [3.2, 1, 1.6]);
   }
   if (r.code === 'ER.013') { // reception / general office: counter with hatches, desk, CCTV and door-entry (SDG 02-03 8.2)

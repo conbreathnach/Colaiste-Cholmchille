@@ -127,12 +127,12 @@ function safetyPass() {
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);
-      const clear = ([px, pz]) => [-0.4, -0.27, -0.13, 0, 0.13, 0.27, 0.4].every((t) => [0.08, 0.25, 0.42].every((d) => !wallAt(px + I.u.x * t + fx * d, pz + I.u.z * t + fz * d, inRoom.y))) && !solidNear(px + fx * 0.24, pz + fz * 0.24, inRoom.y);
+      const clear = ([px, pz]) => [-0.4, -0.27, -0.13, 0, 0.13, 0.27, 0.4].every((t) => [0.08, 0.25, 0.42].every((d) => !wallAt(px + I.u.x * t + fx * d, pz + I.u.z * t + fz * d, I.y))) && !solidNear(px + fx * 0.24, pz + fz * 0.24, I.y);
       const ke = [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75))).find((p) => inside(p) && clear(p));
       const [px, pz] = ke || [NaN, NaN];
-      if (ke && !wallAt(px + fx * 0.3, pz + fz * 0.3, inRoom.y)) {
-        put('extinguishers', px, inRoom.y, pz, rot);
-        signQuad(safetyCell('extinguisher'), px + fx * 0.012, inRoom.y + 1.75, pz + fz * 0.012, rot, 0.2, 0.24);
+      if (ke && !wallAt(px + fx * 0.3, pz + fz * 0.3, I.y)) { // on the floor the door opens onto (stair rooms span two levels)
+        put('extinguishers', px, I.y, pz, rot);
+        signQuad(safetyCell('extinguisher'), px + fx * 0.012, I.y + 1.75, pz + fz * 0.012, rot, 0.2, 0.24);
       }
     }
     CUR_FY = null;
@@ -260,6 +260,10 @@ function corridorExtras(R) {
 // ---- ceilings: smoke detectors, PA speakers, Wi-Fi (SDG 02-03 6.2: Wi-Fi throughout), CCTV in circulation ----
 function ceilingPass() {
   const skip = new Set(['void', 'lift', 'hall']);
+  // ceiling pieces per room: a device only goes where a ceiling at that height is actually built (not over a stair void)
+  const CPC = new Map();
+  for (const L of BLD.levels) for (const c of L.ceils || []) { const k = L.id + '|' + c.room; if (!CPC.has(k)) CPC.set(k, []); CPC.get(k).push(c); }
+  const under = (key, x, z, cy) => (CPC.get(key) || []).some((c) => Math.abs(c.y - cy) < 0.05 && (!c.rect || (x > c.rect[0] + 0.15 && x < c.rect[1] - 0.15 && z > c.rect[2] + 0.15 && z < c.rect[3] - 0.15)));
   for (const r of SCHOOL.rooms) {
     if (!r.rect || skip.has(r.type)) continue;
     const key = roomKey(r);
@@ -271,12 +275,12 @@ function ceilingPass() {
     const n = Math.max(1, Math.round(F.L / step));
     for (let k = 0; k < n; k++) {
       const a = -F.L / 2 + (k + 0.5) * (F.L / n);
-      const [x, z] = F.toW(a, 0);
-      put('smoke', x, cy, z, 0);
-      if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) { const [sx, sz] = F.toW(a + 1.2, F.W / 4); if (!wallAt(sx, sz, r.y)) put('speaker', sx, cy, sz, 0); }
-      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) { const [wx, wz] = F.toW(a - 1.0, -F.W / 4); if (!wallAt(wx, wz, r.y)) put('wifi', wx, cy, wz, 0); }
+      const sp = [[a, 0], [a, F.W / 4], [a, -F.W / 4], [a + 1, 0], [a - 1, 0]].map(([aa, bb]) => F.toW(aa, bb)).find(([x, z]) => under(key, x, z, cy));
+      if (sp) put('smoke', sp[0], cy, sp[1], 0);
+      if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) { const [sx, sz] = F.toW(a + 1.2, F.W / 4); if (!wallAt(sx, sz, r.y) && under(key, sx, sz, cy)) put('speaker', sx, cy, sz, 0); }
+      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) { const [wx, wz] = F.toW(a - 1.0, -F.W / 4); if (!wallAt(wx, wz, r.y) && under(key, wx, wz, cy)) put('wifi', wx, cy, wz, 0); }
     }
-    if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35); put('cctvDome', x, cy, z, 0); }
+    if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35); if (under(key, x, z, cy)) put('cctvDome', x, cy, z, 0); }
     CUR_FY = null;
   }
 }
