@@ -48,14 +48,14 @@ F_SPACES = [
     ('V.ATR', 'Atrium (open to below)', 'void', 39.60, 47.20, -29.40, -14.40, 0),
     ('R.106', 'Atrium stairs', 'stair', 39.60, 45.10, -47.55, -40.00, 0),
     ('LIFT', 'Lift', 'lift', 45.35, 47.00, -45.00, -42.65, 0),
-    ('R.130', 'Corridor', 'corridor', 45.10, 67.00, -39.85, -37.05, 0),
+    ('R.130', 'Corridor', 'corridor', 45.10, 67.00, -39.45, -37.05, 0),     # plan: north wall -39.75..-39.45, stacked on the GF wall
     ('R.130e', 'Landing', 'corridor', 39.60, 45.10, -40.00, -37.05, 0),
-    ('R.130l', 'Lift lobby', 'corridor', 45.10, 47.15, -42.45, -39.85, 0),
+    ('R.130l', 'Lift lobby', 'corridor', 45.10, 47.15, -42.45, -39.45, 0),
     ('R.103', "Vice principal's office", 'office', 47.35, 51.05, -47.55, -43.00, 0),
-    ('R.104', 'Store', 'store', 47.35, 49.45, -42.80, -40.05, 0),
-    ('R.103l', 'Lobby', 'corridor', 49.65, 51.05, -42.80, -40.05, 0),
-    ('R.102', 'Art room', 'art', 51.25, 63.80, -47.55, -40.05, 0),
-    ('R.102k', 'Kiln room', 'store', 64.00, 66.95, -47.55, -40.05, 0),
+    ('R.104', 'Store', 'store', 47.35, 49.45, -42.80, -39.75, 0),
+    ('R.103l', 'Lobby', 'corridor', 49.65, 51.05, -42.80, -39.75, 0),
+    ('R.102', 'Art room', 'art', 51.25, 63.80, -47.55, -39.75, 0),
+    ('R.102k', 'Kiln room', 'store', 64.00, 66.95, -47.55, -39.75, 0),
     ('R.101', 'Fire stairs 3', 'stair', 67.20, 70.85, -47.65, -39.75, 0),
     ('R.133', 'Lobby', 'corridor', 67.20, 71.00, -39.55, -37.10, 0),
 ]
@@ -72,8 +72,9 @@ F_DOORS = [
     (47.9, -37.0, 1.0, 'x', 'single'), (54.4, -37.0, 0.8, 'x', 'single'), (65.0, -37.0, 1.0, 'x', 'single'),
     (10.4, -28.2, 0.9, 'z', 'single'), (10.4, -18.0, 0.9, 'z', 'single'), (10.4, -15.0, 0.9, 'z', 'single'),
     (39.42, -38.5, 2.2, 'z', 'double'), (42.35, -40.0, 2.6, 'x', 'open'), (46.2, -42.55, 1.1, 'x', 'lift'),
-    (48.4, -40.0, 0.9, 'x', 'single'), (50.35, -40.0, 0.9, 'x', 'single'), (50.35, -42.9, 0.9, 'x', 'single'),
-    (53.6, -40.0, 1.0, 'x', 'single'), (62.1, -40.0, 1.0, 'x', 'single'), (65.5, -40.0, 0.9, 'x', 'single'),
+    (48.4, -39.6, 0.9, 'x', 'single'), (50.35, -39.6, 0.9, 'x', 'single'), (50.35, -42.9, 0.9, 'x', 'single'),
+    (53.6, -39.6, 1.0, 'x', 'single'), (62.1, -39.6, 1.0, 'x', 'single'), (65.5, -39.6, 0.9, 'x', 'single'),
+    (47.25, -38.25, 2.4, 'z', 'double'),   # cross-corridor doors at grid 08 (plan), as on the ground floor
     (68.6, -39.65, 0.95, 'x', 'single'), (67.05, -38.25, 1.9, 'z', 'double'),
 ]
 # SEN wing first floor (existing, refurbished)
@@ -136,6 +137,7 @@ S_DOORS = [
     (46.2, -42.55, 1.1, 'x', 'lift'), (47.8, -41.35, 0.8, 'x', 'single'), (58.2, -41.35, 1.0, 'x', 'single'),
     (60.0, -41.35, 1.0, 'x', 'single'), (50.3, -38.75, 1.0, 'x', 'single'), (58.3, -38.75, 1.0, 'x', 'single'),
     (60.0, -38.75, 1.0, 'x', 'single'), (44.3, -41.27, 1.6, 'x', 'open'),
+    (47.25, -40.05, 2.4, 'z', 'double'),   # cross-corridor doors between the stair/lift landing and the corridor (plan)
 ]
 
 # Stairs: flights (x0,x1,z0,z1, axis, dir, y0, y1, risers) ascend along axis*dir; landings (x0,x1,z0,z1,y) or ('c',cx,cz,r,y)
