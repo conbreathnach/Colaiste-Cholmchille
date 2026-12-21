@@ -87,7 +87,7 @@ function buildSiteDetail() {
   for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [60.0, 9.6], [24.2, -51.9], [55.0, -51.9], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, Y_PAVE, z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
-  for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-2.6, -8], [-2.6, -18], [-2.6, -28], [-2.6, -38], [100.2, 1.2], [104.0, -30.0]]) { putX('litBollard', x, Y_PAVE, z, 0); putX('litBollardLamp', x, Y_PAVE, z, 0); }
+  for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2], [99.2, -28.2]]) { putX('litBollard', x, Y_PAVE, z, 0); putX('litBollardLamp', x, Y_PAVE, z, 0); }
   putX('scooterRack', 7.0, Y_PAVE, 1.6, 0);
 
   // ---- flags at the entrance plaza: the national flag, the Green-Schools flag and the school flag ----
@@ -108,8 +108,8 @@ function buildSiteDetail() {
       SIGN.quads.push({ cell: fingerArmCell(ga, en, false), x: px + ux * 0.55 - f[0] * 0.022, y, z: pz + uz * 0.55 - f[1] * 0.022, rot: Math.atan2(f[1], -f[0]), w: 0.95, h: 0.2, kind: 'sign', g: -1, flat: false });
     });
   }
-  for (const [x, z, rot] of [[-2.9, -14, 0], [-2.9, -40, 0], [20, -52.6, Math.PI / 2], [60, -52.6, Math.PI / 2], [96.0, -52.0, Math.PI / 2]]) { putX('unitBox', x, Y_PAVE + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, Y_PAVE + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
-  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [95.6, -12.0], [45.0, -52.4], [76.6, -66.5], [85.2, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH : Y_PAVE), z, R() * 3);
+  for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -42, 0], [20, -52.6, Math.PI / 2], [60, -52.6, Math.PI / 2], [96.0, -52.0, Math.PI / 2]]) { putX('unitBox', x, Y_PAVE + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, Y_PAVE + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
+  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [95.6, -12.0], [45.0, -52.4], [76.6, -66.5], [84.3, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH : Y_PAVE), z, R() * 3);
 
   // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----
   const yG = Y_PITCH + 0.07;
@@ -145,8 +145,17 @@ function buildSiteDetail() {
     for (let z = z0; z < z1 - 0.1; z += 2.5) S.g('netting').face([V3(x0 - 0.05, 0.12, z), V3(x0 - 0.05, 0.12, z + 2.5), V3(x0 - 0.05, 2.0, z + 2.5), V3(x0 - 0.05, 2.0, z)], 1, V3(0, 1, z + 1.25));
     for (const [x, z] of [[x0 + 0.2, -12.0], [x0 + 0.2, -6.2]]) S.g('steel').box(x - 0.05, x + 0.05, 0.1, 2.7, z - 0.05, z + 0.05);
     S.g('steel').box(x0, x1 + 0.2, 2.7, 2.78, -12.2, -6.0);
-    S.g('stone').box(-3.2, -2.0, 0.1, 0.9, -16.0, -15.8); S.g('stone').box(-3.2, -3.0, 0.1, 0.9, -16.0, -15.0);
-    S.g('render').box(-3.4, -2.2, 0.1, 0.7, -9.4, -9.2); }
+    S.g('stone').box(-4.2, -4.0, 0.1, 0.9, -17.2, -16.0); S.g('stone').box(-4.0, -3.4, 0.1, 0.9, -16.2, -16.0); // block-laying practice L, against the fence
+    S.g('render').box(-4.2, -4.0, 0.1, 0.7, -10.6, -9.4); } // rendering practice panel under the canopy
+
+  // ---- paving round the feet of the south-facade steps: each flight stands across the 3 m terrace, so widen the terrace
+  //      past their feet (x 0-15) and pave from the terrace down to the service road at the west flight (x 37.9) ----
+  { const yT = (x, z) => groundHeight(x, z) + 0.05, tz = (x) => -49.9 - x / 23, a = [], b = [];
+    for (let x = 0.2; x <= 15.25; x += 1.0) a.push([x, tz(x) - 2.2]);
+    strip(S, 'paving', a, 3.0, yT);
+    for (let z = -50.9; z > -55.3; z -= 0.4) b.push([37.9, z]);
+    b.push([37.9, -55.52]); // meets the service road edge (z -55.5)
+    strip(S, 'paving', b, 5.0, yT); }
 
   // ---- MUGA ball-retaining fences at the ballcourt ends; ball-stop netting behind the pitch goals ----
   for (const z of [-91.2, -64.9]) { const g = S.g('steel'); for (let x = 79.1; x <= 95.8; x += 2.78) g.box(x - 0.04, x + 0.04, Y_PITCH, Y_PITCH + 3.0, z - 0.04, z + 0.04); S.g('netting').face([V3(79.1, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 3.0, z), V3(79.1, Y_PITCH + 3.0, z)], 1, V3(87, 0, z + (z < -80 ? 1 : -1))); }

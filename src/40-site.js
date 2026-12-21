@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const Y_PAVE = 0.1, Y_ROAD = 0.03, Y_PITCH = -1.45;
 const PAVE_RECTS = [[14.75, 37.3, -12.85, 10.45], [37.3, 39.2, -12.85, -6.85], [8.1, 14.75, -4.2, 10.45], [37.3, 45.2, 4.5, 10.45],
-  [45.2, 73.0, 3.46, 10.45], [73.0, 84.0, 6.9, 10.45], [82.3, 98, -9.6, 2.7], [47.9, 74.3, -28.6, -6.7], [86.2, 99.5, -44.5, -9.6], [53.8, 58.2, 17.2, 20.6]];
+  [45.2, 73.0, 3.46, 10.45], [73.0, 84.0, 6.9, 10.45], [82.3, 96.25, -9.6, 2.7], [96.25, 98, -1.7, 2.7], [47.9, 74.3, -28.6, -6.7], [86.2, 99.5, -44.5, -27.3], [86.2, 96.25, -27.3, -9.6], [53.8, 58.2, 17.2, 20.6]];
 const rectP = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 function polyCircle(cx, cz, r, seg = 40, zMax = Infinity) {
   const pts = [];
@@ -269,9 +269,8 @@ function buildSiteWorks() {
   // Front plaza & paths (buff block paving)
   for (const r of PAVE_RECTS) surf(S, 'paving', rectP(...r), Y_PAVE);
   for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners and the shared path round the east turning head
-  surf(S, 'paving', rectP(47.9, 74.3, -28.6, -6.7), Y_PAVE);          // courtyard
   groundStrip(S, 'paving', SOUTH_TERRACE, 3.0, 0.05); // south terrace, on the falling ground (was flat 20 m panels the ground poked through)
-  surf(S, 'paving', rectP(86.2, 99.5, -44.5, -9.6), Y_PAVE);          // west service yard
+  // west service yard: drawn from PAVE_RECTS, which stops it at the car-park kerb
   surf(S, 'pathConcrete', rectP(-4.4, -0.5, -45.5, 1.6), 0.06);       // east footpath (brushed concrete), up to the path round the turning head
   // kerb between plaza and set-down lane
   const LE = LANE_ENDS;
@@ -402,7 +401,8 @@ function buildSiteWorks() {
 
   // lighting columns
   for (const x of [12.8, 37.4, 62.3, 87]) lampPost(S, x, 10.25, 6, Y_PAVE, Math.PI / 2);
-  for (const [x, z] of [[99.9, -20], [109, -8], [111.2, -42], [116.2, -60]]) lampPost(S, x, z, 6, Y_ROAD, Math.PI);
+  for (const [x, z, dir] of [[95.9, -20, 0], [113.5, -8, Math.PI], [112.7, -40.8, -2.834], [118.4, -58.8, -2.834]]) // verges beside the bays
+    lampPost(S, x, z, 6, x < 96.25 ? Y_PAVE : groundHeight(x, z), dir);
   for (const x of [6, 38, 70]) lampPost(S, x, -61.3, 6, Y_PITCH, Math.PI / 2);
 
   // Ballcourt (new)
@@ -454,7 +454,7 @@ function buildSiteWorks() {
   win(co, cw.N, 2.4, 1.0, 2.2, 1.3, { mull: 1 });
   co.build();
   // Existing stone wall retained (west yard)
-  wallLine(S, 'fieldStone', [[93, -36], [95, -28], [97.3, -22], [98.2, -16]], 1.2, 0.6, 0);
+  wallLine(S, 'fieldStone', [[93, -36], [95, -28], [95.85, -25.8]], 1.2, 0.6, 0);
   // SEN play area: soft surfacing, low fence, play mounds
   surf(S, 'soft', [[86.3, -29.7], [92.3, -21.6], [86.3, -13.8]], Y_PAVE + 0.06);
   fenceLine(S, [[86.3, -29.9], [92.5, -21.6], [86.3, -13.6]], 1.1, 1.2, false, 'white');
