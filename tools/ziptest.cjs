@@ -9,7 +9,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => { const f = path.join(THREE_DIR, route.request().url().split('three@0.170.0/')[1]); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: 'application/javascript', body: fs.existsSync(f) ? fs.readFileSync(f) : 'nf' }); });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('file://' + path.resolve(html));
-  await page.waitForFunction(() => window.__ready === true, null, { timeout: 240000 });
+  await require('./lib.cjs').ready(page);
   const b64 = await page.evaluate(async () => {
     const big = new Uint8Array(3000000); for (let i = 0; i < big.length; i++) big[i] = (i * 7) % 251 < 40 ? i & 255 : 65;
     const blob = await __dbg.zipFiles([{ name: 'a.bin', data: big }, { name: 'README.txt', data: new TextEncoder().encode('héllo Coláiste') }]);

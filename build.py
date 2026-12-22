@@ -9,7 +9,7 @@ src/*.js are concatenated in name order into one module, building.json (made by 
 src/05-world-data.js): *.bin is raw-deflated, images are embedded as they are. Files named near*.bin go before the app
 script, because the first frame needs them; everything else goes after it, so the school shows while the rest arrives.
 """
-import base64, glob, os, sys, zlib
+import base64, glob, os, shutil, subprocess, sys, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 MIME = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.bin': 'application/octet-stream', '.json': 'application/json'}
 
@@ -28,6 +28,9 @@ def page():
     assert '/*__BLD__*/null' in src
     src = src.replace('/*__BLD__*/null', open(os.path.join(HERE, 'building.json'), encoding='utf-8').read())
     assert '</script' not in src
+    if shutil.which('node'): # two files using one name, or a typing error, stop the build here
+        r = subprocess.run(['node', '--input-type=module', '--check'], input=src, text=True, capture_output=True)
+        if r.returncode: sys.exit('the joined script has an error:\n' + '\n'.join(l[:300] for l in r.stderr.split('\n')[:6]))
     t = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
     data = [f for f in sorted(glob.glob(os.path.join(HERE, 'world', 'data', '*'))) if os.path.splitext(f)[1] in MIME and '--no-world' not in sys.argv]
     near = [f for f in data if os.path.basename(f).startswith('near')]

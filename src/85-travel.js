@@ -7,7 +7,7 @@ const TRAVEL_RECT = REGION ? { x0: -38000, x1: 58000, z0: -50000, z1: 54000 } : 
 const FLY_MAX_Y = REGION ? 4000 : 320;
 const SCHOOL_AT = { x: 50, z: -20 };
 const CAM_RANGE = REGION ? { orbit: [0.25, 40000], walk: [0.08, 9000], fly: [0.3, 90000], tour: [0.25, 40000] } : { orbit: [0.25, 9000], walk: [0.08, 5200], fly: [0.3, 9000], tour: [0.25, 9000] };
-if (!REGION) document.querySelectorAll('[data-region]').forEach((e) => { e.hidden = true; e.style.display = 'none'; }); // the Travel button and the text about the landscape
+document.querySelectorAll(REGION ? '[data-no-region]' : '[data-region]').forEach((e) => { e.hidden = true; e.style.display = 'none'; }); // the Travel button and the text about the landscape
 function setCameraRange(m) { const r = CAM_RANGE[m] || CAM_RANGE.orbit; camera.near = r[0]; camera.far = r[1]; camera.updateProjectionMatrix(); }
 function walkCameraRange() { // inside and beside the school a very close near plane; out in the country a normal one
   const want = inSiteBox(walk.x, walk.z) ? 0.08 : 0.3;
@@ -121,7 +121,7 @@ HOOK.world.unshift(async () => {
     try { const b = await worldBlob(name, true); if (b) addWorldPlaces(JSON.parse(new TextDecoder().decode(b)).places); } catch (e) { console.error(e); }
   }
 });
-function placeLine(p) { return p.ga && p.en && p.ga !== p.en ? `${p.ga} (${p.en})` : p.ga || p.en; }
+function placeLine(p) { return p.ga && p.en && p.ga.toLowerCase() !== p.en.toLowerCase() ? `${p.ga} (${p.en})` : p.ga || p.en; }
 let _nearT = 0, _nearP = null;
 function nearestNamed(x, z) { // the closest named place of some size, for the readouts
   let best = null, bd = 1e18;

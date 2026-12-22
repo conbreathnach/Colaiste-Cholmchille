@@ -23,7 +23,7 @@ if (PARTS > 1) {
     await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => { const f = path.join(THREE_DIR, route.request().url().split('three@0.170.0/')[1]); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: 'application/javascript', body: fs.existsSync(f) ? fs.readFileSync(f) : 'nf' }); });
     await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
     await page.goto('file://' + path.resolve(html));
-    await page.waitForFunction(() => window.__ready === true, null, { timeout: 240000 });
+    await require('./lib.cjs').ready(page);
     await page.waitForFunction(() => window.__worldReady !== false, null, { timeout: 240000 }).catch(() => {});
     for (const v of list) {
       if (v.walk) await page.evaluate((w) => { const [x, z, yaw, y, pitch] = w; __app.startWalk(x, z, yaw, y); __app.look(yaw, pitch || 0); }, v.walk);
