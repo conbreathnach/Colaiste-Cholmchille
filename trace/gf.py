@@ -121,12 +121,13 @@ SPACES = [
     ('ER.017', 'Visitors WC', 'wc', 81.60, 83.50, 4.50, 6.30, 0.6),
 ]
 
-# DOORS: (x, z, width, axis, kind)  axis 'x' = wall runs along X (you pass in Z)
+# DOORS: (x, z, width, axis, kind[, floor level or None[, 'hi']])  axis 'x' = wall runs along X (you pass in Z);
+# 'hi' = hinged at the end with the higher coordinate, as drawn on the plan (otherwise at the lower one)
 DOORS = [
     # east wing
     (3.0, -47.95, 1.8, 'x', 'ext2'), (-0.2, -29.0, 1.0, 'z', 'ext'), (-0.2, -13.7, 1.8, 'z', 'ext2'),
-    (7.87, -43.4, 1.0, 'z', 'single'), (7.87, -31.0, 1.6, 'z', 'double'), (7.87, -24.0, 1.0, 'z', 'single'),
-    (5.5, -19.85, 1.6, 'x', 'double'), (7.87, -15.2, 1.0, 'z', 'single'), (7.87, -8.0, 1.6, 'z', 'double'),
+    (7.87, -43.4, 1.0, 'z', 'single'), (7.87, -32.6, 1.0, 'z', 'single', None, 'hi'), (5.55, -27.8, 1.7, 'x', 'double'),   # Engineering to its prep room
+    (5.5, -19.85, 1.6, 'x', 'double'), (7.87, -15.2, 1.0, 'z', 'single'),
     (9.17, -44.78, 1.8, 'x', 'double'), (9.17, -47.18, 1.65, 'x', 'ext2'), (9.17, -37.17, 2.1, 'x', 'double'), (9.17, -13.2, 2.1, 'x', 'double'),
     (9.17, -4.4, 1.8, 'x', 'ext2'),
     # core column
@@ -153,8 +154,8 @@ DOORS = [
     (42.35, -40.0, 2.6, 'x', 'open'), (41.0, -47.8, 1.6, 'x', 'ext2', -1.125), (46.2, -42.55, 1.1, 'x', 'lift'),
     (47.25, -38.25, 2.4, 'z', 'double'),
     # three storey wing
-    (48.5, -39.6, 0.9, 'x', 'single'), (53.9, -39.6, 1.0, 'x', 'single'), (56.3, -39.6, 1.0, 'x', 'single'),
-    (49.0, -36.92, 1.0, 'x', 'single'), (57.5, -36.92, 1.0, 'x', 'single'), (60.2, -36.92, 1.0, 'x', 'single'),
+    (48.5, -39.6, 0.9, 'x', 'single'), (53.9, -39.6, 1.0, 'x', 'single'), (57.25, -39.6, 1.0, 'x', 'single'),
+    (57.5, -36.92, 1.0, 'x', 'single'), (60.2, -36.92, 1.0, 'x', 'single'),
     (49.6, -29.2, 1.8, 'x', 'ext2'), (54.3, -29.2, 1.8, 'x', 'ext2'), (62.0, -29.2, 1.8, 'x', 'ext2'),
     (67.05, -38.25, 1.9, 'z', 'double'), (68.6, -39.65, 0.95, 'x', 'single'), (69.0, -47.85, 1.6, 'x', 'ext2', -1.125),
     (67.85, -29.2, 1.1, 'x', 'ext'),
@@ -175,6 +176,11 @@ DOORS = [
     (74.25, 4.6, 1.0, 'z', 'single'), (74.3, 6.6, 1.0, 'x', 'ext'), (77.2, -4.5, 1.0, 'z', 'single'),
     (77.2, 1.0, 0.9, 'z', 'single'), (77.1, 4.4, 0.9, 'x', 'single'), (79.7, 4.4, 0.9, 'x', 'single'),
     (82.6, 4.4, 0.9, 'x', 'single'), (76.0, -7.1, 1.7, 'x', 'open'),
+]
+
+# glazed viewing panels in internal walls: (x, z, width, axis, sill, head), heights above the floor
+VIEWS = [
+    (2.72, -27.8, 2.45, 'x', 1.1, 2.1), (2.72, -19.85, 2.45, 'x', 1.1, 2.1),   # technology prep to Engineering and to Construction
 ]
 
 FOOT_CIRC = [(71.40, -32.95, 2.85, 2.91)]

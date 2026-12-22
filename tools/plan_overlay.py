@@ -1,5 +1,9 @@
 # Overlay the generated building (walls = coll boxes, doors, windows, room codes) on a plan sheet.
-# usage: ov.py building.json LEVEL sheet.jpg out.png X0 X1 Z0 Z1 ppm [sx sy]
+# usage: python tools/plan_overlay.py building.json LEVEL sheet.jpg out.png X0 X1 Z0 Z1 ppm [sx sy]
+# The sheets are the approved floor plans rasterised at 200 dpi (not in the repository). Shift sx sy in pixels, checked by
+# matching the lift shaft, the stairs and the courtyard between sheets: ground floor 0 0, first floor -2.9 3.1,
+# second floor 38 1 (an earlier 39 21 put the whole second floor 0.51 m too far south), roof plan -1 2 against the ground floor.
+# The thick dashed line round the building is a boundary mark just OUTSIDE the wall, never a wall face.
 import sys, json, math
 from PIL import Image, ImageDraw, ImageFont
 Image.MAX_IMAGE_PIXELS = None
