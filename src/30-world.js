@@ -3,8 +3,8 @@
 // ---------------------------------------------------------------------------
 const SEA_LEVEL = SEA_Y;
 // Aille Stream along the western boundary of the school, from just north of the R336 to the south boundary. Its real
-// course beyond that comes with the map data (see 61-roads.js) and joins on at both ends.
-const STREAM = [[126.2, 44], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [123, -80], [119.5, -104], [118.2, -128]];
+// course beyond that comes with the map data (59-land.js) and joins on at both ends.
+const STREAM = [[126.2, 44], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [123, -80], [119.5, -104], [120.4, -112], [126, -120], [134, -127]];
 function distToPolyline(x, z, pl) {
   let best = 1e9;
   for (let i = 0; i < pl.length - 1; i++) {
@@ -29,6 +29,10 @@ function siteHeightF(x, z) {
   h -= 1.125 * smoothstep(-46.2, -48.3, z) * southK;
   h -= (1.45 - 1.125 * southK) * smoothstep(-51.5, -55.5, z); // down to the pitch
   if (z < -104) h -= 0.6 * smoothstep(-104, -118, z);
+  if (x > 99.6 && z < -26 && z > -76) { // the access road falls evenly (1 in 19) from the car park to the service road, its banks run out into the ground on both sides
+    const cx = 104.4 - (z + 27.5) * 0.3169, e = Math.max(0, Math.abs(x - cx) * 0.953 - 4), side = x < cx ? clamp(cx - 4.2 - 99.6, 0.1, 6) : 6;
+    if (e < side) { const t = clamp((-27.5 - z) / 28, 0, 1), k = (1 - smoothstep(0, side, e)) * smoothstep(-76, -68, z); h = lerp(h, -1.45 * (t < 0.08 ? t * t * 6.7935 : t > 0.92 ? 1 - (1 - t) * (1 - t) * 6.7935 : (t - 0.04) / 0.92), k); }
+  }
   return h;
 }
 // the designed surface of the site: levels plus the stream channel (not inside the culvert under the road)
@@ -49,9 +53,9 @@ function groundHeight(x, z) {
 }
 
 // The drawn ground: the site has its own nested grids (8, 4, 2 and 1 m, SITE_GRID), the rest of the detailed square an
-// 8 m lattice (landY in 61-roads.js). Both are linear between their vertices, so on slopes the drawn surface can sit some
+// 8 m lattice (landY in 59-land.js). Both are linear between their vertices, so on slopes the drawn surface can sit some
 // centimetres off groundHeight. terrainY gives the height of the drawn surface, for things that must stand on it.
-const SITE_GRID = [-70, 170, -140, 60];                // on the lines of the 40 m grid of the distant land
+const SITE_GRID = [-70, 170, -140, 100];               // two by two blocks of the land's own grid (59-land.js)
 const TERRAIN_LV = [];                                 // { rect, xs, zs, h: Float32Array by row, NaN where a finer grid covers }
 function terrainY(x, z) {
   for (let L = TERRAIN_LV.length - 1; L >= 0; L--) {
@@ -70,10 +74,10 @@ function gridCell(a, v) { let lo = 0, hi = a.length - 2; while (lo < hi) { const
 function buildTerrain() {
   // The school's own ground: nested grids, 1 m around the buildings, 2 and 4 m over the rest of the site and the 8 m
   // lattice of the land round it. Each grid's outer edge follows its parent's edge exactly (shared or interpolated
-  // vertices), so the levels join without cracks. The land beyond is drawn tile by tile (61-roads.js).
+  // vertices), so the levels join without cracks. The land beyond is drawn by 59-land.js.
   const LV = [
-    { x: [[-70, 170, 8]], z: [[-140, 60, 8]], rect: SITE_GRID },
-    { x: [[-52, 148, 4], [114, 130, 8]], z: [[-124, -64, 2], [-64, 36, 4]], rect: [-52, 148, -124, 36] },
+    { x: [[-70, 170, 8]], z: [[-140, 100, 8]], rect: SITE_GRID },
+    { x: [[-52, 148, 4], [106, 138, 4]], z: [[-124, -64, 2], [-64, 36, 4]], rect: [-52, 148, -124, 36] },
     { x: [[-8, 96, 1]], z: [[-66, 12, 1]], rect: [-8, 96, -66, 12] },
   ];
   // under the building the ground drops away: just inside the walls to below the ground floor, and well inside
