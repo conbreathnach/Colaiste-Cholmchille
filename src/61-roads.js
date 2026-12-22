@@ -299,4 +299,4 @@ function namePlate(mb, id, w) {
   const [ly, u0, v0, uw, vh] = cell, a = [p[0] - sx * 0.62, p[1] - sz * 0.62], b = [p[0] + sx * 0.62, p[1] + sz * 0.62]; mb.set('#f4f4ef', NL.plain).box(p[0], p[1], px, pz, 0.62, 0.02, y + 0.78, y + 1.0, 1);
   mb.set('#ffffff', ly, 3); mb.wall(...a, ...b, y + 0.785, y + 0.995, 1, [u0, v0 + vh * 0.92, u0 + uw, v0 + 0.005], 0.024);
 }
-TILE_PARTS.push((mb, t) => { for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); if (t.id === tileOf(127, 24)) { arch(mb, 127.1, 29.22, 0, 1, 1.05, -1.15, -0.2); arch(mb, 127.6, 19.58, 0, -1, 1.05, -1.15, -0.2); } for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });
+TILE_PARTS.push((mb, t) => { mb.casts = 0; for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); mb.casts = 1; for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); if (t.id === tileOf(127, 24)) { arch(mb, 127.1, 29.22, 0, 1, 1.05, -1.15, -0.2); arch(mb, 127.6, 19.58, 0, -1, 1.05, -1.15, -0.2); } for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });

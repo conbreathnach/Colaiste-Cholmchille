@@ -8,8 +8,8 @@
  {"walk": 8.0, "note": "down the atrium"},
  {"walk": 6.0, "note": "to the corridor by the stairs", "shot": 1},
  {"yaw": 3.1416, "walk": 0.6, "note": "face north"},
- {"start": [41.0, -41.0, 0.0, 0], "note": "at GF stair landing (west half)"},
+ {"start": [40.4, -41.0, 0.0, 0], "note": "at GF stair landing (west half)"},
  {"yaw": 0, "walk": 4.0, "note": "up flight G1 east half? (south)", "shot": 1},
- {"yaw": -1.5708, "walk": 1.2, "note": "across half landing"},
+ {"yaw": -1.5708, "walk": 2.6, "note": "across half landing"},
  {"yaw": 3.1416, "walk": 4.0, "note": "up flight G2 to FF", "shot": 1}
 ]
