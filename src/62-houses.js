@@ -67,7 +67,7 @@ function planHouse(b, i) {
     const m = M, touchU = r.v1 > m.v0 + 0.3 && r.v0 < m.v1 - 0.3 && (Math.abs(r.u0 - m.u1) < 0.2 ? 1 : Math.abs(r.u1 - m.u0) < 0.2 ? -1 : 0), touchV = r.u1 > m.u0 + 0.3 && r.u0 < m.u1 - 0.3 && (Math.abs(r.v0 - m.v1) < 0.2 ? 1 : Math.abs(r.v1 - m.v0) < 0.2 ? -1 : 0), side = touchU ? [0, touchU] : touchV ? [1, touchV] : null;
     if (H.up && r.area < M.area * 0.45) r.eave = Math.min(H.eave, 2.6);
     if (!side || H.look === 'works') continue;
-    const depth = side[0] ? rv : ru, width = side[0] ? ru : rv, long = side[0] !== M.along; r.join = { axis: side[0], sg: side[1], long };
+    const depth = side[0] ? rv : ru, width = side[0] ? ru : rv, long = side[0] !== M.along; const out = side[0] ? r.u0 < m.u0 - 0.4 || r.u1 > m.u1 + 0.4 : r.v0 < m.v0 - 0.4 || r.v1 > m.v1 + 0.4; r.join = { axis: side[0], sg: side[1], long, out }; // out: it reaches past the wall it stands against
     if (depth < 2.7 && width > depth * 1.25) { r.lean = true; r.along = 1 - side[0]; continue; }                         // a lean-to against the wall
     r.along = side[0]; const mw = (M.along ? M.u1 - M.u0 : M.v1 - M.v0), top = H.pitch * mw / 2; if (long && r.eave === H.eave) r.pitch = Math.min(H.pitch * 1.05, (top - 0.15) / (width / 2)); else r.pitch = Math.min(H.pitch, Math.max(0.3, (H.eave - r.eave + top - 0.2) / (width / 2)));
   }
@@ -83,7 +83,7 @@ function frameOf(H, r) {
 const at2 = (F, s, t) => [F.cx + F.ax * s + F.bx * t, F.cz + F.az * s + F.bz * t], at3 = (F, s, t, y) => [F.cx + F.ax * s + F.bx * t, y, F.cz + F.az * s + F.bz * t];
 function roofFace(mb, p, s = 2) { let k = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) k += p[j][2] * p[i][0] - p[i][2] * p[j][0]; mb.face(k > 0 ? p : p.slice().reverse(), s); }
 // which end of its frame a wing has at the main building: +1, -1 or 0
-function joinEnd(H, r) { return r.join && !r.lean && r.along === r.join.axis ? -r.join.sg : 0; }
+function joinEnd(H, r) { return r.join && !r.lean && !r.join.out && r.along === r.join.axis ? -r.join.sg : 0; }
 function roofOf(H, r) { // heights of a rectangle: eave ye, ridge yr, and its shape
   const F = frameOf(H, r), ye = H.yf + r.eave, yr = ye + r.pitch * F.b; return { F, ye, yr, tan: r.pitch };
 }
@@ -194,6 +194,20 @@ function buildOpenings(mb, H) {
 function houseAt(x, z, m = 0) {
   if (!HOUSES.grid) return null; const c = HOUSES.cell, n = HOUSES.gn, l = HOUSES.grid.get(Math.floor((z - LAND.Z0) / c) * n + Math.floor((x - LAND.X0) / c)); if (!l) return null;
   for (const H of l) if (inRect(H, x, z, m, null)) return H; return null;
+}
+// height of the roof (or chimney) over a point, -Infinity where no building stands
+function houseTop(x, z) {
+  if (!HOUSES.grid) return -Infinity; const c = HOUSES.cell, l = HOUSES.grid.get(Math.floor((z - LAND.Z0) / c) * HOUSES.gn + Math.floor((x - LAND.X0) / c)); let top = -Infinity; if (!l) return top;
+  for (const H of l) {
+    if (x < H.box[0] - 1 || x > H.box[1] + 1 || z < H.box[2] - 1 || z > H.box[3] + 1) continue;
+    for (const r of H.rects) {
+      const { F, ye, yr, tan } = roofOf(H, r), dx = x - F.cx, dz = z - F.cz, s = dx * F.ax + dz * F.az, t = dx * F.bx + dz * F.bz, o = H.over; if (Math.abs(s) > F.a + o || Math.abs(t) > F.b + o) continue;
+      let y; if (r.top) y = lerp(r.top[r.lean ? 0 : 1], r.top[r.lean ? 1 : 0], clamp((t * r.top[2] + F.b) / (2 * F.b), 0, 1)) + 0.07; else if (H.look === 'works') y = ye + 0.6; else if (H.arc) y = ye + F.b * 0.4; else y = yr + 0.13 - Math.max(Math.abs(t), H.hip && !r.join ? Math.abs(s) - (F.a - F.b) : 0) * tan;
+      if (y > top) top = y;
+      if (r === H.rects[0] && H.chims && Math.abs(t) < 0.5) for (const q of H.chims) if (Math.abs(s - q) < 0.45) top = Math.max(top, yr + 1.22);
+    }
+  }
+  return top;
 }
 function* buildHouses() {
   let n = 0; const n2 = HOUSES.gn, c = HOUSES.cell; HOUSES.grid = new Map();

@@ -158,7 +158,7 @@ function leanY(id, w, x, z, y) { // surface height next to the end w of a line t
   const e = ROADS.chains[id].ends[w]; if (!e) return y;
   const p = chainAt(e.chain, e.k, x, z); return lerp(p.y, y, smoothstep(e.hw, e.hw + 10, p.d)) + RLIFT[ROADS.chains[id].c] * (p.d < e.hw + 10 ? 1 : 0);
 }
-const roadLook = (ch) => (ch.c === 0 ? ['#ffffff', NL.r336, 9] : ch.s === 'paved' && ch.c === 1 ? ['#ffffff', NL.road, 6] : ch.s === 'paved' && ch.c === 2 ? ['#ffffff', NL.lane, 6] : ch.c === 4 || (ch.c === 2 && ch.s !== 'paved') ? ['#ffffff', NL.track, 6] : ch.s === 'paved' ? ['#7d7e78', NL.asphalt, 6] : ['#9b958a', NL.gravel, 4]);
+const roadLook = (ch) => (ch.c === 0 ? ['#ffffff', NL.r336, 9] : ch.s === 'paved' && ch.c === 1 ? ['#ffffff', NL.road, 6] : ch.s === 'paved' && ch.c === 2 ? ['#ffffff', NL.lane, 6] : ch.c === 4 || (ch.c === 2 && ch.s !== 'paved') ? ['#ffffff', NL.track, 6] : ch.s === 'paved' ? ['#8b8b86', NL.asphalt, 6] : ['#9b958a', NL.gravel, 4]);
 function up3(mb, a, b, c, pos) { const [ax, az] = pos[0], [bx, bz] = pos[1], [cx, cz] = pos[2]; if ((bz - az) * (cx - ax) - (bx - ax) * (cz - az) > 0) mb.tri(a, b, c); else mb.tri(a, c, b); }
 // where a line ends in another road: where its surface starts (left and right) and how the two corners are rounded
 function mouthShape(id, w) {
@@ -206,7 +206,7 @@ function drawChain(mb, id) {
   });
   // rounded corners
   if (ch.c < 5) for (const e of [0, 1]) if (m[e]) {
-    const hard = ch.s === 'paved', pc = chains[ch.ends[e].chain]; mb.set(hard ? (ch.c === 1 ? '#7b7c77' : '#7d7e78') : '#9b958a', hard ? NL.asphalt : NL.gravel, bias - 0.5); const s = hard ? 6 : 4;
+    const hard = ch.s === 'paved', pc = chains[ch.ends[e].chain]; mb.set(hard ? '#8f8f89' : '#9b958a', hard ? NL.asphalt : NL.gravel, bias - 0.5); const s = hard ? 6 : 4;
     for (const f of m[e].flares) { const v = f.pts.map(([x, z]) => mb.v(x, m[e].cY(x, z) - 0.002, z, 0, 1, 0, x / s, z / s)); for (let i = 1; i < v.length - 1; i++) up3(mb, v[0], v[i], v[i + 1], [f.pts[0], f.pts[i], f.pts[i + 1]]); }
     // a stop line where a road meets the R336, on the left of those who come out of it
     if (pc.c === 0 && ch.c < 3 && hard) { const { L, R } = m[e], side = e ? [R, L] : [L, R], c = [(L[0] + R[0]) / 2, (L[1] + R[1]) / 2]; let [ux, uz] = roadDir(m[e].k); if (e) { ux = -ux; uz = -uz; } const lf = side[1], g = 0.9, t = 0.3, q = [[lerp(c[0], lf[0], 0.08) + ux * g, lerp(c[1], lf[1], 0.08) + uz * g], [lerp(c[0], lf[0], 0.88) + ux * g, lerp(c[1], lf[1], 0.88) + uz * g]]; q.push([q[1][0] + ux * t, q[1][1] + uz * t], [q[0][0] + ux * t, q[0][1] + uz * t]); mb.set('#e8e8e2', NL.plain, bias + 3); const v = q.map(([x, z]) => mb.v(x, m[e].cY(x, z) + 0.004, z, 0, 1, 0, 0, 0)); up3(mb, v[0], v[1], v[2], [q[0], q[1], q[2]]); up3(mb, v[0], v[2], v[3], [q[0], q[2], q[3]]); }

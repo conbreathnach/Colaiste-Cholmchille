@@ -40,14 +40,17 @@ function* nearTextures() {
   const img = (t) => (g) => g.drawImage(t.image, 0, 0, 512, 512), wrap = (px, py, r, f) => { for (const ox of px < r ? [0, 512] : px > 512 - r ? [0, -512] : [0]) for (const oy of py < r ? [0, 512] : py > 512 - r ? [0, -512] : [0]) f(px + ox, py + oy); };
   put(NL.plain, () => {}); put(NL.render, img(TEX.render)); put(NL.slate, img(TEX.slate)); yield;
   put(NL.tile, img(TEX.tile)); put(NL.seam, img(TEX.seam)); put(NL.stone, img(TEX.stone)); yield;
-  // dry-stone wall: granite field stones laid without mortar, 2 m x 2 m
+  // dry-stone wall: flat and blocky granite laid without mortar, small stones wedged between the big ones, 2 m x 2 m
   put(NL.dry, (g) => {
-    g.fillStyle = '#403f3a'; g.fillRect(0, 0, 512, 512);
-    const TONE = ['#a3a097', '#8f8c84', '#b1aca1', '#7e7c75', '#99958b', '#a79d90', '#868a83'];
-    const stone = (px, py, w, h) => { const col = TONE[Math.floor(R() * TONE.length)], pts = Array.from({ length: 9 }, (_, i) => { const a = i / 9 * 6.283, e = 0.86 + R() * 0.2; return [Math.sign(Math.cos(a)) * Math.pow(Math.abs(Math.cos(a)), 0.7) * w * e, Math.sign(Math.sin(a)) * Math.pow(Math.abs(Math.sin(a)), 0.7) * h * e]; });
-      const spots = Array.from({ length: 5 }, () => [(R() - 0.5) * w * 1.3, (R() - 0.5) * h * 1.3, 2 + R() * 7, R() < 0.5 ? 'rgba(225,224,212,0.35)' : R() < 0.5 ? 'rgba(170,160,96,0.3)' : 'rgba(60,60,54,0.3)']);
-      wrap(px, py, Math.max(w, h) + 4, (cx, cy) => { g.beginPath(); pts.forEach(([a, b], i) => (i ? g.lineTo(cx + a, cy + b) : g.moveTo(cx + a, cy + b))); g.closePath(); const q = g.createLinearGradient(0, cy - h, 0, cy + h); q.addColorStop(0, hex(col, 1.12)); q.addColorStop(0.6, col); q.addColorStop(1, hex(col, 0.72)); g.fillStyle = q; g.fill(); g.save(); g.clip(); for (const [a, b, r, s] of spots) { g.fillStyle = s; g.beginPath(); g.arc(cx + a, cy + b, r, 0, 7); g.fill(); } g.restore(); }); };
-    for (let y = 0, row = 0; y < 512; row++) { const h = [58, 46, 70, 52, 64, 44, 56, 62, 60][row % 9]; for (let q = -R() * 60; q < 500;) { const w = 44 + R() * 72; stone(q + w / 2, y + h / 2 + (R() - 0.5) * 10, w / 2 - 1.5, h / 2 - 1 + R() * 4); if (R() < 0.35) stone(q + w, y + (R() < 0.5 ? 6 : h - 6), 9 + R() * 8, 7 + R() * 5); q += w; } y += h; }
+    g.fillStyle = '#55534b'; g.fillRect(0, 0, 512, 512);
+    const TONE = [[150, 148, 141], [134, 132, 126], [163, 159, 149], [121, 120, 115], [146, 140, 131], [156, 148, 137], [131, 134, 131]];
+    const stone = (px, py, w, h, tilt) => {
+      const c = TONE[Math.floor(R() * TONE.length)], k = 0.92 + R() * 0.16, col = (q) => `rgb(${c.map((v) => Math.round(v * k * q))})`, j = () => 1 - R() * 0.2, P = [[-w * j(), -h * 0.75], [-w * 0.72, -h * j()], [w * 0.7, -h * j()], [w * j(), -h * 0.7], [w * j(), h * 0.66], [w * 0.74, h * j()], [-w * 0.7, h * j()], [-w * j(), h * 0.7]].map(([a, b]) => [a - b * tilt, b + a * tilt]);
+      const spots = Array.from({ length: 4 }, () => [(R() - 0.5) * w * 1.5, (R() - 0.5) * h * 1.5, 1.5 + R() * 5, R() < 0.5 ? 'rgba(206,206,194,0.4)' : R() < 0.4 ? 'rgba(168,152,84,0.32)' : 'rgba(78,78,70,0.3)']);
+      wrap(px, py, Math.max(w, h) + 6, (cx, cy) => { g.beginPath(); P.forEach(([a, b], i) => (i ? g.lineTo(cx + a, cy + b) : g.moveTo(cx + a, cy + b))); g.closePath(); const q = g.createLinearGradient(0, cy - h, 0, cy + h); q.addColorStop(0, col(1.12)); q.addColorStop(0.35, col(1)); q.addColorStop(1, col(0.78)); g.fillStyle = q; g.fill(); g.save(); g.clip(); for (const [a, b, r, s] of spots) { g.fillStyle = s; g.beginPath(); g.ellipse(cx + a, cy + b, r * 1.4, r, 0, 0, 7); g.fill(); } g.restore(); });
+    };
+    const rows = [44, 34, 52, 30, 46, 38, 56, 32, 42, 50, 36, 52]; let y = 0; // 512 in all
+    for (const h of rows) { let q = -R() * 50; while (q < 512) { const w = 34 + R() * R() * 96; if (w < 70 && R() < 0.4) { stone(q + w / 2, y + h * 0.27, w / 2 - 1.2, h * 0.25, (R() - 0.5) * 0.08); stone(q + w / 2, y + h * 0.77, w / 2 - 1.2, h * 0.24, (R() - 0.5) * 0.08); } else stone(q + w / 2, y + h / 2, w / 2 - 1, h / 2 - 0.5, (R() - 0.5) * 0.07); q += w; } y += h; }
   }); yield;
   put(NL.asphalt, img(TEX.asphalt)); put(NL.gravel, img(TEX.gravel)); put(NL.grass, img(TEX.grass)); yield;
   put(NL.conc, img(TEX.brushed)); put(NL.leaf, img(TEX.hedge)); put(NL.wood, img(TEX.timber)); yield;
