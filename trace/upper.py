@@ -3,11 +3,11 @@
 F_FOOT = [
     (-0.45, 8.10, -48.40, 0.20, 8.16, 'mono_east'),     # east wing
     (8.10, 13.40, -48.40, -4.20, 7.80, 'flat'),    # corridor + core column
-    (13.40, 14.75, -48.40, -29.40, 7.80, 'flat'),
+    (13.40, 14.75, -48.40, -29.20, 7.80, 'flat'),
     (13.40, 14.75, -12.85, -4.20, 7.80, 'flat'),
     (14.30, 39.60, -49.60, -41.00, 6.90, 'mono_south'),  # south wing classrooms
-    (14.30, 39.60, -41.00, -29.40, 7.80, 'flat'),  # corridor + toilets / fitness / DCC
-    (13.10, 39.60, -29.40, -12.85, 9.50, 'hall'),  # hall void (hall walls rise to 9.5)
+    (14.30, 39.60, -41.00, -29.20, 7.80, 'flat'),  # corridor + toilets / fitness / DCC
+    (13.10, 39.60, -29.20, -12.85, 9.50, 'hall'),  # hall void (hall walls rise to 9.5)
     (39.35, 43.10, -48.00, -40.00, 8.30, 'flat'),  # atrium stair east half (from the outer face of R.107's wall)
     (39.20, 43.10, -40.00, -14.00, 7.80, 'flat'),  # atrium
     (43.10, 47.60, -48.00, -14.00, 7.80, 'flat'),
@@ -27,26 +27,32 @@ F_SPACES = [
     ('R.109', 'Textiles', 'textiles', 14.50, 25.40, -49.10, -41.20, 0),
     ('R.108', 'General classroom', 'classroom', 25.70, 33.85, -49.10, -41.20, 0),
     ('R.107', 'Small classroom', 'classroom', 34.05, 39.35, -49.10, -41.20, 0),
-    ('R.119', 'Girls toilets', 'wc', 10.55, 13.00, -36.95, -29.60, 0),
-    ('R.120', 'Accessible WC', 'wc', 13.20, 15.40, -36.95, -33.00, 0),
-    ('R.121', 'Boys toilets', 'wc', 15.60, 21.20, -36.95, -29.60, 0),
-    ('R.121b', 'Boys toilets', 'wc', 13.20, 15.60, -32.80, -29.60, 0),
-    ('R.122', 'Fitness suite', 'fitness', 21.40, 32.55, -36.95, -29.60, 0),
-    ('R.123', 'DCC room', 'office', 32.75, 37.45, -36.95, -34.40, 0),
-    ('R.124', 'Staff WC', 'wc', 32.75, 35.05, -34.20, -29.60, 0),
-    ('R.125', 'Staff WC', 'wc', 35.25, 37.45, -34.20, -29.60, 0),
-    ('R.126', 'Science prep', 'prep', 37.65, 43.35, -34.15, -29.60, 0),
-    ('R.126b', 'Science prep', 'prep', 39.85, 43.35, -36.95, -34.15, 0),
-    ('R.127', 'Science lab', 'lab', 43.55, 54.95, -36.95, -29.60, 0),
-    ('R.127s', 'Chemical store', 'store', 37.65, 39.65, -36.95, -34.35, 0),   # a closet in the corner of the prep room (plan)
-    ('R.128', 'Science lab', 'lab', 55.25, 67.00, -36.95, -29.60, 0),
-    ('R.118', 'Pastoral office', 'office', 10.55, 13.10, -29.20, -25.90, 0),
-    ('R.117', 'Art room storage', 'store', 10.55, 13.10, -25.70, -19.00, 0),
-    ('R.116', 'General storage', 'store', 10.55, 13.10, -18.80, -13.30, 0),
+    ('R.119', 'Girls toilets', 'wc', 10.55, 13.15, -36.90, -29.20, 0),
+    ('R.119b', 'Girls toilets', 'wc', 13.15, 14.30, -32.70, -29.20, 0),     # behind the accessible WC
+    ('R.120', 'Accessible WC', 'wc', 13.45, 15.30, -35.85, -33.30, 0),
+    ('R.120l', 'Lobby', 'corridor', 13.45, 15.30, -37.17, -36.15, 0),        # recess in front of its door
+    ('R.121', 'Boys toilets', 'wc', 15.60, 18.20, -36.90, -29.20, 0),        # then a double wall with a duct up to x 19.10
+    ('R.121b', 'Boys toilets', 'wc', 14.50, 15.60, -32.70, -29.20, 0),
+    ('R.122', 'Fitness suite', 'fitness', 19.10, 32.05, -36.90, -29.20, 0),
+    ('R.123', 'DCC room', 'office', 32.85, 35.90, -36.90, -34.00, 0),
+    ('R.124', 'Staff WC', 'wc', 32.85, 35.20, -33.75, -30.45, 0),
+    ('R.124l', 'Staff WC lobby', 'wc', 35.20, 35.90, -33.75, -32.65, 0),
+    ('R.124w', 'Staff WC cubicle', 'wc', 32.85, 35.20, -30.30, -29.20, 0),
+    ('R.125', 'Staff WC', 'wc', 35.45, 37.90, -32.40, -30.45, 0),
+    ('R.125w', 'Staff WC cubicle', 'wc', 35.45, 37.90, -30.30, -29.20, 0),
+    ('R.125l', 'Lobby', 'corridor', 36.15, 37.90, -37.17, -32.65, 0),        # recess off the corridor: staff WCs and science prep
+    ('R.126', 'Science prep', 'prep', 38.15, 43.20, -34.10, -29.20, 0),
+    ('R.126b', 'Science prep', 'prep', 39.90, 43.20, -36.95, -34.10, 0),
+    ('R.127', 'Science lab', 'lab', 43.45, 54.95, -36.95, -29.20, 0),
+    ('R.127s', 'Chemical store', 'store', 38.15, 39.65, -36.95, -34.35, 0),   # a closet in the corner of the prep room (plan)
+    ('R.128', 'Science lab', 'lab', 55.25, 67.00, -36.95, -29.20, 0),
+    ('R.118', 'Pastoral office', 'office', 10.55, 13.00, -28.95, -24.65, 0),
+    ('R.117', 'Art room storage', 'store', 10.55, 13.00, -24.40, -17.40, 0),
+    ('R.116', 'General storage', 'store', 10.55, 13.00, -17.20, -13.25, 0),
     ('R.132l', 'Stair lobby', 'corridor', 10.25, 14.30, -13.10, -10.55, 0),
     ('R.015', 'Fire stairs 1', 'stair', 10.55, 14.30, -10.55, -4.60, 0),
-    ('V.HALL', 'Hall (open to below)', 'void', 13.40, 39.25, -29.00, -13.20, 0),
-    ('V.ATR', 'Atrium (open to below)', 'void', 39.60, 47.20, -29.40, -14.40, 0),
+    ('V.HALL', 'Hall (open to below)', 'void', 13.30, 39.25, -28.90, -13.20, 0),
+    ('V.ATR', 'Atrium (open to below)', 'void', 39.60, 47.20, -28.90, -14.40, 0),
     ('R.106', 'Atrium stairs', 'stair', 39.60, 45.10, -47.55, -40.00, 0),
     ('LIFT', 'Lift', 'lift', 45.35, 47.00, -45.00, -42.65, 0),
     ('R.130', 'Corridor', 'corridor', 45.10, 67.00, -39.45, -37.05, 0),     # plan: north wall -39.75..-39.45, stacked on the GF wall
@@ -63,7 +69,18 @@ F_SPACES = [
 # Rooms whose inner partitions were corrected to the plan while the outside stays as it was: their windows keep the
 # layout of this stretch of outer wall ('x' or 'z' run in metres, or None) and of this room type
 WIN_KEEP = {'R.127': ('x', 47.60, 53.55, 'lab'), 'R.102': ('x', 51.25, 63.80, 'art'), 'R.102k': ('x', 64.00, 66.95, 'store'),
-            'R.111k': ('z', -47.90, -44.55, 'store')}
+            'R.111k': ('z', -47.90, -44.55, 'store'), 'V.ATR': ('z', -29.00, -14.40, 'void')}
+# pieces of wall that stand inside a room: (x0, x1, z0, z1)
+F_INNER = [
+    (21.05, 21.30, -36.90, -34.75),      # fitness suite: stub between the entrance and the machines
+    (34.55, 35.20, -32.65, -32.40),      # staff WC R.124: end of the lobby
+]
+# glazed panels in internal walls: (x, z, width, axis, sill, head), heights above the floor
+VIEWS = [
+    (20.62, -37.0, 0.85, 'x', 0.1, 2.2),      # side panel of the fitness suite door
+]
+# door: (x, z, width, axis, kind[, floor level or None[, extras]]); extras 'hi' or {'hi': 1 hinged at the higher coordinate,
+# 'sw': 1 / -1 the leaf opens towards the higher / lower coordinate (default: into the room), 'split': share of the first of two leaves}
 F_DOORS = [
     (7.87, -42.2, 1.0, 'z', 'single'), (7.87, -34.4, 1.0, 'z', 'single'),
     (7.87, -30.2, 1.0, 'z', 'single'), (7.87, -18.6, 1.0, 'z', 'single'), (7.87, -9.2, 1.0, 'z', 'single'),
@@ -71,13 +88,19 @@ F_DOORS = [
     (11.3, -39.75, 1.0, 'x', 'single'), (10.4, -38.4, 2.4, 'z', 'open'), (10.4, -11.8, 2.4, 'z', 'open'),
     (12.4, -10.55, 3.4, 'x', 'open'),
     (23.3, -41.1, 1.0, 'x', 'single'), (32.6, -41.1, 1.0, 'x', 'single'), (37.4, -41.1, 1.0, 'x', 'single'),
-    (11.8, -37.06, 0.9, 'x', 'single'), (14.3, -37.06, 0.95, 'x', 'single'), (18.4, -37.06, 0.9, 'x', 'single'),
-    (23.0, -37.06, 1.6, 'x', 'double'), (35.9, -37.06, 0.9, 'x', 'single'), (33.9, -34.3, 0.8, 'x', 'single'),
-    (36.4, -34.3, 0.8, 'x', 'single'), (41.3, -37.06, 0.9, 'x', 'single'), (43.45, -30.6, 0.9, 'z', 'single'),
-    (39.1, -34.25, 1.0, 'x', 'single', None, 'hi'),   # chemical store, off the prep room
+    # toilets: open entrances, the accessible WC in a recess, an opening under a beam between the two halves
+    (12.225, -37.03, 1.85, 'x', 'open'), (16.58, -37.03, 1.95, 'x', 'open'), (14.40, -31.95, 1.5, 'z', 'open'),
+    (14.65, -36.0, 1.1, 'x', 'single', None, {'hi': 1, 'sw': -1}),
+    (19.70, -37.03, 1.0, 'x', 'single'),              # fitness suite
+    (35.20, -37.03, 1.0, 'x', 'single', None, 'hi'),   # DCC
+    (36.02, -33.17, 0.9, 'z', 'single'), (37.35, -32.52, 0.95, 'x', 'single', None, 'hi'),      # staff WCs off the recess
+    (33.40, -30.38, 0.9, 'x', 'single', None, {'sw': 1}), (37.35, -30.38, 0.8, 'x', 'single', None, {'hi': 1, 'sw': 1}),
+    (38.02, -33.28, 1.05, 'z', 'single', None, 'hi'),   # science prep, off the same recess
+    (43.32, -30.41, 1.05, 'z', 'single', None, {'hi': 1, 'sw': -1}),
+    (39.15, -34.22, 1.0, 'x', 'single', None, {'hi': 1, 'sw': -1}),   # chemical store, off the prep room
     (53.15, -37.0, 1.0, 'x', 'single', None, 'hi'), (56.7, -37.0, 1.0, 'x', 'single', None, 'hi'), (64.3, -37.0, 1.0, 'x', 'single'),
-    (55.1, -30.4, 1.0, 'z', 'single', None, 'hi'),   # lab to lab
-    (10.4, -28.2, 0.9, 'z', 'single'), (10.4, -18.0, 0.9, 'z', 'single'), (10.4, -15.0, 0.9, 'z', 'single'),
+    (55.1, -30.4, 1.0, 'z', 'single', None, {'hi': 1, 'sw': 1}),   # lab to lab
+    (10.4, -27.92, 1.0, 'z', 'single'), (10.4, -18.10, 1.0, 'z', 'single', None, 'hi'), (10.4, -16.52, 1.0, 'z', 'single'),
     (39.42, -38.5, 2.2, 'z', 'double'), (42.35, -40.0, 2.6, 'x', 'open'), (46.2, -42.55, 1.1, 'x', 'lift'),
     (48.4, -39.6, 0.9, 'x', 'single'), (50.35, -39.6, 0.9, 'x', 'single'), (50.35, -42.9, 0.9, 'x', 'single'),
     (53.6, -39.6, 1.0, 'x', 'single'), (62.1, -39.6, 1.0, 'x', 'single'),

@@ -58,7 +58,7 @@ SPACES = [
     ('R.004', 'WC / changing', 'wc', 36.50, 39.25, -36.85, -34.60),
     ('R.002', 'Servery / kitchenette', 'kitchen', 34.40, 39.25, -34.40, -29.40),
     # ---------- hall ----------
-    ('R.032', 'GP hall', 'hall', 13.40, 39.25, -29.00, -13.20),
+    ('R.032', 'GP hall', 'hall', 13.30, 39.25, -28.90, -13.20),
     # ---------- atrium & entrance ----------
     ('R.001a', 'Dining & servery counter', 'atrium', 39.60, 47.20, -36.85, -29.40),
     ('R.001', 'Atrium & student social space', 'atrium', 39.60, 47.20, -29.40, -14.40),

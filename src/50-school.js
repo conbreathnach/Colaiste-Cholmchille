@@ -285,8 +285,8 @@ function buildDoors() {
       const nLeaves = (d.kind === 'double' || d.kind === 'ext2' || lift) ? 2 : 1;
       const door = { L: L.id, d, leaves: [], angle: 0, target: 0, sign: 1, center: pos(0, d.base, leafN), u, nrm, lift, w: lw, ext, pinned: false };
       for (let k = 0; k < nLeaves; k++) {
-        const width = lw / nLeaves;
         const lo = (k === 0) !== !!d.hi;
+        const width = nLeaves === 2 && d.split ? lw * (lo ? d.split : 1 - d.split) : lw / nLeaves; // one and a half leaves
         door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
       door.color = ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
