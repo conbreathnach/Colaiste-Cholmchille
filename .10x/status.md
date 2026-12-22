@@ -13,7 +13,12 @@
 
 | Strand | State |
 |---|---|
-| imagery | merged |
-| dem, vectors, nearworld, farworld, travel | running |
-| intspecial, grounds, ext1955, extnew | running |
-| finishes, props, intclass, intpublic, intcare, landmarks, neighbours | next wave |
+| imagery, dem, vectors, grounds | merged |
+| intspecial (plan corrections) | merged; furniture still running |
+| nearworld, farworld, travel, neighbours | running |
+| ext1955, extnew | running |
+| shell (retained building retraced from the plans), rooms (inner walls of the new building), parking (bays and planting) | running; added after the plan overlays showed errors |
+| finishes, props, intclass, intpublic, intcare, landmarks | next wave |
+
+**Found by the plan overlays (22 December):** the second floor sat 0.51 m too far south (wrong sheet offset), the old stair tower was 5.7 m wide
+instead of 3.4 m, the special-needs wing was only roughly traced, and several inner walls and doors of the new building were wrong.
