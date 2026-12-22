@@ -70,8 +70,8 @@ const PLACES = [
     facts: ['New ballcourt about 16 m × 26 m', '150 PE treatment plant with a 360 m² sand polishing filter', 'Wildflower meadow along the western edge'] },
   { id: 'bay', name: 'View to Galway Bay', ga: 'Radharc ar Chuan na Gaillimhe', isNew: true, cam: [56.5, 9.5, -46.4], tgt: [58, 6, -320],
     walk: { x: 56.0, z: -45.6, y: 7.65, yaw: 0 },
-    text: 'Standing at the second-floor windows of the library: the land falls away to the coast about half a kilometre south, with the hills of the Burren across the bay.',
-    facts: ['Floor level 35.850 m OD', 'Galway Bay about 0.5 km south of the site'] },
+    text: 'Standing at the second-floor windows of the library: the land falls away to the coast about a kilometre south, with the hills of the Burren across the bay.',
+    facts: ['Floor level 35.850 m OD', 'Galway Bay about 1 km south of the site'] },
 ];
 const WALK_SPAWN = { G: { x: 42.1, z: -12.2, y: 0, yaw: 0 }, F: { x: 53.0, z: -38.45, y: 3.825, yaw: -Math.PI / 2 }, S: { x: 50.0, z: -40.0, y: 7.65, yaw: -Math.PI / 2 } };
 const BUILD_COLLIDERS = {

@@ -713,6 +713,7 @@ body.panel-open .floors { display: none; }
 /* while moving, the title card is hidden: the readout takes its corner and leaves the buttons on the right clear */
 .walk-hud { left: max(16px, env(safe-area-inset-left, 0px)); transform: none; max-width: calc(100% - 32px - 480px); }
 body.walking .walk-hint, body.flying .walk-hint { top: calc(96px + env(safe-area-inset-top, 0px)); }
+body.walking .toast, body.flying .toast { top: calc(140px + env(safe-area-inset-top, 0px)); }
 .walk-hud > * { flex: none; }
 .walk-hud > .where { flex: 1 1 auto; }
 .walk-hud #flySub { white-space: normal; }

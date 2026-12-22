@@ -34,53 +34,53 @@ function fmtDist(m) { return m < 100 ? `${Math.round(m / 5) * 5} m` : m < 950 ? 
 const fmtLL = (lat, lon) => `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'W'}`;
 
 // ---- the places you can travel to ----
-// lat/lon: the place itself. view: where the camera goes, as a true bearing from the place to the camera (az), the distance
-// (dist, m) and height above the place's ground (alt, m); look: a different point to look at (bearing and distance from the
-// place, metres above its ground).
+// lat/lon: the place itself, each checked against two sources (the map data and elevation model in world/data, and published
+// positions). view: where the camera goes, as a true bearing from the place to the camera (az), the distance (dist, m) and
+// height above the place's ground (alt, m); look: a different point to look at (bearing and distance from the place).
 const TRAVEL = [
-  { id: 'shore', ga: 'An Cladach, Na hAille', en: 'The shore at Na hAille', lat: 53.2398, lon: -9.3893, snap: 'shore',
-    text: 'The rocky shore of Cuan na Gaillimhe (Galway Bay), a short walk south of the school. On a clear day the hills of the Burren in Clare lie across the water.',
-    view: { az: 0, dist: 90, alt: 26, look: { az: 150, dist: 14000, up: 100 } }, walk: true },
-  { id: 'spideal', ga: 'An Spidéal', en: 'Spiddal', lat: 53.2461, lon: -9.3111,
-    text: 'A Gaeltacht village on the coast road between Na hAille and Galway, with a pier, a craft village and a long sandy beach.',
+  { ga: 'An Cladach, Na hAille', en: 'The shore at Na hAille', lat: 53.2361, lon: -9.3893, walk: true,
+    text: 'The shore of Cuan na Gaillimhe (Galway Bay), about a kilometre south of the school. On a clear day the hills of the Burren in Clare lie across the water.',
+    view: { az: 0, dist: 110, alt: 30, look: { az: 150, dist: 14000, up: 100 } } },
+  { ga: 'An Spidéal', en: 'Spiddal', lat: 53.2442, lon: -9.3058,
+    text: 'A Gaeltacht village on the coast road between Na hAille and Galway, with a pier and a craft village.',
     view: { az: 185, dist: 900, alt: 170 } },
-  { id: 'rosamhil', ga: 'Ros an Mhíl', en: 'Rossaveal', lat: 53.2693, lon: -9.5613,
-    text: 'The harbour from which the ferries leave for the Aran Islands, and one of the busiest fishing ports on the west coast.',
+  { ga: 'Ros an Mhíl', en: 'Rossaveal harbour', lat: 53.2660, lon: -9.5641,
+    text: 'The harbour from which the ferries leave for the Aran Islands, and a busy fishing port.',
     view: { az: 200, dist: 1100, alt: 190 } },
-  { id: 'cheathru', ga: 'An Cheathrú Rua', en: 'Carraroe', lat: 53.2578, lon: -9.6094,
-    text: 'A Gaeltacht village on a peninsula of small fields and stone walls, looking out over the bay to the Aran Islands.',
+  { ga: 'An Cheathrú Rua', en: 'Carraroe', lat: 53.2634, lon: -9.5997,
+    text: 'A Gaeltacht village on a peninsula of small fields and stone walls, between the bays of south Connemara.',
     view: { az: 180, dist: 1100, alt: 200 } },
-  { id: 'aerfort', ga: 'Aerfort Chonamara', en: 'Connemara Airport, Minna', lat: 53.2300, lon: -9.4688,
+  { ga: 'Aerfort Chonamara', en: 'Connemara Airport, Minna', lat: 53.2312, lon: -9.4690,
     text: 'The small airport at Minna, near Indreabhán, from which planes fly to the Aran Islands.',
     view: { az: 330, dist: 1100, alt: 190 } },
-  { id: 'inisoirr', ga: 'Inis Oírr', en: 'Inisheer', lat: 53.0645, lon: -9.5133, kind: 'island',
-    text: 'The smallest and nearest to Clare of the three Aran Islands, with a lighthouse, a ruined church in the sand and the wreck of the Plassey on the shore.',
+  { ga: 'Inis Oírr', en: 'Inisheer', lat: 53.0600, lon: -9.5200,
+    text: 'The smallest of the three Aran Islands and the nearest to Clare, with a lighthouse, a church half buried in sand and the wreck of the Plassey on the shore.',
     view: { az: 15, dist: 3600, alt: 650 } },
-  { id: 'inismeain', ga: 'Inis Meáin', en: 'Inishmaan', lat: 53.0880, lon: -9.5880, kind: 'island',
-    text: 'The middle Aran island, a patchwork of dry-stone walls, with the ruined ring fort of Dún Chonchúir on its highest ground.',
+  { ga: 'Inis Meáin', en: 'Inishmaan', lat: 53.0855, lon: -9.5890,
+    text: 'The middle Aran island, a patchwork of dry-stone walls, with the stone ring fort of Dún Chonchúir on its high ground.',
     view: { az: 20, dist: 3800, alt: 700 } },
-  { id: 'dunaonghasa', ga: 'Inis Mór: Dún Aonghasa', en: 'Inishmore: Dún Aonghasa', lat: 53.1228, lon: -9.7662, kind: 'island',
+  { ga: 'Inis Mór: Dún Aonghasa', en: 'Inishmore: Dún Aonghasa', lat: 53.1255, lon: -9.7670,
     text: 'On the largest Aran island, the stone fort of Dún Aonghasa stands on the very edge of a cliff about 100 metres above the Atlantic.',
     view: { az: 205, dist: 750, alt: 180 } },
-  { id: 'moher', ga: 'Aillte an Mhothair', en: 'Cliffs of Moher', lat: 52.9719, lon: -9.4305, kind: 'cliff',
-    text: 'Sea cliffs in County Clare that run for about 14 km and rise to 214 m, with O’Brien’s Tower on the highest part.',
+  { ga: 'Aillte an Mhothair', en: 'Cliffs of Moher', lat: 52.9730, lon: -9.4305,
+    text: 'Sea cliffs in County Clare that run for about 14 km and rise to 214 m. O’Brien’s Tower stands near the highest part.',
     view: { az: 275, dist: 2100, alt: 300 } },
-  { id: 'burren', ga: 'An Bhoireann: Ceann Dubh', en: 'The Burren from Black Head', lat: 53.1547, lon: -9.2652, kind: 'headland',
+  { ga: 'Ceann Boirne, an Bhoireann', en: 'Black Head and the Burren', lat: 53.1541, lon: -9.2645,
     text: 'Black Head, where the grey limestone terraces of the Burren come down to Galway Bay.',
     view: { az: 330, dist: 4200, alt: 800 } },
-  { id: 'pairc', ga: 'Páirc Náisiúnta Chonamara', en: 'Connemara National Park, Leitir Fraic', lat: 53.5573, lon: -9.9434,
-    text: 'Mountain, bog and heath at Leitir Fraic (Letterfrack), with Diamond Hill rising behind the visitor centre.',
-    view: { az: 330, dist: 2600, alt: 550 } },
-  { id: 'beanna', ga: 'Na Beanna Beola', en: 'The Twelve Bens', lat: 53.5120, lon: -9.8420, kind: 'peak',
-    text: 'A ring of rugged quartzite peaks in the heart of Connemara. Binn Bhán (Benbaun) is the highest.',
-    view: { az: 355, dist: 7000, alt: 1100 } },
-  { id: 'kylemore', ga: 'Mainistir na Coille Móire', en: 'Kylemore Abbey', lat: 53.5614, lon: -9.8970,
-    text: 'A castle built in the 1860s on the shore of a lake below the Twelve Bens, home to Benedictine nuns since 1920.',
-    view: { az: 175, dist: 1500, alt: 260 } },
-  { id: 'gaillimh', ga: 'Gaillimh', en: 'Galway city', lat: 53.2744, lon: -9.0489, kind: 'city',
+  { ga: 'Páirc Náisiúnta Chonamara', en: 'Connemara National Park, Leitir Fraic', lat: 53.5535, lon: -9.9483,
+    text: 'Mountain, bog and heath beside Leitir Fraic (Letterfrack), with Binn Ghuaire (Diamond Hill, 442 m) above the village.',
+    view: { az: 290, dist: 1800, alt: 450, look: { az: 104, dist: 2300 } } },
+  { ga: 'Na Beanna Beola', en: 'The Twelve Bens', lat: 53.5212, lon: -9.8315,
+    text: 'A cluster of rugged quartzite peaks in the heart of Connemara. Binn Bhán (Benbaun, 729 m) is the highest.',
+    view: { az: 355, dist: 6500, alt: 500 } },
+  { ga: 'Mainistir na Coille Móire', en: 'Kylemore Abbey', lat: 53.5617, lon: -9.8890,
+    text: 'A castle built in the 1860s beside a lake in Connemara, home to Benedictine nuns since 1920.',
+    view: { az: 175, dist: 1400, alt: 260 } },
+  { ga: 'Gaillimh', en: 'Galway city', lat: 53.2745, lon: -9.0490,
     text: 'The city at the head of Galway Bay, where the River Corrib meets the sea.',
     view: { az: 200, dist: 4500, alt: 800 } },
-  { id: 'scoil', ga: 'Ar ais go dtí an scoil', en: 'Back to the school', back: true,
+  { ga: 'Ar ais go dtí an scoil', en: 'Back to the school', back: true,
     text: 'Back to the new Coláiste Cholmcille and its overview.' },
 ];
 for (const p of TRAVEL) {
@@ -110,8 +110,12 @@ function addWorldPlaces(list) {
     NAMED.push({ x: p.x, z: p.z, ga: p.ga || '', en: p.en || '', rank: ki.rank + (ki.cls === 'peak' ? Math.min(Math.max(+p.y || 0, 0), 900) / 90 : 0), max: ki.max, cls: ki.cls, slot: -1, vis: false });
   }
 }
-// read the place lists first (before the landscape is built from the same blocks) and leave the blocks in the page
+// read the height and water grids and the place lists first (walking, flying and labels need them, whether or not the
+// landscape that draws them is there) and leave the blocks in the page for the landscape code
 HOOK.world.unshift(async () => {
+  for (const name of ['near_dem', 'near_water', 'far_dem', 'far_water']) {
+    try { if (!WGRID[name]) { const b = await worldBlob(name, true); if (b && !WGRID[name]) WGRID[name] = readGrid(b); } } catch (e) { console.error(e); }
+  }
   for (const name of ['far_vec', 'near_vec']) {
     try { const b = await worldBlob(name, true); if (b) addWorldPlaces(JSON.parse(new TextDecoder().decode(b)).places); } catch (e) { console.error(e); }
   }
@@ -223,7 +227,7 @@ function stepCine(dt) {
 }
 // where the camera stands for a place, and where it looks
 function viewPose(p) {
-  const s = snapPlace(p), g = terrH(s.x, s.z), v = p.view;
+  const s = p, g = terrH(s.x, s.z), v = p.view;
   const d = GEO.dir(v.az);
   let cx = clamp(s.x + d[0] * v.dist, TRAVEL_RECT.x0, TRAVEL_RECT.x1), cz = clamp(s.z + d[1] * v.dist, TRAVEL_RECT.z0, TRAVEL_RECT.z1);
   const cy = clamp(Math.max(g + v.alt, terrH(cx, cz) + minClear(cx, cz) + 8), -20, FLY_MAX_Y);
@@ -231,20 +235,6 @@ function viewPose(p) {
   if (v.look) { const l = GEO.dir(v.look.az); lx = s.x + l[0] * v.look.dist; lz = s.z + l[1] * v.look.dist; ly = terrH(lx, lz) + (v.look.up || 0); }
   const dx = lx - cx, dz = lz - cz;
   return { x: cx, y: cy, z: cz, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(ly - cy, Math.hypot(dx, dz)) };
-}
-function snapPlace(p) { // the shore: the first water to the south of the school
-  if (p.snap !== 'shore' || p.snapped) return p;
-  const have = WGRID.near_water || WGRID.far_dem || typeof worldY === 'function';
-  if (!have) return p;
-  const dir = GEO.dir(GEO.bearingZ + 180);
-  let x = p.x, z = p.z;
-  for (let i = 0; i < 250; i++) {
-    const nx = x + dir[0] * 10, nz = z + dir[1] * 10;
-    if (waterAt(nx, nz) < 3 || terrH(nx, nz) <= SEA_Y + 0.3) break;
-    x = nx; z = nz;
-  }
-  p.x = x; p.z = z; p.snapped = true;
-  return p;
 }
 function travelTo(i) {
   const p = TRAVEL[i]; if (!p) return;
@@ -271,7 +261,7 @@ function showTravelCard(i) {
 }
 function travelStep(d) { travelTo((travelNow + d + TRAVEL.length - 1) % (TRAVEL.length - 1)); } // the card cycles through the places, not "back"
 function travelWalkHere() {
-  const p = snapPlace(TRAVEL[travelNow]); if (!p) return;
+  const p = TRAVEL[travelNow]; if (!p) return;
   const yaw = Math.atan2(-(GEO.dir(p.view.look ? p.view.look.az : 0)[0]), -(GEO.dir(p.view.look ? p.view.look.az : 0)[1]));
   startWalk(p.x, p.z, yaw);
 }
@@ -406,14 +396,3 @@ function updateGeoLabels() {
 }
 HOOK.frame.push(updateGeoLabels);
 
-// ---- test helpers ----
-Promise.resolve().then(() => {
-  Object.assign(window.__app, {
-    flyTo: (i) => travelTo(i), flyState: () => ({ x: fly.x, y: fly.y, z: fly.z, yaw: fly.yaw, pitch: fly.pitch, cine: !!fly.cine, mul: fly.mul }),
-    flyAt: (x, y, z, yaw = 0, pitch = -0.2) => { if (MODE !== 'fly') setMode('fly', false); Object.assign(fly, { x, y, z, yaw, pitch, cine: null, vx: 0, vy: 0, vz: 0 }); flyClamp(); applyFlyCamera(); },
-    simFly: (secs, key = 'KeyW') => { walk.keys[key] = true; for (let t = 0; t < secs; t += 1 / 30) stepFly(1 / 30); walk.keys[key] = false; return { x: fly.x, y: fly.y, z: fly.z, gnd: terrH(fly.x, fly.z) }; },
-    simCine: (secs) => { for (let t = 0; t < secs; t += 1 / 30) stepFly(1 / 30); return { x: fly.x, y: fly.y, z: fly.z, cine: !!fly.cine }; },
-    walkAt: (x, z, yaw = 0) => { startWalk(x, z, yaw); return { x: walk.x, z: walk.z, y: walk.y }; },
-    travel: TRAVEL, named: NAMED, addWorldPlaces, terrH, llToModel,
-  });
-});
