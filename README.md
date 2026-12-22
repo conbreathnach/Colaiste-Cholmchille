@@ -17,7 +17,10 @@
   - downpipes about every 11 m, set between the windows, each with an offset bend, wall clips, a shoe and a gully;
   - on the roofs: boiler flue terminals, soil vent pipes and extract cowls over the toilets, smoke vents along the sports hall ridge, roof access hatches with guardrails over the atrium stair and two fire stairs, the PV array and the rooflights;
   - where a stair core rises above a lower roof, its wall comes down to meet that roof, and the south wing's mono-pitch roof stops cleanly against the atrium stair core.
-- **The site**: plaza, set-down lane, car park, ballcourt, pitch, the R336 and the neighbouring houses.
+- **The site**: plaza, set-down lane, car park, ballcourt and pitch.
+- **The real place around it**, from map data and satellite pictures:
+  - about 2.4 km each way: the shape of the ground, the shore, streams and lakes, the R336 and the side roads with their names, and the buildings where they stand. You can walk all of it;
+  - beyond that, the land, sea and coast for about 50 km: Galway city, the Burren, the Cliffs of Moher, the Aran Islands and the Connemara mountains, in their true directions from the school.
 
 ### Fit-out (about 7,000 pieces, laid out to the Department of Education design guides)
 
@@ -58,12 +61,14 @@
 
 ## Getting around
 
-- **Orbit** the whole site, **Walk** through every room and round the grounds, or fly the **Drone** over the roofs. The drone cannot pass through the school's walls.
+- **Orbit** the whole site, or **Walk** through every room, round the grounds and out along the roads to the shore.
+- **Drone** flies anywhere, out to the islands and mountains. It cannot pass through the school's walls.
+- **Travel** takes you to a place from a list, and the label at the top shows where you are and how far from the school.
 - On a phone, use the on-screen joystick and buttons.
 
 ## About the model
 
-The model uses metres with Y pointing up. Ground-floor level (FFL 28.200 m OD) is at Y = 0, the first floor at 3.825 and the second floor at 7.65. North is +Z: the R336 runs along the north of the site, and Galway Bay lies to the south.
+The model uses metres with Y pointing up. Ground-floor level (FFL 28.200 m OD) is at Y = 0, the first floor at 3.825 and the second floor at 7.65. The +Z axis points 10.6 degrees west of true north: the R336 runs along the north of the site, and Galway Bay lies to the south.
 
 The main parts are named:
 
@@ -81,7 +86,7 @@ The main parts are named:
   - `Site_Signs_*`
   - `Trees_New_Landscaping_*`
 - `Common_Site`
-- `Surroundings`
+- `Surroundings`: the land, roads and buildings within 2.4 km
 - `Trees`
 - `Terrain`
 - `Cars`
@@ -98,7 +103,10 @@ The main parts are named:
   - SDG 02-04 Specialist Accommodation for Pupils with Special Educational Needs: https://assets.gov.ie/133140/317eda8c-abc8-4915-8da1-c9c336be82a9.pdf
   - SDG 02-06 Sanitary Facilities: https://assets.gov.ie/static/documents/sdg-02-06-sanitary-facilities.pdf
   - SDG 02-TN02 Sanitary Facilities: Amendments due to Part M 2022 and Changing Places Toilets: https://assets.gov.ie/270082/e97ffc93-237a-4bb5-a25e-fb433f53c034.pdf
-- Roads and buildings around the school: map data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).
+- The surroundings:
+  - roads, buildings, water and place names: map data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright) and Microsoft, through the Overture Maps Foundation, under the Open Database License (ODbL). The files in `world/data` that come from it are available under the same licence;
+  - land heights: Copernicus DEM GLO-30, © DLR/Airbus, provided under COPERNICUS by the European Union and ESA;
+  - ground colours: contains modified Copernicus Sentinel data 2025.
 - eTenders contract notice 20-043 (GRETB, estimated €12m ex VAT, 22-month contract).
 - The school's video "An scoil nua": https://youtu.be/oQEZoQRiLYI
 - News coverage from the Connacht Tribune, Galway Bay FM and Galway Daily.
