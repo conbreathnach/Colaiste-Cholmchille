@@ -121,6 +121,23 @@ class PGeo {
   }
   // run of thin rods through the points [[x,y,z]...] (8 triangles each)
   pipe(pts, r, col) { for (let i = 1; i < pts.length; i++) this.rod(...pts[i - 1], ...pts[i], r, col); return this; }
+  // flat top of a sink or basin with an oval hole in it: the rectangle's edge is joined to the ellipse (32 triangles)
+  holed(x0, x1, z0, z1, y, cx, cz, rx, rz, col, seg = 16) {
+    const pos = [], idx = [];
+    for (let k = 0; k < seg; k++) {
+      const a = ((k + 0.5 * ((seg / 4) % 2)) / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      const t = Math.min(c > 1e-6 ? (x1 - cx) / c : c < -1e-6 ? (x0 - cx) / c : 1e9, s > 1e-6 ? (z1 - cz) / s : s < -1e-6 ? (z0 - cz) / s : 1e9);
+      let ox = cx + c * t, oz = cz + s * t;
+      if (k % (seg / 4) === seg / 8) { ox = c > 0 ? x1 : x0; oz = s > 0 ? z1 : z0; } // the four corners
+      pos.push(cx + c * rx, y, cz + s * rz, ox, y, oz);
+      const i = k * 2, j = ((k + 1) % seg) * 2;
+      idx.push(i, j + 1, i + 1, i, j, j + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return this._add(g, col);
+  }
   // flat disc facing +x (8 to 20 triangles less than a cylinder seen only from the front)
   disc(x, y, z, r, col, seg = 10) { const g = new THREE.CircleGeometry(r, seg); g.rotateY(Math.PI / 2); g.translate(x, y, z); return this._add(g, col); }
   build() { const g = mergeGeometries(this.geos); g.computeBoundingSphere(); return g; }
