@@ -29,7 +29,8 @@ const _tex1 = (a, format, type, h = 1) => { const x = new THREE.DataTexture(a, 1
 // before the map data is in: open sea to the south of a straight shore, low land to the north, all deep in haze
 const _u4 = () => new THREE.Vector4(0, -1250, 0, 1 / 1200);
 FAR.U = {
-  uHaze: { value: HAZE_U }, uT: { value: 0 }, uImg: { value: 0 }, uCut: { value: 1 }, uCurv: { value: CURV },
+  uHaze: { value: HAZE_U }, uT: { value: 0 }, uImg: { value: 0 }, uCut: { value: 1 }, uCutR: { value: new THREE.Vector4(NEAR.cx, NEAR.cz, NEAR.h, NEAR.h) },   // the square left open for the detailed land
+  uCurv: { value: CURV },
   uSunE: { value: new THREE.Vector3() }, uSunL: { value: SUN_DIR }, uHemiS: { value: new THREE.Vector3() }, uHemiG: { value: new THREE.Vector3() }, uSH: { value: FAR.probe.sh.coefficients },
   uTop: skyUniforms.uTop, uCloudCol: skyUniforms.uCloudCol,
   uGS: { value: _u4() }, uGN: { value: _u4() }, uGD: { value: _u4() }, uGM: { value: _u4() }, uGE: { value: new THREE.Vector4() }, uSQ: { value: new THREE.Vector2(2, 2) }, uDN: { value: new THREE.Vector2(1, 2) },
@@ -59,7 +60,7 @@ vec2 inland(vec2 p) { return inland(p, 40.); }
 const FAR_VERT = FAR_COMMON + `
 attribute vec4 aNode;                                  // a patch: x, z of its corner, cell size, how far it has slid into its parent (0..1)
 uniform sampler2D tDem, tDemN;                         // heights above the sea (m): far, and round the detailed square
-uniform vec4 uGD, uGM; uniform vec2 uDN; uniform float uCurv;
+uniform sampler2D tExpo; uniform vec4 uGD, uGM, uGE; uniform vec2 uDN; uniform float uCurv;
 varying vec2 vP, vH; varying vec3 vRay;
 float fade(vec2 p) { vec2 o = abs(p - vec2(10010., 2020.)) - vec2(49960., 53960.); return 1. - smoothstep(0., 5000., max(o.x, o.y)); }   // beyond the map the land runs out flat
 float hTex(ivec2 i) { return texelFetch(tDem, clamp(i, ivec2(0), ivec2(uDN) - 1), 0).r; }
@@ -87,7 +88,7 @@ void main() {
     // The height map is smooth across a cliff. Where the ground is as high 110 m inland as behind, carry that height out
     // to the edge and move the vertices next to the shoreline onto it, so that cliffs stand upright at any detail.
     vec2 n = inland(p); float a = demV(p + n * (110. - s)), low = demV(p - n * (s + 75.));
-    float c = smoothstep(14., 30., a - low) * (1. - smoothstep(1.15, 1.4, (demV(p + n * (190. - s)) - low) / max(a - low, 1.)));
+    float c = smoothstep(14., 30., a - low) * (1. - smoothstep(1.15, 1.4, (demV(p + n * (190. - s)) - low) / max(a - low, 1.))) * smoothstep(.2, .45, textureLod(tExpo, (p - uGE.xy) * uGE.zw, 0.).r);   // only where the open sea has cut them, not along inlets and lakes
     if (s < 0.) h = min(h, low4(p)); else h = max(mix(h, max(h, a), c * (1. - smoothstep(130., 185., s))), min(s * .05, 1.2));
     if (c > 0.) { float r = min(aNode.z * (1. + aNode.w) * 1.42, 185.); p += n * ((s < 0. ? 2.4 : 3.8) - s) * c * (1. - smoothstep(.85 * r, r, abs(s))); }
   }
@@ -119,6 +120,7 @@ float sdfPix(vec2 p) {                                 // sdf0 for a pixel, filt
   if (k > 0.) b = (texture(tSdf, (p - uGS.xy) * uGS.zw).r * 255. - 128.) * uSQ.x;
   return mix(a, b, k);
 }
+float openSea(vec2 p) { return textureLod(tExpo, (p - uGE.xy) * uGE.zw, 0.).r; }   // how open the water here lies to the Atlantic, 0..1
 vec3 lin(vec3 c) { return c * (c * (c * .305306011 + .682171111) + .012522878); }
 vec3 ycc(float y, vec2 c) { c -= .50196; return clamp(vec3(y + c.x - c.y, y + c.y, y - c.x - c.y), 0., 1.); }
 vec3 picture(vec2 p) {                                 // satellite colour (sRGB): the fine picture within 12 km of the school, the coarse one beyond
@@ -132,7 +134,7 @@ vec3 grade(vec3 c) { c = .935 * pow(c, vec3(.7265)); float l = dot(c, vec3(.3, .
 const vec2 WIND = vec2(${GEO.dir(62).map((v) => _f(+v.toFixed(4))).join(', ')});   // the waves run up Galway Bay from the south-west
 vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) {
   vec3 L = uHaze[3].xyz; float off = max(-s, 0.);
-  float open = texture(tExpo, (p - uGE.xy) * uGE.zw).r * (1. - lake);          // how open this water lies to the Atlantic
+  float open = openSea(p) * (1. - lake);
   float calm = mix(.62 + .38 * open, .28, lake);
   // waves: ripples, wind sea and swell from one tiling map; what a pixel cannot show widens the highlight instead
   vec3 seen = 1. - vec3(smoothstep(.15, 4., ft), smoothstep(.8, 18., ft), smoothstep(5., 100., ft)); vec2 sl = vec2(0.), wb = vec2(0.);
@@ -146,20 +148,21 @@ vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) 
   float var = calm * calm * (.0006 + .0034 * (1. - fine) + dot(vec3(.0048, .0038, .0009), 1. - seen)), sg = sqrt(var);
   vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float nv = max(dot(N, V), .012);
   float F = .02 + .98 * pow(1. - nv, 5. * exp(-2.69 * sg)) / (1. + 22.7 * pow(sg, 1.5));
-  vec3 R = reflect(-V, N); R.y = abs(R.y) + sg * 1.6 * (1. - abs(R.y)); R = normalize(R);
-  vec3 sky = mix(skyCol(R, uTop), uCloudCol, .3 * smoothstep(0., .18, R.y)) + sunGlow(max(dot(R, L), 0.));
+  vec3 R = reflect(-V, N); R.y = abs(R.y) + sg * 2.5 * (1. - abs(R.y)); R = normalize(R);
+  vec3 sky = mix(skyCol(R, uTop), uCloudCol, .16 * smoothstep(0., .18, R.y)) + sunGlow(max(dot(R, L), 0.));
   // light back out of the water: deep blue-green, paler over sand and in the last metres to the shore
   vec3 E = irr(vec3(0., 1., 0.)) + uSunE * max(uSunL.y, 0.);
   vec3 body = mix(mix(vec3(.012, .046, .052), vec3(.009, .036, .052), open), vec3(.010, .017, .018), lake); float fk = 0.;
   if (off < 190. && lake < .5) {
     vec2 n = inland(p); vec3 sc = uImg > .5 ? picture(p + n * (off + 22.)) : vec3(.4); float lum = dot(sc, vec3(.3, .59, .11)), sand = smoothstep(.40, .60, lum) * smoothstep(-.02, .05, sc.r - sc.b);
     body = mix(body, vec3(.055, .15, .145), exp(-max(off + 6. * wb.x, 0.) / (18. + 60. * sand)) * (.25 + .75 * sand) * (1. - smoothstep(150., 190., off)));
-    // foam: a thin moving line, broad white water where the open sea meets rock
-    float wd = 3. + 5. * sand + 24. * open * (1. - .6 * sand);
+    // foam: thin lines of lace running in, broad white water where the open sea meets rock
+    float surf = open * open, wd = 3. + 5. * sand + 22. * surf * (1. - .6 * sand);
     if (off < wd * 1.5) {
-      vec4 q = texture(tDetail, (p + n * uT * .5) / 61.); float ph = off / (wd * .55 + 5.) + uT * .13 + q.r * 1.4;
-      float line = pow(.5 + .5 * sin(ph * 6.2832), 4.), band = 1. - smoothstep(wd * .25, wd, off + (q.g - .5) * wd * .9);
-      fk = clamp(band * (.30 + .9 * line * (1. - .3 * open)) * smoothstep(.30, .62, q.b + .25 * band + .2 * open), 0., 1.) * min(1., wd * 1.2 / max(fs, wd));
+      vec4 q = texture(tDetail, (p + n * uT * .5) / 61.); float ph = off / (wd * .55 + 5.) + uT * .13 + q.r * 1.4, lace = q.b, by = 1. - smoothstep(.05, .6, ft);
+      if (by > 0.) lace = mix(lace, .62 * texture(tDetail, (p + n * uT * .35) / 7.3 + wb * .02).g + .38 * texture(tDetail, (p.yx + n * uT * .25) / 2.3).b, by);   // close to the eye: a net of bubbles
+      float line = pow(.5 + .5 * sin(ph * 6.2832), 4.), band = 1. - smoothstep(wd * .25, wd, off + (q.g - .5) * wd * .9), cov = band * (.20 + .80 * line * (1. - .3 * surf)) * (.66 + .34 * surf) + .25 * band * surf, w = mix(.42, .13, by);
+      fk = smoothstep(1. - cov - w, 1. - cov + w, lace) * smoothstep(0., .15, cov) * .9 * min(1., wd * 1.2 / max(fs, wd));
     }
   }
   vec3 col = mix(body * E * INV_PI, sky, F);
@@ -169,7 +172,7 @@ vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) 
 }
 `;
 const FAR_FRAG = FAR_SHADE + `
-uniform sampler2D tNrm, tLand; uniform vec4 uGD; uniform float uCut, uEdge;
+uniform sampler2D tNrm, tLand; uniform vec4 uGD; uniform float uCut, uEdge; uniform vec4 uCutR;
 varying vec2 vH;                                       // height above the sea, 0..1 down a skirt
 vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
   vec4 n2 = texture(tDetail, p / 811.), n1 = vec4(.5), n0 = vec4(.5); float f1 = 1. - smoothstep(9000., 16000., d), f0 = 1. - smoothstep(1500., 2600., d);   // blotches, stones and tussocks: one noise in three sizes
@@ -180,7 +183,7 @@ vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
   if (uImg > 0.) {
     vec2 q = p + (vec2(n1.r + n2.g, n1.b + n2.r) - 1.) * mix(34., 9., fine);  // ragged edges instead of blurred picture dots
     float in_ = mix(60., 24., fine); if (s < in_) q += inland(p) * (in_ - max(s, 0.));
-    vec3 pc = picture(q); pc = mix(pc, vec3(.37, .37, .24) * (.6 + dot(pc, vec3(.4))), smoothstep(-.01, .04, pc.b - pc.r) * (1. - smoothstep(90., 150., s)));   // no painted water on small islands and shores
+    float inl = smoothstep(90., 150., s); vec3 pc = picture(q); pc = mix(pc, vec3(.37, .37, .24) * (.6 + dot(pc, vec3(.4))), smoothstep(mix(-.01, .04, inl), mix(.04, .10, inl), pc.b - pc.r));   // no painted water on islands, shores and in harbours the maps count as land
     c = mix(c, pc, uImg);
   }
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), lum = dot(c, vec3(.3, .59, .11)), sat = (mx - mn) / (mx + .03);
@@ -212,9 +215,10 @@ vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
 }
 void main() {
   vec3 rx = dFdx(vRay), ry = dFdy(vRay); float ft = max(length(rx.xz), length(ry.xz));   // size of a pixel on the ground
-  if (uCut > .5 && outNear(vP) < -clamp(ft, 1.5, 25.)) discard;   // the detailed square is drawn there; a hair of overlap closes the seam
+  vec2 ct = abs(vP - uCutR.xy) - uCutR.zw;
+  if (uCut > .5 && max(ct.x, ct.y) < -clamp(ft, 1.5, 25.)) discard;   // the detailed square is drawn there; a hair of overlap closes the seam
   float d = length(vRay), s = sdfPix(vP), fs = max(fwidth(s), .5); vec3 V = -vRay / d, Ng = normalize(cross(rx, ry)); if (Ng.y < 0.) Ng = -Ng;
-  float cliff = abs(s) < 190. && fwidth(vH.y) == 0. ? 1. - smoothstep(.80, .92, Ng.y) : 0., k = max(clamp(.5 + s / fs, 0., 1.), cliff);
+  float cliff = abs(s) < 190. && fwidth(vH.y) == 0. ? (1. - smoothstep(.80, .92, Ng.y)) * smoothstep(.2, .45, openSea(vP)) : 0., k = max(clamp(.5 + s / fs, 0., 1.), cliff);
   vec3 c = vec3(0.);
   if (k > .004) c = k * landCol(vP, d, Ng, s, cliff);
   if (k < .996) c += (1. - k) * waterCol(vP, V, d, ft, s, fs, smoothstep(1.4, 1.8, vH.x));
@@ -301,8 +305,8 @@ const QT = { top: 10, x0: 50 - 163840, z0: -20 - 163840, E: [], LO: [], HI: [], 
 for (let L = 0; L <= QT.top; L++) { const n = L < 2 ? 0 : 4 ** (QT.top - L), sag = (20 * 2 ** L) ** 2 * CURV / 4; QT.E.push(new Float32Array(n).fill(sag)); QT.LO.push(new Float32Array(n)); QT.HI.push(new Float32Array(n)); }
 const _qs = { x: 0, y: 0, z: 0, k: 1, cut: false, pl: new Float64Array(20) };
 function qtNode(L, i, j, m, e, lo, hi) {
-  const s = 320 * 2 ** L, x0 = QT.x0 + i * s, z0 = QT.z0 + j * s, x1 = x0 + s, z1 = z0 + s, H = NEAR.h, Q = _qs;
-  if (Q.cut && x0 >= NEAR.cx - H && x1 <= NEAR.cx + H && z0 >= NEAR.cz - H && z1 <= NEAR.cz + H) return; // under the detailed square
+  const s = 320 * 2 ** L, x0 = QT.x0 + i * s, z0 = QT.z0 + j * s, x1 = x0 + s, z1 = z0 + s, C = FAR.U.uCutR.value, Q = _qs;
+  if (Q.cut && x0 >= C.x - C.z && x1 <= C.x + C.z && z0 >= C.y - C.w && z1 <= C.y + C.w) return; // under the detailed square
   if (L > 1) { const k = j * (1 << (QT.top - L)) + i; e = QT.E[L][k]; lo = QT.LO[L][k]; hi = QT.HI[L][k]; }
   const ax = Math.max(Math.abs(x0 - 50), Math.abs(x1 - 50)), az = Math.max(Math.abs(z0 + 20), Math.abs(z1 + 20)), bx = Math.max(x0 - 50, 50 - x1, 0), bz = Math.max(z0 + 20, -20 - z1, 0);
   const y0 = SEA_Y + lo - (ax * ax + az * az) * CURV - 4, y1 = SEA_Y + hi - (bx * bx + bz * bz) * CURV + 2, P = Q.pl;
@@ -377,8 +381,13 @@ function farHeight(x, z) { // metres above the sea, without the Earth's curvatur
   if (s < 0) return Math.min(h, Math.min(H(0, 0), H(1, 0), H(0, 1), H(1, 1)) * farFade(x, z));
   let gx = shoreDist(x + 40, z) - shoreDist(x - 40, z), gz = shoreDist(x, z + 40) - shoreDist(x, z - 40); const l = Math.max(Math.hypot(gx, gz), 1); gx /= l; gz /= l;
   const a = farDem(x + gx * (110 - s), z + gz * (110 - s)), low = farDem(x - gx * (s + 75), z - gz * (s + 75));
-  const c = smoothstep(14, 30, a - low) * (1 - smoothstep(1.15, 1.4, (farDem(x + gx * (190 - s), z + gz * (190 - s)) - low) / Math.max(a - low, 1)));
+  const c = openSea(x, z) * smoothstep(14, 30, a - low) * (1 - smoothstep(1.15, 1.4, (farDem(x + gx * (190 - s), z + gz * (190 - s)) - low) / Math.max(a - low, 1)));
   return Math.max(lerp(h, Math.max(h, a), c * (1 - smoothstep(130, 185, s))), Math.min(s * 0.05, 1.2));
+}
+function openSea(x, z) { // 0..1: may the shore here have cliffs? (as in the vertex shader)
+  const g = FAR.expo; if (!g) return 0;
+  const u = clamp((x - g.x0) / g.dx, 0, g.nx - 1.001), v = clamp((z - g.z0) / g.dz, 0, g.nz - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * g.nx + i, e = g.v;
+  return smoothstep(0.2, 0.45, ((e[k] * (1 - a) + e[k + 1] * a) * (1 - b) + (e[k + g.nx] * (1 - a) + e[k + g.nx + 1] * a) * b) / 255);
 }
 // Height of the drawn land or water outside the detailed square, Earth's curvature included
 function farY(x, z) { return SEA_Y - GEO.drop(x, z) + farHeight(x, z); }
@@ -398,6 +407,7 @@ function buildHorizon() {
   const mat = new THREE.ShaderMaterial({ name: 'farLand', uniforms: U, vertexShader: FAR_VERT, fragmentShader: FAR_FRAG, fog: false, side: THREE.DoubleSide });
   FAR.land = new THREE.Mesh(patchGeometry(), mat); FAR.land.name = 'Far_Land_And_Sea'; FAR.land.frustumCulled = false; FAR.land.raycast = farRaycast;
   FAR.scene.add(FAR.land);
+  if (typeof LAND === 'undefined') U.uCutR.value.set(50, 0, 1545, 1495); // without the detailed land (59-land.js) the old, smaller ground stands here
   // two empty objects in the school scene mark the moments when the depth range changes and the far scene is drawn
   const mark = (order, fn) => {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)); g.setDrawRange(3, 3);
@@ -440,6 +450,7 @@ function buildNearSea() { // Galway Bay inside the detailed square: the same wat
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix);
   FAR.sea = new THREE.Mesh(g, new THREE.ShaderMaterial({ name: 'nearSea', uniforms: FAR.U, vertexShader: SEA_VERT, fragmentShader: SEA_FRAG, fog: false }));
   FAR.sea.name = 'Galway_Bay'; FAR.sea.userData.origMat = MAT.sea; // the download gets an ordinary water material
+  if (typeof LAND === 'undefined') for (const m of G.terrain.children) if (m.name === 'Galway_Bay') { m.material = FAR.sea.material; m.userData.origMat = MAT.sea; m.scale.set(3090 / 9000, 1, 590 / 5200); m.position.set(50, m.position.y, -1205); } // the old sea, only where the old ground dips under it
   G.terrain.add(FAR.sea);
 }
 
@@ -469,12 +480,12 @@ async function loadFarLand() {
   const D = await loadGridSliced('far_dem'), W = D && await loadGridSliced('far_water');
   if (D && W) {
     const { nx, nz, q } = D, rest = () => SLICE.rest(0), n = nx * nz;
-    await clearShore(D, W); await raiseCliffs(D, W);
+    await clearShore(D, W); const expT = await farExposure(D); FAR.expo = expT; await raiseCliffs(D, W);
     const half = new Uint16Array(4096); for (let k = 0; k < 4096; k++) half[k] = THREE.DataUtils.toHalfFloat(k * D.scale);
     const a = new Uint16Array(n); await sliced(nz, (j) => { for (let k = j * nx, e = k + nx; k < e; k++) a[k] = half[q[k] > 0 ? q[k] : 0]; });
     const b = new Uint8Array(W.nx * W.nz); await sliced(W.nz, (j) => { for (let k = j * W.nx, e = k + W.nx; k < e; k++) b[k] = W.q[k] + 128; });
     const demT = gridTexture(a, D, THREE.RedFormat, THREE.HalfFloatType, false), sdfT = gridTexture(b, W, THREE.RedFormat, THREE.UnsignedByteType, true);
-    const nrmT = await farNormals(D), expT = await farExposure(D); await farErrors(D, W); await rest();
+    const nrmT = await farNormals(D); await farErrors(D, W); await rest();
     for (const t of [demT, sdfT, nrmT, expT.t]) { renderer.initTexture(t); t.image.data = null; await nextFrame(); }
     U.tDem.value = demT; gridMap(U.uGD.value, D); U.uDN.value.set(nx, nz); U.tSdf.value = sdfT; gridMap(U.uGS.value, W); U.uSQ.value.x = W.scale;
     U.tNrm.value = nrmT; U.tExpo.value = expT.t; gridMap(U.uGE.value, expT); QT.moved = true;
@@ -509,7 +520,7 @@ async function raiseCliffs(D, W) {
       let gx = W.at(x + 40, z) - W.at(x - 40, z), gz = W.at(x, z + 40) - W.at(x, z - 40); const l = Math.hypot(gx, gz); if (l < 40) continue; gx /= l; gz /= l;
       const f = (t) => at(x + gx * (t - s), z + gz * (t - s)), f80 = f(80); if (f80 < 9 || f(-80) > 2.5) continue;
       let t = 110, h = f(110), g; while (t < 430 && (g = f(t + 80)) > h * 1.07) { t += 80; h = g; }
-      const w = t >= 430 ? 0 : smoothstep(9, 15, f80) * smoothstep(0.36, 0.46, f80 / h); if (w < 0.05) continue;
+      const w = t >= 430 ? 0 : smoothstep(9, 15, f80) * smoothstep(0.36, 0.46, f80 / h) * openSea(x, z); if (w < 0.05) continue;
       for (let u = 0; u <= t; u += 40) {
         const a = Math.round((x + gx * (u - s) - D.x0) / D.dx), b = Math.round((z + gz * (u - s) - D.z0) / D.dz), k = b * nx + a; if (a < 0 || b < 0 || a >= nx || b >= nz || !(q[k] > 0) || W.at(D.x0 + a * D.dx, D.z0 + b * D.dz) <= 0) continue;
         const v = lerp(q[k], Math.max(q[k], h / scale), w); if (v > (up.get(k) || 0)) up.set(k, v);
@@ -548,7 +559,7 @@ async function farExposure(D) {
     }
   });
   for (let p = 0; p < 2; p++) { const c = e.slice(); for (let j = 1; j < nz - 1; j++) for (let i = 1; i < nx - 1; i++) { const k = j * nx + i; if (c[k] < 0) { let m = -1; for (const o of [-1, 1, -nx, nx, -nx - 1, nx + 1, 1 - nx, nx - 1]) m = Math.max(m, c[k + o]); e[k] = m; } } } // land next to the shore takes the value of the water beside it
-  g.t = gridTexture(Uint8Array.from(e, (v) => Math.round(clamp(v, 0, 1) * 255)), g, THREE.RedFormat, THREE.UnsignedByteType, false);
+  g.v = Uint8Array.from(e, (v) => Math.round(clamp(v, 0, 1) * 255)); g.t = gridTexture(g.v, g, THREE.RedFormat, THREE.UnsignedByteType, false);
   return g;
 }
 // For every patch: its lowest and highest ground, and how far its coarser grid strays from the true surface

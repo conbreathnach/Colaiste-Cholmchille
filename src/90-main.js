@@ -169,7 +169,7 @@ for (const [id, m] of [['qSmooth', 'smooth'], ['qAuto', 'auto'], ['qSharp', 'sha
 window.__scene = scene; window.__cam = camera; window.__renderer = renderer; window.__THREE = THREE; window.__PROP = PROP;
 window.__renderInfo = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, dpr: renderer.getPixelRatio() });
 window.__view = (cam, tgt, labels = false) => { setMode('orbit', false); cancelFlight(); controls.autoRotate = false; camera.position.set(...cam); controls.target.set(...tgt); controls.update(); LABELS_ON = labels; };
-window.__dbg = { WGRID, demY, farY, FAR, GEO, groundAt, MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
+window.__dbg = { MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
   fixRatio: (r) => { QUALITY.cap = QUALITY.min = r; RES.stuck = true; setRatio(r); } };
 window.__app = { selectPlace, applyTime, setBefore, startWalk, setMode, closePanels, startTour, setHighlight, setCut, hideCard: () => { document.getElementById('placeCard').hidden = true; },
   walkState: () => ({ x: walk.x, z: walk.z, y: walk.y, room: (roomAt(walk.x, walk.z, walk.y) || {}).name }), press: (code, on) => { walk.keys[code] = on; },
@@ -178,6 +178,7 @@ window.__app = { selectPlace, applyTime, setBefore, startWalk, setMode, closePan
   flyPose: (p) => { setMode('fly', false); Object.assign(fly, p, { vx: 0, vy: 0, vz: 0, cine: null }); applyFlyCamera(); }, travelPose: (i) => __app.flyPose(viewPose(TRAVEL[i])),
   sim: (secs, key = 'KeyW') => { walk.keys[key] = true; const dt = 1 / 30; for (let t = 0; t < secs; t += dt) { stepWalk(dt); updateDoors(dt, walk.x, walk.z, walk.y, true); updateLifts(dt); } walk.keys[key] = false; return { x: walk.x, z: walk.z, y: walk.y }; }, stats: () => ({ doors: SCHOOL.doors.length, rooms: SCHOOL.rooms.length, surfaces: SCHOOL.surfaces.length, seats: SEATS.length, people: PEOPLE.length, props: PROP.items.length, propTris: PROP.tris, lockers: PROP.lockers, signs: SIGN.quads.length, lights: SCHOOL.lightCount }) };
 
+Object.assign(window.__dbg, { WGRID, demY, farY, FAR, GEO, groundAt }); // the wider world
 window.__perf = () => {
   const r = renderer;
   r.shadowMap.needsUpdate = true;
