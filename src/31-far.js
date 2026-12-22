@@ -87,7 +87,7 @@ void main() {
     // to the edge and move the vertices next to the shoreline onto it, so that cliffs stand upright at any detail.
     vec2 n = inland(p); float a = demV(p + n * (110. - s)), low = demV(p - n * (s + 75.));
     float c = smoothstep(14., 30., a - low) * (1. - smoothstep(1.15, 1.4, (demV(p + n * (190. - s)) - low) / max(a - low, 1.)));
-    if (s < 0.) h = min(h, low4(p)); else h = max(mix(h, max(h, a), c * smoothstep(185., 130., s)), min(s * .05, 1.2));
+    if (s < 0.) h = min(h, low4(p)); else h = max(mix(h, max(h, a), c * (1. - smoothstep(130., 185., s))), min(s * .05, 1.2));
     if (c > 0.) { float r = min(aNode.z * (1. + aNode.w) * 1.42, 185.); p += n * ((s < 0. ? 2.4 : 3.8) - s) * c * (1. - smoothstep(.85 * r, r, abs(s))); }
   }
   vec2 q = p - vec2(50., -20.);
@@ -127,11 +127,11 @@ vec3 picture(vec2 p) {                                 // satellite colour (sRGB
 vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) {
   vec3 L = uHaze[3].xyz; float off = max(-s, 0.);
   float open = texture(tExpo, (p - uGE.xy) * uGE.zw).r * (1. - lake);          // how open this water lies to the Atlantic
-  float calm = mix(.62 + .38 * open, .4, lake);
+  float calm = mix(.62 + .38 * open, .28, lake);
   // waves: ripples, wind sea and swell from one tiling map; what a pixel cannot show widens the highlight instead
   vec3 seen = 1. - vec3(smoothstep(.15, 4., ft), smoothstep(.8, 18., ft), smoothstep(5., 100., ft)); vec2 sl = vec2(0.), wb = vec2(0.);
-  if (seen.z > 0.) sl += (texture(tWave, (p + uT * vec2(4.1, 1.9)) / 733.).xy - .5) * .18 * seen.z;
-  if (seen.y > 0.) { wb = (texture(tWave, (p.yx - uT * vec2(1.1, 2.3)) / 127.).yx - .5) * 6. * seen.y; sl += wb * .062; }
+  if (seen.z > 0.) sl += (texture(tWave, (p + uT * vec2(4.1, 1.9)) / 1033.).xy - .5) * .15 * seen.z * (.35 + .65 * open);
+  if (seen.y > 0.) { wb = (texture(tWave, (p.yx - uT * vec2(1.1, 2.3)) / 127.).yx + texture(tWave, (mat2(.8, .6, -.6, .8) * p + uT * vec2(1.7, .9)) / 211.).xy - 1.) * 4.2 * seen.y; sl += wb * .052 * (.6 + .4 * open) * (.7 + .6 * texture(tDetail, p / 2300.).r); }
   if (seen.x > 0.) sl += (texture(tWave, (p + uT * vec2(1.3, .7)) / 29.).xy - .5) * .45 * seen.x;
   sl *= calm;
   float var = calm * calm * (.0012 + dot(vec3(.0056, .0038, .0009), 1. - seen)), sg = sqrt(var);
@@ -144,7 +144,7 @@ vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) 
   vec3 body = mix(mix(vec3(.012, .046, .052), vec3(.009, .036, .052), open), vec3(.010, .017, .018), lake); float fk = 0.;
   if (off < 190. && lake < .5) {
     vec2 n = inland(p); vec3 sc = uImg > .5 ? picture(p + n * (off + 22.)) : vec3(.4); float lum = dot(sc, vec3(.3, .59, .11)), sand = smoothstep(.40, .60, lum) * smoothstep(-.02, .05, sc.r - sc.b);
-    body = mix(body, vec3(.055, .15, .145), exp(-max(off + 6. * wb.x, 0.) / (18. + 60. * sand)) * (.25 + .75 * sand) * smoothstep(190., 150., off));
+    body = mix(body, vec3(.055, .15, .145), exp(-max(off + 6. * wb.x, 0.) / (18. + 60. * sand)) * (.25 + .75 * sand) * (1. - smoothstep(150., 190., off)));
     // foam: a thin moving line, broad white water where the open sea meets rock
     float wd = 3. + 5. * sand + 24. * open * (1. - .6 * sand);
     if (off < wd * 1.5) {
@@ -166,30 +166,31 @@ vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
   vec4 n2 = texture(tDetail, p / 811.), n1 = vec4(.5), n0 = vec4(.5); float f1 = 1. - smoothstep(9000., 16000., d), f0 = 1. - smoothstep(1500., 2600., d);   // blotches, stones and tussocks: one noise in three sizes
   if (f1 > 0.) n1 = mix(n1, texture(tDetail, p / 157.), f1);
   if (f0 > 0.) n0 = mix(n0, texture(tDetail, p / 27.), f0);
-  float fine = smoothstep(12500., 11500., max(abs(p.x - 50.), abs(p.y + 20.)));
+  float fine = 1. - smoothstep(11500., 12500., max(abs(p.x - 50.), abs(p.y + 20.)));
   vec3 c = vec3(.36, .37, .22);
   if (uImg > 0.) {
     vec2 q = p + (vec2(n1.r + n2.g, n1.b + n2.r) - 1.) * mix(34., 9., fine);  // ragged edges instead of blurred picture dots
-    if (s < 60. && fine < 1.) q += inland(p) * (60. - max(s, 0.)) * (1. - fine);
-    c = mix(c, picture(q), uImg);
+    float in_ = mix(60., 24., fine); if (s < in_) q += inland(p) * (in_ - max(s, 0.));
+    vec3 pc = picture(q); pc = mix(pc, vec3(.37, .37, .24) * (.6 + dot(pc, vec3(.4))), smoothstep(-.01, .04, pc.b - pc.r) * (1. - smoothstep(90., 150., s)));   // no painted water on small islands and shores
+    c = mix(c, pc, uImg);
   }
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), lum = dot(c, vec3(.3, .59, .11)), sat = (mx - mn) / (mx + .03);
   float green = smoothstep(.0, .07, c.g - c.r);
   // direction the ground faces and how open it lies to the sky
   vec4 t = texture(tNrm, (p - uGD.xy) * uGD.zw); vec2 e = t.rg * 2. - 1.; e *= abs(e);
   vec3 N = vec3(e.x, sqrt(max(1. - dot(e, e), .01)), e.y);
-  float rock = max(smoothstep(.34, .14, sat) * smoothstep(.27, .42, lum), smoothstep(.80, .62, N.y + (n1.r - .5) * .16));
+  float rock = max((1. - smoothstep(.14, .34, sat)) * smoothstep(.27, .42, lum), 1. - smoothstep(.62, .80, N.y + (n1.r - .5) * .16));
   float a = mix(mix(.34, .20, green), .5, rock);
   float m = (n2.r - .5) * .55 + (n1.r - .5) * .8 + (n1.b - .5) * .35 + (n0.b - .5) * .7 + (n0.g - .5) * .5 * rock;
   vec3 alb = lin(c) * (1. + a * m);
   alb = mix(alb, lin(vec3(lum)) * vec3(1.06, 1.03, .97) * (1. + m * .7), rock * .55);
   float fw = green * (1. - smoothstep(3500., 8000., d));
-  if (fw > 0.) alb = mix(alb, vec3(.20, .195, .175), texture(tDetail, p / 397.).a * .30 * fw);   // field walls: thin pale lines round the small fields
+  if (fw > 0.) alb = mix(alb, vec3(.20, .195, .175), texture(tDetail, p / 293.).a * .17 * fw);   // field walls: thin pale lines round the small fields
   if (s < 30.) alb = mix(alb, alb * vec3(.62, .60, .56), (1. - smoothstep(2., 13. + 14. * n1.g, s)) * .75);   // wet stones above the tide
   if (cliff > 0.) { // bare rock in beds, grass on the ledges
     float y = vH.x + 3. * n2.r, u = p.x + p.y * .7, b = texture(tDetail, vec2(u * .0011, y * .021)).r, b2 = texture(tDetail, vec2(u * .006, y * .09)).g;
     vec3 rk = mix(vec3(.075, .072, .066), vec3(.21, .20, .175), clamp(b * .8 + b2 * .5 - .15, 0., 1.)); rk = mix(rk, alb, smoothstep(.62, .8, b) * .4);
-    alb = mix(alb, rk, cliff); N = normalize(mix(N, Ng, cliff));
+    vec2 n = inland(p); alb = mix(alb, rk, cliff); N = normalize(mix(N, s < 40. ? vec3(-n.x, .22, -n.y) : Ng, cliff));   // lit by the run of the coast, not by single facets
   }
   N = normalize(N + vec3((n1.g - .5) * .30 + (n0.r - .5) * .22, 0., (n1.r - .5) * .30 + (n0.g - .5) * .22) * (.35 + .65 * rock) * N.y);
   return alb * (irr(N) * t.b + uSunE * max(dot(N, uSunL), 0.)) * INV_PI;
