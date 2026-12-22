@@ -535,6 +535,17 @@ function buildCarPark(S) {
   surf(S, 'paving', rectP(95, 96, -11.6, -9.6), 0.047);
   // tree island between the two western runs of bays
   groundQuad(S, 'bark', [[108.15, -11.5], [112.85, -11.5], [112.85, -10.35], [108.15, -10.35]], 0.08);
+  // the paths either side of the bays, through the planting
+  groundStrip(S, 'paving', [[101.7, -49], [100, -42.9], [98.6, -38.3], [96.9, -32.5], [95, -27.5], [93, -24.2], [92.7, -23], [96, -18.9], [96.2, -13.4]], 1.6, 0.05, 3);
+  groundStrip(S, 'paving', [[108.9, -28.9], [114, -27], [117.4, -24], [118.1, -18], [116, -12], [115.2, -8], [116.7, -3.4], [116, -1.5], [113, -1.5]], 1.5, 0.05, 3);
+  groundStrip(S, 'paving', [[113.4, -1.5], [108.2, -1.5]], 1.5, 0.05, 3);
+  // low stone walls: round the head of the top row, beside the bend, and along the aisle and the ESB kiosk
+  groundKerb(S, [[118.3, -66.9], [123.3, -65.8], [122.3, -61.6]], 0.45, 0.8, 'fieldStone');
+  groundKerb(S, [[118.6, -39.9], [123.8, -39.6]], 0.5, 0.8, 'fieldStone');
+  groundKerb(S, [[105.7, -54.1], [110.2, -69.4]], 0.45, 0.6, 'fieldStone');
+  groundKerb(S, [[96.6, -54.1], [99.3, -54.1]], 0.45, 1.8, 'fieldStone'); groundKerb(S, [[103.1, -54.1], [105.9, -54.1]], 0.45, 1.8, 'fieldStone');
+  // new site fencing west of the sliding gate
+  fenceLine(S, [[108.4, 0.15], [119, 0.15], [119.2, 5.5], [121.5, 10]], 1.8, 2);
   // blue wheelchair signs on posts at the head of each accessible bay
   const sym = baySymbolCell('wc');
   for (const zc of ACC_BAYS) {

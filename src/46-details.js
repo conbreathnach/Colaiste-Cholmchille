@@ -70,11 +70,11 @@ function buildDrainageDetail() {
   for (const p of along(offsetPts(LE.eOuter, -0.32), 14, 6)) gully(p.x, p.z, p.dx, p.dz); // round the outside of each bulb
   for (const p of along(offsetPts(LE.wRound, -0.32), 14, 6)) gully(p.x, p.z, p.dx, p.dz);
   for (const p of along(offsetPts(LE.wBend, -0.32), 8, 4)) gully(p.x, p.z, p.dx, p.dz);
-  for (const z of [-9, -21]) { gully(101.12, z, 0, 1); gully(107.68, z + 5, 0, 1); }     // car park road
+  for (const z of [-9, -21]) { gully(102.35, z, 0, 1); gully(107.82, z + 5, 0, 1); }     // car park road
 
   // ---- manhole covers: round covers in the asphalt, paving-filled trays in the block paving ----
   for (const [x, z] of [[30, 14.6], [70, 14.4], [104.4, -14.0], [104.4, -25.0], [-9.8, 4.6], [114.2, 9.0]]) flatDecal(manholeCell('round'), x, yA, z, 0, 0.75, 0.75);
-  for (const [x, z] of [[20.5, 4.4], [33.0, -5.6], [58.5, 5.6], [80.5, 8.6], [91.0, -2.5], [93.0, -30.0], [52.0, -10.6], [-1.5, -24.0]]) {
+  for (const [x, z] of [[20.5, 4.4], [33.0, -5.6], [58.5, 5.6], [80.5, 8.6], [91.0, -2.5], [93.5, -36.0], [52.0, -10.6], [-1.5, -24.0]]) {
     const onPave = PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p));
     flatDecal(manholeCell(onPave ? 'tray' : 'round'), x, onPave ? yP : 0.06 + 0.004, z, 0, 0.7, 0.7);
   }
@@ -93,7 +93,7 @@ function buildDrainageDetail() {
   }
 
   // ---- hydrants: yellow H plates on short posts, covers in the carriageway ----
-  for (const [px, pz, rot, cx, cz, cy] of [[8.6, 9.6, -Math.PI / 2, 8.6, 12.1, yA], [96.0, -14.0, 0, 98.5, -14.0, yA], [-4.9, -31.0, 0, -2.4, -31.0, 0.064], [89.5, 9.9, -Math.PI / 2, 89.5, 12.4, yA]]) {
+  for (const [px, pz, rot, cx, cz, cy] of [[8.6, 9.6, -Math.PI / 2, 8.6, 12.1, yA], [94.3, -11.0, 0, 103.0, -14.0, 0.052], [-4.9, -31.0, 0, -2.4, -31.0, 0.064], [89.5, 9.9, -Math.PI / 2, 89.5, 12.4, yA]]) {
     const y0 = walkY(px, pz), fx = Math.cos(rot), fz = -Math.sin(rot);
     putX('unitBox', px, y0 + 0.475, pz, rot, '#3a4046', [0.06, 0.95, 0.06]); // unitBox is centred on its origin
     signQuad(hydrantCell(), px + fx * 0.035, y0 + 0.78, pz + fz * 0.035, rot, 0.16, 0.2, 'sign', 0, true);

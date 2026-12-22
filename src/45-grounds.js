@@ -116,6 +116,8 @@ function buildSiteDetail() {
 
   // ---- street furniture: benches, picnic tables, bins, bollards ----
   for (const [x, z, rot] of [[22.7, 2.3, Math.PI / 2], [22.7, 3.1, -Math.PI / 2], [31.4, 2.3, Math.PI / 2], [31.4, 3.1, -Math.PI / 2], [15.0, terraceZ(15) - 0.9, Math.PI / 2], [30.0, terraceZ(30) - 0.9, Math.PI / 2], [62.0, terraceZ(62) - 0.9, Math.PI / 2], [79.0, terraceZ(79) - 0.9, Math.PI / 2]]) putX('parkBench', x, siteY(x, z), z, rot);
+  // benches beside the car park paths (site layout plan)
+  for (const [x, z, rot] of [[95.3, -31.8, -0.37], [92.2, -25.6, -0.56], [119.3, -21, Math.PI], [117.3, -10.6, Math.PI - 0.25]]) putX('parkBench', x, standY(x, z), z, rot);
   // courtyard benches facing the sculpture garden (outdoor learning)
   for (const [x, z] of [[50.6, -9.4], [72.6, -15.2], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
   for (const [x, z] of [[66.2, -9.6], [70.4, -13.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
