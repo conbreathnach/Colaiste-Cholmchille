@@ -52,7 +52,7 @@ class FigGeo {
   constructor() { this.off = []; this.w = []; this.nor = []; this.ao = []; this.pos = []; this.uv = []; this.bind = []; this.idx = []; this.grids = []; }
   get n() { return this.ao.length; }
   // P[row][col] = [x,y,z]. o.J: joints; o.rows[r] = {b: [boneA, boneB, share of B], z: zone, k: cell kind (0 = plain), ao};
-  // o.bone(p): per-vertex bones instead; o.wrap false = open sheet, o.mirror = its edges lie on the middle plane;
+  // o.bone(p, r, c): per-vertex bones instead; o.wrap false = open sheet, o.mirror = its edges lie on the middle plane;
   // o.runs: [first col, last col, cell kind, (r, c, p) => uv]. Zone and kind of a row count for the band up to the next row.
   grid(P, o) {
     const R = P.length, C = P[0].length, wrap = o.wrap !== false, N = [];
@@ -90,7 +90,7 @@ class FigGeo {
       for (const [c0, c1, kind, uvf] of runs) {
         const base = this.n, w = c1 - c0 + 1;
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
-          const cc = wrap ? c % C : c, p = P[r][cc], row = o.rows[r], b = o.bone ? o.bone(p) : row.b, J = o.J[b[1]], n = N[r][cc];
+          const cc = wrap ? c % C : c, p = P[r][cc], row = o.rows[r], b = o.bone ? o.bone(p, r, cc) : row.b, J = o.J[b[1]], n = N[r][cc];
           this.off.push(p[0] - J[0], p[1] - J[1], p[2] - J[2]); this.pos.push(p[0], p[1], p[2]); this.nor.push(n[0], n[1], n[2]);
           this.ao.push((row.ao ?? 1) * (o.ao ? o.ao(r, cc, p, n) : 1));
           const t = uvf && k0 !== 0 ? uvf(r, c, p) : null;
@@ -136,8 +136,8 @@ function torsoRows(T) {
     { y: 1.16, a: (F ? 0.138 : 0.145) * (w * 0.6 + b * 0.4), f: 0.102 * (0.5 + 0.5 * b), b: 0.098, n: 2.4, zc: -0.004, b3: CH, z: U },
     { y: 1.262, a: 0.1525 * w, f: 0.108 * (0.6 + 0.4 * w), b: 0.105, n: 2.5, zc: -0.006, b3: CH, z: U },
     { y: 1.335, a: 0.159 * w, f: 0.104 * (0.6 + 0.4 * w), b: 0.107, n: 2.6, zc: -0.008, b3: CH, z: U },
-    { y: 1.392, a: T.sh * 0.97, f: 0.086, b: 0.095, n: 2.6, zc: -0.01, b3: CH, z: U },
-    { y: 1.43, a: T.sh * 0.7, f: 0.065, b: 0.076, n: 2.4, zc: -0.012, b3: CH, z: U },
+    { y: 1.394, a: T.sh * 1.0, f: 0.086, b: 0.095, n: 2.6, zc: -0.01, b3: CH, z: U },
+    { y: 1.43, a: T.sh * 0.68, f: 0.065, b: 0.076, n: 2.4, zc: -0.012, b3: CH, z: U },
     { y: 1.458, a: F ? 0.064 : 0.07, f: 0.053, b: 0.062, n: 2, zc: -0.013, b3: CH, z: U, ao: 0.85 },
   ];
 }
@@ -162,7 +162,7 @@ function skullPt(deg, y) { // the bare skull at height y above the chin (hair is
   return [x, y, z];
 }
 function headPt(T, deg, row) {
-  const [y, a, f, b, c, n] = row, jaw = T.f ? lut([[0, 0.9], [0.05, 0.94], [0.1, 0.985], [0.12, 1]], y) : T.adult ? lut([[0, 1.12], [0.04, 1.06], [0.1, 1.01], [0.12, 1]], y) : 1;
+  const [y, a, f, b, c, n] = row, jaw = T.f ? lut([[0, 0.9], [0.05, 0.94], [0.1, 0.985], [0.12, 1]], y) : T.adult ? lut([[0, 1.12], [0.04, 1.06], [0.1, 1.01], [0.12, 1]], y) : lut([[0, 0.96], [0.05, 0.97], [0.1, 1], [0.12, 1]], y);
   let [x, z] = ovalPt(deg, a * jaw, f - c, c - b, n, 0, c);
   const d = sideDeg(deg), g = (m, s) => Math.exp(-(((d - m) / s) ** 2));
   const nose = lut([[0.05, 0], [0.066, 0.006], [0.0745, 0.0165], [0.081, 0.021], [0.096, 0.0145], [0.113, 0.006], [0.132, 0]], y) * (T.adult ? 1.12 : T.f ? 0.88 : 0.95);
@@ -173,12 +173,12 @@ function headPt(T, deg, row) {
   z += (T.f ? -0.002 : 0.0015) * lut([[0.118, 0], [0.132, 1], [0.145, 0]], y) * g(20, 20);   // brow
   return [x, CHIN + y, z];
 }
-const HEAD_COLS = [[-148, -118, -90, -66, -48, -33, -20, -9, 0, 9, 20, 33, 48, 66, 90, 118, 148, 180], [-135, -90, -52, -24, 0, 24, 52, 90, 135, 180], [-120, -60, 0, 60, 120, 180]];
+const HEAD_COLS = [[-148, -118, -90, -66, -48, -33, -20, -9, 0, 9, 20, 33, 48, 66, 90, 118, 148, 180], [-135, -90, -52, -24, 0, 24, 52, 90, 135, 180], [-140, -88, -38, 38, 88, 140]]; // the far version has no middle column in front
 // what each level of detail keeps: rings and columns of every part
 const LODS = [
   { torso: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], tc: [-90, -64, -40, -19, 0, 19, 40, 64, 90, 118, 146, 180, 214, 242], head: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14], limb: 8, arm: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13], leg: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], hand: 6, neck: 10, hr: [0, 0.16, 0.34, 0.5, 0.66, 0.82, 1], tube: [8, 6], skirt: [0, 1, 2, 3, 4], sn: 14, bag: 10 },
   { torso: [0, 2, 3, 4, 6, 8, 10, 11, 12], tc: [-90, -45, 0, 45, 90, 135, 180, 225], head: [0, 2, 3, 6, 8, 9, 11, 13, 14], limb: 6, arm: [0, 2, 3, 5, 6, 8, 10, 12, 13], leg: [0, 2, 4, 5, 6, 7, 9, 12], hand: 4, neck: 6, hr: [0, 0.3, 0.62, 1], tube: [5, 4], skirt: [0, 2, 3], sn: 8, bag: 6 },
-  { torso: [1, 4, 6, 9, 12], tc: [-90, -30, 30, 90, 150, 210], head: [1, 5, 9, 12, 14], limb: 4, arm: [1, 3, 8, 12], leg: [1, 4, 7, 12], hand: 0, neck: 0, hr: [0, 0.5, 1], tube: [3, 3], skirt: [0, 3], sn: 6, bag: 4 },
+  { torso: [1, 4, 6, 9, 12], tc: [-90, -30, 30, 90, 150, 210], head: [1, 5, 9, 12, 14], limb: 4, arm: [1, 3, 8, 12], leg: [1, 4, 7, 12], hand: 0, neck: 0, hr: [0, 0.3, 0.62, 1], tube: [3, 3], skirt: [0, 3], sn: 6, bag: 4 },
 ];
 // trousers and legs: height from the hip joint, x and z radius, shift z
 const SLIM = [[0.07, 0.03, 0.03, 0], [0.045, 0.058, 0.066, 0], [0, 0.077, 0.085, 0], [-0.1, 0.073, 0.079, 0.002], [-0.22, 0.063, 0.068, 0.004], [-0.33, 0.053, 0.056, 0.004], [-0.335, 0.053, 0.056, 0.004], [-0.41, 0.049, 0.052, 0.006], [-0.45, 0.045, 0.05, 0], [-0.55, 0.047, 0.055, -0.01], [-0.67, 0.036, 0.042, -0.008], [-0.775, 0.029, 0.034, -0.005], [-0.822, 0.031, 0.037, -0.003]];
@@ -195,12 +195,12 @@ function buildBody(T, lod) {
     const half = L.tc.indexOf(90), v = (y) => (y - 0.9) / 0.57;
     M.grid(rows.map((r) => L.tc.map((d) => torsoPt(T, r, d, r.i))), {
       J, rows: rows.map((r) => ({ b: r.b3, z: r.z, ao: r.ao, k: r.z === ZN.top && tex ? UVK.torso : 0 })),
-      ao: (r, c) => { const d = sideDeg(L.tc[c]), i = rows[r].i; return i >= 7 && i <= 10 && d > 60 && d < 120 ? 0.72 : 1; }, // under the arms
+      ao: (r, c) => { const d = sideDeg(L.tc[c]), i = rows[r].i; return i >= 7 && i <= 9 && d > 60 && d < 120 ? 0.8 : 1; }, // under the arms
       runs: [[0, half, UVK.torso, (r, c, p) => cellUV(ATL.torso, 0.5 + p[0] / 0.4, v(p[1]))], [half, L.tc.length, UVK.torso, (r, c, p) => { const t = cellUV(ATL.torso, 0.5 - p[0] / 0.4, v(p[1])); return [t[0], t[1] - ATL.torso[3] / ATL.S]; }]],
     });
   }
   if (L.neck) { // neck, then the shirt collar (or the ribbed neck of a T-shirt)
-    const k = T.f ? 0.9 : T.adult ? 1.1 : 1, ring = (n, y, a, z, tilt = 0, back = 1.08) => Array.from({ length: n }, (_, i) => { const d = -180 + (i * 360) / n, [x, q] = ovalPt(d, a * k, a * k * 0.98, a * k * back, 2, 0, z); return [x, y - tilt * Math.cos(d * RAD), q]; });
+    const k = T.f ? 0.85 : T.adult ? 1.06 : 0.94, ring = (n, y, a, z, tilt = 0, back = 1.08) => Array.from({ length: n }, (_, i) => { const d = -180 + (i * 360) / n, [x, q] = ovalPt(d, a * k, a * k * 0.98, a * k * back, 2, 0, z); return [x, y - tilt * Math.cos(d * RAD), q]; });
     const NK = [[1.425, 0.058, -0.012, 0, 0.8], [1.468, 0.0535, -0.011, 0.35, 0.86], [1.505, 0.052, -0.006, 1, 0.72], [1.535, 0.053, -0.004, 1, 0.66]];
     M.grid(NK.map((r) => ring(L.neck, r[0], r[1], r[2])), { J, rows: NK.map((r) => ({ b: [BN.chest, BN.head, r[3]], z: ZN.skin, k: 0, ao: r[4] })) });
     const h = T.crew ? 0.006 : 0.03, w = T.crew ? 0.004 : 0.0075, n = L.neck + 2, CH = [BN.chest, BN.chest, 0];
@@ -216,12 +216,12 @@ function buildBody(T, lod) {
   for (const s of [1, -1]) { // arms: sleeve or bare arm, then the hand
     const [ua, fa, ha] = s > 0 ? [BN.uaL, BN.faL, BN.haL] : [BN.uaR, BN.faR, BN.haR], x0 = s * T.sh, n = L.limb, tee = T.short;
     const k = (T.f ? 0.9 : 1) * (T.adult ? 1.06 : 1) * (T.id === 'coat' ? 1.2 : 1), t = (long, bare) => (tee ? bare : long);
-    const AR = [[0.05, 0.004], [0.043, 0.029], [0.018, 0.05], [-0.03, 0.054], [-0.1, 0.05], [-0.185, t(0.045, 0.052)], [-0.186, t(0.045, 0.037)], [-0.25, t(0.041, 0.034)],
+    const AR = [[0.022, 0.004], [0.017, 0.026], [0.001, 0.043], [-0.04, 0.0525], [-0.1, 0.05], [-0.185, t(0.045, 0.052)], [-0.186, t(0.045, 0.037)], [-0.25, t(0.041, 0.034)],
       [-0.284, t(0.0405, 0.0325)], [-0.318, t(0.0405, 0.0335)], [-0.4, t(0.037, 0.0305)], [-0.51, t(0.0305, 0.0225)], [-0.527, t(0.0315, 0.0215)], [-0.52, 0.016]];
     const bones = (i) => (i < 8 ? [ua, ua, 0] : i > 8 ? [fa, fa, 0] : [ua, fa, 0.5]);
     M.grid(L.arm.map((i) => ringAt(n, s, (a) => [x0 + Math.sin(a) * AR[i][1] * k * 0.96, LIMB.sho + AR[i][0], -0.012 + Math.cos(a) * AR[i][1] * k * 1.04])), {
       J, rows: L.arm.map((i) => ({ b: bones(i), z: i < 6 ? ZN.top : ZN.sleeve, k: tex ? undefined : 0, ao: i > 12 ? 0.45 : i > 11 ? 0.85 : 1 })),
-      ao: (r, c) => (c === 0 || (n > 6 && (c === 1 || c === n - 1)) ? 0.76 : 1), runs: [[0, n, UVK.sleeve, (r, c, p) => cellUV(ATL.sleeve, c / n, (p[1] - (LIMB.sho - 0.53)) / 0.58)]],
+      ao: (r, c) => (c === 0 || (n > 6 && (c === 1 || c === n - 1)) ? 0.84 : 1), runs: [[0, n, UVK.sleeve, (r, c, p) => cellUV(ATL.sleeve, c / n, (p[1] - (LIMB.sho - 0.53)) / 0.58)]],
     });
     if (L.hand) buildHand(M, J, ha, s, T, lod);
     else M.grid([[-0.527, 0.024, 0.02], [-0.69, 0.03, 0.008]].map(([y, w, h]) => [0, 1, 2, 3].map((c) => [x0 + (c === 0 ? -h : c === 2 ? h : 0), LIMB.sho + y, -0.012 + (c === 1 ? w : c === 3 ? -w : 0)])), { J, rows: [0, 1].map(() => ({ b: [ha, ha, 0], z: ZN.skin, k: 0 })) }); // far away: a mitten
@@ -235,13 +235,14 @@ function buildBody(T, lod) {
     });
     buildShoe(M, J, ft, x0, T, lod);
   }
-  { // skirt: hangs from the hips, and its lower part follows the thigh on its side
+  { // skirt: hangs from the hips; below them each side follows its thigh and the middle keeps between the two
     const hem = T.skirt || 0, sit = T.sit, g = T.hw, n = L.sn / 2;
-    const y = [0.99, 0.9, 0.9 - (0.9 - hem) * 0.45, hem, hem + 0.012], a = sit ? [0.146, 0.171, 0.186, 0.19, 0.176] : [0.146, 0.171, 0.188, 0.212, 0.19];
-    const f = sit ? [0.094, 0.104, 0.098, 0.088, 0.07] : [0.094, 0.112, 0.142, 0.17, 0.15], b = sit ? [0.1, 0.124, 0.098, 0.078, 0.06] : [0.1, 0.134, 0.156, 0.18, 0.16];
-    const w = [0, 0.3, 0.85, 0.95, 0.95], ao = [0.8, 0.95, 1, 1.02, 0.5];
+    const y = [0.97, 0.9, 0.9 - (0.9 - hem) * 0.3, hem, hem + 0.02], a = sit ? [0.14, 0.163, 0.184, 0.19, 0.17] : [0.14, 0.163, 0.181, 0.212, 0.185];
+    const f = sit ? [0.09, 0.101, 0.096, 0.08, 0.062] : [0.09, 0.101, 0.128, 0.17, 0.145], b = sit ? [0.1, 0.12, 0.09, 0.064, 0.05] : [0.1, 0.124, 0.143, 0.18, 0.155];
+    const w = [0, 0.15, 0.75, 0.95, 0.95], ao = [0.8, 0.8, 1, 1.02, 0.5];
     for (const s of [1, -1]) M.grid(L.skirt.map((i) => Array.from({ length: n + 1 }, (_, c) => { if (!hem) return [s * T.hp, LIMB.hip, 0]; const [x, z] = ovalPt((s * c * 180) / n, a[i] * g, f[i] * g, b[i] * g, 2.3); return [c === 0 || c === n ? 0 : x, y[i], z]; })), {
-      J, wrap: false, mirror: true, rows: L.skirt.map((i) => ({ b: [BN.hips, s > 0 ? BN.thL : BN.thR, w[i]], z: ZN.bottom, k: tex ? undefined : 0, ao: ao[i] })),
+      J, wrap: false, mirror: true, rows: L.skirt.map((i) => ({ z: ZN.bottom, k: tex ? undefined : 0, ao: ao[i] })),
+      bone: (p, r, c) => (c > 0 && c < n ? [BN.hips, s > 0 ? BN.thL : BN.thR, w[L.skirt[r]]] : L.skirt[r] < 2 ? [BN.hips, BN.hips, 0] : [BN.thL, BN.thR, 0.5]),
       runs: [[0, n, UVK.none, (r, c) => cellUV(ATL.skirt, 0.5 + (s * c * 0.5) / n, 1 - r / (L.skirt.length - 1))]],
     });
   }
@@ -290,11 +291,11 @@ const HAIR_STYLES = [
   { id: 'cap', cloth: 1, th: (d, t) => lerp(0.017, 0.009, t), end: (d) => lut([[0, 0.166], [60, 0.156], [90, 0.138], [180, 0.12]], d), peak: 1 },
 ];
 const hairId = (id) => HAIR_STYLES.findIndex((s) => s.id === id);
-function hairPt(S, deg, t) {
+function hairPt(S, deg, t, extra = 0) {
   const d = sideDeg(deg), side = deg < 0 || deg > 180 ? -1 : 1, ye = S.end ? S.end(d) : lut(HAIRLINE, d), dl = S.drop ? S.drop(d) : 0, k = dl ? 0.56 : 1, s = Math.min(1, t / k);
   const q = skullPt(deg, ye + (CROWN - ye) * (1 - s ** 1.75)), o = [q[0], q[1] - 0.115, q[2] + 0.004], l = Math.hypot(...o) || 1;
   const bump = (S.noise || 0) * (Math.sin(deg * 0.11 + t * 19 + 1.3) + Math.sin(deg * 0.071 - t * 31)) * (0.4 + 0.6 * Math.min(1, t * 3));
-  const h = S.th(d, S.drop ? t : s, side) + bump, p = [q[0] + (o[0] / l) * h, q[1] + (o[1] / l) * h, q[2] + (o[2] / l) * h];
+  const h = S.th(d, S.drop ? t : s, side) + bump + extra, p = [q[0] + (o[0] / l) * h, q[1] + (o[1] / l) * h, q[2] + (o[2] / l) * h];
   if (t > k) { // hanging: straight down, a little in at the tips
     const u = (t - k) / (1 - k), i = S.in || 0;
     p[0] *= 1 - i * 0.45 * u * u; p[2] = -0.005 + (p[2] + 0.005) * (1 - i * 0.35 * u * u) + (d > 100 ? 0.012 : 0.006) * u; p[1] -= dl * u + 0.012 * u * Math.sin(deg * 0.21);
@@ -304,7 +305,7 @@ function hairPt(S, deg, t) {
 function buildHair(S, lod) {
   const M = new FigGeo(), J = bindJoints(BODY[0]), L = LODS[lod], cols = HEAD_COLS[lod], tex = lod < 2, up = (g) => g.map((r) => r.map((p) => [p[0], p[1] + CHIN, p[2]]));
   const bone = (p) => [BN.chest, BN.head, p[1] - CHIN > -0.01 ? 1 : clamp(1 + (p[1] - CHIN + 0.01) * 2.2, 0.5, 1)]; // long hair rests partly on the back
-  const P = L.hr.map((t) => cols.map((d) => hairPt(S, d, t))), zone = ZN.hair, k = tex ? undefined : 0;
+  const P = L.hr.map((t) => cols.map((d) => hairPt(S, d, t, [0, 0.002, 0.009][lod]))), zone = ZN.hair, k = tex ? undefined : 0;
   P.push(cols.map((d) => { const p = hairPt(S, d, 1); return S.drop && S.drop(sideDeg(d)) ? [p[0] * 0.72, p[1] + 0.02, p[2] * 0.72] : [p[0] * 0.93, p[1] - 0.001, p[2] * 0.93]; })); // tucked in, so no open edge shows
   const nR = P.length;
   M.grid(up(P), { J, bone, rows: P.map((r, i) => ({ z: zone, k, ao: i === nR - 1 ? 0.55 : lerp(1.06, 0.84, i / (nR - 1)) })), runs: [[0, cols.length, UVK.hair, (r, c) => cellUV(ATL.hair, c / cols.length, 1 - r / (nR - 1))]] });
@@ -490,7 +491,7 @@ function figureAtlas() {
     c.fillStyle = 'rgba(255,255,255,0.14)'; c.beginPath(); c.ellipse(106, 24, 12, 7, 0, 0, 7); c.fill();
   });
   // hair: strands, curls
-  cell(704, 740, 128, 128, () => { for (let i = 0; i < 190; i++) { const x = R() * 128, l = R() < 0.42; c.strokeStyle = l ? `rgba(255,232,196,${0.05 + R() * 0.13})` : `rgba(0,0,0,${0.08 + R() * 0.2})`; c.lineWidth = 0.7 + R() * 1.5; c.beginPath(); const y = R() * 50 - 10; c.moveTo(x, y); c.bezierCurveTo(x + (R() - 0.5) * 9, y + 34, x + (R() - 0.5) * 9, y + 68, x + (R() - 0.5) * 7, y + 100); c.stroke(); } });
+  cell(704, 740, 128, 128, () => { for (let i = 0; i < 190; i++) { const x = R() * 128, l = R() < 0.42; c.strokeStyle = l ? `rgba(255,232,196,${0.03 + R() * 0.07})` : `rgba(0,0,0,${0.06 + R() * 0.16})`; c.lineWidth = 0.7 + R() * 1.5; c.beginPath(); const y = R() * 50 - 10; c.moveTo(x, y); c.bezierCurveTo(x + (R() - 0.5) * 9, y + 34, x + (R() - 0.5) * 9, y + 68, x + (R() - 0.5) * 7, y + 100); c.stroke(); } });
   cell(832, 740, 128, 128, () => { for (let i = 0; i < 330; i++) { const x = R() * 128, y = R() * 128, r = 3 + R() * 5, l = R() < 0.4; c.strokeStyle = l ? `rgba(255,228,190,${0.08 + R() * 0.16})` : `rgba(0,0,0,${0.16 + R() * 0.24})`; c.lineWidth = 1 + R() * 1.5; c.beginPath(); c.arc(x, y, r, R() * 6, R() * 6 + 3.6); c.stroke(); } });
   // bag, seen from behind
   cell(0, 836, 192, 186, () => {
