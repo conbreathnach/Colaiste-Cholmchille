@@ -37,7 +37,7 @@ const PLACES = [
     facts: ['Second floor (FFL 35.850 m): library 58.5 m², meditation room 39.4 m², three classrooms', 'First floor: two science labs and a science prep room', 'Butterfly roof behind a metal-clad top band, 39.9 m OD'] },
   { id: 'labs', name: 'Science labs', ga: 'Saotharlanna eolaíochta', isNew: true, anchor: [55, 9, -33], cam: [70, 14, -13], tgt: [55, 4, -33],
     walk: { x: 44.6, z: -34.0, y: 3.825, yaw: -Math.PI / 2 },
-    text: 'Two science labs and a prep room on the first floor of the three-storey wing, with benches, fume cupboard and a chemical store between the labs.',
+    text: 'Two science labs and a prep room on the first floor of the three-storey wing, with benches, a fume cupboard and a chemical store off the prep room.',
     facts: ['Science lab R.127 and R.128', 'Science prep R.126 links to lab R.127', 'Reached by the atrium stairs or the lift'] },
   { id: 'east', name: 'East classroom wing', ga: 'Sciathán thoir', isNew: true, anchor: [3.8, 12.6, -24], cam: [-36, 14, -6], tgt: [3, 5, -26],
     walk: { x: 9.2, z: -6.5, y: 0, yaw: 0 },
