@@ -192,9 +192,9 @@ function buildWindows() {
       const nrm = W.dir === 'N' ? V3(0, 0, 1) : W.dir === 'S' ? V3(0, 0, -1) : W.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
       const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
       const P = spart(L.id, ns ? (W.a0 + W.a1) / 2 : W.plane, ns ? W.plane : (W.a0 + W.a1) / 2);
-      const white = W.style === 'stone' || W.style === 'sen';
+      const view = W.kind === 'view', white = view || W.style === 'stone' || W.style === 'sen'; // view = glazed panel in an internal wall
       const fk = white ? 'frameWhite' : 'frame';
-      const inset = W.style === 'stone' ? Math.min(0.2, W.depth * 0.35) : Math.min(0.14, W.depth * 0.4);
+      const inset = view ? W.depth / 2 : W.style === 'stone' ? Math.min(0.2, W.depth * 0.35) : Math.min(0.14, W.depth * 0.4);
       const len = W.a1 - W.a0, h = W.head - W.sill, mid = (W.a0 + W.a1) / 2, ym = (W.sill + W.head) / 2;
       const pt = (a, y, off) => (ns ? V3(a, y, W.plane - nrm.z * off) : V3(W.plane - nrm.x * off, y, a));
       P.g('winGlass').face([pt(W.a0, W.sill, inset), pt(W.a1, W.sill, inset), pt(W.a1, W.head, inset), pt(W.a0, W.head, inset)], 1, pt(mid, ym, inset + 1));
@@ -216,7 +216,8 @@ function buildWindows() {
       }
       // sills: external pressed-metal sill and internal window board
       const flo = W.sill - (L.id === 'G' ? 0 : L.y);
-      if (flo > 0.3) {
+      if (view) P.g('frameWhite').obox(pt(mid, W.sill + 0.012, W.depth / 2), along, nrm, len / 2, 0.012, W.depth / 2 + 0.03);
+      else if (flo > 0.3) {
         P.g('x:sill').obox(pt(mid, W.sill - 0.02, -0.03), along, nrm, len / 2 + 0.04, 0.02, 0.06);
         P.g('frameWhite').obox(pt(mid, W.sill + 0.012, W.depth - 0.04), along, nrm, len / 2 + 0.05, 0.012, 0.09);
       }
@@ -285,8 +286,8 @@ function buildDoors() {
       const door = { L: L.id, d, leaves: [], angle: 0, target: 0, sign: 1, center: pos(0, d.base, leafN), u, nrm, lift, w: lw, ext, pinned: false };
       for (let k = 0; k < nLeaves; k++) {
         const width = lw / nLeaves;
-        const hingeA = k === 0 ? -lw / 2 : lw / 2;
-        door.leaves.push({ hinge: pos(hingeA, d.base + 0.005, leafN), dirA: k === 0 ? 1 : -1, width, h: lh });
+        const lo = (k === 0) !== !!d.hi;
+        door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
       door.color = ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
       door.glass = ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;

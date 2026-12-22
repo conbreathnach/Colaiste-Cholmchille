@@ -16,7 +16,7 @@ F_FOOT = [
     (47.00, 67.10, -37.10, -29.00, 7.80, 'flat'),
 ]
 F_SPACES = [
-    ('R.111k', 'Ceramics / kiln room', 'store', 0.05, 7.65, -47.90, -44.55, 0),
+    ('R.111k', 'Ceramics and kiln area', 'art', 0.05, 7.65, -47.90, -44.35, 0),   # open to the art room (plan)
     ('R.111', 'Art room', 'art', 0.05, 7.65, -44.35, -31.55, 0),
     ('R.112', 'Home economics', 'homeec', 0.05, 7.65, -31.35, -15.85, 0),
     ('R.113', 'General classroom', 'classroom', 0.05, 7.65, -15.65, -8.05, 0),
@@ -35,9 +35,10 @@ F_SPACES = [
     ('R.123', 'DCC room', 'office', 32.75, 37.45, -36.95, -34.40, 0),
     ('R.124', 'Staff WC', 'wc', 32.75, 35.05, -34.20, -29.60, 0),
     ('R.125', 'Staff WC', 'wc', 35.25, 37.45, -34.20, -29.60, 0),
-    ('R.126', 'Science prep', 'prep', 37.65, 43.35, -36.95, -29.60, 0),
-    ('R.127', 'Science lab', 'lab', 43.55, 53.55, -36.95, -29.60, 0),
-    ('R.127s', 'Chemical store', 'store', 53.75, 55.05, -36.95, -29.60, 0),
+    ('R.126', 'Science prep', 'prep', 37.65, 43.35, -34.15, -29.60, 0),
+    ('R.126b', 'Science prep', 'prep', 39.85, 43.35, -36.95, -34.15, 0),
+    ('R.127', 'Science lab', 'lab', 43.55, 54.95, -36.95, -29.60, 0),
+    ('R.127s', 'Chemical store', 'store', 37.65, 39.65, -36.95, -34.35, 0),   # a closet in the corner of the prep room (plan)
     ('R.128', 'Science lab', 'lab', 55.25, 67.00, -36.95, -29.60, 0),
     ('R.118', 'Pastoral office', 'office', 10.55, 13.10, -29.20, -25.90, 0),
     ('R.117', 'Art room storage', 'store', 10.55, 13.10, -25.70, -19.00, 0),
@@ -54,13 +55,17 @@ F_SPACES = [
     ('R.103', "Vice principal's office", 'office', 47.35, 51.05, -47.55, -43.00, 0),
     ('R.104', 'Store', 'store', 47.35, 49.45, -42.80, -39.75, 0),
     ('R.103l', 'Lobby', 'corridor', 49.65, 51.05, -42.80, -39.75, 0),
-    ('R.102', 'Art room', 'art', 51.25, 63.80, -47.55, -39.75, 0),
-    ('R.102k', 'Kiln room', 'store', 64.00, 66.95, -47.55, -39.75, 0),
+    ('R.102', 'Art room', 'art', 51.25, 63.65, -47.55, -39.75, 0),
+    ('R.102k', 'Ceramics and kiln area', 'art', 63.65, 66.95, -47.55, -39.75, 0),
     ('R.101', 'Fire stairs 3', 'stair', 67.20, 70.85, -47.65, -39.75, 0),
     ('R.133', 'Lobby', 'corridor', 67.20, 71.00, -39.55, -37.10, 0),
 ]
+# Rooms whose inner partitions were corrected to the plan while the outside stays as it was: their windows keep the
+# layout of this stretch of outer wall ('x' or 'z' run in metres, or None) and of this room type
+WIN_KEEP = {'R.127': ('x', 47.60, 53.55, 'lab'), 'R.102': ('x', 51.25, 63.80, 'art'), 'R.102k': ('x', 64.00, 66.95, 'store'),
+            'R.111k': ('z', -47.90, -44.55, 'store')}
 F_DOORS = [
-    (2.6, -44.45, 1.0, 'x', 'single'), (7.87, -42.2, 1.0, 'z', 'single'), (7.87, -34.4, 1.0, 'z', 'single'),
+    (7.87, -42.2, 1.0, 'z', 'single'), (7.87, -34.4, 1.0, 'z', 'single'),
     (7.87, -30.2, 1.0, 'z', 'single'), (7.87, -18.6, 1.0, 'z', 'single'), (7.87, -9.2, 1.0, 'z', 'single'),
     (7.87, -6.5, 1.0, 'z', 'single'), (9.17, -31.4, 2.1, 'x', 'double'), (9.17, -13.25, 2.1, 'x', 'double'),
     (11.3, -39.75, 1.0, 'x', 'single'), (10.4, -38.4, 2.4, 'z', 'open'), (10.4, -11.8, 2.4, 'z', 'open'),
@@ -68,12 +73,14 @@ F_DOORS = [
     (23.3, -41.1, 1.0, 'x', 'single'), (32.6, -41.1, 1.0, 'x', 'single'), (37.4, -41.1, 1.0, 'x', 'single'),
     (11.8, -37.06, 0.9, 'x', 'single'), (14.3, -37.06, 0.95, 'x', 'single'), (18.4, -37.06, 0.9, 'x', 'single'),
     (23.0, -37.06, 1.6, 'x', 'double'), (35.9, -37.06, 0.9, 'x', 'single'), (33.9, -34.3, 0.8, 'x', 'single'),
-    (36.4, -34.3, 0.8, 'x', 'single'), (38.8, -37.06, 0.9, 'x', 'single'), (43.45, -30.6, 0.9, 'z', 'single'),
-    (47.9, -37.0, 1.0, 'x', 'single'), (54.4, -37.0, 0.8, 'x', 'single'), (65.0, -37.0, 1.0, 'x', 'single'),
+    (36.4, -34.3, 0.8, 'x', 'single'), (41.3, -37.06, 0.9, 'x', 'single'), (43.45, -30.6, 0.9, 'z', 'single'),
+    (39.1, -34.25, 1.0, 'x', 'single', None, 'hi'),   # chemical store, off the prep room
+    (53.15, -37.0, 1.0, 'x', 'single', None, 'hi'), (56.7, -37.0, 1.0, 'x', 'single', None, 'hi'), (64.3, -37.0, 1.0, 'x', 'single'),
+    (55.1, -30.4, 1.0, 'z', 'single', None, 'hi'),   # lab to lab
     (10.4, -28.2, 0.9, 'z', 'single'), (10.4, -18.0, 0.9, 'z', 'single'), (10.4, -15.0, 0.9, 'z', 'single'),
     (39.42, -38.5, 2.2, 'z', 'double'), (42.35, -40.0, 2.6, 'x', 'open'), (46.2, -42.55, 1.1, 'x', 'lift'),
     (48.4, -39.6, 0.9, 'x', 'single'), (50.35, -39.6, 0.9, 'x', 'single'), (50.35, -42.9, 0.9, 'x', 'single'),
-    (53.6, -39.6, 1.0, 'x', 'single'), (62.1, -39.6, 1.0, 'x', 'single'), (65.5, -39.6, 0.9, 'x', 'single'),
+    (53.6, -39.6, 1.0, 'x', 'single'), (62.1, -39.6, 1.0, 'x', 'single'),
     (47.25, -38.25, 2.4, 'z', 'double'),   # cross-corridor doors at grid 08 (plan), as on the ground floor
     (68.6, -39.65, 0.95, 'x', 'single'), (67.05, -38.25, 1.9, 'z', 'double'),
 ]

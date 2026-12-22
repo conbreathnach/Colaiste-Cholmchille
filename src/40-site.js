@@ -113,7 +113,7 @@ function groundStrip(part, key, pts, width, dy, bands = 3) {
 // south of the building the outdoor surface falls with the ground: the terrace paving (terrain + 0.05) where it runs,
 // grass elsewhere. siteY: the surface a piece of street furniture stands on (east footpath, south side, else paving)
 const SOUTH_TERRACE = [[-3, -49.9], [20, -50.9], [40, -49.6], [72, -49.4], [85.6, -48.8]];
-function southY(x, z) { return terrainY(x, z) + (distToPolyline(x, z, SOUTH_TERRACE) <= 1.5 ? 0.05 : 0); }
+function southY(x, z) { return terrainY(x, z) + (distToPolyline(x, z, SOUTH_TERRACE) <= 1.5 || (x > -3 && x < 85.6 && z > -55.5 && z < -50) ? 0.05 : 0); }
 function siteY(x, z) {
   if (x > -4.4 && x < -0.5 && z > -45.5 && z < 1.6) return 0.06; // east footpath (brushed concrete)
   if (z < -46.5) return southY(x, z);
@@ -279,8 +279,14 @@ function buildSiteWorks() {
   surf(S, 'asphalt', rectP(6.5, 92, LE.Z0, LE.Z1), Y_ROAD);
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
   surf(S, 'asphalt', rectP(100.8, 108, -28.5, 2.0), Y_ROAD);
-  groundStrip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, 0.032); // access road down to the service road (was flat at 0.03 and floated 1.5 m over the slope)
-  surf(S, 'asphalt', rectP(14, 114, -60, -55.5), Y_PITCH + 0.03);    // service road
+  groundStrip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, 0.045, 8); // access road down to the service road (was flat at 0.03 and floated 1.5 m over the slope)
+  surf(S, 'paving', rectP(14, 96, -60, -55.5), Y_PITCH + 0.03);      // the paved way along the pitch (site layout plan)
+  surf(S, 'asphalt', rectP(96, 114, -60, -55.5), Y_PITCH + 0.03);    // and its tarmac end from the access road
+  { // paving from the terrace out to it, on the falling ground (the plan has no grass strip here)
+    const g = S.g('paving'), T = SOUTH_TERRACE, edge = (x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; return T[i][1] + ((T[i + 1][1] - T[i][1]) * (x - T[i][0])) / (T[i + 1][0] - T[i][0]) - 1.5; };
+    const P = (x, k) => { const z = -55.5 + ((edge(x) + 55.5) * k) / 5; return V3(x, terrainY(x, z) + 0.05, z); };
+    for (let x = -3; x < 85.5; x += 1) { const x1 = Math.min(85.6, x + 1); for (let k = 0; k < 5; k++) g.face([P(x, k), P(x1, k), P(x1, k + 1), P(x, k + 1)], undefined, V3(x, -20, -53)); }
+  }
   strip(S, 'asphalt', [[112.5, -57.7], [114.5, -57.7]], 4.5, () => Y_PITCH + 0.03);
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
   surf(S, 'grass', LE.eIslandPoly, 0.04); surf(S, 'grass', LE.wIslandPoly, 0.04);
@@ -310,11 +316,11 @@ function buildSiteWorks() {
     const a = V3(104.4, 0, -27.5), b = V3(116.6, 0, -66); const d = b.clone().sub(a).normalize(); const n = V3(d.z, 0, -d.x); // n points west (+x)
     const p0 = a.clone().addScaledVector(n, 3.3), p1 = b.clone().addScaledVector(n, 3.3);
     const q0 = p0.clone().addScaledVector(n, 4.8), q1 = p1.clone().addScaledVector(n, 4.8);
-    S.g('asphalt').face([V3(p0.x, Y_ROAD, p0.z), V3(q0.x, Y_ROAD, q0.z), V3(q1.x, Y_ROAD, q1.z), V3(p1.x, Y_ROAD, p1.z)], undefined, V3(p0.x, -1, p0.z));
+    groundStrip(S, 'asphalt', [[(p0.x + q0.x) / 2, (p0.z + q0.z) / 2], [(p1.x + q1.x) / 2, (p1.z + q1.z) / 2]], 4.9, 0.042, 6); // on the falling ground, like the aisle
     const L = a.distanceTo(b);
     for (let t = 3; t < L - 2; t += 2.5) {
       const s0 = a.clone().addScaledVector(d, t).addScaledVector(n, 3.3), s1 = s0.clone().addScaledVector(n, 4.8);
-      lineMark(S, 'markings', s0.x, s0.z, s1.x, s1.z, 0.1, Y_ROAD + 0.012);
+      groundStrip(S, 'markings', [[s0.x, s0.z], [s1.x, s1.z]], 0.1, 0.058, 1);
       CAR_PARK_BAYS.push({ x: (s0.x + s1.x) / 2 - d.x * 1.25, z: (s0.z + s1.z) / 2 - d.z * 1.25, rot: Math.atan2(n.x, n.z) });
     }
   }
@@ -331,12 +337,12 @@ function buildSiteWorks() {
   wallLine(S, 'granite', [[-8.0, 20.2], [53.6, 20.2]], 0.9, 0.5, 0);
   wallLine(S, 'granite', [[58.4, 20.2], [104.5, 20.2]], 0.9, 0.5, 0);
   S.g('granite').box(52.9, 53.8, 0, 1.9, 19.8, 20.6); S.g('granite').box(58.2, 59.1, 0, 1.9, 19.8, 20.6);
-  S.g('granite').box(52.8, 53.9, 1.9, 2.05, 19.7, 20.7); S.g('granite').box(58.1, 59.2, 1.9, 2.05, 19.7, 20.7);
+  S.g('granite').box(52.875, 53.825, 1.9, 2.05, 19.775, 20.625); S.g('granite').box(58.175, 59.125, 1.9, 2.05, 19.775, 20.625); // caps overhang the piers by 2.5 cm
   { // wrought iron arch over the old pedestrian gate
     const g = S.g('steel');
     for (let i = 0; i < 14; i++) {
       const a0 = Math.PI * (i / 14), a1 = Math.PI * ((i + 1) / 14);
-      const x0 = 56 + Math.cos(a0) * 2.4, y0 = 2.0 + Math.sin(a0) * 0.9, x1 = 56 + Math.cos(a1) * 2.4, y1 = 2.0 + Math.sin(a1) * 0.9;
+      const x0 = 56 + Math.cos(a0) * 2.4, y0 = 2.06 + Math.sin(a0) * 0.9, x1 = 56 + Math.cos(a1) * 2.4, y1 = 2.06 + Math.sin(a1) * 0.9;
       g.box(Math.min(x0, x1) - 0.03, Math.max(x0, x1) + 0.03, Math.min(y0, y1) - 0.03, Math.max(y0, y1) + 0.03, 20.16, 20.24);
     }
   }
@@ -362,7 +368,7 @@ function buildSiteWorks() {
     const a = (i / 36) * Math.PI * 2, a2 = ((i + 1) / 36) * Math.PI * 2, am = (a + a2) / 2;
     S.g('granite').obox(V3(cx + Math.cos(am) * 2.15, 0.27 + Y_PAVE, cz + Math.sin(am) * 2.15), V3(-Math.sin(am), 0, Math.cos(am)), V3(Math.cos(am), 0, Math.sin(am)), 0.2, 0.27, 0.15);
   }
-  S.g('granite').obox(V3(cx, 1.3, cz), V3(1, 0, 0.3).normalize(), V3(-0.3, 0, 1).normalize(), 0.32, 1.25, 0.2); // standing stone
+  S.g('granite').obox(V3(cx, 1.525, cz), V3(1, 0, 0.3).normalize(), V3(-0.3, 0, 1).normalize(), 0.32, 1.025, 0.2); // standing stone, set on the mound
   for (const [r, h] of [[3.6, 0.45], [4.6, 0.9], [5.6, 1.35]]) { // stepped seats on the north-west side
     for (let i = 0; i < 20; i++) {
       const a = Math.PI * 0.05 + (i / 20) * Math.PI * 0.95, a2 = Math.PI * 0.05 + ((i + 1) / 20) * Math.PI * 0.95, am = (a + a2) / 2;
@@ -376,11 +382,11 @@ function buildSiteWorks() {
   for (const x of [47.8, 52.2, 60.3, 76, 90]) tree(TREE_SITE, x, 7.2, rr(0.85, 1.05));
   { // glazed bus shelter at the bus set-down
     const g = S.g('steel'); const x0 = 63, x1 = 69, z0 = 8.4, z1 = 9.9;
-    for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.5, z - 0.05, z + 0.05);
+    for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.6, z - 0.05, z + 0.05);
     g.box(x0 - 0.2, x1 + 0.2, 2.5, 2.62, z0 - 0.3, z1 + 0.2);
     S.g('shelterGlass').face([V3(x0, 0.2, z0), V3(x1, 0.2, z0), V3(x1, 2.4, z0), V3(x0, 2.4, z0)], 1, V3(66, 1, 12));
     S.g('door').box(x0 + 0.3, x1 - 0.3, 0.45, 0.5, z0 + 0.1, z0 + 0.5);
-    for (const x of [x0 + 0.7, (x0 + x1) / 2, x1 - 0.7]) g.box(x - 0.03, x + 0.03, Y_PAVE, 0.45, z0 + 0.2, z0 + 0.4); // bench legs
+    for (const x of [x0 + 0.7, (x0 + x1) / 2, x1 - 0.7]) g.box(x - 0.03, x + 0.03, Y_PAVE, 0.48, z0 + 0.2, z0 + 0.4); // bench legs
   }
   // sheltered bike parking: NE (diagonal) and W
   function bikeShelter(ax, az, bx, bz) {
@@ -402,7 +408,7 @@ function buildSiteWorks() {
   // lighting columns
   for (const x of [12.8, 37.4, 62.3, 87]) lampPost(S, x, 10.25, 6, Y_PAVE, Math.PI / 2);
   for (const [x, z, dir] of [[95.9, -20, 0], [113.5, -8, Math.PI], [112.7, -40.8, -2.834], [118.4, -58.8, -2.834]]) // verges beside the bays
-    lampPost(S, x, z, 6, x < 96.25 ? Y_PAVE : groundHeight(x, z), dir);
+    lampPost(S, x, z, 6, x < 96.25 ? Y_PAVE : terrainY(x, z), dir);
   for (const x of [6, 38, 70]) lampPost(S, x, -61.3, 6, Y_PITCH, Math.PI / 2);
 
   // Ballcourt (new)
@@ -417,7 +423,7 @@ function buildSiteWorks() {
     S.g('steel').box(xm - 0.08, xm + 0.08, Y_PITCH, Y_PITCH + 3.4, zp - 0.08, zp + 0.08);
     S.g('steel').box(xm - 0.06, xm + 0.06, Y_PITCH + 3.2, Y_PITCH + 3.32, zp, zp + dir * 1.1);
     S.g('white').box(xm - 0.9, xm + 0.9, Y_PITCH + 2.9, Y_PITCH + 3.95, zp + dir * 1.1 - 0.03, zp + dir * 1.1 + 0.03);
-    S.g('door').box(xm - 0.23, xm + 0.23, Y_PITCH + 3.04, Y_PITCH + 3.07, zp + dir * 1.25 - 0.23, zp + dir * 1.25 + 0.23);
+    S.g('door').box(xm - 0.23, xm + 0.23, Y_PITCH + 3.04, Y_PITCH + 3.07, zp + dir * 1.36 - 0.23, zp + dir * 1.36 + 0.23);
   }
   // Wastewater treatment: 4 tanks, kiosk, fence; sand polishing filter mound with willows; wildflower meadow
   for (const [x, z] of [[81.5, -98.8], [84.9, -98.8], [81.5, -95.4], [84.9, -95.4]]) S.g('concrete').cyl(x, z, 1.35, Y_PITCH - 0.2, Y_PITCH + 0.35, 20);
@@ -444,7 +450,7 @@ function buildSiteWorks() {
       g.face([V3(90.3, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(94.9, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(94.9, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r), V3(90.3, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r)], 1, V3(92.6, 1.0, z));
       for (const [xe, xt] of [[90.3, 90.05], [94.9, 95.15]]) g.face([V3(xe, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(xe, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r), V3(xt, 1.0, z)], 1, V3(92.6, 1.0, z)); // shallow domed ends
     }
-    for (const x of [91.0, 94.2]) { S.g('concrete').box(x - 0.15, x + 0.15, Y_PAVE + 0.03, 0.62, z - 0.42, z + 0.42); S.g('steel').box(x - 0.17, x + 0.17, 0.5, 0.56, z - 0.36, z + 0.36); } // saddles up to the tank
+    for (const x of [91.0, 94.2]) { S.g('concrete').box(x - 0.15, x + 0.15, Y_PAVE + 0.03, 0.62, z - 0.42, z + 0.42); S.g('steel').box(x - 0.17, x + 0.17, 0.5, 0.59, z - 0.36, z + 0.36); } // saddles up to the tank
   }
   const co = new Part('Caretaker_Office', G.site);
   co.g('render').box(90.7, 96.4, 0, 3.0, -39.4, -37.0);

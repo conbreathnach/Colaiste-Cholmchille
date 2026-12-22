@@ -109,6 +109,7 @@ for L in LEVELS:
         rec = dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(head, 3), ext=ext, out=outSide,
                    box=[round(bx0, 3), round(bx1, 3), round(bz0, 3), round(bz1, 3)], level=L['id'],
                    rooms=[(s_['code'] if s_ else None) for s_, k in sides])
+        if len(d) > 6 and d[6] == 'hi': rec['hi'] = 1      # hinged at the end with the higher coordinate
         doors.append(rec); doorid[m] = len(doors) - 1
     L['doorid'] = doorid; L['doorsOut'] = doors; L['wall'] = wall
 
@@ -240,6 +241,13 @@ def window_layout(L, spc, length, style, ext_dir, line_info):
         return out
     return []
 
+def keep_run(spc, a, b, ax, o):
+    """stretch of outer wall (cells a..b) and space to lay windows out by: see WIN_KEEP in upper.py"""
+    k = U.WIN_KEEP.get(spc['code'])
+    if not k: return a, b, spc
+    if k[0] == ax: a, b = int(round((k[1] - o) / R)), int(round((k[2] - o) / R))
+    return a, b, dict(spc, type=k[3])
+
 for L in LEVELS:
     L['stairHead'] = {}
     for s_ in L['sp']:
@@ -278,7 +286,7 @@ for L in LEVELS:
                 row = np.where(face[j], inl[j], -2)
                 if not (row >= 0).any(): continue
                 for (a, b, k) in runs_1d(row.tolist()):
-                    spc = L['sp'][k]
+                    a, b, spc = keep_run(L['sp'][k], a, b, 'x', X0)
                     a_m, b_m = X0 + a * R, X0 + b * R
                     length = b_m - a_m
                     zc = Z0 + j * R + (R if dname == 'N' else 0)
@@ -311,7 +319,7 @@ for L in LEVELS:
                 col = np.where(face[:, i], inl[:, i], -2)
                 if not (col >= 0).any(): continue
                 for (a, b, k) in runs_1d(col.tolist()):
-                    spc = L['sp'][k]
+                    a, b, spc = keep_run(L['sp'][k], a, b, 'z', Z0)
                     a_m, b_m = Z0 + a * R, Z0 + b * R
                     length = b_m - a_m
                     xc = X0 + i * R + (R if dname == 'W' else 0)
@@ -338,6 +346,16 @@ for L in LEVELS:
                                          sill=round(spc['y'] + sill, 3), head=round(hd, 3), depth=round(dpt * R, 3),
                                          kind=kind, style=style, room=spc['code'], level=L['id']))
                         for (jx, ix) in cells: winid[jx, ix] = len(wins) - 1
+    # glazed viewing panels in internal walls (no room: they get no blind and no radiator)
+    for (x, z, w, ax, sill, head) in (getattr(G if L['id'] == 'G' else U, 'VIEWS', []) if L['id'] in ('G', 'F') else []):
+        s = sl(x - w / 2, x + w / 2, z - 0.5, z + 0.5) if ax == 'x' else sl(x - 0.5, x + 0.5, z - w / 2, z + w / 2)
+        m = np.zeros((NZ, NX), bool); m[s] = True; m &= solidwall & (winid < 0)
+        jj, ii = np.nonzero(m)
+        cross, along, c0, a0 = (jj, ii, Z0, X0) if ax == 'x' else (ii, jj, X0, Z0)
+        wins.append(dict(dir='N' if ax == 'x' else 'W', plane=round(c0 + (cross.max() + 1) * R, 3), a0=round(a0 + along.min() * R, 3), a1=round(a0 + (along.max() + 1) * R, 3),
+                         sill=round(L['y'] + sill, 3), head=round(L['y'] + head, 3), depth=round((cross.max() + 1 - cross.min()) * R, 3),
+                         kind='view', style='view', room=None, level=L['id']))
+        winid[m] = len(wins) - 1
     L['winid'] = winid; L['winsOut'] = wins; L['panelsOut'] = panels
 
 # ---------------------------------------------------------------- per-cell solid intervals

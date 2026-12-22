@@ -64,7 +64,7 @@ function sideBlocks(r, S, top) {
   for (const d of L.doors) if (d.kind === 'open' || d.kind === 'lift') add(d.box, d.ax);
   for (const W of L.windows) {
     const s = W.dir === 'N' ? 'z1' : W.dir === 'S' ? 'z0' : W.dir === 'W' ? 'x1' : 'x0';
-    if (s !== S.s || Math.abs(W.plane - S.c) > 0.8) continue;
+    if ((W.kind === 'view' ? S.alongX !== (W.dir === 'N') : s !== S.s) || Math.abs(W.plane - S.c) > 0.8) continue;
     if (W.sill - r.y < top && W.a1 > S.a0 && W.a0 < S.a1) out.push([W.a0 - 0.05, W.a1 + 0.05]);
   }
   return out;
@@ -345,6 +345,7 @@ function furnishLab(r) {
   if (sideS) { const run = freeRuns(r, sideS, { top: 2.4, min: 1.2 })[0]; wallSign(r, sideS, (run[0] + run[1]) / 2, F.y + 1.75, periodicCell(), 1.1, 0.68); }
 }
 function furnishPrep(r) {
+  if (r.code === 'R.126b') return; // the part of the science prep beside the chemical store: kept clear, the corridor door opens into it
   const F = roomFrame(r), doors = doorPts(r);
   if (/Technology|Wood/i.test(r.name)) return furnishMachining(r);
   // science preparation room: fume cupboard (ducted above the roof), benching, sink, fridge, glassware (SDG 02-03 7.10)
@@ -448,8 +449,10 @@ function furnishMachining(r) { // wood machining and preparation room: dust coll
   put('ductDrop', F.cx, ceil - 1.55, F.cz, 0, null, [1, 1.2, 1]);
 }
 function furnishArt(r) { // art room: big tables, stools, easels, drying rack, plan chests, sinks, artwork on the walls (SDG 02-03 7.12)
+  if (r.code.endsWith('k')) return furnishKiln(r); // the clay and kiln area at the end of the room
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 11 + F.cz * 5));
   let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
+  if (r.code === 'R.102') front = -1; // the other end is open to the clay area
   const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
   teachingWall(r, tSide, 12);
   for (let a = F.L / 2 - 3.2; a > -F.L / 2 + 2.0; a -= 3.0) for (const b of (F.W > 6 ? [-1.5, 1.5] : [0])) {
