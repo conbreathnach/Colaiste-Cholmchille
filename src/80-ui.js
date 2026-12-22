@@ -637,7 +637,7 @@ const _dir = new THREE.Vector3();
 let compassDeg = 1e9;
 function updateCompass() {
   camera.getWorldDirection(_dir);
-  const deg = (-Math.atan2(-_dir.x, _dir.z) * 180) / Math.PI; // from north, clockwise to east
+  const deg = (-Math.atan2(-_dir.x, _dir.z) * 180) / Math.PI - GEO.bearingZ; // minus the true bearing you look towards
   if (Math.abs(deg - compassDeg) < 0.25) return; // only touch the DOM when it turns
   compassDeg = deg;
   rose.setAttribute('transform', `rotate(${deg.toFixed(2)} 20 20)`);
@@ -766,7 +766,7 @@ File: colaiste-cholmcille.glb (glTF 2.0 binary). Opens in Blender (File > Import
 macOS Preview/Reality Composer, SketchUp (glTF importer extension), and online viewers such as gltf-viewer.donmccurdy.com.
 
 Units: metres, Y up. Ground floor level (FFL 28.200 m OD) is at Y = 0; first floor 3.825 (32.025 m OD); second floor
-7.65 (35.850 m OD). North is +Z: the R336 runs along the north of the site and Galway Bay lies to the south (-Z).
+7.65 (35.850 m OD). +Z points 10.6 degrees west of true north: the R336 runs along the north of the site and Galway Bay lies to the south (-Z).
 
 The building is modelled inside and out: every room on all three floors with its walls, floors, ceilings and lights,
 door openings with door leaves, windows, stairs, lifts, and about 6,400 pieces of furniture, equipment and fittings laid

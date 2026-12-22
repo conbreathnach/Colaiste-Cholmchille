@@ -148,49 +148,10 @@ function buildTerrain() {
   G.terrain.add(mesh);
 }
 
-// distant hills: south = the Burren across the bay, north/west = Connemara uplands
-function buildHorizon() {
-  const seg = 180, R0 = 4300;
-  const pos = [], col = [];
-  const cS = new THREE.Color('#8e99a8'), cN = new THREE.Color('#7f8c80');
-  const heightAt = (ang) => { // ang 0 = +x (west)
-    const deg = (ang * 180) / Math.PI;
-    // direction in world: x = cos, z = sin ; south = -z (deg 270)
-    let h = 25 + 35 * (0.5 + 0.5 * vnoise(Math.cos(ang) * 3 + 10, Math.sin(ang) * 3 + 10));
-    const south = Math.max(0, -Math.sin(ang)); // facing the bay
-    const burren = Math.exp(-Math.pow((deg - 255) / 28, 2)); // SSE/S across the bay
-    h = h * (1 - 0.65 * south) + burren * (70 + 25 * vnoise(ang * 9, 3));
-    const north = Math.max(0, Math.sin(ang));
-    h += north * (35 + 45 * Math.max(0, vnoise(ang * 6 + 4, 1)));
-    const aran = Math.exp(-Math.pow((deg - 215) / 7, 2)) * 22; // Aran Islands, low, to the SW
-    return h + aran;
-  };
-  for (let i = 0; i < seg; i++) {
-    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
-    const h0 = heightAt(a0), h1 = heightAt(a1);
-    const p0 = [Math.cos(a0) * R0, Math.sin(a0) * R0], p1 = [Math.cos(a1) * R0, Math.sin(a1) * R0];
-    const base = -30;
-    pos.push(p0[0], base, p0[1], p0[0], h0, p0[1], p1[0], h1, p1[1]);
-    pos.push(p0[0], base, p0[1], p1[0], h1, p1[1], p1[0], base, p1[1]);
-    const c = cS.clone().lerp(cN, Math.max(0, Math.sin(a0)));
-    for (let k = 0; k < 6; k++) col.push(c.r, c.g, c.b);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  MAT.horizon = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false });
-  const m = new THREE.Mesh(g, MAT.horizon);
-  m.name = 'Distant_Hills';
-  m.renderOrder = -1;
-  m.position.set(40, 0, -30);
-  scene.add(m); // not part of the exported model
-  return m;
-}
-
 // sky dome with sun glow and drifting clouds
 const skyUniforms = {
   uTop: { value: new THREE.Color('#5f8fc4') },
-  uHorizon: { value: new THREE.Color('#cfdde6') },
+  uHaze: { value: HAZE_U },                                           // horizon colours, sun direction and glow (25-haze.js)
   uGround: { value: new THREE.Color('#9aa59c') },
   uSunDir: { value: new THREE.Vector3(0.5, 0.5, -0.5).normalize() },
   uSunCol: { value: new THREE.Color('#fff1d6') },
@@ -209,8 +170,9 @@ function buildSky() {
     toneMapped: false,
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; vec4 p = modelViewMatrix * vec4(position,1.); gl_Position = projectionMatrix * p; gl_Position.z = gl_Position.w; }`,
     fragmentShader: `
-      uniform vec3 uTop, uHorizon, uGround, uSunDir, uSunCol, uCloudCol, uCloudShade; uniform float uCloud, uTime, uNight;
+      uniform vec3 uTop, uGround, uSunDir, uCloudCol, uCloudShade; uniform float uCloud, uTime, uNight;
       varying vec3 vDir;
+      ${HAZE_GLSL}
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
         return mix(mix(hash(i), hash(i+vec2(1.,0.)), u.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), u.x), u.y); }
@@ -219,17 +181,16 @@ function buildSky() {
       void main(){
         vec3 d = normalize(vDir);
         float h = d.y;
-        vec3 col = h > 0. ? mix(uHorizon, uTop, pow(clamp(h,0.,1.), 0.55)) : mix(uHorizon, uGround, smoothstep(0., -0.15, h));
+        vec3 col = h > 0. ? skyCol(d, uTop) : mix(uGround, horizonCol(d), smoothstep(-0.3, -0.05, h)); // horizonCol: also the colour distant land and sea fade to
         float s = max(dot(d, normalize(uSunDir)), 0.);
-        float sunUp = smoothstep(-0.08, 0.02, uSunDir.y);
-        col += uSunCol * (pow(s, 900.) * 9. + pow(s, 12.) * 0.22 + pow(s, 3.) * 0.06) * sunUp;
+        col += uHaze[4].rgb * pow(s, 900.) * 9. + sunGlow(s);
         if (h > 0.) {
           vec2 uv = d.xz / (h + 0.09) * 1.25 + vec2(uTime * 0.006, uTime * 0.0025);
           float n = fbm(uv);
           float c = smoothstep(0.62 - uCloud * 0.25, 0.92 - uCloud * 0.2, n);
           float shade = smoothstep(0.4, 0.95, fbm2(uv * 1.7 + 3.));
           vec3 cc = mix(uCloudCol, uCloudShade, shade * 0.75);
-          cc += uSunCol * pow(s, 6.) * 0.35 * sunUp;
+          cc += uHaze[4].rgb * pow(s, 6.) * 0.35;
           col = mix(col, cc, c * smoothstep(0.0, 0.18, h) * 0.92);
         }
         // stars
@@ -247,23 +208,23 @@ function buildSky() {
   sky.name = 'Sky';
   sky.frustumCulled = false;
   sky.renderOrder = 1e6; // after the opaque scene: only uncovered pixels run the sky shader
-  scene.add(sky);
+  FAR.scene.add(sky);    // drawn with the wider world (31-far.js)
   return sky;
 }
 
-// Sun position for Na hAille (53.243 N, 9.41 W), 15 September, Irish Summer Time
-const LAT = 53.243 * Math.PI / 180, LON = -9.41;
+// Sun position for the school (53.2446 N, 9.3896 W), 15 September, Irish Summer Time
+const LAT = 53.2446 * Math.PI / 180, LON = -9.3896;
 function sunAt(clockHours) {
   const N = 258;
-  const decl = (23.44 * Math.PI / 180) * Math.sin((2 * Math.PI * (284 + N)) / 365);
-  const B = (2 * Math.PI * (N - 81)) / 364;
-  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const g = (2 * Math.PI * (N - 1)) / 365, C = Math.cos, S = Math.sin; // Spencer's series: declination (radians) and equation of time (minutes)
+  const decl = 0.006918 - 0.399912 * C(g) + 0.070257 * S(g) - 0.006758 * C(2 * g) + 0.000907 * S(2 * g) - 0.002697 * C(3 * g) + 0.00148 * S(3 * g);
+  const eot = 229.18 * (0.000075 + 0.001868 * C(g) - 0.032077 * S(g) - 0.014615 * C(2 * g) - 0.040849 * S(2 * g));
   const solarMin = clockHours * 60 - 60 + 4 * LON + eot;
   const H = ((solarMin / 60 - 12) * 15 * Math.PI) / 180;
   const sinEl = Math.sin(LAT) * Math.sin(decl) + Math.cos(LAT) * Math.cos(decl) * Math.cos(H);
   const el = Math.asin(sinEl);
   const az = Math.atan2(Math.sin(H), Math.cos(H) * Math.sin(LAT) - Math.tan(decl) * Math.cos(LAT)) + Math.PI; // from north, clockwise
-  const dir = V3(-Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+  const [dx, dz] = GEO.dir((az * 180) / Math.PI), dir = V3(dx * Math.cos(el), Math.sin(el), dz * Math.cos(el)); // the model's z axis is not true north
   return { el: (el * 180) / Math.PI, az: (az * 180) / Math.PI, dir };
 }
 const COMPASS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
@@ -279,19 +240,21 @@ const SH = 105;
 Object.assign(sun.shadow.camera, { left: -SH, right: SH, top: SH, bottom: -SH, near: 10, far: 700 });
 sun.shadow.bias = -0.0004;
 sun.shadow.normalBias = 0.05;
-const SUN_TARGET = V3(48, 0, -36);
-sun.target.position.copy(SUN_TARGET);
+const SUN_HOME = V3(48, 0, -36);                       // middle of the school
+const SUN_TARGET = SUN_HOME.clone(), SUN_DIR = V3(0, 1, 0); // where the shadow map is centred (follows the viewer, 31-far.js); direction to the light
+function aimSun() { sun.target.position.copy(SUN_TARGET); sun.position.copy(SUN_TARGET).addScaledVector(SUN_DIR, 400); }
+aimSun();
 sun.shadow.camera.layers.enable(1); // interiors still cast shadows when the main camera skips them
 scene.add(sun); scene.add(sun.target);
-scene.fog = new THREE.Fog(0xcfdde6, 380, 3600);
+scene.fog = new THREE.Fog(0xcfdde6, 1, 2);             // switches the haze on; its colour and density are in HAZE_U (25-haze.js)
 
-const SKY_KEYS = [ // sun elevation (deg) -> palette
-  { el: -14, top: '#04070f', hor: '#131b2b', fog: '#0c1220', sun: '#000000', hemiSky: '#1d2a44', hemiGnd: '#0b0e10', hemi: 0.35, sunI: 0, exp: 1.25, cloud: '#1a2130', cloudShade: '#0e131c', night: 1 },
-  { el: -5, top: '#1c2948', hor: '#7d6474', fog: '#3b3a4b', sun: '#ff9a5c', hemiSky: '#55617d', hemiGnd: '#2a2b2c', hemi: 0.5, sunI: 0.0, exp: 1.15, cloud: '#5a5466', cloudShade: '#2e2c39', night: 0.55 },
-  { el: 1, top: '#42618f', hor: '#efa06c', fog: '#c99a7c', sun: '#ff9f5e', hemiSky: '#a7a6b5', hemiGnd: '#4d4a40', hemi: 0.65, sunI: 1.2, exp: 1.0, cloud: '#f5c49a', cloudShade: '#8b7f8e', night: 0 },
-  { el: 8, top: '#5d86b8', hor: '#f0cfa2', fog: '#dcd2bf', sun: '#ffc985', hemiSky: '#c7d3de', hemiGnd: '#5c6146', hemi: 0.8, sunI: 2.3, exp: 1.0, cloud: '#fff0dc', cloudShade: '#a8a6ad', night: 0 },
-  { el: 20, top: '#5b8bc2', hor: '#cbdbe5', fog: '#cfdbe3', sun: '#fff0d6', hemiSky: '#d6e4ef', hemiGnd: '#5d6b4c', hemi: 0.95, sunI: 3.0, exp: 1.0, cloud: '#ffffff', cloudShade: '#aab4bf', night: 0 },
-  { el: 60, top: '#4f84c2', hor: '#c6d8e5', fog: '#ccdbe5', sun: '#fff6e6', hemiSky: '#d8e6f2', hemiGnd: '#5f6d4d', hemi: 1.0, sunI: 3.3, exp: 1.0, cloud: '#ffffff', cloudShade: '#aeb8c2', night: 0 },
+const SKY_KEYS = [ // sun elevation (deg) -> palette; hor: horizon below the sun, anti: opposite the sun
+  { el: -14, top: '#04070f', hor: '#141c2d', anti: '#101725', sun: '#000000', hemiSky: '#1d2a44', hemiGnd: '#0b0e10', hemi: 0.35, sunI: 0, exp: 1.25, cloud: '#1a2130', cloudShade: '#0e131c', night: 1 },
+  { el: -5, top: '#1c2948', hor: '#9a6f66', anti: '#38425e', sun: '#ff9a5c', hemiSky: '#55617d', hemiGnd: '#2a2b2c', hemi: 0.5, sunI: 0.0, exp: 1.15, cloud: '#5a5466', cloudShade: '#2e2c39', night: 0.55 },
+  { el: 1, top: '#42618f', hor: '#f0a56f', anti: '#a79fae', sun: '#ff9f5e', hemiSky: '#a7a6b5', hemiGnd: '#4d4a40', hemi: 0.65, sunI: 1.2, exp: 1.0, cloud: '#f5c49a', cloudShade: '#8b7f8e', night: 0 },
+  { el: 8, top: '#5d86b8', hor: '#f0cfa2', anti: '#c3cbd6', sun: '#ffc985', hemiSky: '#c7d3de', hemiGnd: '#5c6146', hemi: 0.8, sunI: 2.3, exp: 1.0, cloud: '#fff0dc', cloudShade: '#a8a6ad', night: 0 },
+  { el: 20, top: '#5b8bc2', hor: '#cbdbe5', anti: '#c6d6e2', sun: '#fff0d6', hemiSky: '#d6e4ef', hemiGnd: '#5d6b4c', hemi: 0.95, sunI: 3.0, exp: 1.0, cloud: '#ffffff', cloudShade: '#aab4bf', night: 0 },
+  { el: 60, top: '#4f84c2', hor: '#c6d8e5', anti: '#c3d6e4', sun: '#fff6e6', hemiSky: '#d8e6f2', hemiGnd: '#5f6d4d', hemi: 1.0, sunI: 3.3, exp: 1.0, cloud: '#ffffff', cloudShade: '#aeb8c2', night: 0 },
 ];
 const _ca = new THREE.Color(), _cb = new THREE.Color();
 function lerpKey(el, f) {
@@ -306,15 +269,15 @@ function setTimeOfDay(hours) {
   const s = sunAt(hours);
   const el = s.el;
   skyUniforms.uTop.value.copy(lerpKey(el, 'top'));
-  skyUniforms.uHorizon.value.copy(lerpKey(el, 'hor'));
-  skyUniforms.uGround.value.copy(lerpKey(el, 'hor')).multiplyScalar(0.7);
+  const hor = lerpKey(el, 'hor'), anti = lerpKey(el, 'anti'), glow = lerpKey(el, 'sun').multiplyScalar(smoothstep(-0.08, 0.02, s.dir.y)), az = Math.hypot(s.dir.x, s.dir.z) || 1;
+  HAZE_U.set([hor.r, hor.g, hor.b, s.dir.x / az, anti.r, anti.g, anti.b, s.dir.z / az, s.dir.x, s.dir.y, s.dir.z, 0, glow.r, glow.g, glow.b, 0], 4);
+  skyUniforms.uGround.value.copy(hor).lerp(anti, 0.5).multiplyScalar(0.7);
   skyUniforms.uSunCol.value.copy(lerpKey(el, 'sun'));
   skyUniforms.uCloudCol.value.copy(lerpKey(el, 'cloud'));
   skyUniforms.uCloudShade.value.copy(lerpKey(el, 'cloudShade'));
   NIGHT = lerpKey(el, 'night');
   skyUniforms.uNight.value = NIGHT;
   skyUniforms.uSunDir.value.copy(s.dir);
-  scene.fog.color.copy(lerpKey(el, 'fog'));
   hemi.color.copy(lerpKey(el, 'hemiSky'));
   hemi.groundColor.copy(lerpKey(el, 'hemiGnd'));
   hemi.intensity = lerpKey(el, 'hemi');
@@ -324,14 +287,13 @@ function setTimeOfDay(hours) {
   if (el > -1) {
     sun.color.copy(lerpKey(el, 'sun'));
     sun.intensity = sunI;
-    const d = s.dir.clone(); if (d.y < 0.05) d.y = 0.05; d.normalize();
-    sun.position.copy(SUN_TARGET).addScaledVector(d, 400);
+    SUN_DIR.copy(s.dir); if (SUN_DIR.y < 0.05) SUN_DIR.y = 0.05; SUN_DIR.normalize();
   } else {
     sun.color.set('#9fb3d9');
     sun.intensity = 0.35 * NIGHT;
-    sun.position.copy(SUN_TARGET).add(V3(-160, 300, 200));
+    SUN_DIR.set(-160, 300, 200).normalize();
   }
-  if (MAT.horizon) MAT.horizon.color.setScalar(1).lerp(new THREE.Color('#25324a'), NIGHT * 0.85);
+  aimSun();
   // night lighting: windows and lamps
   if (MAT.glass) { MAT.glass.emissiveIntensity = NIGHT * 0.85; }
   if (MAT.lamp) MAT.lamp.emissiveIntensity = NIGHT * 2.2;
@@ -348,6 +310,7 @@ function setTimeOfDay(hours) {
   if (MAT.doorLeaf) MAT.doorLeaf.emissiveIntensity = 0.32 * dusk;
   envDirty = true;
   updateSkyProbe();
+  farLights();
   requestShadowUpdate();
   if (typeof glassForInteriors === 'function') glassForInteriors();
   return s;
@@ -357,16 +320,17 @@ function setTimeOfDay(hours) {
 const skyProbe = new THREE.LightProbe(undefined, 0.9);
 scene.add(skyProbe);
 const SH_DIRS = (() => { const n = 160, out = []; for (let i = 0; i < n; i++) { const y = 1 - (2 * (i + 0.5)) / n, r = Math.sqrt(1 - y * y), a = i * 2.399963; out.push(V3(Math.cos(a) * r, y, Math.sin(a) * r)); } return out; })();
-const _shB = new Array(9).fill(0), _shCol = new THREE.Color(), _shSun = new THREE.Vector3();
+const _shB = new Array(9).fill(0), _shCol = new THREE.Color(), _shSun = new THREE.Vector3(), _shHor = new THREE.Color();
 function updateSkyProbe() {
   const U = skyUniforms, co = skyProbe.sh.coefficients;
   for (const c of co) c.set(0, 0, 0);
   _shSun.copy(U.uSunDir.value).normalize();
   const sunUp = smoothstep(-0.08, 0.02, _shSun.y);
   for (const d of SH_DIRS) {
-    const h = d.y;
-    if (h > 0) _shCol.copy(U.uHorizon.value).lerp(U.uTop.value, Math.pow(h, 0.55));
-    else _shCol.copy(U.uHorizon.value).lerp(U.uGround.value, smoothstep(0, -0.15, h));
+    const h = d.y, w = (0.5 + 0.5 * (d.x * HAZE_U[7] + d.z * HAZE_U[11]) / Math.max(Math.hypot(d.x, d.z), 1e-4)) ** 2 * Math.exp(-4 * Math.max(h, 0)); // as skyCol
+    _shHor.setRGB(lerp(HAZE_U[8], HAZE_U[4], w), lerp(HAZE_U[9], HAZE_U[5], w), lerp(HAZE_U[10], HAZE_U[6], w));
+    if (h > 0) _shCol.copy(_shHor).lerp(U.uTop.value, Math.pow(h, 0.55));
+    else _shCol.copy(_shHor).lerp(U.uGround.value, smoothstep(0, -0.15, h));
     const s = Math.max(d.dot(_shSun), 0), glow = (Math.pow(s, 12) * 0.22 + Math.pow(s, 3) * 0.06) * sunUp;
     _shCol.r += U.uSunCol.value.r * glow; _shCol.g += U.uSunCol.value.g * glow; _shCol.b += U.uSunCol.value.b * glow;
     if (h > 0) _shCol.lerp(U.uCloudCol.value, 0.3 * smoothstep(0, 0.18, h));
@@ -388,5 +352,5 @@ function updateEnv(skyMesh) {
   const rt = pmrem.fromScene(envScene, 0, 1, 7000);
   if (envRT) envRT.dispose();
   envRT = rt;
-  scene.environment = rt.texture;
+  scene.environment = FAR.scene.environment = rt.texture;
 }
