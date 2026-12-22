@@ -53,7 +53,8 @@ float sdf0(vec2 p) {                                   // signed distance to the
   if (k > 0.) b = (textureLod(tSdf, (p - uGS.xy) * uGS.zw, 0.).r * 255. - 128.) * uSQ.x;
   return mix(a, b, k);
 }
-vec2 inland(vec2 p) { vec2 g = vec2(sdf0(p + vec2(40., 0.)) - sdf0(p - vec2(40., 0.)), sdf0(p + vec2(0., 40.)) - sdf0(p - vec2(0., 40.))); return g / max(length(g), 1.); }
+vec2 inland(vec2 p, float r) { vec2 g = vec2(sdf0(p + vec2(r, 0.)) - sdf0(p - vec2(r, 0.)), sdf0(p + vec2(0., r)) - sdf0(p - vec2(0., r))); return g / max(length(g), 1.); }
+vec2 inland(vec2 p) { return inland(p, 40.); }
 `;
 const FAR_VERT = FAR_COMMON + `
 attribute vec4 aNode;                                  // a patch: x, z of its corner, cell size, how far it has slid into its parent (0..1)
@@ -138,7 +139,7 @@ vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) 
   vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float nv = max(dot(N, V), .012);
   float F = .02 + .98 * pow(1. - nv, 5. * exp(-2.69 * sg)) / (1. + 22.7 * pow(sg, 1.5));
   vec3 R = reflect(-V, N); R.y = abs(R.y) + sg * 1.6 * (1. - abs(R.y)); R = normalize(R);
-  vec3 sky = mix(mix(horizonCol(R), uTop, pow(R.y, .55)), uCloudCol, .3 * smoothstep(0., .18, R.y)) + sunGlow(max(dot(R, L), 0.));
+  vec3 sky = mix(skyCol(R, uTop), uCloudCol, .3 * smoothstep(0., .18, R.y)) + sunGlow(max(dot(R, L), 0.));
   // light back out of the water: deep blue-green, paler over sand and in the last metres to the shore
   vec3 E = irr(vec3(0., 1., 0.)) + uSunE * max(uSunL.y, 0.);
   vec3 body = mix(mix(vec3(.012, .046, .052), vec3(.009, .036, .052), open), vec3(.010, .017, .018), lake); float fk = 0.;
@@ -190,7 +191,7 @@ vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
   if (cliff > 0.) { // bare rock in beds, grass on the ledges
     float y = vH.x + 3. * n2.r, u = p.x + p.y * .7, b = texture(tDetail, vec2(u * .0011, y * .021)).r, b2 = texture(tDetail, vec2(u * .006, y * .09)).g;
     vec3 rk = mix(vec3(.075, .072, .066), vec3(.21, .20, .175), clamp(b * .8 + b2 * .5 - .15, 0., 1.)); rk = mix(rk, alb, smoothstep(.62, .8, b) * .4);
-    vec2 n = inland(p); alb = mix(alb, rk, cliff); N = normalize(mix(N, s < 40. ? vec3(-n.x, .22, -n.y) : Ng, cliff));   // lit by the run of the coast, not by single facets
+    vec2 n = inland(p, 120.); alb = mix(alb, rk, cliff); N = normalize(mix(N, s < 40. ? vec3(-n.x, .22, -n.y) : Ng, cliff));   // lit by the run of the coast, not by single facets
   }
   N = normalize(N + vec3((n1.g - .5) * .30 + (n0.r - .5) * .22, 0., (n1.r - .5) * .30 + (n0.g - .5) * .22) * (.35 + .65 * rock) * N.y);
   return alb * (irr(N) * t.b + uSunE * max(dot(N, uSunL), 0.)) * INV_PI;

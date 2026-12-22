@@ -219,8 +219,7 @@ function buildSky() {
       void main(){
         vec3 d = normalize(vDir);
         float h = d.y;
-        vec3 hz = horizonCol(d);                                      // also the colour distant land and sea fade to
-        vec3 col = h > 0. ? mix(hz, uTop, pow(clamp(h,0.,1.), 0.55)) : mix(uGround, hz, smoothstep(-0.3, -0.05, h));
+        vec3 col = h > 0. ? skyCol(d, uTop) : mix(uGround, horizonCol(d), smoothstep(-0.3, -0.05, h)); // horizonCol: also the colour distant land and sea fade to
         float s = max(dot(d, normalize(uSunDir)), 0.);
         col += uHaze[4].rgb * pow(s, 900.) * 9. + sunGlow(s);
         if (h > 0.) {
@@ -255,9 +254,9 @@ function buildSky() {
 const LAT = 53.2446 * Math.PI / 180, LON = -9.3896;
 function sunAt(clockHours) {
   const N = 258;
-  const decl = (23.44 * Math.PI / 180) * Math.sin((2 * Math.PI * (284 + N)) / 365);
-  const B = (2 * Math.PI * (N - 81)) / 364;
-  const eot = 9.87 * Math.sin(2 * B) - 7.53 * Math.cos(B) - 1.5 * Math.sin(B);
+  const g = (2 * Math.PI * (N - 1)) / 365, C = Math.cos, S = Math.sin; // Spencer's series: declination (radians) and equation of time (minutes)
+  const decl = 0.006918 - 0.399912 * C(g) + 0.070257 * S(g) - 0.006758 * C(2 * g) + 0.000907 * S(2 * g) - 0.002697 * C(3 * g) + 0.00148 * S(3 * g);
+  const eot = 229.18 * (0.000075 + 0.001868 * C(g) - 0.032077 * S(g) - 0.014615 * C(2 * g) - 0.040849 * S(2 * g));
   const solarMin = clockHours * 60 - 60 + 4 * LON + eot;
   const H = ((solarMin / 60 - 12) * 15 * Math.PI) / 180;
   const sinEl = Math.sin(LAT) * Math.sin(decl) + Math.cos(LAT) * Math.cos(decl) * Math.cos(H);
@@ -289,7 +288,7 @@ scene.fog = new THREE.Fog(0xcfdde6, 1, 2);             // switches the haze on; 
 
 const SKY_KEYS = [ // sun elevation (deg) -> palette; hor: horizon below the sun, anti: opposite the sun
   { el: -14, top: '#04070f', hor: '#141c2d', anti: '#101725', sun: '#000000', hemiSky: '#1d2a44', hemiGnd: '#0b0e10', hemi: 0.35, sunI: 0, exp: 1.25, cloud: '#1a2130', cloudShade: '#0e131c', night: 1 },
-  { el: -5, top: '#1c2948', hor: '#a8735f', anti: '#3d4560', sun: '#ff9a5c', hemiSky: '#55617d', hemiGnd: '#2a2b2c', hemi: 0.5, sunI: 0.0, exp: 1.15, cloud: '#5a5466', cloudShade: '#2e2c39', night: 0.55 },
+  { el: -5, top: '#1c2948', hor: '#9a6f66', anti: '#38425e', sun: '#ff9a5c', hemiSky: '#55617d', hemiGnd: '#2a2b2c', hemi: 0.5, sunI: 0.0, exp: 1.15, cloud: '#5a5466', cloudShade: '#2e2c39', night: 0.55 },
   { el: 1, top: '#42618f', hor: '#f0a56f', anti: '#a79fae', sun: '#ff9f5e', hemiSky: '#a7a6b5', hemiGnd: '#4d4a40', hemi: 0.65, sunI: 1.2, exp: 1.0, cloud: '#f5c49a', cloudShade: '#8b7f8e', night: 0 },
   { el: 8, top: '#5d86b8', hor: '#f0cfa2', anti: '#c3cbd6', sun: '#ffc985', hemiSky: '#c7d3de', hemiGnd: '#5c6146', hemi: 0.8, sunI: 2.3, exp: 1.0, cloud: '#fff0dc', cloudShade: '#a8a6ad', night: 0 },
   { el: 20, top: '#5b8bc2', hor: '#cbdbe5', anti: '#c6d6e2', sun: '#fff0d6', hemiSky: '#d6e4ef', hemiGnd: '#5d6b4c', hemi: 0.95, sunI: 3.0, exp: 1.0, cloud: '#ffffff', cloudShade: '#aab4bf', night: 0 },
@@ -366,7 +365,7 @@ function updateSkyProbe() {
   _shSun.copy(U.uSunDir.value).normalize();
   const sunUp = smoothstep(-0.08, 0.02, _shSun.y);
   for (const d of SH_DIRS) {
-    const h = d.y, w = (0.5 + 0.5 * (d.x * HAZE_U[7] + d.z * HAZE_U[11]) / Math.max(Math.hypot(d.x, d.z), 1e-4)) ** 2; // as horizonCol
+    const h = d.y, w = (0.5 + 0.5 * (d.x * HAZE_U[7] + d.z * HAZE_U[11]) / Math.max(Math.hypot(d.x, d.z), 1e-4)) ** 2 * Math.exp(-4 * Math.max(h, 0)); // as skyCol
     _shHor.setRGB(lerp(HAZE_U[8], HAZE_U[4], w), lerp(HAZE_U[9], HAZE_U[5], w), lerp(HAZE_U[10], HAZE_U[6], w));
     if (h > 0) _shCol.copy(_shHor).lerp(U.uTop.value, Math.pow(h, 0.55));
     else _shCol.copy(_shHor).lerp(U.uGround.value, smoothstep(0, -0.15, h));

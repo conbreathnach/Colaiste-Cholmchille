@@ -16,6 +16,9 @@ vec3 horizonCol(vec3 d) {
   float a = .5 + .5 * dot(d.xz, vec2(uHaze[1].w, uHaze[2].w)) / max(length(d.xz), 1e-4);
   return mix(uHaze[2].rgb, uHaze[1].rgb, a * a);
 }
+vec3 skyCol(vec3 d, vec3 top) {                       // clear sky above the horizon: the colour round the sun stays in a low band
+  float h = clamp(d.y, 0., 1.); return mix(mix(uHaze[2].rgb, horizonCol(d), exp(-4. * h)), top, pow(h, .55));
+}
 vec3 sunGlow(float s) { float a = s * s * s, b = a * a; b *= b; return uHaze[4].rgb * (b * .22 + a * .06); }
 vec3 hazeOver(vec3 c, vec3 ray) {                      // c: colour of the surface at eye + ray (after tone mapping, before sRGB)
   float d = length(ray);
