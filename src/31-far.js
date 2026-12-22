@@ -143,8 +143,8 @@ vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) 
   vec2 w = vec2(dot(p, WIND), dot(p, vec2(-WIND.y, WIND.x)));                // along and across the wind
   if (seen.z > 0.) sl += (texture(tWave, (w - uT * vec2(6., 0.)) / 1033.).xy - .5) * .15 * seen.z * (.35 + .65 * open);
   if (seen.y > 0.) { wb = (texture(tWave, (w - uT * vec2(3.1, 0.)) / 127.).xy + texture(tWave, (mat2(.97, .24, -.24, .97) * w - uT * vec2(3.9, 0.)) / 211. + .37).xy - 1.) * 4.2 * seen.y; sl += wb * .052 * (.6 + .4 * open) * (.55 + .9 * texture(tDetail, p / 2300.).r); }
-  if (seen.x > 0.) sl += (texture(tWave, (mat2(.94, -.34, .34, .94) * w - uT * vec2(1.5, 0.)) / 29.).xy - .5) * .45 * seen.x;
-  float fine = 1. - smoothstep(.01, .35, ft); if (fine > 0.) sl += (texture(tWave, (mat2(.89, .45, -.45, .89) * w - uT * vec2(.8, 0.)) / 6.3).xy - .5) * .42 * fine;   // the small ripples a person sees at the water's edge
+  if (seen.x > 0.) sl += (texture(tWave, (mat2(.94, -.34, .34, .94) * w - uT * vec2(1.5, 0.)) / 29.).xy + texture(tWave, (mat2(.96, .28, -.28, .96) * w - uT * vec2(2., 0.)) / 47.3 + .61).xy - 1.) * .32 * seen.x;
+  float fine = 1. - smoothstep(.01, .13, ft); if (fine > 0.) sl += (texture(tWave, (mat2(.89, .45, -.45, .89) * w - uT * vec2(.8, 0.)) / 6.3).xy - .5) * .42 * fine;   // the small ripples a person sees at the water's edge
   sl = sl.x * WIND + sl.y * vec2(-WIND.y, WIND.x); wb = wb.x * WIND + wb.y * vec2(-WIND.y, WIND.x);
   sl *= calm;
   float var = calm * calm * (.0006 + .0034 * (1. - fine) + dot(vec3(.0048, .0038, .0009), 1. - seen)), sg = sqrt(var);
@@ -209,7 +209,7 @@ vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
   if (s < 30.) alb = mix(alb, alb * vec3(.62, .60, .56), (1. - smoothstep(2., 13. + 14. * n1.g, s)) * .75);   // wet stones above the tide
   if (cliff > 0.) { // bare rock in beds, grass on the ledges
     float y = vH.x + 3. * n2.r, u = p.x + p.y * .7, b = texture(tDetail, vec2(u * .0011, y * .021)).r, b2 = texture(tDetail, vec2(u * .006, y * .09)).g;
-    vec3 rk = mix(vec3(.075, .072, .066), vec3(.21, .20, .175), clamp(b * .8 + b2 * .5 - .15, 0., 1.)); rk = mix(rk, alb, smoothstep(.62, .8, b) * .4);
+    vec3 rk = mix(vec3(.075, .072, .066), vec3(.21, .20, .175), clamp(b * .8 + b2 * .5 - .15, 0., 1.)); rk = mix(rk, alb, smoothstep(.62, .8, b) * .16);
     vec2 n = inland(p, 120.); alb = mix(alb, rk, cliff); N = normalize(mix(N, s < 40. ? vec3(-n.x, .22, -n.y) : Ng, cliff));   // lit by the run of the coast, not by single facets
   }
   N = normalize(N + vec3((n1.g - .5) * .30 + (n0.r - .5) * .22, 0., (n1.r - .5) * .30 + (n0.g - .5) * .22) * (.35 + .65 * rock) * N.y);
