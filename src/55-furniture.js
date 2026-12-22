@@ -1234,11 +1234,12 @@ function furnishMeditation(r) { // yoga / dance / meditation: full mirror wall, 
 }
 function furnishLobby(r) {
   if (r.code === 'R.037') { // entrance hall: welcome sign, trophy cabinet, AED, seating, entrance matting
-    put('beam3', 44.2, r.y, -12.2, Math.PI);
-    plant(44.25, r.y, -13.55, 1.2); plant(40.2, r.y, -7.5, 1.3);
-    fg(44.7, r.y + 1.7, -10.4, 0.03, 0.9, 1.6, 0, '#2a3f5a');
-    signQuad(screenCell('welcome'), 44.67, r.y + 1.7, -10.4, Math.PI, 1.55, 0.86, 'lit');
-    put('trophyCab', 39.56, r.y, -9.6, 0);
+    // clear of both pairs of outside doors (z -12.35 to -9.95): bench beside the east pair, cabinet south of it, screen over the way into the atrium
+    put('beam3', 44.45, r.y, -13.0, Math.PI, null, [1, 1, 0.85]);
+    plant(39.98, r.y, -9.2, 1.0); plant(40.2, r.y, -7.5, 1.3);
+    fg(42.17, r.y + 3.55, -13.98, 1.4, 0.76, 0.04, 0, '#2a3f5a');
+    signQuad(screenCell('welcome'), 42.17, r.y + 3.55, -13.955, -Math.PI / 2, 1.35, 0.72, 'lit');
+    put('trophyCab', 44.74, r.y, -8.95, Math.PI);
     put('aed', 39.7, r.y + 1.0, -13.35, 0); // on the thick end of the wall to the hall
     signQuad(safetyCell('aed'), 39.72, r.y + 1.75, -13.35, 0, 0.3, 0.3);
     put('matting', 42.1, r.y, -7.6, 0, null, [3.2, 1, 1.6]);
