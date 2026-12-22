@@ -15,6 +15,10 @@ function buildWalkData() {
     for (const r of L.coll) fill(g, r);
     WK.grids[L.id] = g;
   }
+  for (const st of BLD.stairs) for (const [ax, az, bx, bz, y] of st.guards || []) { // balustrades round stair wells
+    const L = [...BLD.levels].filter((q) => q.id !== 'E' && q.y <= y + 0.01).sort((p, q) => q.y - p.y)[0];
+    fill(WK.grids[L.id], [Math.min(ax, bx) - 0.04, Math.max(ax, bx) + 0.04, Math.min(az, bz) - 0.04, Math.max(az, bz) + 0.04]);
+  }
   const f = new Uint8Array(nx * nz);
   for (const p of LVL.G.foot) fill(f, p);
   for (const C of LVL.G.curved) {

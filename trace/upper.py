@@ -17,16 +17,19 @@ F_FOOT = [
 ]
 F_SPACES = [
     ('R.111k', 'Ceramics and kiln area', 'art', 0.05, 7.65, -47.90, -44.35, 0),   # open to the art room (plan)
-    ('R.111', 'Art room', 'art', 0.05, 7.65, -44.35, -31.55, 0),
-    ('R.112', 'Home economics', 'homeec', 0.05, 7.65, -31.35, -15.85, 0),
+    ('R.111', 'Art room', 'art', 0.05, 7.65, -44.35, -31.85, 0),
+    ('R.112', 'Home economics', 'homeec', 0.05, 7.65, -31.50, -15.95, 0),
     ('R.113', 'General classroom', 'classroom', 0.05, 7.65, -15.65, -8.05, 0),
-    ('R.114', 'General classroom', 'classroom', 0.05, 7.65, -7.85, -0.12, 0),
-    ('R.132', 'Corridor', 'corridor', 8.10, 10.25, -47.90, -4.60, 0),
-    ('R.110', 'Fire stairs 2', 'stair', 10.55, 14.20, -47.70, -39.90, 0),
-    ('R.131', 'Corridor', 'corridor', 10.25, 39.60, -41.00, -37.17, 0),
-    ('R.109', 'Textiles', 'textiles', 14.50, 25.40, -49.10, -41.20, 0),
-    ('R.108', 'General classroom', 'classroom', 25.70, 33.85, -49.10, -41.20, 0),
-    ('R.107', 'Small classroom', 'classroom', 34.05, 39.35, -49.10, -41.20, 0),
+    ('R.114', 'General classroom', 'classroom', 0.05, 7.65, -7.70, -0.12, 0),
+    ('R.132', 'Corridor', 'corridor', 7.95, 10.25, -47.90, -4.60, 0),
+    ('R.110', 'Fire stairs 2', 'stair', 10.55, 14.20, -47.70, -39.85, 0),
+    ('R.131', 'Corridor', 'corridor', 14.55, 38.20, -41.00, -37.17, 0),
+    ('R.131e', 'Corridor', 'corridor', 10.25, 14.55, -39.55, -37.17, 0),     # past the end wall of the fire stairs
+    ('R.131w', 'Corridor', 'corridor', 38.20, 39.60, -39.55, -37.17, 0),     # past the hoist cupboard
+    ('R.131h', 'Hoist cupboard', 'store', 38.45, 39.25, -41.10, -39.80, 0),
+    ('R.109', 'Textiles', 'textiles', 14.55, 26.10, -49.10, -41.35, 0),
+    ('R.108', 'General classroom', 'classroom', 26.40, 33.95, -49.10, -41.35, 0),
+    ('R.107', 'Small classroom', 'classroom', 34.30, 39.25, -49.10, -41.35, 0),
     ('R.119', 'Girls toilets', 'wc', 10.55, 13.15, -36.90, -29.20, 0),
     ('R.119b', 'Girls toilets', 'wc', 13.15, 14.30, -32.70, -29.20, 0),     # behind the accessible WC
     ('R.120', 'Accessible WC', 'wc', 13.45, 15.30, -35.85, -33.30, 0),
@@ -49,18 +52,18 @@ F_SPACES = [
     ('R.118', 'Pastoral office', 'office', 10.55, 13.00, -28.95, -24.65, 0),
     ('R.117', 'Art room storage', 'store', 10.55, 13.00, -24.40, -17.40, 0),
     ('R.116', 'General storage', 'store', 10.55, 13.00, -17.20, -13.25, 0),
-    ('R.132l', 'Stair lobby', 'corridor', 10.25, 14.30, -13.10, -10.55, 0),
+    ('R.132l', 'Stair lobby', 'corridor', 10.55, 14.30, -13.00, -10.55, 0),
     ('R.015', 'Fire stairs 1', 'stair', 10.55, 14.30, -10.55, -4.60, 0),
     ('V.HALL', 'Hall (open to below)', 'void', 13.30, 39.25, -28.90, -13.20, 0),
     ('V.ATR', 'Atrium (open to below)', 'void', 39.60, 47.20, -28.90, -14.40, 0),
-    ('R.106', 'Atrium stairs', 'stair', 39.60, 45.10, -47.55, -40.00, 0),
+    ('R.106', 'Atrium stairs', 'stair', 39.60, 45.10, -47.55, -39.75, 0),
     ('LIFT', 'Lift', 'lift', 45.35, 47.00, -45.00, -42.65, 0),
-    ('R.130', 'Corridor', 'corridor', 45.10, 67.00, -39.45, -37.05, 0),     # plan: north wall -39.75..-39.45, stacked on the GF wall
-    ('R.130e', 'Landing', 'corridor', 39.60, 45.10, -40.00, -37.05, 0),
-    ('R.130l', 'Lift lobby', 'corridor', 45.10, 47.15, -42.45, -39.45, 0),
-    ('R.103', "Vice principal's office", 'office', 47.35, 51.05, -47.55, -43.00, 0),
-    ('R.104', 'Store', 'store', 47.35, 49.45, -42.80, -39.75, 0),
-    ('R.103l', 'Lobby', 'corridor', 49.65, 51.05, -42.80, -39.75, 0),
+    ('R.130', 'Corridor', 'corridor', 45.10, 67.20, -39.50, -37.10, 0),
+    ('R.130e', 'Landing', 'corridor', 39.60, 45.10, -39.50, -37.10, 0),
+    ('R.130l', 'Lift lobby', 'corridor', 45.35, 47.15, -42.45, -39.75, 0),
+    ('R.103', "Vice principal's office", 'office', 47.35, 51.05, -47.55, -43.40, 0),
+    ('R.104', 'Store', 'store', 47.35, 49.15, -43.15, -39.75, 0),
+    ('R.103l', 'Lobby', 'corridor', 49.40, 51.05, -43.15, -39.50, 0),
     ('R.102', 'Art room', 'art', 51.25, 63.65, -47.55, -39.75, 0),
     ('R.102k', 'Ceramics and kiln area', 'art', 63.65, 66.95, -47.55, -39.75, 0),
     ('R.101', 'Fire stairs 3', 'stair', 67.20, 70.85, -47.65, -39.75, 0),
@@ -69,25 +72,37 @@ F_SPACES = [
 # Rooms whose inner partitions were corrected to the plan while the outside stays as it was: their windows keep the
 # layout of this stretch of outer wall ('x' or 'z' run in metres, or None) and of this room type
 WIN_KEEP = {'R.127': ('x', 47.60, 53.55, 'lab'), 'R.102': ('x', 51.25, 63.80, 'art'), 'R.102k': ('x', 64.00, 66.95, 'store'),
-            'R.111k': ('z', -47.90, -44.55, 'store'), 'V.ATR': ('z', -29.00, -14.40, 'void')}
+            'R.111k': ('z', -47.90, -44.55, 'store'), 'V.ATR': ('z', -29.00, -14.40, 'void'),
+            'R.111': ('z', -44.35, -31.55, 'art'), 'R.112': ('z', -31.35, -15.85, 'homeec'),
+            'R.107': ('x', 34.05, 39.35, 'classroom'), 'R.132': ('x', 8.10, 10.25, 'corridor')}
 # pieces of wall that stand inside a room: (x0, x1, z0, z1)
 F_INNER = [
     (21.05, 21.30, -36.90, -34.75),      # fitness suite: stub between the entrance and the machines
     (34.55, 35.20, -32.65, -32.40),      # staff WC R.124: end of the lobby
 ]
-# glazed panels in internal walls: (x, z, width, axis, sill, head), heights above the floor
+# glazed panels in internal walls: (x, z, width, axis, sill, head), heights above the floor;
+# PANEL = the thin fixed panel drawn beside many room doors: made like a door leaf (assumed: same timber and vision glass)
+PANEL = (0.0, 2.2, {'leaf': 1})
 VIEWS = [
-    (20.62, -37.0, 0.85, 'x', 0.1, 2.2),      # side panel of the fitness suite door
+    (7.80, -43.15, 1.0, 'z', *PANEL), (7.80, -33.20, 0.9, 'z', *PANEL), (7.80, -28.62, 0.95, 'z', *PANEL), (7.80, -19.72, 0.95, 'z', *PANEL),
+    (7.80, -10.24, 0.95, 'z', *PANEL), (7.80, -5.47, 0.95, 'z', *PANEL),
+    (24.19, -41.2, 0.93, 'x', *PANEL), (31.78, -41.2, 0.95, 'x', *PANEL), (36.33, -41.2, 0.95, 'x', *PANEL), (20.62, -37.03, 0.85, 'x', *PANEL),
+    (45.73, -39.63, 0.65, 'x', *PANEL), (52.16, -37.03, 0.93, 'x', *PANEL), (52.58, -39.63, 0.97, 'x', *PANEL), (62.46, -39.63, 0.98, 'x', *PANEL),
+    (42.25, -39.63, 3.3, 'x', 0.05, 3.1),      # glazed screen between the atrium stairs and the corridor
 ]
 # door: (x, z, width, axis, kind[, floor level or None[, extras]]); extras 'hi' or {'hi': 1 hinged at the higher coordinate,
-# 'sw': 1 / -1 the leaf opens towards the higher / lower coordinate (default: into the room), 'split': share of the first of two leaves}
+# 'sw': 1 / -1 the leaf opens towards the higher / lower coordinate (default: into the room), 'split': share of the first of two leaves,
+# 'top': height of the top of a fanlight over the door (absolute)}
 F_DOORS = [
-    (7.87, -42.2, 1.0, 'z', 'single'), (7.87, -34.4, 1.0, 'z', 'single'),
-    (7.87, -30.2, 1.0, 'z', 'single'), (7.87, -18.6, 1.0, 'z', 'single'), (7.87, -9.2, 1.0, 'z', 'single'),
-    (7.87, -6.5, 1.0, 'z', 'single'), (9.17, -31.4, 2.1, 'x', 'double'), (9.17, -13.25, 2.1, 'x', 'double'),
-    (11.3, -39.75, 1.0, 'x', 'single'), (10.4, -38.4, 2.4, 'z', 'open'), (10.4, -11.8, 2.4, 'z', 'open'),
-    (12.4, -10.55, 3.4, 'x', 'open'),
-    (23.3, -41.1, 1.0, 'x', 'single'), (32.6, -41.1, 1.0, 'x', 'single'), (37.4, -41.1, 1.0, 'x', 'single'),
+    # east wing
+    (7.80, -42.12, 1.05, 'z', 'single', None, 'hi'), (7.80, -34.15, 1.0, 'z', 'single'), (7.80, -29.62, 1.05, 'z', 'single'),
+    (7.80, -18.75, 1.0, 'z', 'single', None, 'hi'), (7.80, -9.24, 1.05, 'z', 'single', None, 'hi'), (7.80, -6.45, 1.0, 'z', 'single'),
+    (9.10, -31.65, 2.3, 'x', 'double'),
+    # fire stairs 2 and 1: one and a half leaves off the corridor
+    (10.4, -40.85, 1.55, 'z', 'double', None, {'split': 0.35}), (10.4, -11.93, 1.6, 'z', 'double', None, {'split': 0.62, 'sw': 1}),
+    # south wing, hoist cupboard
+    (23.22, -41.2, 1.0, 'x', 'single'), (32.76, -41.2, 1.0, 'x', 'single', None, 'hi'), (35.35, -41.2, 1.0, 'x', 'single'),
+    (38.33, -40.28, 0.95, 'z', 'single', None, {'sw': -1}),
     # toilets: open entrances, the accessible WC in a recess, an opening under a beam between the two halves
     (12.225, -37.03, 1.85, 'x', 'open'), (16.58, -37.03, 1.95, 'x', 'open'), (14.40, -31.95, 1.5, 'z', 'open'),
     (14.65, -36.0, 1.1, 'x', 'single', None, {'hi': 1, 'sw': -1}),
@@ -101,11 +116,15 @@ F_DOORS = [
     (53.15, -37.0, 1.0, 'x', 'single', None, 'hi'), (56.7, -37.0, 1.0, 'x', 'single', None, 'hi'), (64.3, -37.0, 1.0, 'x', 'single'),
     (55.1, -30.4, 1.0, 'z', 'single', None, {'hi': 1, 'sw': 1}),   # lab to lab
     (10.4, -27.92, 1.0, 'z', 'single'), (10.4, -18.10, 1.0, 'z', 'single', None, 'hi'), (10.4, -16.52, 1.0, 'z', 'single'),
-    (39.42, -38.5, 2.2, 'z', 'double'), (42.35, -40.0, 2.6, 'x', 'open'), (46.2, -42.55, 1.1, 'x', 'lift'),
-    (48.4, -39.6, 0.9, 'x', 'single'), (50.35, -39.6, 0.9, 'x', 'single'), (50.35, -42.9, 0.9, 'x', 'single'),
-    (53.6, -39.6, 1.0, 'x', 'single'), (62.1, -39.6, 1.0, 'x', 'single'),
-    (47.25, -38.25, 2.4, 'z', 'double'),   # cross-corridor doors at grid 08 (plan), as on the ground floor
-    (68.6, -39.65, 0.95, 'x', 'single'), (67.05, -38.25, 1.9, 'z', 'double'),
+    # atrium stairs (single doors at both ends of the glazed screen), lift lobby
+    (40.10, -39.63, 1.0, 'x', 'single', None, {'top': 6.925}), (44.43, -39.63, 1.05, 'x', 'single', None, {'hi': 1, 'top': 6.925}),
+    (46.55, -39.63, 1.0, 'x', 'single', None, {'hi': 1, 'sw': -1}), (45.22, -41.45, 1.3, 'z', 'open'), (46.2, -42.55, 1.1, 'x', 'lift'),
+    # vice principal and store off the passage R.103l, art room
+    (50.37, -43.28, 1.05, 'x', 'single', None, 'hi'), (49.28, -40.48, 1.0, 'z', 'single', None, 'hi'),
+    (53.58, -39.63, 1.0, 'x', 'single', None, 'hi'), (61.47, -39.63, 1.0, 'x', 'single'),
+    # doors across the corridor, held open
+    (48.25, -38.30, 2.4, 'z', 'double'), (66.05, -38.30, 2.4, 'z', 'double'),
+    (68.6, -39.65, 0.95, 'x', 'single'),
 ]
 # SEN wing first floor (existing, refurbished)
 E_FOOT = [
@@ -170,16 +189,23 @@ S_DOORS = [
     (47.25, -40.05, 2.4, 'z', 'double'),   # cross-corridor doors between the stair/lift landing and the corridor (plan)
 ]
 
-# Stairs: flights (x0,x1,z0,z1, axis, dir, y0, y1, risers) ascend along axis*dir; landings (x0,x1,z0,z1,y) or ('c',cx,cz,r,y)
+# Stairs: flights (x0,x1,z0,z1, axis, dir, y0, y1, risers) ascend along axis*dir; landings (x0,x1,z0,z1,y) or ('c',cx,cz,r,y);
+# guards (x0,z0,x1,z1,y): balustrade along the open edge of a landing
 STAIRS = [
-  dict(id='FS1', name='Fire stairs 1', flights=[(10.60, 12.35, -8.95, -5.90, 'z', 1, 0.0, 1.9125, 12), (12.55, 14.25, -8.95, -5.90, 'z', -1, 1.9125, 3.825, 12)],
-       landings=[(10.55, 14.30, -10.55, -8.95, 0.0), (10.55, 14.30, -5.90, -4.60, 1.9125), (10.55, 14.30, -10.55, -8.95, 3.825)], spine=(12.35, 12.55, -8.95, -5.90, 0.0, 4.9)),
-  dict(id='FS2', name='Fire stairs 2', flights=[(10.60, 12.30, -45.65, -42.30, 'z', -1, 0.0, 1.9125, 12), (12.45, 14.15, -45.65, -42.30, 'z', 1, 1.9125, 3.825, 12)],
-       landings=[(10.55, 14.20, -42.30, -39.90, 0.0), (10.55, 14.20, -47.70, -45.65, 1.9125), (10.55, 14.20, -42.30, -39.90, 3.825)], spine=(12.30, 12.45, -45.65, -42.30, 0.0, 4.9)),
-  dict(id='ATR', name='Atrium stairs', flights=[(42.55, 45.05, -44.30, -42.30, 'z', 1, -1.125, 0.0, 7), (39.65, 42.35, -45.30, -42.30, 'z', -1, 0.0, 1.9125, 12),
-       (42.55, 45.05, -45.30, -42.30, 'z', 1, 1.9125, 3.825, 12), (39.65, 43.35, -45.30, -42.30, 'z', -1, 3.825, 5.7375, 12), (43.55, 45.05, -45.30, -42.30, 'z', 1, 5.7375, 7.65, 12)],
-       landings=[(39.60, 45.10, -42.30, -40.00, 0.0), (39.60, 45.10, -47.55, -44.30, -1.125), (39.60, 45.10, -47.55, -45.30, 1.9125), (39.60, 45.10, -42.30, -40.00, 3.825),
-                 (39.60, 45.10, -47.55, -45.30, 5.7375), (43.50, 45.10, -42.30, -41.30, 7.65)], glass=True, spine=(42.35, 42.55, -45.30, -42.30, -1.125, 0.0)),
+  dict(id='FS1', name='Fire stairs 1', flights=[(10.60, 12.10, -9.90, -6.50, 'z', 1, 0.0, 1.9125, 12), (12.60, 14.25, -9.90, -6.50, 'z', -1, 1.9125, 3.825, 12)],
+       landings=[(10.55, 14.30, -10.55, -9.90, 0.0), (12.10, 14.30, -9.90, -4.60, 0.0), (10.55, 14.30, -6.50, -4.60, 1.9125), (10.55, 14.30, -10.55, -9.90, 3.825)],
+       guards=[(12.10, -6.50, 12.60, -6.50, 1.9125), (10.55, -9.90, 12.60, -9.90, 3.825)]),
+  dict(id='FS2', name='Fire stairs 2', flights=[(10.60, 12.20, -45.80, -42.65, 'z', -1, 0.0, 1.9125, 12), (12.70, 14.15, -45.80, -42.65, 'z', 1, 1.9125, 3.825, 12)],
+       landings=[(10.55, 14.20, -42.65, -39.85, 0.0), (12.20, 14.20, -47.70, -42.65, 0.0), (10.55, 14.20, -47.70, -45.80, 1.9125), (10.55, 14.20, -42.65, -39.85, 3.825)],
+       guards=[(12.20, -45.80, 12.70, -45.80, 1.9125), (10.55, -42.65, 12.70, -42.65, 3.825)]),
+  # two flights of 1.5 m with an open well between them down to the lower entrance level
+  dict(id='ATR', name='Atrium stairs', flights=[(43.50, 45.05, -44.25, -42.45, 'z', 1, -1.125, 0.0, 7), (39.65, 41.10, -45.80, -42.45, 'z', -1, 0.0, 1.9125, 12),
+       (43.50, 45.05, -45.80, -42.45, 'z', 1, 1.9125, 3.825, 12), (39.65, 41.10, -45.80, -42.45, 'z', -1, 3.825, 5.7375, 12), (43.50, 45.05, -45.80, -42.45, 'z', 1, 5.7375, 7.65, 12)],
+       landings=[(39.60, 45.10, -42.10, -39.75, 0.0), (39.60, 41.10, -42.45, -42.10, 0.0), (43.50, 45.10, -42.45, -42.10, 0.0), (39.60, 45.10, -47.55, -42.10, -1.125),
+                 (39.60, 45.10, -47.55, -45.80, 1.9125), (39.60, 45.10, -42.10, -39.75, 3.825), (39.60, 41.10, -42.45, -42.10, 3.825), (43.50, 45.10, -42.45, -42.10, 3.825),
+                 (39.60, 45.10, -47.55, -45.80, 5.7375), (43.50, 45.10, -42.45, -41.30, 7.65)],
+       guards=[(41.10, -42.10, 43.50, -42.10, 0.0), (41.10, -42.45, 41.10, -42.10, 0.0), (43.50, -42.45, 43.50, -42.10, 0.0), (41.10, -45.80, 43.50, -45.80, 1.9125),
+               (41.10, -42.10, 43.50, -42.10, 3.825), (41.10, -42.45, 41.10, -42.10, 3.825), (43.50, -42.45, 43.50, -42.10, 3.825), (41.10, -45.80, 43.50, -45.80, 5.7375)], glass=True),
   dict(id='FS3', name='Fire stairs 3', flights=[(67.25, 68.95, -44.00, -42.00, 'z', 1, -1.125, 0.0, 7), (69.15, 70.80, -45.40, -42.00, 'z', -1, 0.0, 1.9125, 12),
        (67.25, 68.95, -45.40, -42.00, 'z', 1, 1.9125, 3.825, 12), (69.15, 70.80, -45.40, -42.00, 'z', -1, 3.825, 5.7375, 12), (67.25, 68.75, -45.40, -42.00, 'z', 1, 5.7375, 7.65, 12)],
        landings=[(67.20, 70.85, -42.00, -39.75, 0.0), (67.20, 70.85, -47.65, -44.00, -1.125), (67.20, 70.85, -47.65, -45.40, 1.9125), (67.20, 70.85, -42.00, -39.75, 3.825),

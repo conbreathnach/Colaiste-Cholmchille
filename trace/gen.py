@@ -354,14 +354,14 @@ for L in LEVELS:
                                          kind=kind, style=style, room=spc['code'], level=L['id']))
                         for (jx, ix) in cells: winid[jx, ix] = len(wins) - 1
     # glazed viewing panels in internal walls (no room: they get no blind and no radiator)
-    for (x, z, w, ax, sill, head) in (getattr(G if L['id'] == 'G' else U, 'VIEWS', []) if L['id'] in ('G', 'F') else []):
+    for (x, z, w, ax, sill, head, *op) in (getattr(G if L['id'] == 'G' else U, 'VIEWS', []) if L['id'] in ('G', 'F') else []):
         s = sl(x - w / 2, x + w / 2, z - 0.5, z + 0.5) if ax == 'x' else sl(x - 0.5, x + 0.5, z - w / 2, z + w / 2)
         m = np.zeros((NZ, NX), bool); m[s] = True; m &= solidwall & (winid < 0)
         jj, ii = np.nonzero(m)
         cross, along, c0, a0 = (jj, ii, Z0, X0) if ax == 'x' else (ii, jj, X0, Z0)
         wins.append(dict(dir='N' if ax == 'x' else 'W', plane=round(c0 + (cross.max() + 1) * R, 3), a0=round(a0 + along.min() * R, 3), a1=round(a0 + (along.max() + 1) * R, 3),
                          sill=round(L['y'] + sill, 3), head=round(L['y'] + head, 3), depth=round((cross.max() + 1 - cross.min()) * R, 3),
-                         kind='view', style='view', room=None, level=L['id']))
+                         kind='view', style='view', room=None, level=L['id'], **(op[0] if op else {})))
         winid[m] = len(wins) - 1
     L['winid'] = winid; L['winsOut'] = wins; L['panelsOut'] = panels
 
@@ -394,7 +394,7 @@ for L in LEVELS:
         yb = float(ybmap[j, i])
         d = doorid[j, i]; w = winid[j, i]
         if d >= 0:
-            hd = L['doorsOut'][d]['head']
+            hd = L['doorsOut'][d].get('top', L['doorsOut'][d]['head'])
             t = ((round(hd, 3), tp),) if hd < tp - 0.05 else ()
         elif w >= 0:
             W = L['winsOut'][w]

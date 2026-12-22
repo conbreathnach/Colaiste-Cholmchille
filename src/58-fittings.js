@@ -101,6 +101,12 @@ function faceDist(room, c, fx, fz) {
   else if (Math.abs(fz) > 0.7) d = ((fz > 0 ? z0 : z1) - c.z) * Math.sign(fz);
   return clamp(d, 0, 1.0);
 }
+// a spot at hand height on a glazed panel or side panel of an inner wall: nothing is screwed onto those
+const onPanel = ([x, z], y) => BLD.levels.some((L) => L.windows.some((W) => {
+  if (W.kind !== 'view' || y + 1.4 < W.sill || y + 0.3 > W.head) return false;
+  const [a, c] = W.dir === 'N' ? [x, z] : [z, x];
+  return a > W.a0 - 0.12 && a < W.a1 + 0.12 && c > W.plane - W.depth - 0.1 && c < W.plane + 0.1;
+}));
 function safetyPass() {
   const usedExt = new Set();
   for (const door of SCHOOL.doors) {
@@ -118,19 +124,19 @@ function safetyPass() {
     const d0 = faceDist(inRoom, I.c, fx, fz);
     CUR_FY = inRoom.y;
     // illuminated exit sign above the door, on the room-side face of the wall
-    const ex = I.c.x + fx * (d0 + 0.02), ez = I.c.z + fz * (d0 + 0.02), ey = door.d.head + 0.2;
+    const ex = I.c.x + fx * (d0 + 0.02), ez = I.c.z + fz * (d0 + 0.02), ey = door.d.top ? door.d.top + 0.14 : door.d.head + 0.2;
     put('exitBox', ex, ey, ez, rot);
     signQuad(exitCell('none'), ex + fx * 0.031, ey, ez + fz * 0.031, rot, 0.44, 0.165, 'lit');
     // manual call point beside the door, extinguishers further along the wall
     const side = (k) => [I.c.x + I.u.x * k + fx * (d0 + 0.02), I.c.z + I.u.z * k + fz * (d0 + 0.02)];
     const inside = ([px, pz]) => !inRoom.rect || (px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05 && pz > inRoom.rect[2] - 0.05 && pz < inRoom.rect[3] + 0.05 && (Math.abs(fx) > 0.7 ? pz > inRoom.rect[2] + 0.05 && pz < inRoom.rect[3] - 0.05 : px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05));
-    const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3)))) ?? 0;
+    const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3))) && !onPanel(side(k * (I.w / 2 + 0.3)), I.y)) ?? 0;
     if (kSide) { const cp = side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);
       const clear = ([px, pz]) => [-0.4, -0.27, -0.13, 0, 0.13, 0.27, 0.4].every((t) => [0.08, 0.25, 0.42].every((d) => !wallAt(px + I.u.x * t + fx * d, pz + I.u.z * t + fz * d, I.y))) && !solidNear(px + fx * 0.24, pz + fz * 0.24, I.y);
-      const ke = [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75))).find((p) => inside(p) && clear(p));
+      const ke = [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75))).find((p) => inside(p) && clear(p) && !onPanel(p, I.y));
       const [px, pz] = ke || [NaN, NaN];
       if (ke && !wallAt(px + fx * 0.3, pz + fz * 0.3, I.y)) { // on the floor the door opens onto (stair rooms span two levels)
         put('extinguishers', px, I.y, pz, rot);
