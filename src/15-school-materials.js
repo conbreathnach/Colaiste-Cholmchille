@@ -1,56 +1,46 @@
 // ---------------------------------------------------------------------------
 // Materials for the plan-driven school: wall paints, floors, ceilings, glass
 // ---------------------------------------------------------------------------
-function texPaint(seed = 201) {
-  const R = mulberry32(seed);
-  const [c, x] = mkCanvas(256, 256);
-  x.fillStyle = '#f4f4f1'; x.fillRect(0, 0, 256, 256);
-  speckle(x, 256, 256, 5000, ['#ecece8', '#fbfbf9', '#e7e7e2'], 1, 2, 0.5, R);
-  return toTex(c);
-}
 function texTerrazzo() {
   const R = mulberry32(211);
   const [c, x] = mkCanvas(512, 512);
   x.fillStyle = '#d9d8d3'; x.fillRect(0, 0, 512, 512);
-  speckle(x, 512, 512, 14000, ['#c9c7c1', '#ecebe6', '#a9a8a2', '#8f8e88', '#e2ddd2', '#b9b3a6'], 1, 3.2, 0.85, R);
-  x.strokeStyle = 'rgba(120,120,115,0.35)'; x.lineWidth = 1.2; // movement joints every 3 m (texture = 6 m)
-  x.beginPath(); x.moveTo(256, 0); x.lineTo(256, 512); x.moveTo(0, 256); x.lineTo(512, 256); x.stroke();
+  // terrazzo tiles 600 x 600 with chips of 4 to 12 mm (texture = 2.4 m)
+  for (let i = 0; i < 16; i++) { x.fillStyle = `rgba(${R() < 0.5 ? '255,255,255' : '90,88,80'},${R() * 0.05})`; x.fillRect((i % 4) * 128, (i >> 2) * 128, 128, 128); }
+  speckle(x, 512, 512, 24000, ['#c9c7c1', '#ecebe6', '#b0afa9', '#9b9a94', '#e2ddd2', '#b9b3a6'], 0.8, 2.4, 0.8, R);
+  x.fillStyle = 'rgba(105,105,100,0.5)';
+  for (let k = 0; k < 4; k++) { x.fillRect(k * 128, 0, 1, 512); x.fillRect(0, k * 128, 512, 1); }
   return toTex(c);
 }
-function texVinyl(base, flecks, seed) {
+function texVinyl(base, flecks, seed, weld = 'rgba(60,66,72,0.4)', tile = false) {
   const R = mulberry32(seed);
-  const [c, x] = mkCanvas(256, 256);
-  x.fillStyle = base; x.fillRect(0, 0, 256, 256);
-  for (let i = 0; i < 40; i++) {
-    const cx = R() * 256, cy = R() * 256, r = 10 + R() * 40;
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, 'rgba(255,255,255,0.05)'); g.addColorStop(1, 'rgba(255,255,255,0)');
-    x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
-  }
-  speckle(x, 256, 256, 3500, flecks, 1, 2, 0.6, R);
+  const [c, x] = mkCanvas(512, 512); // sheet 2 m wide (texture = 2 m) with 3 to 6 mm flecks and a welded seam along one edge
+  x.fillStyle = base; x.fillRect(0, 0, 512, 512);
+  speckle(x, 512, 512, 13000, flecks, 0.8, 1.6, 0.6, R);
+  x.fillStyle = weld; x.fillRect(0, 0, 1.4, 512); if (tile) x.fillRect(0, 0, 512, 1.4);
   return toTex(c);
 }
 function texTileGrid(base, line, n, seed) {
   const R = mulberry32(seed);
-  const [c, x] = mkCanvas(256, 256);
-  x.fillStyle = line; x.fillRect(0, 0, 256, 256);
-  const s = 256 / n;
+  const [c, x] = mkCanvas(512, 512); // 1.2 m, joints of 3 mm
+  x.fillStyle = line; x.fillRect(0, 0, 512, 512);
+  const s = 512 / n;
   for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
     x.fillStyle = hex(base, 0.96 + R() * 0.06);
-    x.fillRect(i * s + 1, j * s + 1, s - 2, s - 2);
+    x.fillRect(i * s + 0.7, j * s + 0.7, s - 1.4, s - 1.4);
   }
   return toTex(c);
 }
 function texCarpet(base, seed) {
   const R = mulberry32(seed);
-  const [c, x] = mkCanvas(256, 256);
-  const s = 64; // 0.5 m carpet tiles, texture spans 2 m
+  const [c, x] = mkCanvas(512, 512);
+  const s = 128; // 0.5 m carpet tiles, texture spans 2 m
   for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
     x.fillStyle = hex(base, 0.93 + R() * 0.12); x.fillRect(i * s, j * s, s, s);
     x.strokeStyle = 'rgba(0,0,0,0.12)'; x.lineWidth = 1; x.strokeRect(i * s + 0.5, j * s + 0.5, s - 1, s - 1);
-    for (let k = 0; k < 6; k++) { x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(i * s, j * s + k * 11 + (i % 2) * 5, s, 2); }
+    for (let k = 0; k < 16; k++) { x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(i * s, j * s + k * 8 + (i % 2) * 3, s, 2); }
   }
-  speckle(x, 256, 256, 6000, ['rgba(0,0,0,0.12)', 'rgba(255,255,255,0.08)'], 1, 1.5, 1, R);
+  speckle(x, 512, 512, 16000, ['rgba(0,0,0,0.12)', 'rgba(255,255,255,0.08)'], 1, 1.6, 1, R);
   return toTex(c);
 }
 function texWoodFloor(seed = 221) {
@@ -71,12 +61,12 @@ function texWoodFloor(seed = 221) {
   return toTex(c);
 }
 function texCeiling() {
-  const [c, x] = mkCanvas(256, 256); // 0.6 m grid, texture spans 2.4 m
+  const [c, x] = mkCanvas(512, 512); // 0.6 m grid in 24 mm bars, texture spans 2.4 m
   const R = mulberry32(231);
-  x.fillStyle = '#f3f3f0'; x.fillRect(0, 0, 256, 256);
-  speckle(x, 256, 256, 9000, ['#e2e2de', '#d7d7d2'], 1, 1.6, 0.6, R);
-  x.fillStyle = '#c9cbcc';
-  for (let k = 0; k <= 4; k++) { x.fillRect(k * 64 - 1, 0, 2, 256); x.fillRect(0, k * 64 - 1, 256, 2); }
+  x.fillStyle = '#f3f3f0'; x.fillRect(0, 0, 512, 512);
+  speckle(x, 512, 512, 22000, ['#e4e4e0', '#dadad5'], 0.7, 1.4, 0.6, R);
+  x.fillStyle = '#cdcfd0';
+  for (let k = 0; k <= 4; k++) { x.fillRect(k * 128 - 2.5, 0, 5, 512); x.fillRect(0, k * 128 - 2.5, 512, 5); }
   return toTex(c);
 }
 function texSlats() {
@@ -87,12 +77,13 @@ function texSlats() {
   return toTex(c);
 }
 function texSportsFloor(W, H) {
-  const PX = 24;
+  const PX = 40;
   const [c, x] = mkCanvas(Math.round(W * PX), Math.round(H * PX));
-  const R = mulberry32(251);
-  for (let i = 0; i * 0.18 * PX < c.height; i++) {
-    let xx = -R() * 80;
-    while (xx < c.width) { const l = 60 + R() * 120; x.fillStyle = hex('#d7b27b', 0.92 + R() * 0.1); x.fillRect(xx, i * 0.18 * PX, l - 1, 0.18 * PX - 1); xx += l; }
+  const R = mulberry32(251), bh = 0.0645 * PX, shade = Array.from({ length: 9 }, (_, k) => hex('#d7b27b', 0.91 + k * 0.0125)); // beech staves 65 mm wide, 0.35 to 0.85 m long
+  for (let i = 0; i * bh < c.height; i++) {
+    let xx = -R() * 20;
+    while (xx < c.width) { const l = (0.35 + R() * 0.5) * PX; x.fillStyle = shade[Math.floor(R() * 9)]; x.fillRect(xx, i * bh, l, bh); xx += l; }
+    if (i % 2) { x.fillStyle = 'rgba(70,45,20,0.16)'; x.fillRect(0, i * bh, c.width, 0.6); }
   }
   const line = (col, w) => { x.strokeStyle = col; x.lineWidth = w * PX; };
   // basketball court 24 x 13 centred (scaled to fit the hall), badminton lines, centre circle
@@ -111,14 +102,15 @@ function texSportsFloor(W, H) {
     if (side) x.arc(gx - 1.575 * PX, oy + h / 2, 6.75 * PX, Math.PI - a, Math.PI + a); else x.arc(gx + 1.575 * PX, oy + h / 2, 6.75 * PX, -a, a);
     x.stroke();
   }
-  line('#c43c3c', 0.04); // badminton courts (red)
-  for (const bx of [0.25, 0.75]) {
-    const bw = 13.4 * PX * 0.5, bh = 6.1 * PX;
-    const cx = ox + w * bx - bw / 2, cy = oy + h / 2 - bh / 2;
-    x.strokeRect(cx, cy, bw, bh);
+  line('#c43c3c', 0.04); // three badminton courts across the hall, 12.6 x 6.1 m, 1.85 m between them (SDG 02-03 10.1, hall of 406 m2)
+  for (const k of [-1, 0, 1]) {
+    const bw = 6.1, bl = Math.min(12.6, H - 1), cx = W / 2 + k * 7.95, cy = H / 2, seg = (x0, y0, x1, y1) => { x.beginPath(); x.moveTo((cx + x0) * PX, (cy + y0) * PX); x.lineTo((cx + x1) * PX, (cy + y1) * PX); x.stroke(); };
+    x.strokeRect((cx - bw / 2) * PX, (cy - bl / 2) * PX, bw * PX, bl * PX);
+    for (const e of [-1, 1]) { seg(e * 2.59, -bl / 2, e * 2.59, bl / 2); seg(-bw / 2, e * 1.98, bw / 2, e * 1.98); seg(-bw / 2, e * (bl / 2 - 0.76), bw / 2, e * (bl / 2 - 0.76)); seg(0, e * 1.98, 0, e * bl / 2); }
   }
   line('#e0c33a', 0.04); // volleyball court (yellow) 18 x 9
   x.strokeRect((W / 2 - 9) * PX, (H / 2 - 4.5) * PX, 18 * PX, 9 * PX);
+  for (const e of [-3, 0, 3]) { x.beginPath(); x.moveTo((W / 2 + e) * PX, (H / 2 - 4.5) * PX); x.lineTo((W / 2 + e) * PX, (H / 2 + 4.5) * PX); x.stroke(); }
   const t = toTex(c, { repeat: false });
   return t;
 }
@@ -138,15 +130,14 @@ const PAINT_RGB = {};
 // fetch the geometry builder for a finish; wall paints share one vertex-coloured material
 function gbFor(P, key) { if (key.startsWith('p:') && key !== 'p:tiles') { const gb = P.g('p:paint'); gb.col = PAINT_RGB[key] || PAINT_RGB['p:white']; return gb; } return P.g(key); }
 function buildSchoolMaterials() {
-  TEX.paint = texPaint();
   TEX.terrazzo = texTerrazzo();
   TEX.vinylBlue = texVinyl('#aab5bd', ['#9aa6af', '#bcc6cc', '#8d99a2'], 261);
   TEX.vinylWarm = texVinyl('#c7c0b2', ['#b8b0a1', '#d6d0c4', '#a99f8e'], 262);
   TEX.vinylGrey = texVinyl('#8d9091', ['#7d8081', '#a3a6a7', '#6f7273'], 263);
   TEX.vinylSoft = texVinyl('#b8b4c9', ['#a8a4bb', '#c9c6d7'], 264);
-  TEX.rubber = texVinyl('#3a3d40', ['#2e3134', '#4a4e52', '#5d6166'], 265);
-  TEX.tiles = texTileGrid('#e9ecec', '#b7bcbd', 8, 271);
-  TEX.wallTiles = texTileGrid('#f3f4f4', '#d3d7d8', 8, 272);
+  TEX.rubber = texVinyl('#3a3d40', ['#2e3134', '#4a4e52', '#6d7176'], 265, 'rgba(15,16,18,0.7)', true); // tiles of 1 m
+  TEX.tiles = texTileGrid('#e9ecec', '#a9aeaf', 4, 271);
+  TEX.wallTiles = texTileGrid('#f3f4f4', '#c3c8c9', 8, 272);
   TEX.carpet = texCarpet('#5f6772', 281);
   TEX.carpetWarm = texCarpet('#7b6d63', 282);
   TEX.woodFloor = texWoodFloor();
@@ -158,7 +149,7 @@ function buildSchoolMaterials() {
   // wall paints (interior): one material, colour per face
   for (const [k, c] of Object.entries({ 'p:white': 0xf2f0ea, 'p:corridor': 0xe5e9e2, 'p:accent': 0x5f8f86, 'p:stair': 0xe6e6e1, 'p:hall': 0xe9e7e0, 'p:sen': 0xdbe6ef,
     'p:sensory': 0xd9d2ea, 'p:music': 0xefdcca, 'p:meditation': 0xdfe6d6, 'p:library': 0xe2e8ee, 'p:plant': 0xb9bbb7 })) { const col = new THREE.Color(c); PAINT_RGB[k] = [col.r, col.g, col.b]; }
-  MAT['p:paint'] = sectionShade(std({ color: 0xffffff, map: TEX.paint, vertexColors: true }));
+  MAT['p:paint'] = sectionShade(std({ color: 0xf5f5f2, vertexColors: true }));      // smooth paint: no pattern that could be seen from across a room
   emissiveByColor(MAT['p:paint']);
   INTERIOR_MATS.push(MAT['p:paint']);
   MAT['p:tiles'] = sectionShade(std({ color: 0xffffff, map: TEX.wallTiles, roughness: 0.45 })); INTERIOR_MATS.push(MAT['p:tiles']);
@@ -188,7 +179,7 @@ function buildSchoolMaterials() {
   MAT['f:slab'] = std({ color: 0x9c9b96, roughness: 0.95 });
   // ceilings and lights
   MAT['c:tile'] = fl({ color: 0xffffff, map: TEX.ceiling, roughness: 0.95, side: THREE.DoubleSide });
-  MAT['c:plaster'] = fl({ color: 0xf3f3f0, map: TEX.paint, roughness: 0.95, side: THREE.DoubleSide });
+  MAT['c:plaster'] = fl({ color: 0xe9e9e4, roughness: 0.95, side: THREE.DoubleSide });
   MAT['c:slats'] = fl({ color: 0xffffff, map: TEX.slats, roughness: 0.8, side: THREE.DoubleSide });
   MAT.lightPanel = std({ color: 0xf6f7f8, emissive: 0xfff6e8, emissiveIntensity: 0.55, roughness: 0.4 }); MAT.lightPanel.userData.exportGlow = 0.55;
   // windows, doors, stairs
@@ -205,9 +196,9 @@ function buildSchoolMaterials() {
   MAT.skirting = std({ color: 0x4f545a, roughness: 0.5 }); // coved vinyl skirting
   INTERIOR_MATS.push(MAT.tread, MAT.skirting);
   Object.assign(UVS, {
-    'p:paint': 3, 'p:tiles': 2.4, 'x:render': 2, 'x:stone': 2, 'x:sen': 2, 'x:metal': 2, 'x:plinth': 2, 'x:reveal': 2,
-    'f:terrazzo': 6, 'f:vinylBlue': 3, 'f:vinylWarm': 3, 'f:vinylGrey': 3, 'f:vinylSoft': 3, 'f:rubber': 3, 'f:tiles': 2.4, 'f:carpet': 2,
-    'f:carpetWarm': 2, 'f:wood': 2, 'f:concrete': 3, 'c:tile': 2.4, 'c:plaster': 3, 'c:slats': 2, tread: 3, bronze: 2,
+    'p:paint': 1.5, 'p:tiles': 1.2, 'x:render': 1, 'x:stone': 2, 'x:sen': 1, 'x:metal': 2, 'x:plinth': 1, 'x:reveal': 1,
+    'f:terrazzo': 2.4, 'f:vinylBlue': 2, 'f:vinylWarm': 2, 'f:vinylGrey': 2, 'f:vinylSoft': 2, 'f:rubber': 1, 'f:tiles': 1.2, 'f:carpet': 2,
+    'f:carpetWarm': 2, 'f:wood': 2, 'f:concrete': 1.5, 'c:tile': 2.4, 'c:plaster': 1.5, 'c:slats': 1.6, tread: 2.4, bronze: 2,
   });
   retainedMaterials();
   for (const k of ['p:paint', 'p:tiles',
