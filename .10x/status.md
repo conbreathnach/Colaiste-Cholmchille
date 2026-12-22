@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 5 on `main`. Version 6 is on branch `dev-v6` and goes to `main` only after every check has passed.
+**Live:** Version 6.3 (22 December, 12:10 UTC: 6.1 brought the real landscape, walking range, drone and travel list; 6.2 field walls, hedges, trees and the old stair tower) on `main` and the artifact. Work goes on in `dev-v6`; each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
@@ -14,10 +14,15 @@
 | Strand | State |
 |---|---|
 | imagery, dem, vectors, grounds, travel, parking, props (round 1) | merged |
+| nearworld (land, roads, houses, walls, hedges, trees) | merged to f76c47c; 69bff6d (collisions) to merge; polish going on |
+| farworld (sea, islands, mountains, sky) | merged to 6264564; 4a3b3a5 (cliff gaps) to merge; polish going on |
+| ext1955 (outside of the 1955 school and the special-needs wing) | merged to 2311619; entrance ramp, steps, handrails, stone texture going on |
+| shell (walls of the retained building) | merged to 162d407 (stair tower, lobby, link); special-needs wing and front block going on |
+| rooms (inner walls and doors of the new building) | base merged in (0aa7798), toilets being refitted, then to merge |
+| actors (people, vehicles, trees) | running, nothing merged yet |
 | intspecial (plan corrections) | merged; furniture still to do |
-| nearworld, farworld, ext1955, rooms, shell, actors | running (22 December, 06:50) |
 | props2 (second round on the small objects), extnew, intspecial, neighbours | next free places |
-| landmarks (after farworld), finishes, intclass, intpublic, intcare (after rooms and shell) | next wave, as fresh helpers |
+| landmarks, finishes, intclass, intpublic, intcare | next wave, as fresh helpers |
 | second swarm: independent checks | after the merges |
 
 **Found by the plan overlays:** the second floor sat 0.51 m too far south (wrong sheet offset), the old stair tower was 5.7 m wide

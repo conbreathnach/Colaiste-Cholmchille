@@ -9,7 +9,7 @@
 ## What's modelled
 
 - **Every room on all three floors**: walls, door openings, windows, floors, ceilings and lights.
-- **164 doors**, 7 staircases and 2 lifts. Stairwells are open from floor to floor, with plastered soffits and strings under the flights.
+- **Over 170 doors**, 7 staircases and 2 lifts. Stairwells are open from floor to floor, with plastered soffits and strings under the flights.
 - **The outside**, following the elevations: window pairs with timber panels, the hall's colonnade and clerestory, the glazed stair tower, and the metal-clad top floor with its butterfly roof.
 - **The 1955 school house** in stone with a slate roof, and the refurbished 1990s/2013 special-needs wing.
 - **Roofs and rainwater**:
@@ -19,7 +19,7 @@
   - where a stair core rises above a lower roof, its wall comes down to meet that roof, and the south wing's mono-pitch roof stops cleanly against the atrium stair core.
 - **The site**: plaza, set-down lane, car park, ballcourt and pitch.
 - **The real place around it**, from map data and satellite pictures:
-  - about 2.4 km each way: the shape of the ground, the shore, streams and lakes, the R336 and the side roads with their names, and the buildings where they stand. You can walk all of it;
+  - about 2.4 km each way: the shape of the ground, the shore, streams and lakes, the R336 and the side roads with their names, the buildings where they stand, and the stone field walls. You can walk all of it;
   - beyond that, the land, sea and coast for about 50 km: Galway city, the Burren, the Cliffs of Moher, the Aran Islands and the Connemara mountains, in their true directions from the school.
 
 ### Fit-out (about 7,000 pieces, laid out to the Department of Education design guides)

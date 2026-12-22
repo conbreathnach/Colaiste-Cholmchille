@@ -331,7 +331,7 @@ function buildSiteWorks() {
   }
   // bus shelter
   { // glazed bus shelter at the bus set-down
-    const g = S.g('steel'); const x0 = 63, x1 = 69, z0 = 8.4, z1 = 9.9;
+    const g = S.g('steel'); const x0 = 62.3, x1 = 67.2, z0 = 8.4, z1 = 9.9;   // clear of the tree pit and of the curved steps
     for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.6, z - 0.05, z + 0.05);
     g.box(x0 - 0.2, x1 + 0.2, 2.5, 2.62, z0 - 0.3, z1 + 0.2);
     S.g('shelterGlass').face([V3(x0, 0.2, z0), V3(x1, 0.2, z0), V3(x1, 2.4, z0), V3(x0, 2.4, z0)], 1, V3(66, 1, 12));
@@ -444,6 +444,7 @@ function buildSetDown(S) {
   kerbBand(S, [[CROSS_X[0], 12.975], [CROSS_X[1], 12.975]], 0.25, 0.11, 0); // dropped at the crossing
   kerbBand(S, [[CROSS_X[1], 12.975], [75.4, 12.975], [77.7, 9.975], [85.1, 9.975], [86.5, 10.575], [92, 10.575]], 0.25, 0.16, 0);
   surf(S, 'paving', [[62.8, 10.45], [64.9, 12.86], [75.4, 12.86], [77.25, 10.45]], Y_PAVE);
+  surf(S, 'paving', [[75.4, 9.85], [75.4, 10.45], [77.25, 10.45], [77.7, 9.85]], Y_PAVE);
   surf(S, 'asphalt', [[75.4, 10.72], [77.7, 10.05], [85.1, 10.05], [86.5, 10.72]], Y_ROAD);
   // accessible space with tactile kerb ramps at both ends
   line(78.1, 10.12, 78.1, 13.1); line(85.05, 10.12, 85.05, 13.1); line(78.1, 13.1, 85.05, 13.1);
