@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 6.3 (22 December, 12:10 UTC: 6.1 brought the real landscape, walking range, drone and travel list; 6.2 field walls, hedges, trees and the old stair tower) on `main` and the artifact. Work goes on in `dev-v6`; each release goes to `main` only after every check has passed.
+**Live:** Version 6.4 (22 December, 12:10 UTC: 6.1 brought the real landscape, walking range, drone and travel list; 6.2 field walls, hedges, trees and the old stair tower) on `main` and the artifact. Work goes on in `dev-v6`; each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
