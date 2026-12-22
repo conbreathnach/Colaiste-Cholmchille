@@ -93,6 +93,7 @@ class PGeo {
   }
   // box with rounded corners seen along an axis (r = corner radius; seg 1 = chamfer, 28 triangles; seg 2 = 44)
   slab(x0, x1, y0, y1, z0, z1, r, col, axis = 'y', seg = 1) {
+    if (x0 > x1) [x0, x1] = [x1, x0]; if (y0 > y1) [y0, y1] = [y1, y0]; if (z0 > z1) [z0, z1] = [z1, z0];
     const [u0, u1, v0, v1, a0, a1] = axis === 'y' ? [x0, x1, z0, z1, y0, y1] : axis === 'x' ? [z0, z1, y0, y1, x0, x1] : [x0, x1, y0, y1, z0, z1];
     const pts = [];
     for (const [cu, cv, a] of [[u1 - r, v1 - r, 0], [u0 + r, v1 - r, 1], [u0 + r, v0 + r, 2], [u1 - r, v0 + r, 3]])
