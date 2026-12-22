@@ -135,7 +135,7 @@ function buildSiteDetail() {
 
   // ---- signs: school name at the road, assembly points, notice board, fingerpost, Slí na Sláinte, orienteering ----
   for (const x of [50.6, 93.2]) { putX('postSign', x, 0.04, 19.15, -Math.PI / 2, null, [1, 1, 2.67]); signQuad(schoolSignCell(), x, 1.65, 19.15 + 0.002, -Math.PI / 2, 2.36, 0.84, 'sign', 0, true); }
-  for (const [x, y, z, rot] of [[26.8, Y_PAVE, 8.9, -Math.PI / 2], [40.0, Y_PITCH, -62.3, -Math.PI / 2]]) { putX('postSign', x, y, z, rot); signQuad(assemblyCell(), x, y + 1.65, z + 0.002, rot, 0.76, 0.87, 'sign', 0, true); }
+  for (const [x, y, z, rot] of [[26.8, Y_PAVE, 8.9, -Math.PI / 2], [40.0, Y_PITCH + 0.03, -62.3, -Math.PI / 2]]) { putX('postSign', x, y, z, rot); signQuad(assemblyCell(), x, y + 1.65, z + 0.002, rot, 0.76, 0.87, 'sign', 0, true); }
   putX('noticeBoardX', 49.6, Y_PAVE, 9.7, -Math.PI / 2); signQuad(noticeCell(), 49.6, Y_PAVE + 1.5, 9.72, -Math.PI / 2, 1.14, 0.88, 'sign', 0, true);
   { // fingerpost pointing at the real destinations
     const px = 37.6, pz = 5.6; putX('signpost', px, Y_PAVE, pz, 0);
@@ -149,7 +149,7 @@ function buildSiteDetail() {
     });
   }
   for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -42, 0], [20, terraceZ(20) - 1.2, Math.PI / 2], [60, terraceZ(60) - 1.2, Math.PI / 2], [96.0, -52.0, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
-  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [95.6, -12.0], [45.0, -52.4], [76.6, -66.5], [84.3, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH : siteY(x, z)), z, R() * 3);
+  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [95.6, -12.0], [45.0, -52.4], [76.6, -66.5], [84.3, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE + 0.03 : siteY(x, z)), z, R() * 3);
 
   // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----
   const yG = Y_PITCH + 0.07;
@@ -169,15 +169,15 @@ function buildSiteDetail() {
   putX('parkBench', 87.0, Y_PAVE + 0.06, -21.0, 0, null, [0.9, 1, 0.75]);
   for (const [x, z] of [[88.4, -17.4], [90.6, -21.0]]) { // wind chimes hang from the arm of a timber post
     const yb = Y_PAVE + 0.06;
-    putX('unitBox', x, yb + 1.0, z, 0, '#8b6b43', [0.08, 2.0, 0.08]); putX('unitBox', x - 0.25, yb + 2.12, z, 0, '#8b6b43', [0.55, 0.05, 0.05]);
-    putX('windChime', x - 0.45, yb + 2.095, z, 0);
+    putX('unitBox', x, yb + 1.0, z, 0, '#8b6b43', [0.08, 2.0, 0.08]); putX('unitBox', x - 0.25, yb + 1.975, z, 0, '#8b6b43', [0.55, 0.05, 0.05]);
+    putX('windChime', x - 0.45, yb + 1.95, z, 0);
   }
 
   // ---- walled and covered bin store (SDG 02-03 11.6 c) with Eurobins ----
   { const g = S.g('render'), x0 = 96.6, x1 = 99.4, z0 = -44.3, z1 = -40.5, h = 1.9;
     g.box(x0, x1, Y_PAVE, Y_PAVE + h, z0, z0 + 0.2); g.box(x0, x1, Y_PAVE, Y_PAVE + h, z1 - 0.2, z1); g.box(x0, x0 + 0.2, Y_PAVE, Y_PAVE + h, z0, z1);
     S.g('steel').box(x0 - 0.1, x1 + 0.3, Y_PAVE + h + 0.25, Y_PAVE + h + 0.32, z0 - 0.1, z1 + 0.1);
-    for (const z of [z0 + 0.1, z1 - 0.1]) S.g('steel').box(x1 + 0.1, x1 + 0.2, Y_PAVE, Y_PAVE + h + 0.25, z - 0.05, z + 0.05);
+    for (const z of [z0 + 0.1, z1 - 0.1]) S.g('steel').box(x1 + 0.1, x1 + 0.2, Y_PAVE, Y_PAVE + h + 0.3, z - 0.05, z + 0.05);
     S.g('timber').box(x1, x1 + 0.1, Y_PAVE + 0.1, Y_PAVE + 1.7, z0 + 0.15, z0 + 1.6); // hung on the post, open
     [['#2e7d32', -43.6], ['#1565c0', -42.4], ['#6d4c41', -41.2]].forEach(([col, z]) => putX('eurobin', 97.6, Y_PAVE, z, 0, col)); }
 
@@ -187,7 +187,7 @@ function buildSiteDetail() {
     for (let z = z0 + 2; z < z1; z += 2) lineMark(S, 'kerb', x0, z, x1, z, 0.03, 0.105);
     fenceLine(S, [[x0 - 0.05, z0], [x0 - 0.05, z1]], 2.0, 2.5, false, 'steel');
     for (let z = z0; z < z1 - 0.1; z += 2.5) S.g('netting').face([V3(x0 - 0.05, 0.12, z), V3(x0 - 0.05, 0.12, z + 2.5), V3(x0 - 0.05, 2.0, z + 2.5), V3(x0 - 0.05, 2.0, z)], 1, V3(0, 1, z + 1.25));
-    for (const [x, z] of [[x0 + 0.2, -12.0], [x0 + 0.2, -6.2]]) S.g('steel').box(x - 0.05, x + 0.05, 0.1, 2.7, z - 0.05, z + 0.05);
+    for (const [x, z] of [[x0 + 0.2, -12.0], [x0 + 0.2, -6.2]]) S.g('steel').box(x - 0.05, x + 0.05, 0.1, 2.76, z - 0.05, z + 0.05);
     S.g('steel').box(x0, x1 + 0.2, 2.7, 2.78, -12.2, -6.0);
     S.g('stone').box(-4.2, -4.0, 0.1, 0.9, -17.2, -16.0); S.g('stone').box(-4.0, -3.4, 0.1, 0.9, -16.2, -16.0); // block-laying practice L, against the fence
     S.g('render').box(-4.2, -4.0, 0.1, 0.7, -10.6, -9.4); } // rendering practice panel under the canopy
@@ -214,8 +214,7 @@ function buildSiteDetail() {
     const c = door.center, n = door.nrm, y = door.d.base;
     const inside = roomAt(c.x + n.x * 0.8, c.z + n.z * 0.8, y + 0.2);
     const s = inside ? -1 : 1, fx = n.x * s, fz = n.z * s, rot = Math.atan2(-fz, fx);
-    const yl = door.d.head + 0.35, wf = wallFaceNear(c.x, yl, c.z, 0.9, fx, fz);
-    const ox = wf ? wf.x : c.x + fx * 0.15, oz = wf ? wf.z : c.z + fz * 0.15;
+    const yl = door.d.head + 0.35, ox = c.x + fx * 0.15, oz = c.z + fz * 0.15;
     if (insideFoot(ox, oz)) continue;
     putX('wallLight', ox, yl, oz, rot); putX('wallLightLens', ox, yl, oz, rot);
   }

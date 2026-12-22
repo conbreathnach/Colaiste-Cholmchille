@@ -376,11 +376,11 @@ function buildSiteWorks() {
   for (const x of [47.8, 52.2, 60.3, 76, 90]) tree(TREE_SITE, x, 7.2, rr(0.85, 1.05));
   { // glazed bus shelter at the bus set-down
     const g = S.g('steel'); const x0 = 63, x1 = 69, z0 = 8.4, z1 = 9.9;
-    for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.5, z - 0.05, z + 0.05);
+    for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.6, z - 0.05, z + 0.05);
     g.box(x0 - 0.2, x1 + 0.2, 2.5, 2.62, z0 - 0.3, z1 + 0.2);
     S.g('shelterGlass').face([V3(x0, 0.2, z0), V3(x1, 0.2, z0), V3(x1, 2.4, z0), V3(x0, 2.4, z0)], 1, V3(66, 1, 12));
     S.g('door').box(x0 + 0.3, x1 - 0.3, 0.45, 0.5, z0 + 0.1, z0 + 0.5);
-    for (const x of [x0 + 0.7, (x0 + x1) / 2, x1 - 0.7]) g.box(x - 0.03, x + 0.03, Y_PAVE, 0.45, z0 + 0.2, z0 + 0.4); // bench legs
+    for (const x of [x0 + 0.7, (x0 + x1) / 2, x1 - 0.7]) g.box(x - 0.03, x + 0.03, Y_PAVE, 0.48, z0 + 0.2, z0 + 0.4); // bench legs
   }
   // sheltered bike parking: NE (diagonal) and W
   function bikeShelter(ax, az, bx, bz) {
@@ -417,7 +417,7 @@ function buildSiteWorks() {
     S.g('steel').box(xm - 0.08, xm + 0.08, Y_PITCH, Y_PITCH + 3.4, zp - 0.08, zp + 0.08);
     S.g('steel').box(xm - 0.06, xm + 0.06, Y_PITCH + 3.2, Y_PITCH + 3.32, zp, zp + dir * 1.1);
     S.g('white').box(xm - 0.9, xm + 0.9, Y_PITCH + 2.9, Y_PITCH + 3.95, zp + dir * 1.1 - 0.03, zp + dir * 1.1 + 0.03);
-    S.g('door').box(xm - 0.23, xm + 0.23, Y_PITCH + 3.04, Y_PITCH + 3.07, zp + dir * 1.25 - 0.23, zp + dir * 1.25 + 0.23);
+    S.g('door').box(xm - 0.23, xm + 0.23, Y_PITCH + 3.04, Y_PITCH + 3.07, zp + dir * 1.36 - 0.23, zp + dir * 1.36 + 0.23);
   }
   // Wastewater treatment: 4 tanks, kiosk, fence; sand polishing filter mound with willows; wildflower meadow
   for (const [x, z] of [[81.5, -98.8], [84.9, -98.8], [81.5, -95.4], [84.9, -95.4]]) S.g('concrete').cyl(x, z, 1.35, Y_PITCH - 0.2, Y_PITCH + 0.35, 20);
@@ -444,7 +444,7 @@ function buildSiteWorks() {
       g.face([V3(90.3, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(94.9, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(94.9, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r), V3(90.3, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r)], 1, V3(92.6, 1.0, z));
       for (const [xe, xt] of [[90.3, 90.05], [94.9, 95.15]]) g.face([V3(xe, 1.0 + Math.sin(a) * r, z + Math.cos(a) * r), V3(xe, 1.0 + Math.sin(a2) * r, z + Math.cos(a2) * r), V3(xt, 1.0, z)], 1, V3(92.6, 1.0, z)); // shallow domed ends
     }
-    for (const x of [91.0, 94.2]) { S.g('concrete').box(x - 0.15, x + 0.15, Y_PAVE + 0.03, 0.62, z - 0.42, z + 0.42); S.g('steel').box(x - 0.17, x + 0.17, 0.5, 0.56, z - 0.36, z + 0.36); } // saddles up to the tank
+    for (const x of [91.0, 94.2]) { S.g('concrete').box(x - 0.15, x + 0.15, Y_PAVE + 0.03, 0.62, z - 0.42, z + 0.42); S.g('steel').box(x - 0.17, x + 0.17, 0.5, 0.59, z - 0.36, z + 0.36); } // saddles up to the tank
   }
   const co = new Part('Caretaker_Office', G.site);
   co.g('render').box(90.7, 96.4, 0, 3.0, -39.4, -37.0);
