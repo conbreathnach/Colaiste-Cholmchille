@@ -632,11 +632,10 @@ function definePrefabs() {
   });
 
   // ---- reception, dining and staff ----
-  prefab('servery', 'prop', (P) => { // 3.6 m servery counter with fire-rated roller shutter (SDG 02-03 9.1)
-    P.box(-0.35, 0.35, 0, 0.9, -1.8, 1.8, '#d9d6cf'); P.box(-0.4, 0.4, 0.9, 0.94, -1.82, 1.82, PC.chrome);
-    P.box(0.35, 0.55, 0.85, 0.88, -1.8, 1.8, PC.chrome); for (const z of [-1.6, 1.6]) P.box(0.45, 0.48, 0.0, 0.85, z - 0.015, z + 0.015, PC.chrome);
-    P.box(-0.45, -0.2, 2.25, 2.5, -1.85, 1.85, '#bfc5c9'); for (const z of [-1.82, 1.82]) P.box(-0.4, -0.3, 0.94, 2.25, z - 0.03, z + 0.03, '#bfc5c9');
-    P.box(-0.3, 0.25, 0.94, 1.16, -1.2, 0.2, '#d6dcdf'); for (let k = 0; k < 4; k++) P.box(-0.25, 0.2, 1.16, 1.17, -1.15 + k * 0.33, -0.87 + k * 0.33, '#9aa3a8');
+  prefab('servery', 'prop', (P) => { // 3.6 m counter below the serving hatch, its back on the wall: worktop, tray rail, warm display (SDG 02-03 9.1)
+    P.box(0.02, 0.56, 0, 0.9, -1.8, 1.8, '#d9d6cf'); P.box(0, 0.6, 0.9, 0.94, -1.82, 1.82, PC.chrome);
+    P.box(0.56, 0.74, 0.85, 0.88, -1.8, 1.8, PC.chrome); for (const z of [-1.6, 1.6]) P.box(0.65, 0.68, 0.0, 0.85, z - 0.015, z + 0.015, PC.chrome);
+    P.box(0.05, 0.49, 0.94, 1.16, -1.2, 0.2, '#d6dcdf'); for (let k = 0; k < 4; k++) P.box(0.09, 0.45, 1.16, 1.17, -1.15 + k * 0.33, -0.87 + k * 0.33, '#9aa3a8');
   });
   prefab('drinksFridge', 'glow', (P) => { P.box(0.13, 0.14, 0.2, 1.82, -0.28, 0.28, '#d8eef6'); }); // lit back of the chiller
   prefab('drinksFridgeBody', 'prop', (P) => { // glazed drinks chiller with shelves of bottles

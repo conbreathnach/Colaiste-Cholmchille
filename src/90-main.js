@@ -88,6 +88,7 @@ function frame() {
   // the sky reflection map is rebuilt at most ~3 times a second while the time slider moves
   if (envDirty && elapsed - lastEnvT > 0.3) { updateEnv(SKY); lastEnvT = elapsed; }
   for (const f of HOOK.frame) f(dt, elapsed);
+  stepViewShift(dt);
   updateLabels();
   updateRoomTags();
   updateCompass();
@@ -105,8 +106,6 @@ function setInteriors(on) {
   INTERIOR_ON = on;
   if (on) camera.layers.enable(INTERIOR_LAYER); else camera.layers.disable(INTERIOR_LAYER);
   glassForInteriors();
-  const n = on || PEOPLE.firstIndoor === undefined ? PEOPLE.length : PEOPLE.firstIndoor;
-  for (const k in PM) PM[k].count = n;
 }
 function updateInteriors() {
   const want = MODE === 'walk' || CUT.level !== 'all' || IBOX.distanceToPoint(camera.position) < (INTERIOR_ON ? 46 : 34);
@@ -156,20 +155,19 @@ function governResolution(dt) {
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
-  camera.fov = w < h ? 62 : 50;
-  camera.updateProjectionMatrix();
+  setLens();
   renderer.setSize(w, h, false);
 }
 window.addEventListener('resize', onResize);
 onResize();
-camera.position.set(...fitCam(PLACES[0].cam, PLACES[0].tgt));
+{ const s = shotOf(PLACES[0]); camera.position.set(...s.cam); controls.target.set(...s.tgt); }
 init();
 for (const [id, m] of [['qSmooth', 'smooth'], ['qAuto', 'auto'], ['qSharp', 'sharp']]) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setQuality(m)); }
 { let q = null; try { q = localStorage.getItem('cc-quality'); } catch (e) { /* storage unavailable */ } setQuality(q === 'smooth' || q === 'sharp' ? q : 'auto', false); }
 window.__scene = scene; window.__cam = camera; window.__renderer = renderer; window.__THREE = THREE; window.__PROP = PROP;
 window.__renderInfo = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, dpr: renderer.getPixelRatio() });
 window.__view = (cam, tgt, labels = false) => { setMode('orbit', false); cancelFlight(); controls.autoRotate = false; camera.position.set(...cam); controls.target.set(...tgt); controls.update(); LABELS_ON = labels; };
-window.__dbg = { MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
+window.__dbg = { bakeFigure, propTop, updatePeople, siteBlocked, WALKERS, FIG, MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
   fixRatio: (r) => { QUALITY.cap = QUALITY.min = r; RES.stuck = true; setRatio(r); } };
 window.__app = { selectPlace, applyTime, setBefore, startWalk, setMode, closePanels, startTour, setHighlight, setCut, hideCard: () => { document.getElementById('placeCard').hidden = true; },
   walkState: () => ({ x: walk.x, z: walk.z, y: walk.y, room: (roomAt(walk.x, walk.z, walk.y) || {}).name }), press: (code, on) => { walk.keys[code] = on; },
@@ -197,5 +195,5 @@ window.__perf = () => {
     info.shadowList = L;
   }
   let meshes = 0, casters = 0; scene.traverse((o) => { if (o.isMesh && o.visible) { meshes++; if (o.castShadow) casters++; } });
-  return Object.assign(info, { meshes, casters, people: PEOPLE.length, interiors: INTERIOR_ON, peopleDrawn: PM.torso.count });
+  return Object.assign(info, { meshes, casters, people: PEOPLE.length, interiors: INTERIOR_ON, peopleDrawn: FIG.drawn });
 };

@@ -127,8 +127,9 @@ function safetyPass() {
     const d0 = faceDist(inRoom, I.c, fx, fz);
     CUR_FY = inRoom.y;
     // illuminated exit sign above the door, on the room-side face of the wall
-    const de = door.d.top ? 0.07 : d0;   // under a light carried on over the door the sign sits on the transom
-    const ex = I.c.x + fx * (de + 0.02), ez = I.c.z + fz * (de + 0.02), ey = door.d.head + (door.d.top ? 0.1 : 0.2);
+    const lv = BLD.levels.find((q) => q.id === door.L), over = door.d.top && existingAt(door.L, I.c.x, I.c.z) && retainedCeiling(lv, I.c.x + fx * (d0 + 0.3), I.c.z + fz * (d0 + 0.3)) > door.d.top + 0.34;
+    const de = door.d.top && !over ? 0.07 : d0;   // under a light carried on over the door the sign sits on the transom, or on the wall above where there is room
+    const ex = I.c.x + fx * (de + 0.02), ez = I.c.z + fz * (de + 0.02), ey = over ? door.d.top + 0.2 : door.d.head + (door.d.top ? 0.1 : 0.2);
     put('exitBox', ex, ey, ez, rot);
     signQuad(exitCell('none'), ex + fx * 0.031, ey, ez + fz * 0.031, rot, 0.335, 0.125, 'lit');
     // manual call point beside the door, extinguishers further along the wall
