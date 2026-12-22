@@ -2,7 +2,7 @@
 // Walking inside and around the school: floors, stairs, ramps, lifts, doors
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
-const LEVEL_SPAN = { G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
+const LEVEL_SPAN = { LG: [-1.45, 1.2], G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
   const fill = (g, r, v = 1) => {
@@ -15,6 +15,9 @@ function buildWalkData() {
     for (const r of L.coll) fill(g, r);
     WK.grids[L.id] = g;
   }
+  WK.grids.LG = new Uint8Array(nx * nz); // walls that only stand on the lower ground level (screen under the half landing of the atrium stairs)
+  for (const r of LVL.G.collLow || []) fill(WK.grids.LG, r);
+  for (const r of LVL.G.inner || []) if (r[5] === 'panels') fill(WK.grids.G, r);
   for (const st of BLD.stairs) for (const w of st.walls || []) if (w[1] - w[0] < 0.2) fill(WK.grids.G, w); // walls beside the flights
   for (const st of BLD.stairs) for (const [ax, az, bx, bz, y] of st.guards || []) { // balustrades round stair wells
     const L = [...BLD.levels].filter((q) => q.id !== 'E' && q.y <= y + 0.01).sort((p, q) => q.y - p.y)[0];
@@ -157,6 +160,7 @@ function updateLifts(dt) {
       if (Math.abs(L.target - L.y) <= 0.001) { L.y = L.target; L.moving = false; L.hold = 5; }
     } else L.moving = false;
     L.car.position.y = L.y;
+    if (L.rear) L.rear.visible = Math.abs(L.y - L.def.rear) > 0.04;
   }
 }
 function liftContaining(x, z, y) {

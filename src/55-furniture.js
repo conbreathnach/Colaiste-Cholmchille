@@ -67,6 +67,16 @@ function sideBlocks(r, S, top) {
     if ((W.kind === 'view' ? S.alongX !== (W.dir === 'N') : s !== S.s) || Math.abs(W.plane - S.c) > 0.8) continue;
     if (W.sill - r.y < top && W.a1 > S.a0 && W.a0 < S.a1) out.push([W.a0 - 0.05, W.a1 + 0.05]);
   }
+  // wall pieces and small rooms standing in front of this side (wall stubs, ducts, hoist cupboard)
+  const near = Math.min(S.c, S.c - S.out * 0.6), far = near + 0.6;
+  for (const [x0, x1, z0, z1] of [...(L.inner || []), ...L.rooms.filter((q) => q.rect && q.code !== r.code).map((q) => q.rect)]) {
+    const [c0, c1, a0, a1] = S.alongX ? [z0, z1, x0, x1] : [x0, x1, z0, z1];
+    if (c0 < far - 0.02 && c1 > near + 0.02 && a1 > S.a0 + 0.02 && a0 < S.a1 - 0.02) out.push([a0 - 0.05, a1 + 0.05]);
+  }
+  for (const d of L.doors) if (d.screen && S.alongX !== (d.ax === 'x')) { // corridor doors stand open against the walls
+    const p = S.alongX ? d.x : d.z, e = p + (d.sw || 1) * d.w / 2;
+    if (Math.abs(S.c - (S.alongX ? d.z : d.x)) < d.w / 2 + 0.4) out.push([Math.min(p, e) - 0.15, Math.max(p, e) + 0.1]);
+  }
   return out;
 }
 // a wall at (x, z) at the height of room r's fittings: wallAt also counts the floor below (its band reaches 3.9 m),
@@ -680,6 +690,9 @@ function furnishKitchenette(r, maxRuns = 6) { // kitchens: staff kitchenette, GP
   const F = roomFrame(r), occ = [];
   let n = 0;
   const servery = /Servery/i.test(r.name);
+  if (r.code === 'R.002') { // plan: counter behind the serving hatch
+    fb(38.94, F.y + 0.44, -32.85, 0.58, 0.88, 3.1, 0, '#d9d6cf'); fb(38.93, F.y + 0.9, -32.85, 0.62, 0.04, 3.14, 0, '#c8ced2'); occ.push([38.6, 39.25, -34.42, -31.25]);
+  }
   for (const s of ['x0', 'x1', 'z0', 'z1']) {
     for (const a of slots(runsClear(r, s, { top: 1.4, min: 1.2 }, occ, 0.62), 1.2, 0.02)) {
       if (n >= maxRuns) break;
@@ -1024,6 +1037,10 @@ function furnishStore(r) {
   if (/kiln/i.test(r.name)) return furnishKiln(r);
   if (/Cloak/i.test(r.name)) return furnishCloak(r);
   if (/Photocopy/i.test(r.name)) return furnishCopy(r);
+  if (/Hoist/i.test(r.name)) { // goods hoist between the floors: guide rails and platform
+    for (const s of [-1, 1]) fb(F.cx + 0.3, r.y + 1.3, F.cz + s * 0.35, 0.06, 2.6, 0.08, 0, C.grey);
+    fb(F.cx, r.y + 0.06, F.cz, 0.62, 0.12, 1.1, 0, C.steel); return;
+  }
   const occ = [], doors = doorPts(r);
   if (/GP room store|General storage/i.test(r.name)) { // stacked exam desks and chairs
     for (let k = 0; k < 5 && -F.L / 2 + 0.6 + k * 0.7 < F.L / 2 - 1.4; k++) { const a = -F.L / 2 + 0.6 + k * 0.7, [x, z] = F.toW(a, -F.W / 2 + 0.6); if (nearDoor(doors, x, z, 1.0)) continue; for (let j = 0; j < 6; j++) put('chair', x, F.y + j * 0.08, z, F.rot(0), CHAIR_COLS[k % 6]); occ.push(frameBox(F, a, -F.W / 2 + 0.6, 0.55, 0.5)); }
@@ -1153,27 +1170,27 @@ function furnishLobby(r) {
 }
 function furnishAtrium(r) {
   const [x0, x1, z0, z1] = r.rect, y = r.y, doors = doorPts(r);
-  if (r.code === 'R.001a') { // servery counter with roller shutter, queue rail, dining tables
-    put('servery', 41.0, y, -31.2, 0);
-    for (let z = -35.3; z < -29.6; z += 1.4) { fb(42.0, y + 0.95, z, 0.05, 0.05, 1.2, 0, '#c8ced2'); fc(42.0, y + 0.48, z - 0.6, 0.025, 0.96, '#c8ced2'); }
-    put('drinksFridgeBody', 39.62, y, -35.6, 0); put('drinksFridge', 39.62, y, -35.6, 0);
-    for (const x of [43.4, 45.6]) for (let z = -35.6; z < -31; z += 2.4) {
-      table(x, y, z, 0.75, 2.0, Math.PI / 2, '#f1ece0');
-      for (const s of [-1, 1]) for (const k of [-0.6, 0.6]) { put('stool', x + s * 0.55, y, z + k, 0, '#2e8b57', 0.75); SEATS.push({ x: x + s * 0.55, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, stool: true }); }
+  if (r.code === 'R.001a') { // plan: counter along the servery wall below the hatch, queue rail, two rows of dining tables
+    put('servery', 39.9, y, -33.05, 0, null, [0.8, 1, 1]);
+    fb(39.9, y + 0.45, -36.0, 0.56, 0.9, 2.2, 0, '#d9d6cf'); fb(39.9, y + 0.92, -36.0, 0.64, 0.04, 2.24, 0, '#c8ced2');
+    for (let z = -36.2; z < -31.5; z += 1.4) { fb(41.35, y + 0.95, z, 0.05, 0.05, 1.2, 0, '#c8ced2'); fc(41.35, y + 0.48, z - 0.6, 0.025, 0.96, '#c8ced2'); }
+    put('drinksFridgeBody', 39.62, y, -29.3, 0); put('drinksFridge', 39.62, y, -29.3, 0);
+    for (const x of [43.13, 45.68]) for (const z of [-36.1, -33.3, -30.35]) {
+      table(x, y, z, 0.75, 1.9, Math.PI / 2, '#f1ece0');
+      for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) { put('stool', x + s * 0.55, y, z + k, 0, '#2e8b57', 0.75); SEATS.push({ x: x + s * 0.55, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, stool: true }); }
     }
-    put('bins3', 46.5, y, -29.8, -Math.PI / 2);
+    put('bins3', 47.13, y, -29.6, Math.PI);
     return;
   }
   // dining / social: long tables with benches, social benches, plants, water point, recycling
-  for (const x of [41.4, 45.3]) for (let z = z0 + 1.6; z < z1 - 1.5; z += 2.6) {
-    if (nearDoor(doors, x, z, 1.8)) continue;
-    table(x, y, z, 2.4, 0.75, Math.PI / 2, C.white);
+  for (const x of [43.13, 45.68]) for (const z of [-27.42, -23.82, -21.02, -18.28]) { // table positions of the plan
+    table(x, y, z, 1.9, 0.75, Math.PI / 2, C.white);
     for (const s of [-1, 1]) {
-      fb(x + s * 0.65, y + 0.45, z, 0.3, 0.04, 2.2, 0, C.teal); fb(x + s * 0.65, y + 0.22, z, 0.06, 0.44, 2.0, 0, C.grey);
-      for (const k of [-0.6, 0.6]) SEATS.push({ x: x + s * 0.65, y, z: z + k, h: s > 0 ? -Math.PI / 2 : Math.PI / 2, room: r.code, bench: true });
+      fb(x + s * 0.6, y + 0.45, z, 0.3, 0.04, 1.8, 0, C.teal); fb(x + s * 0.6, y + 0.22, z, 0.06, 0.44, 1.6, 0, C.grey);
+      for (const k of [-0.5, 0.5]) SEATS.push({ x: x + s * 0.6, y, z: z + k, h: s > 0 ? -Math.PI / 2 : Math.PI / 2, room: r.code, bench: true });
     }
   }
-  for (const [x, z] of [[40.2, z0 + 0.6], [46.6, z1 - 0.6]]) plant(x, y, z, 1.4);
+  for (const [x, z] of [[40.05, z0 + 0.4], [46.6, z1 - 0.6]]) plant(x, y, z, 1.4);
 }
 
 // ---- dispatch ----------------------------------------------------------------------

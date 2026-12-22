@@ -50,7 +50,8 @@ for L in LEVELS:
         code, name, typ, x0, x1, z0, z1 = s_[:7]; off = s_[7] if len(s_) > 7 else 0.0
         sp.append(dict(code=code, name=name, type=typ, rect=[x0, x1, z0, z1], off=off, y=L['y'] + off))
         lab[sl(x0, x1, z0, z1)] = len(sp) - 1
-    for q in INNER.get(L['id'], []): lab[sl(*q[:4])] = -1      # wall pieces that stand inside a room (stubs, privacy walls)
+    for q in INNER.get(L['id'], []):                           # wall pieces that stand inside a room (stubs, privacy walls)
+        if len(q) < 6: lab[sl(*q[:4])] = -1
     for (code, cx, cz, r) in L['scirc']:
         base = next((k for k, q in enumerate(sp) if q['code'] == code), None)
         if base is None:
@@ -67,6 +68,11 @@ for L in LEVELS:
             cover = np.where(M['foot'], np.minimum(cover, M['y']), cover)
     L['cover'] = cover
     L['topEff'] = np.where(cover < 50, np.minimum(L['top'], cover), L['top'])
+    L['low'] = np.zeros((NZ, NX), bool)
+    for q in INNER.get(L['id'], []):
+        if len(q) != 5: continue
+        s = sl(*q[:4]); L['topEff'][s] = np.minimum(L['topEff'][s], q[4])      # a wall piece that ends below the ceiling
+        if q[4] < L['y'] + 2.0: L['low'][s] = True                            # it stands on the level below: in the way only down there
 
 def floor_at(L, x, z):
     i = int((x - X0) / R); j = int((z - Z0) / R)
@@ -107,13 +113,13 @@ for L in LEVELS:
         ys = [s_['y'] for s_, k in sides if s_ is not None and s_['type'] not in ('void', 'stair', 'ramp')]
         ext = any(k == 'out' for _, k in sides)
         base = yexp if yexp is not None else (max(ys) if ys else L['y'])
-        head = base + KIND_H.get(kind, 2.2)
+        head = xt.get('head', base + KIND_H.get(kind, 2.2))
         outSide = 0
         if ext: outSide = -1 if sides[0][1] == 'out' else 1
         rec = dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(head, 3), ext=ext, out=outSide,
                    box=[round(bx0, 3), round(bx1, 3), round(bz0, 3), round(bz1, 3)], level=L['id'],
                    rooms=[(s_['code'] if s_ else None) for s_, k in sides])
-        rec.update(xt)
+        rec.update({k: v for k, v in xt.items() if k != 'head'})
         if 'sw' not in rec and not ext and kind in ('single', 'double'):     # a door opens into the room, away from the corridor (sw: 1 = towards +x / +z)
             cor = [s_ is not None and s_['type'] in CIRCULATION for s_, k in sides]
             if cor[0] != cor[1]: rec['sw'] = -1 if cor[1] else 1
@@ -558,6 +564,7 @@ for L in LEVELS:
         blocks = any(y0 < hi and y1 > lo for (y0, y1) in iv)
         if blocks: solid |= (sigmap == s_id)
     solid &= (L['doorid'] < 0)
+    L['collLow'] = [r2m(r) for r in greedy(solid & L['low'])]; solid &= ~L['low']
     solid |= L['curved']
     L['coll'] = [r2m(r) for r in greedy(solid)]
 
@@ -665,7 +672,7 @@ for L in LEVELS:
     out['levels'].append(dict(id=L['id'], y=L['y'],
         rooms=[dict(code=s['code'], name=s['name'], type=s['type'], rect=s.get('rect'), circle=s.get('circle'), y=round(s['y'], 3)) for s in L['sp']],
         faces=L['faces'], caps=L['caps'], doors=L['doorsOut'], windows=L['winsOut'], panels=L['panelsOut'], floors=L['floors'], ceils=L['ceils'],
-        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'], inner=[list(q) for q in INNER.get(L['id'], [])],
+        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'], inner=[list(q) for q in INNER.get(L['id'], [])], collLow=L['collLow'],
         foot=[list(f) for f in L['foot_src']] if 'foot_src' in L else None))
 for k, L in enumerate(LEVELS): out['levels'][k]['foot'] = [list(f) for f in (G.FOOT if L['id'] == 'G' else getattr(U, L['id'] + '_FOOT'))]
 js = json.dumps(out, separators=(',', ':'))

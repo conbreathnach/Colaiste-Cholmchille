@@ -217,7 +217,7 @@ function doorSignsPass() {
   // floor numbers at every stair and lift lobby
   for (const r of SCHOOL.rooms) {
     if (!r.rect || !/Stair lobby|Lift lobby|Landing|^Lobby$/i.test(r.name)) continue;
-    const lv = r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
+    const lv = r.y < -0.5 ? 3 : r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
     CUR_FY = r.y;
     for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.2, min: 0.7, margin: 0.25 })[0]; if (!run) continue; wallSign(r, s, (run[0] + run[1]) / 2, r.y + 1.75, floorCell(lv), 0.42, 0.158); claim(r, s, (run[0] + run[1]) / 2 - 0.25, (run[0] + run[1]) / 2 + 0.25); break; }
     CUR_FY = null;
