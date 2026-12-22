@@ -2,7 +2,7 @@
 // Travel: the Drone (free flight over the whole region), flights to real places, place names in the landscape
 // ---------------------------------------------------------------------------
 // Shared with other files: terrH(x, z) and WALK_BLOCK (75-walk.js), MODE/walk/controls/flight (80-ui.js).
-// The landscape helpers add place names with addWorldPlaces(list); a list is taken from near_vec / far_vec when they are read.
+// Place names come from the `places` lists of the map data (near_vec, far_vec).
 const TRAVEL_RECT = { x0: -38000, x1: 58000, z0: -50000, z1: 54000 }; // the data rectangle
 const FLY_MAX_Y = 4000;
 const SCHOOL_AT = { x: 50, z: -20 };
@@ -110,15 +110,12 @@ function addWorldPlaces(list) {
     NAMED.push({ x: p.x, z: p.z, ga: p.ga || '', en: p.en || '', rank: ki.rank + (ki.cls === 'peak' ? Math.min(Math.max(+p.y || 0, 0), 900) / 90 : 0), max: ki.max, cls: ki.cls, slot: -1, vis: false });
   }
 }
-// the map data arrives through worldJSON: take the place lists as they pass
-{
-  const readJSON = worldJSON;
-  worldJSON = async (name) => { // eslint-disable-line no-func-assign
-    const j = await readJSON(name);
-    try { if (j && (name === 'near_vec' || name === 'far_vec') && j.places) addWorldPlaces(j.places); } catch (e) { console.error(e); }
-    return j;
-  };
-}
+// read the place lists first (before the landscape is built from the same blocks) and leave the blocks in the page
+HOOK.world.unshift(async () => {
+  for (const name of ['far_vec', 'near_vec']) {
+    try { const b = await worldBlob(name, true); if (b) addWorldPlaces(JSON.parse(new TextDecoder().decode(b)).places); } catch (e) { console.error(e); }
+  }
+});
 function placeLine(p) { return p.ga && p.en && p.ga !== p.en ? `${p.ga} (${p.en})` : p.ga || p.en; }
 let _nearT = 0, _nearP = null;
 function nearestNamed(x, z) { // the closest named place of some size, for the readouts
@@ -338,8 +335,11 @@ function geoLabelsWanted() {
   if (MODE === 'walk' && insideFoot(walk.x, walk.z)) return false; // off while you are inside the building
   return true;
 }
-const _gp = new THREE.Vector3();
+const _gp = new THREE.Vector3(), _gray = new THREE.Ray(), _ghit = new THREE.Vector3();
 function labelVisible(cx, cy, cz, x, y, z, d) { // is the point hidden behind the land? a few samples along the sight line
+  // the school itself hides what is behind it
+  _gray.origin.set(cx, cy, cz); _gray.direction.set(x - cx, y - cy, z - cz).normalize();
+  if (_gray.intersectBox(IBOX, _ghit)) return false;
   if (d < 400) return true;
   const n = 12;
   for (let i = 1; i < n; i++) {

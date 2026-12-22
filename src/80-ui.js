@@ -457,7 +457,7 @@ function stepWalk(dt) {
   }
   // never stuck: pushing against something for a while moves you to the nearest free ground
   if (open && mag > 0.1 && Math.hypot(walk.x - x0, walk.z - z0) < speed * dt * 0.2 && performance.now() - walk.edgeT > 400) walk.stuckT += dt; else walk.stuckT = 0;
-  if (walk.stuckT > 2.5) { walk.stuckT = 0; walkUnstick(); }
+  if (walk.stuckT > 2.5) { walk.stuckT = 0; if (walkShutIn()) walkUnstick(); }
   if (performance.now() - walk.edgeT < 250 && performance.now() - walk.edgeMsgT > 12000) {
     walk.edgeMsgT = performance.now();
     toast(`This is the edge of the walkable map, ${(NEAR.h / 1000).toFixed(1)} km from the school. Switch to Drone to see further.`, 4200);
@@ -470,6 +470,14 @@ function stepWalk(dt) {
   callLiftsNear(walk.x, walk.z, walk.y);
   walk.hudT -= dt;
   if (walk.hudT <= 0) { walk.hudT = 0.2; updateWalkHud(); walkCameraRange(); }
+}
+function walkShutIn() { // no step possible in any direction: not just leaning on a shore or a cliff foot
+  const x = walk.x, z = walk.z, y = walk.y, w = walk.wet;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    if (tryStep(x + Math.cos(a) * 0.15, z + Math.sin(a) * 0.15)) { walk.x = x; walk.z = z; walk.y = y; walk.wet = w; return false; }
+  }
+  return true;
 }
 function walkUnstick() { // a spiral search for the nearest spot you can stand on
   for (let r = 1; r < 80; r += 1.5) for (let k = 0; k < 16; k++) {

@@ -710,6 +710,13 @@ body.panel-open .floors { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* Travel: touch buttons for running and flying, place names in the landscape */
+/* while moving, the title card is hidden: the readout takes its corner and leaves the buttons on the right clear */
+.walk-hud { left: max(16px, env(safe-area-inset-left, 0px)); transform: none; max-width: calc(100% - 32px - 480px); }
+body.walking .walk-hint, body.flying .walk-hint { top: calc(96px + env(safe-area-inset-top, 0px)); }
+.walk-hud > * { flex: none; }
+.walk-hud > .where { flex: 1 1 auto; }
+.walk-hud #flySub { white-space: normal; }
+.actions { justify-self: end; }
 .touch-pad {
   position: fixed;
   right: calc(22px + env(safe-area-inset-right, 0px));
@@ -756,8 +763,9 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
 .geo-label i { display: block; font: italic 400 10.5px/1.1 var(--font-ui); opacity: 0.88; }
 .geo-label.is-peak::after, .geo-label.is-island::after { content: ""; display: block; width: 5px; height: 5px; margin: 2px auto 0; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(10, 16, 14, 0.9); }
 @media (pointer: coarse) {
-  .mode-btn, .icon-btn { min-height: 44px; }
-  .icon-btn { min-width: 44px; }
+  .mode-btn, .icon-btn { min-height: 44px; min-width: 44px; }
+  .mode-btn { justify-content: center; }
+  .walk-hud .leave, .walk-hud #btnFlyLeave { min-width: 44px; }
   .walk-hud .leave, .walk-hud #btnFlyLeave { min-height: 44px; }
 }
 
@@ -802,10 +810,14 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
   .floors button { width: 42px; height: 34px; }
   .walk-hud { left: max(16px, env(safe-area-inset-left, 0px)); transform: none; top: calc(14px + env(safe-area-inset-top, 0px)); gap: 8px; padding: 6px 6px 6px 11px; width: calc(100% - 32px - 54px); max-width: none; }
   .walk-hud .jump button { min-width: 30px; padding: 0 6px; }
+  .walk-hint { left: 16px; transform: none; max-width: calc(100% - 32px - 54px); white-space: normal; border-radius: 12px; }
   body.sheet-open .floors { display: none; }
   .walk-hud .leave .txt { display: none; }
   .walk-hud #flyMain, .walk-hud #flySub { max-width: 100%; }
   .lift-panel { top: auto; bottom: calc(200px + env(safe-area-inset-bottom, 0px)); transform: none; }
+}
+@media (max-height: 500px) and (min-width: 721px) { /* a phone on its side: a shorter title card leaves room for the panels */
+  .brand .facts, .brand .sub { display: none; }
 }
 @media (max-width: 430px) {
   .mode-btn svg { display: none; }
