@@ -163,7 +163,7 @@ function safetyPass() {
     CUR_FY = r.y; put('sanitiser', sx, r.y, sz, S.rot); CUR_FY = null;
   }
   // refuge areas at upper-floor stairs: sign and emergency voice communication outstation
-  for (const code of ['R.132l', 'R.130l', 'R.204l', 'R.133', 'R.208']) {
+  for (const code of ['R.132l', 'R.130l', 'R.204l', 'R.133', 'R.208', 'ER.107']) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect && q.y > 1); if (!r) continue;
     CUR_FY = r.y;
     for (const s of ['x0', 'x1', 'z0', 'z1']) {

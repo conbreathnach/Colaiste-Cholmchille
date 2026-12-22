@@ -44,7 +44,22 @@ sheet: a wall face is the CENTRE of its line. The survey sheet of the 1995/2013 
 - Classroom block: ridge along x at z -41.15 (gables), body ridge along z at x 79.95 from z -40.9 to -16.9 with a hip at the road end, valleys to
   (74.5, -36) and (85.5, -36.2). Chimney x 79.6..81.5, z -32.1..-30.8. Rooflights 1.2 m square at (74.0, -37.7) and (81.3, -37.85). The tower has its own flat roof.
 
+## Done: 1. stair tower, lobby and link (all levels)
+- Tower ER.024/ER.107: was a circle 5.7 m across, now 3.2 m wide with a half round end (outside x 68.95..74.9, z -33.7..-30.5), wall 0.35. Dog-leg stair of 10 + 9 risers, half landing
+  (y 1.50) in the round end, 0.2 m open well, balustrade with glass on the well side, handrail on brackets on the wall side. Blank round wall inside and outside, own flat roof (5.46, parapet 0.42).
+- Lobby R.038: ends at the yard door (z -33.7) instead of z -29; passage R.038c, 1.55 m wide, leads along the tower into ER.023. Beam at z -37.07. The yard beside the tower is
+  open air now and paved like the court (landscape plan).
+- Link R.133: steps of 6 risers (z -37.0..-35.7), a low wall 0.35 thick, an open platform lift beside them, glazed end wall at z -33.75. "Plant" and "Store" are gone (not on the plan).
+  The roof plan draws the link as one flat roof with a fold; the part over the steps stays high (7.80) because the lower roof (5.40) would leave only 1.5 m headroom at the top step.
+- West face of the three storey wing beside the yard: x 67.25 on G and F (was 67.0 / 67.1), without windows as drawn.
+- Checks: walk2 routes up and down the tower, through both tower doors, lobby to passage, passage to link steps and first floor; facecheck and propwall as before.
+- `trace/gen.py`: half circle with its own wall thickness, roof type 'edge' (thin roof without parapet), `head`/`thick` for a door, VIEWS also on E and as outside windows, BLANK (no automatic
+  windows), LOW (walls below the ceiling), roofs of a lower level now also run under a level that only juts out.
+- Hard-coded positions changed in src: `40-site.js` PAVE_POLYS (yard x 67.2..74.7, z -33.8..-28.6); `50-school.js` oldWing() (same limits as wing() in gen.py); `58-fittings.js` refuge
+  list (+ ER.107); `75-walk.js` LEVEL_SPAN of G ends at 3.2 (someone on the old first floor bumped into the walls of the ground floor); `tools/walk2.json`.
+
 ## For others
+- `tools/walk2.json` "lab R.127 door" and `walk3.json` "technology prep (door z-24)" miss their doors since those doors moved to the plan positions (not from this branch).
 - The approved facade of this wing (windows, panels, doors) is on drawing 2402, page 6 of `2361125_plans_sections_elev_a.pdf`.
 
 ## Special-needs wing, ground floor: inner lines measured on fp-2 (about ±0.05 m)
