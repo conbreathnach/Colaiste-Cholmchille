@@ -1,5 +1,5 @@
 """Trace the thin field-boundary lines of the council's 1:2500 site map into simplified model-axes polylines
-(world/data/council_lines.json). The scan itself stays outside the repository (set LOCDIR). Check-only helper, run once.
+(world/council_lines.json). The scan itself stays outside the repository (set LOCDIR). Check-only helper, run once.
 Steps: dark thin strokes -> skeleton -> pixel graph -> polylines -> drop what lies on roads, buildings, text or the red site line."""
 import sys, os, json, math
 import numpy as np, cv2
@@ -103,5 +103,5 @@ if __name__ == '__main__':
     raw = main()
     near = json.load(open(os.path.join(HERE, 'data', 'near_vec.json')))
     f = [L.simplify(.9) for L in filtered(raw, near)]
-    json.dump([[(round(x, 1), round(z, 1)) for x, z in L.coords] for L in f], open(os.path.join(HERE, 'data', 'council_lines.json'), 'w'), separators=(',', ':'))
+    json.dump([[(round(x, 1), round(z, 1)) for x, z in L.coords] for L in f], open(os.path.join(HERE, 'council_lines.json'), 'w'), separators=(',', ':'))
     print(len(f), 'lines', round(sum(L.length for L in f) / 1000, 1), 'km')
