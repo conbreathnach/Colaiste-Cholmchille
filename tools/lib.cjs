@@ -23,4 +23,12 @@ async function launch(chromium, opts) {
   b.on('disconnected', release);
   return b;
 }
-module.exports = { launch };
+// waits until the model is built; stops at once when the page reports that it could not start (window.__bootError)
+async function ready(page, limit = 150000) {
+  for (const t = Date.now(); Date.now() - t < limit; await new Promise((r) => setTimeout(r, 250))) {
+    const s = await page.evaluate(() => (window.__ready === true ? 'ready' : window.__bootError || '')).catch(() => '');
+    if (s === 'ready') return; if (s) throw new Error('the page could not start: ' + s);
+  }
+  throw new Error(`the page was not ready after ${limit / 1000} s`);
+}
+module.exports = { launch, ready };

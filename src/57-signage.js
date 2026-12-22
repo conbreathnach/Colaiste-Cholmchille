@@ -24,7 +24,7 @@ const GA_NAMES = [
   [/shower|WC \/ changing/i, 'Cith agus Feistis', 'Shower & Changing'], [/GP hall/i, 'Halla Ilfheidhme', 'Multi-use Hall'], [/Dining/i, 'Bialann', 'Dining'],
   [/Atrium/i, 'Ceantar Sóisialta', 'Social Area'], [/Boiler/i, 'Seomra an Choire', 'Boiler Room'], [/Switch/i, 'Seomra Lasc', 'Switch Room'],
   [/DCC/i, 'Seomra Cumarsáide', 'Data Comms Room'], [/Plant/i, 'Seomra Gléasra', 'Plant Room'], [/GP room store/i, 'Stór an Halla', 'Hall Store'],
-  [/Office/i, 'Oifig', 'Office'], [/store|storage/i, 'Stór', 'Store'],
+  [/Hoist/i, 'Ardaitheoir Earraí', 'Goods Hoist'], [/Office/i, 'Oifig', 'Office'], [/store|storage/i, 'Stór', 'Store'],
 ];
 function gaName(r) { for (const [re, ga, en] of GA_NAMES) if (re.test(r.name)) return [ga, en]; return null; }
 
@@ -213,7 +213,7 @@ function scoreCell(kind) {
   });
 }
 function floorCell(lv) {
-  const names = [['0', 'Urlár na Talún', 'Ground Floor'], ['1', 'An Chéad Urlár', 'First Floor'], ['2', 'An Dara hUrlár', 'Second Floor']][lv];
+  const names = [['0', 'Urlár na Talún', 'Ground Floor'], ['1', 'An Chéad Urlár', 'First Floor'], ['2', 'An Dara hUrlár', 'Second Floor'], ['-1', 'Urlár Íochtarach', 'Lower Ground Floor']][lv];
   return signCell('floor|' + lv, 256, 96, (c, w, h) => {
     roundRect(c, 1, 1, w - 2, h - 2, 8); c.fillStyle = '#17324d'; c.fill();
     c.fillStyle = '#e9c46a'; c.font = `700 64px ${SANS}`; c.fillText(names[0], 16, 72);

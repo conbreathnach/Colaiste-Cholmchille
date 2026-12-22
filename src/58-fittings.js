@@ -61,7 +61,7 @@ function lockersPass() {
 function windowsPass(R) {
   const noBlind = new Set(['hall', 'stair', 'void', 'plant', 'store', 'porch', 'ramp', 'lift', 'wc', 'changing', 'corridor', 'lobby', 'atrium']);
   const noRad = new Set(['hall', 'stair', 'void', 'plant', 'store', 'porch', 'ramp', 'lift', 'changing', 'wc', 'kitchen']);
-  for (const L of BLD.levels) for (const W of L.windows) {
+  for (const L of BLD.levels) for (const W of L.windows.flatMap(windowParts)) {
     const r = ROOM_BY.get(L.id + '|' + W.room); if (!r) continue;
     const ns = W.dir === 'N' || W.dir === 'S';
     let nx = W.dir === 'W' ? 1 : W.dir === 'E' ? -1 : 0, nz = W.dir === 'N' ? 1 : W.dir === 'S' ? -1 : 0;
@@ -77,10 +77,13 @@ function windowsPass(R) {
     if (!noBlind.has(r.type) && W.kind !== 'clerestory' && W.head - W.sill < 3.2) {
       const lab = r.type === 'lab' || r.type === 'sensory', calm = r.type === 'meditation';
       const drop = (W.head - W.sill) * (calm ? 0.85 : lab ? 0.3 + R() * 0.2 : 0.12 + R() * 0.5);
-      put('blindBox', x, W.head, z, rot, null, [1, 1, len + 0.04]);
-      put('blindFabric', x, W.head - 0.09, z, rot, lab ? '#41474e' : calm ? '#cfc6b3' : '#ebe7dc', [1, drop, len]);
+      for (const [b0, b1] of W.lights || [[W.a0, W.a1]]) {   // one blind to each light of a mullioned group
+        const [bx, bz] = at((b0 + b1) / 2);
+        put('blindBox', bx, W.head, bz, rot, null, [1, 1, b1 - b0 + 0.04]);
+        put('blindFabric', bx, W.head - 0.09, bz, rot, lab ? '#41474e' : calm ? '#cfc6b3' : '#ebe7dc', [1, drop, b1 - b0]);
+      }
     }
-    if (!noRad.has(r.type) && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
+    if (!noRad.has(r.type) && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
     CUR_FY = null;
   }
 }
@@ -101,6 +104,12 @@ function faceDist(room, c, fx, fz) {
   else if (Math.abs(fz) > 0.7) d = ((fz > 0 ? z0 : z1) - c.z) * Math.sign(fz);
   return clamp(d, 0, 1.0);
 }
+// a spot at hand height on a glazed panel or side panel of an inner wall: nothing is screwed onto those
+const onPanel = ([x, z], y) => BLD.levels.some((L) => L.windows.some((W) => {
+  if (W.kind !== 'view' || y + 1.4 < W.sill || y + 0.3 > W.head) return false;
+  const [a, c] = W.dir === 'N' ? [x, z] : [z, x];
+  return a > W.a0 - 0.12 && a < W.a1 + 0.12 && c > W.plane - W.depth - 0.1 && c < W.plane + 0.1;
+}));
 function safetyPass() {
   const usedExt = new Set();
   for (const door of SCHOOL.doors) {
@@ -118,19 +127,23 @@ function safetyPass() {
     const d0 = faceDist(inRoom, I.c, fx, fz);
     CUR_FY = inRoom.y;
     // illuminated exit sign above the door, on the room-side face of the wall
-    const ex = I.c.x + fx * (d0 + 0.02), ez = I.c.z + fz * (d0 + 0.02), ey = door.d.head + 0.2;
+    const lv = BLD.levels.find((q) => q.id === door.L), over = door.d.top && existingAt(door.L, I.c.x, I.c.z) && retainedCeiling(lv, I.c.x + fx * (d0 + 0.3), I.c.z + fz * (d0 + 0.3)) > door.d.top + 0.34;
+    const de = door.d.top && !over ? 0.07 : d0;   // under a light carried on over the door the sign sits on the transom, or on the wall above where there is room
+    const ex = I.c.x + fx * (de + 0.02), ez = I.c.z + fz * (de + 0.02), ey = over ? door.d.top + 0.2 : door.d.head + (door.d.top ? 0.1 : 0.2);
     put('exitBox', ex, ey, ez, rot);
     signQuad(exitCell('none'), ex + fx * 0.031, ey, ez + fz * 0.031, rot, 0.44, 0.165, 'lit');
     // manual call point beside the door, extinguishers further along the wall
     const side = (k) => [I.c.x + I.u.x * k + fx * (d0 + 0.02), I.c.z + I.u.z * k + fz * (d0 + 0.02)];
     const inside = ([px, pz]) => !inRoom.rect || (px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05 && pz > inRoom.rect[2] - 0.05 && pz < inRoom.rect[3] + 0.05 && (Math.abs(fx) > 0.7 ? pz > inRoom.rect[2] + 0.05 && pz < inRoom.rect[3] - 0.05 : px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05));
-    const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3)))) ?? 0;
-    if (kSide) { const cp = side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
+    // beside the doors with a window next to them these stand on the first solid piece of wall
+    const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
+    const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3))) && !onPanel(side(k * (I.w / 2 + 0.3)), I.y)) ?? 0;
+    if (kSide) { const cp = steps.flatMap((t) => [kSide, -kSide].map((k) => side(k * (I.w / 2 + 0.3 + t)))).find((p) => !door.d.look || (inside(p) && solid(p, 0.09))) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);
       const clear = ([px, pz]) => [-0.4, -0.27, -0.13, 0, 0.13, 0.27, 0.4].every((t) => [0.08, 0.25, 0.42].every((d) => !wallAt(px + I.u.x * t + fx * d, pz + I.u.z * t + fz * d, I.y))) && !solidNear(px + fx * 0.24, pz + fz * 0.24, I.y);
-      const ke = [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75))).find((p) => inside(p) && clear(p));
+      const ke = steps.flatMap((t) => [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75 + t)))).find((p) => inside(p) && clear(p) && solid(p, 0.2) && !onPanel(p, I.y));
       const [px, pz] = ke || [NaN, NaN];
       if (ke && !wallAt(px + fx * 0.3, pz + fz * 0.3, I.y)) { // on the floor the door opens onto (stair rooms span two levels)
         put('extinguishers', px, I.y, pz, rot);
@@ -140,7 +153,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // drinking-water points with bottle filling, spread around the school, the PE foyer and changing rooms (SDG 02-03 9.7 g, 10.6 b)
-  for (const code of ['R.033', 'R.130', 'R.208', 'R.026', 'R.035h', 'ER.022', 'R.001']) {
+  for (const code of ['R.033', 'R.130', 'R.208', 'R.026n', 'R.035h', 'ER.022', 'R.001']) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     CUR_FY = r.y;
     for (const s of ['z0', 'z1', 'x0', 'x1']) {
@@ -163,7 +176,7 @@ function safetyPass() {
     CUR_FY = r.y; put('sanitiser', sx, r.y, sz, S.rot); CUR_FY = null;
   }
   // refuge areas at upper-floor stairs: sign and emergency voice communication outstation
-  for (const code of ['R.132l', 'R.130l', 'R.204l', 'R.133', 'R.208']) {
+  for (const code of ['R.132l', 'R.130l', 'R.204l', 'R.133', 'R.208', 'ER.107']) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect && q.y > 1); if (!r) continue;
     CUR_FY = r.y;
     for (const s of ['x0', 'x1', 'z0', 'z1']) {
@@ -211,7 +224,7 @@ function doorSignsPass() {
   // floor numbers at every stair and lift lobby
   for (const r of SCHOOL.rooms) {
     if (!r.rect || !/Stair lobby|Lift lobby|Landing|^Lobby$/i.test(r.name)) continue;
-    const lv = r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
+    const lv = r.y < -0.5 ? 3 : r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
     CUR_FY = r.y;
     for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.2, min: 0.7, margin: 0.25 })[0]; if (!run) continue; wallSign(r, s, (run[0] + run[1]) / 2, r.y + 1.75, floorCell(lv), 0.42, 0.158); claim(r, s, (run[0] + run[1]) / 2 - 0.25, (run[0] + run[1]) / 2 + 0.25); break; }
     CUR_FY = null;
@@ -265,7 +278,24 @@ function ceilingPass() {
   // ceiling pieces per room: a device only goes where a ceiling at that height is actually built (not over a stair void)
   const CPC = new Map();
   for (const L of BLD.levels) for (const c of L.ceils || []) { const k = L.id + '|' + c.room; if (!CPC.has(k)) CPC.set(k, []); CPC.get(k).push(c); }
-  const under = (key, x, z, cy) => (CPC.get(key) || []).some((c) => Math.abs(c.y - cy) < 0.05 && (!c.rect || (x > c.rect[0] + 0.15 && x < c.rect[1] - 0.15 && z > c.rect[2] + 0.15 && z < c.rect[3] - 0.15)));
+  const taken = LIGHTS.map((l) => [l[0], l[2], l[1], l[3] / 2, l[4] / 2]);
+  // the free place nearest to (x, z) on the ceiling of a room: the middle of a tile of the 600 mm grid where there is one, clear of the lights
+  // and of what already hangs there (h: half the size of the device)
+  const spot = (key, x, z, cy, h = 0.12) => {
+    let best = null, bd = 1.7;
+    for (const c of CPC.get(key) || []) {
+      if (Math.abs(c.y - cy) > 0.05 || !c.rect) continue;
+      const [x0, x1, z0, z1] = c.rect, grid = finishOf(c.type)[2] === 'c:tile', gx = gridLine(x0, x1), gz = gridLine(z0, z1);
+      for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) {
+        const px = grid ? onTile(x + i * TILE_C, gx) : x + i * 0.4, pz = grid ? onTile(z + k * TILE_C, gz) : z + k * 0.4, d = Math.hypot(px - x, pz - z);
+        if (d >= bd || px < x0 + h + 0.05 || px > x1 - h - 0.05 || pz < z0 + h + 0.05 || pz > z1 - h - 0.05) continue;
+        if (taken.some((t) => Math.abs(t[2] - cy) < 0.3 && Math.abs(t[0] - px) < t[3] + h && Math.abs(t[1] - pz) < t[4] + h)) continue;
+        bd = d; best = [px, pz];
+      }
+    }
+    if (best) taken.push([best[0], best[1], cy, h, h]);
+    return best;
+  };
   for (const r of SCHOOL.rooms) {
     if (!r.rect || skip.has(r.type)) continue;
     const key = roomKey(r);
@@ -277,12 +307,12 @@ function ceilingPass() {
     const n = Math.max(1, Math.round(F.L / step));
     for (let k = 0; k < n; k++) {
       const a = -F.L / 2 + (k + 0.5) * (F.L / n);
-      const sp = [[a, 0], [a, F.W / 4], [a, -F.W / 4], [a + 1, 0], [a - 1, 0]].map(([aa, bb]) => F.toW(aa, bb)).find(([x, z]) => under(key, x, z, cy));
-      if (sp) put('smoke', sp[0], cy, sp[1], 0);
-      if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) { const [sx, sz] = F.toW(a + 1.2, F.W / 4); if (!wallAt(sx, sz, r.y) && under(key, sx, sz, cy)) put('speaker', sx, cy, sz, 0); }
-      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) { const [wx, wz] = F.toW(a - 1.0, -F.W / 4); if (!wallAt(wx, wz, r.y) && under(key, wx, wz, cy)) put('wifi', wx, cy, wz, 0); }
+      const hang = (name, a, b, h) => { const [x, z] = F.toW(a, b), q = spot(key, x, z, cy, h); if (q && !(name !== 'smoke' && wallAt(q[0], q[1], r.y))) put(name, q[0], cy, q[1], 0); };
+      hang('smoke', a, 0, 0.06);
+      if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) hang('speaker', a + 1.2, F.W / 4, 0.15);
+      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) hang('wifi', a - 1.0, -F.W / 4, 0.12);
     }
-    if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35); if (under(key, x, z, cy)) put('cctvDome', x, cy, z, 0); }
+    if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35), q = spot(key, x, z, cy, 0.08); if (q) put('cctvDome', q[0], cy, q[1], 0); }
     CUR_FY = null;
   }
 }

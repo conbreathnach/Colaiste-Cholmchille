@@ -8,7 +8,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => { const f = path.join(THREE_DIR, route.request().url().split('three@0.170.0/')[1]); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: 'application/javascript', body: fs.existsSync(f) ? fs.readFileSync(f) : 'nf' }); });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('file://' + path.resolve(html));
-  await page.waitForFunction(() => window.__ready === true, null, { timeout: 240000 });
+  await require('./lib.cjs').ready(page);
   const out = await page.evaluate(() => {
     const by = {}; const lv = {};
     for (const it of __PROP.items) { const g = __PROP.defs[it.name].geo; const t = g.index.count / 3; by[it.name] = by[it.name] || [0, 0]; by[it.name][0]++; by[it.name][1] += t; lv[it.g] = (lv[it.g] || 0) + t; }
