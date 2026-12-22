@@ -152,7 +152,7 @@ function retainedDoors() { // stone returns, thresholds and the lights over the 
 // ---- flat roofs: a slab edge that oversails the wall, on a smooth ring beam; no parapet
 function retainedFlatEdge(L, dir, line, a0, a1, tp) {
   const F = wallAxes(dir, line), m = (a0 + a1) / 2, at = (a, o) => (F.ns ? [a, line + F.s * o] : [line + F.s * o, a]);
-  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -11.5) return false;
+  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -11.7) return false;
   const thin = tp > 3.5, P = spart(L.id, ...at(m, -0.1)), over = thin ? 0.14 : 0.26, y0 = tp - (thin ? 0.13 : 0.28); // the west wing has a thinner edge and no ring beam
   const covered = (x, z, y) => L.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y);
   // an outer corner carries the edge round it; against a wall that rises past the roof it stops
@@ -433,6 +433,7 @@ function senRoof(L, P) {
   strip(z, zN + 1, xa);
   // gable ends and what closes the roof space
   for (const [x, vis] of [[S[1], true], [S[0], true]]) if (vis) wall.face([V3(x, t, S[2]), V3(x, t, S[3]), V3(x, hS([0, S[3]]) - 0.03, S[3]), V3(x, yR - 0.03, zr), V3(x, hS([0, S[2]]) - 0.03, S[2])], undefined, V3(xr, 6, zr));
+  for (const x of [S[1] - 0.01, S[0] + 0.01]) wall.face([V3(x, t - 0.05, S[2] + 0.02), V3(x, t - 0.05, S[3] - 0.02), V3(x, t + 0.05, S[3] - 0.02), V3(x, t + 0.05, S[2] + 0.02)], undefined, V3(xr, 6, zr)); // behind the joint of wall and gable
   for (const f of own) P.g('x:cap').box(f[0] + 0.1, f[1] - 0.1, t - 0.04, t - 0.02, f[2] + 0.1, f[3] - 0.1);
   // eaves, gutters, bargeboards with a boxed foot
   const deep = 0.34;
@@ -454,11 +455,20 @@ function senRoof(L, P) {
   const cap = P.g('ridgeTile'), at = (q, h, d = 0) => V3(q[0], h(q) + d, q[1]);
   ridgeRun(cap, at([xv0, zr], hS), at([xb, zr], hS)); ridgeRun(cap, at(J, hN), at([xr, zh], hN)); ridgeRun(cap, at([xr, zh], hN), at([xa, zN], hN)); ridgeRun(cap, at([xr, zh], hN), at([xb, zN], hN));
   for (const e of [[xa, zn], [xb, zn]]) {
-    if (e[0] === xa && cuts.some((f) => f[2] < zn + 0.6)) { /* the foot of this valley runs in behind the link */ }
-    const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = at(J, hN, 0.012), B = at(e, hN, 0.012);
-    for (const s of [-1, 1]) { const q = [A.clone(), B.clone(), B.clone().addScaledVector(n, s * 0.14), A.clone().addScaledVector(n, s * 0.14)]; q[2].y = roofAt(q[2].x, q[2].z) + 0.012; q[3].y = roofAt(q[3].x, q[3].z) + 0.012; flash.face(q, undefined, low); }
+    const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = V3(J[0], 0, J[1]).addScaledVector(d, 0.12), B = V3(e[0], 0, e[1]);
+    for (const s of [-1, 1]) { // each half lies on its own slope
+      const onS = s * n.z < 0, q = [A.clone(), B.clone(), B.clone().addScaledVector(n, s * 0.15), A.clone().addScaledVector(n, s * 0.15)];
+      for (const v of q) v.y = 0.013 + (onS ? yR - (v.z - zr) * kS : hN([v.x]));
+      flash.face(q, undefined, low);
+    }
   }
-  function roofAt(x, zz) { return Math.max(hS([x, zz]), hN([x, zz])); }
+  // lead where the slates end over a lower flat roof (the link and the stair tower): an apron down to the felt and a strip up the slope
+  for (const M of BLD.levels) for (const f of M.foot) {
+    const y0 = f[4] + 0.03, y1 = yE + 0.014; if (own.includes(f) || M.y > yE || y0 > yE || y0 < yE - 0.5) continue;
+    const run = (a, b, at, k) => { if (b < a + 0.05) return; flash.face([at(a, -0.008, y0), at(b, -0.008, y0), at(b, -0.008, y1), at(a, -0.008, y1)], undefined, at(a, 1, y0)); flash.face([at(a, -0.008, y1), at(b, -0.008, y1), at(b, 0.16, y1 + 0.16 * k), at(a, 0.16, y1 + 0.16 * k)], undefined, low); };
+    if (f[2] < S[3] + 0.01 && f[3] > zn) run(Math.max(f[0], xv0), Math.min(f[1], xa), (q, d, y) => V3(q, y, zn - d), kS);
+    if (f[0] < xa && f[1] > xa) run(Math.max(f[2], zn), Math.min(f[3], zN), (q, d, y) => V3(xa + d, y, q), kN);
+  }
   // chimney of the boiler house: rendered, concrete cap, two flues
   const c0 = xr - 0.05, c1 = xr + 1.72, d0 = N[3] - 20.4, d1 = N[3] - 19.2, yb = hN([c1, 0]) - 0.2;
   P.g('x:sen').box(c0, c1, yb, 8.57, d0, d1, undefined, { top: false }); P.g('x:dress').box(c0 - 0.07, c1 + 0.07, 8.57, 8.68, d0 - 0.07, d1 + 0.07, undefined, { bottom: true });

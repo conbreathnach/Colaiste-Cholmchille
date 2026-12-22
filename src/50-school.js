@@ -932,9 +932,10 @@ function buildRoofExtras() {
     }
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     if (t.L !== L) continue; // rooms lower down share the extract of the room above
-    P.g('rail').cyl(cx, cz, 0.15, y - 0.02, y + 0.42, 10);
-    P.g('rail').cyl(cx, cz, 0.3, y + 0.42, y + 0.5, 10);
-    P.g('rail').cyl(cx, cz, 0.22, y + 0.5, y + 0.6, 10);
+    const old = existingAt(L.id, cx, cz), k = old ? 0.55 : 1, g = P.g(old ? 'fascia' : 'rail');  // small dark ones on the kept toilets
+    g.cyl(cx, cz, 0.15 * k, y - 0.02, y + 0.42 * k, 10);
+    g.cyl(cx, cz, 0.3 * k, y + 0.42 * k, y + 0.5 * k, 10);
+    g.cyl(cx, cz, 0.22 * k, y + 0.5 * k, y + 0.6 * k, 10);
   }
   // roof access hatches with a fold-up guardrail over the stair cores that reach a flat roof
   for (const L of BLD.levels) for (const r of L.rooms) {
