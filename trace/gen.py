@@ -30,9 +30,19 @@ LEVELS = [
     dict(id='F', y=3.825, foot=U.F_FOOT, circ=[], spaces=U.F_SPACES, scirc=[], doors=U.F_DOORS),
     dict(id='S', y=7.65, foot=U.S_FOOT, circ=[], spaces=U.S_SPACES, scirc=[], doors=U.S_DOORS),
 ]
-ROOF_TYPES = ['none', 'flat', 'mono_east', 'mono_south', 'hall', 'butterfly', 'sen', 'old55']
+ROOF_TYPES = ['none', 'flat', 'mono_east', 'mono_south', 'hall', 'butterfly', 'sen', 'old55', 'edge']     # edge: a flat roof with a low trim, no parapet
 NOFLOOR = {'void', 'stair', 'lift', 'ramp'}
 FIRST_STAIR_TYPES = {'stair'}
+INNER = dict(G=getattr(G, 'INNER', []), E=getattr(U, 'E_INNER', []), F=getattr(U, 'F_INNER', []))
+CIRCULATION = {'corridor', 'lobby', 'porch', 'atrium'}
+def path(pts):                          # line of points; ('arc', cx, cz, r, a0, a1) = points on a circle, angles in degrees from +x to +z
+    out = []
+    for q in pts:
+        if q[0] != 'arc': out.append(list(q)); continue
+        _, cx, cz, r, a0, a1 = q; n = max(2, round(abs(a1 - a0) / 10))
+        out += [[round(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), 3), round(cz + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)), 3)] for k in range(n + 1)]
+    return out
+LOW = {k: [[t, y0, y1, path(p)] for (t, y0, y1, p) in v] for k, v in dict(G=getattr(G, 'LOW', []), E=getattr(U, 'E_LOW', [])).items()}
 
 # ---------------------------------------------------------------- rasterise
 for L in LEVELS:
@@ -44,8 +54,8 @@ for L in LEVELS:
         under = (top[s] > tp + 0.05) & (roof[s] == ROOF_TYPES.index('old55'))      # a lower block lapping under the slates leaves the roof as it is
         top[s] = np.maximum(top[s], tp); roof[s] = np.where(under, roof[s], ROOF_TYPES.index(rt))
     circ = np.zeros((NZ, NX), bool)
-    for (cx, cz, r, tp) in L['circ']:
-        m = (XX - cx) ** 2 + (ZZ - cz) ** 2 <= r * r
+    for (cx, cz, r, tp, t) in L['circ']:      # the round end of a block: half a disc towards -x, from the end of a FOOT piece
+        m = ((XX - cx) ** 2 + (ZZ - cz) ** 2 <= r * r) & (XX < cx)
         circ |= m; foot |= m; top[m] = np.maximum(top[m], tp); roof[m & (roof == 0)] = ROOF_TYPES.index('flat')
     lab = np.full((NZ, NX), -1, np.int32)
     sp = []
@@ -53,6 +63,7 @@ for L in LEVELS:
         code, name, typ, x0, x1, z0, z1 = s_[:7]; off = s_[7] if len(s_) > 7 else 0.0
         sp.append(dict(code=code, name=name, type=typ, rect=[x0, x1, z0, z1], off=off, y=L['y'] + off))
         lab[sl(x0, x1, z0, z1)] = len(sp) - 1
+    for q in INNER.get(L['id'], []): lab[sl(*q[:4])] = -1      # wall pieces that stand inside a room (stubs, privacy walls)
     for (code, cx, cz, r) in L['scirc']:
         base = next((k for k, q in enumerate(sp) if q['code'] == code), None)
         if base is None:
@@ -96,7 +107,7 @@ for L in LEVELS:
             base = yexp if yexp is not None else (spc['y'] if spc else L['y'])
             box = [x - w / 2, x + w / 2, z - 0.06, z + 0.06] if ax == 'x' else [x - 0.06, x + 0.06, z - w / 2, z + w / 2]
             doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(base + KIND_H.get(kind, 2.2), 3), ext=False, out=0,
-                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True))
+                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True, **xt))
             continue
         jj, ii = np.nonzero(m)
         bx0, bx1 = X0 + ii.min() * R, X0 + (ii.max() + 1) * R
@@ -118,16 +129,21 @@ for L in LEVELS:
                    box=[round(bx0, 3), round(bx1, 3), round(bz0, 3), round(bz1, 3)], level=L['id'],
                    rooms=[(s_['code'] if s_ else None) for s_, k in sides])
         rec.update({k: v for k, v in xt.items() if k != 'head'})
+        if 'sw' not in rec and not ext and kind in ('single', 'double'):     # a door opens into the room, away from the corridor (sw: 1 = towards +x / +z)
+            cor = [s_ is not None and s_['type'] in CIRCULATION for s_, k in sides]
+            if cor[0] != cor[1]: rec['sw'] = -1 if cor[1] else 1
         doors.append(rec); doorid[m] = len(doors) - 1
     L['doorid'] = doorid; L['doorsOut'] = doors; L['wall'] = wall
 
 # ---------------------------------------------------------------- facade style
+def wing(x, z):                         # the kept special needs wing and its stair tower (the link beside them is new)
+    return z < -7.05 and (x > (74.0 if z > -30.45 else 74.55) or x > 71.3 and z < -35.95 or x > 68.9 and -33.73 < z < -30.45)
 def facade_style(Lid, x, z):
     if Lid == 'S': return 'metal'
-    if Lid == 'E': return 'sen'
+    if Lid == 'E': return 'sen' if wing(x, z) else 'render'
     if Lid == 'G':
         if O.stone(x, z): return 'stone'
-        if x > 71.0 and z < -7.05: return 'sen'
+        if wing(x, z): return 'sen'
         if z > -6.95 and x > 36.9: return 'stone'
     return 'render'
 
@@ -257,6 +273,9 @@ def keep_run(spc, a, b, ax, o):
     if k[0] == ax: a, b = int(round((k[1] - o) / R)), int(round((k[2] - o) / R))
     return a, b, dict(spc, type=k[3])
 
+VIEWS = dict(G=getattr(G, 'VIEWS', []), E=getattr(U, 'E_VIEWS', []), F=getattr(U, 'VIEWS', []))
+BLANK = dict(G=getattr(G, 'BLANK', []), E=getattr(U, 'E_BLANK', []), F=getattr(U, 'F_BLANK', []))
+def blank(Lid, x, z): return any(q[0] <= x <= q[1] and q[2] <= z <= q[3] for q in BLANK.get(Lid, []))
 for L in LEVELS:
     L['stairHead'] = {}
     for s_ in L['sp']:
@@ -301,7 +320,7 @@ for L in LEVELS:
                     length = b_m - a_m
                     zc = Z0 + j * R + (R if dname == 'N' else 0)
                     style = facade_style(L['id'], (a_m + b_m) / 2, zc)
-                    if O.drawn(style, (a_m + b_m) / 2, zc): continue
+                    if O.drawn(style) or blank(L['id'], (a_m + b_m) / 2, zc): continue
                     lay = window_layout(L, spc, length, style, dname, None)
                     if dname == 'N' and L['id'] in ('G', 'F') and b_m < 8.2 and zc > -0.5: lay = []   # east wing gable: blank
                     for (w0, w1, sill, head, kind) in lay:
@@ -335,7 +354,7 @@ for L in LEVELS:
                     length = b_m - a_m
                     xc = X0 + i * R + (R if dname == 'W' else 0)
                     style = facade_style(L['id'], xc, (a_m + b_m) / 2)
-                    if O.drawn(style, xc, (a_m + b_m) / 2): continue
+                    if O.drawn(style) or blank(L['id'], xc, (a_m + b_m) / 2): continue
                     lay = window_layout(L, spc, length, style, dname, None)
                     for (w0, w1, sill, head, kind) in lay:
                         if w1 - w0 < 0.5: continue
@@ -359,14 +378,14 @@ for L in LEVELS:
                                          kind=kind, style=style, room=spc['code'], level=L['id']))
                         for (jx, ix) in cells: winid[jx, ix] = len(wins) - 1
     # glazed viewing panels in internal walls (no room: they get no blind and no radiator)
-    for (x, z, w, ax, sill, head) in (getattr(G if L['id'] == 'G' else U, 'VIEWS', []) if L['id'] in ('G', 'F') else []):
+    for (x, z, w, ax, sill, head, *op) in VIEWS.get(L['id'], []):
         s = sl(x - w / 2, x + w / 2, z - 0.5, z + 0.5) if ax == 'x' else sl(x - 0.5, x + 0.5, z - w / 2, z + w / 2)
         m = np.zeros((NZ, NX), bool); m[s] = True; m &= solidwall & (winid < 0)
         jj, ii = np.nonzero(m)
         cross, along, c0, a0 = (jj, ii, Z0, X0) if ax == 'x' else (ii, jj, X0, Z0)
-        wins.append(dict(dir='N' if ax == 'x' else 'W', plane=round(c0 + (cross.max() + 1) * R, 3), a0=round(a0 + along.min() * R, 3), a1=round(a0 + (along.max() + 1) * R, 3),
+        wins.append({**dict(dir='N' if ax == 'x' else 'W', plane=round(c0 + (cross.max() + 1) * R, 3), a0=round(a0 + along.min() * R, 3), a1=round(a0 + (along.max() + 1) * R, 3),
                          sill=round(L['y'] + sill, 3), head=round(L['y'] + head, 3), depth=round((cross.max() + 1 - cross.min()) * R, 3),
-                         kind='view', style='view', room=None, level=L['id']))
+                         kind='view', style='view', room=None, level=L['id']), **(op[0] if op else {})})
         winid[m] = len(wins) - 1
     L['winid'] = winid; L['winsOut'] = wins; L['panelsOut'] = panels
 
@@ -603,28 +622,32 @@ for L in LEVELS:
                 cy = float(sub.min()) - 0.45 if sub.size else float(L['topEff'][j, i]) - 0.45
             else:
                 cy = float(L['topEff'][j, i]) - 0.45
+            if L['roof'][j, i] == ROOF_TYPES.index('edge'): cy += 0.14      # a thin roof
         if L['cover'][j, i] > 50 and ROOF_TYPES[L['roof'][j, i]] in O.CEIL: cy = O.CEIL[ROOF_TYPES[L['roof'][j, i]]]
         if s['type'] == 'stair':
             cy = float(L['topEff'][j, i]) - 0.35
         ceils.append(dict(room=s['code'], type=s['type'], y=round(cy, 3), rect=s.get('rect'), circle=s.get('circle')))
     L['floors'] = floors; L['ceils'] = ceils
     # top cells: foot not covered by a higher level's foot
-    covered = L['cover'] < 50
+    covered = L['cover'] < L['top'] + 0.3      # not where the level above only juts out over a lower roof
     topcells = L['foot'] & ~covered
     roofs = []; parapets = []
-    flat = topcells & (L['roof'] == ROOF_TYPES.index('flat'))
+    flat = topcells & np.isin(L['roof'], [ROOF_TYPES.index('flat'), ROOF_TYPES.index('edge')]) & ~L['circm']      # the round end is drawn whole (curved)
+    level = np.zeros((NZ, NX), np.float32)      # flat roofs of the other levels: where one carries on at the same height there is no parapet
+    for M in LEVELS:
+        if M is not L: level = np.maximum(level, np.where(M['foot'] & (M['cover'] > 50) & (M['roof'] == ROOF_TYPES.index('flat')), M['topEff'], 0))
     for tp in np.unique(np.round(L['topEff'][flat], 3)):
         m = flat & (np.abs(L['topEff'] - tp) < 0.002)
         for r in greedy(m): roofs.append([round(float(tp), 3)] + r2m(r))
-    for rt in ['flat', 'butterfly', 'hall']:
-      rmask = topcells & (L['roof'] == ROOF_TYPES.index(rt))
+    for rt in ['flat', 'butterfly', 'hall', 'edge']:
+      rmask = topcells & (L['roof'] == ROOF_TYPES.index(rt)) & ~L['circm']
       for tp in np.unique(np.round(L['topEff'][rmask], 3)):
         m = rmask & (np.abs(L['topEff'] - tp) < 0.002)
         # parapet edges: neighbour outside all higher structure (not foot at this level, or lower)
         for dname, (di, dj) in DIRS.items():
             nf = shift(L['foot'], di, dj, False); nt = shift(L['topEff'], di, dj, 0.0)
             ncov = shift(covered, di, dj, False)
-            edge = m & (~nf | ((nt < tp - 0.05) & ~ncov))
+            edge = m & (~nf | ((nt < tp - 0.05) & ~ncov)) & ~((np.abs(shift(level, di, dj, 0.0) - tp) < 0.02) & (rt == 'flat'))
             jj, ii = np.nonzero(edge)
             # a wall at the edge or just inside it carries the facade up to this roof; a mono-pitch neighbour closes
             # the step with its own infill
@@ -644,7 +667,7 @@ for L in LEVELS:
                     parapets.append([dname, line, round(base + start * R, 3), round(base + (prev + 1) * R, 3), round(float(tp), 3), rt, drop])
                     if v is not None: start = prev = v
     special = {}
-    for rt in ROOF_TYPES[2:]:
+    for rt in ROOF_TYPES[2:-1]:
         m = topcells & (L['roof'] == ROOF_TYPES.index(rt))
         if m.any():
             jj, ii = np.nonzero(m)
@@ -652,18 +675,18 @@ for L in LEVELS:
     L['roofs'] = roofs; L['parapets'] = parapets; L['special'] = special
     # curved walls: angular solid segments
     cw = []
-    for (cx, cz, r, tp) in L['circ']:
+    for (cx, cz, r, tp, t) in L['circ']:
         segs = []; prev = None
         for a in range(0, 360, 2):
             ang = math.radians(a + 1)
-            rr = r - 0.2
+            rr = r - t / 2
             x = cx + math.cos(ang) * rr; z = cz + math.sin(ang) * rr
             i = int((x - X0) / R); j = int((z - Z0) / R)
             solid = bool(L['curved'][j, i]) and L['lab'][j, i] < 0
             if solid and prev is None: prev = a
             if not solid and prev is not None: segs.append([prev, a]); prev = None
         if prev is not None: segs.append([prev, 360])
-        cw.append(dict(cx=cx, cz=cz, r0=r - 0.4, r1=r, y0=L['yb'], y1=tp, segs=segs))
+        cw.append(dict(cx=cx, cz=cz, r0=round(r - t, 3), r1=r, y0=L['yb'] if L['id'] == 'G' else L['y'], y1=tp, segs=segs))
     L['curvedOut'] = cw
 
 # ---------------------------------------------------------------- output
@@ -672,7 +695,7 @@ for L in LEVELS:
     out['levels'].append(dict(id=L['id'], y=L['y'],
         rooms=[dict(code=s['code'], name=s['name'], type=s['type'], rect=s.get('rect'), circle=s.get('circle'), y=round(s['y'], 3)) for s in L['sp']],
         faces=L['faces'], caps=L['caps'], doors=L['doorsOut'], windows=L['winsOut'], panels=L['panelsOut'], floors=L['floors'], ceils=L['ceils'],
-        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'],
+        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'], inner=[list(q) for q in INNER.get(L['id'], [])], low=LOW.get(L['id'], []),
         foot=[list(f) for f in L['foot_src']] if 'foot_src' in L else None))
 for k, L in enumerate(LEVELS): out['levels'][k]['foot'] = [list(f) for f in L['footIn']]
 js = json.dumps(out, separators=(',', ':'))
