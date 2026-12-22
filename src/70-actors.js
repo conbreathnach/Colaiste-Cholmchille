@@ -298,8 +298,12 @@ function writeVehicles() {
       BUS.position.set(v.x, 0.03, v.z); BUS.rotation.y = v.h;
       continue;
     }
-    const y = Y_ROAD;
+    const y = v.parked && !v.ctx && v.z < -27.5 ? terrainY(v.x, v.z) + 0.04 : Y_ROAD; // bays beside the access road follow the slope
     _q.setFromAxisAngle(Y, v.h);
+    if (y !== Y_ROAD) { // lean with the ground under the wheels (worked out once per parked car)
+      if (!v.lean) { const gx = (terrainY(v.x + 1.2, v.z) - terrainY(v.x - 1.2, v.z)) / 2.4, gz = (terrainY(v.x, v.z + 1.2) - terrainY(v.x, v.z - 1.2)) / 2.4; v.lean = new THREE.Quaternion().setFromUnitVectors(Y, V3(-gx, 1, -gz).normalize()); }
+      _q.premultiply(v.lean);
+    }
     _m.compose(_p.set(v.x, y, v.z), _q, _s.set(v.scale[0], v.scale[1], v.scale[2]));
     CARM.setMatrixAt(v.ci, _m); CARL.setMatrixAt(v.ci, _m);
   }
