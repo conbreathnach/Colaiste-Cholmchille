@@ -2,7 +2,7 @@
 // Walking inside and around the school: floors, stairs, ramps, lifts, doors
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
-const LEVEL_SPAN = { G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
+const LEVEL_SPAN = { low: [-1.45, 1.5], G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
   const fill = (g, r, v = 1) => {
@@ -15,6 +15,7 @@ function buildWalkData() {
     for (const r of L.coll) fill(g, r);
     WK.grids[L.id] = g;
   }
+  { const g = WK.grids.low = new Uint8Array(nx * nz); for (const r of LOW_COLL) fill(g, r); } // under stairs: only in the way of people at the bottom
   const f = new Uint8Array(nx * nz);
   for (const p of LVL.G.foot) fill(f, p);
   for (const C of LVL.G.curved) {

@@ -101,9 +101,9 @@ function buildWalls() {
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
-        const ptop = key === 'x:stone' ? 0.45 : 0.3;
+        const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : 0.3;
         if (plinth) {
-          addFace(P.g('x:plinth'), dir, line, a0, a1, y0, Math.min(y1, ptop));
+          addFace(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), dir, line, a0, a1, y0, Math.min(y1, ptop));
           if (y1 > ptop) addFace(gbFor(P, key), dir, line, a0, a1, ptop, y1);
         } else addFace(gbFor(P, key), dir, line, a0, a1, y0, y1);
       }
@@ -230,6 +230,7 @@ function buildWindows() {
 // timber cladding panels between window pairs (elevations 2100-2102)
 function buildPanels() {
   for (const L of BLD.levels) for (const p of L.panels || []) {
+    if (p.mat) { fibrePanel(L, p); continue; }
     const ns = p.dir === 'N' || p.dir === 'S';
     const nrm = p.dir === 'N' ? V3(0, 0, 1) : p.dir === 'S' ? V3(0, 0, -1) : p.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
     const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -255,13 +256,14 @@ function buildDoors() {
       const alongX = d.ax === 'x';
       const P = spart(L.id, (bx0 + bx1) / 2, (bz0 + bz1) / 2);
       const ext = d.ext, lift = d.kind === 'lift', open = d.kind === 'open';
-      const w = alongX ? bx1 - bx0 : bz1 - bz0;          // opening width
+      const [sd0, sd1] = d.side || [0, 0];                 // glazed panels beside the leaves
+      const w = (alongX ? bx1 - bx0 : bz1 - bz0) - sd0 - sd1;          // opening width
       const depth = alongX ? bz1 - bz0 : bx1 - bx0;      // wall thickness
       const look = DOOR_LOOK[d.look];                      // doors of the kept buildings
       const fk = look ? look[0] : ext ? 'frame' : lift ? 'steel' : 'frameWhite';
       const u = alongX ? V3(1, 0, 0) : V3(0, 0, 1);
       const nrm = alongX ? V3(0, 0, 1) : V3(1, 0, 0);
-      const c = V3((bx0 + bx1) / 2, 0, (bz0 + bz1) / 2);
+      const c = V3((bx0 + bx1) / 2, 0, (bz0 + bz1) / 2).addScaledVector(u, (sd0 - sd1) / 2);
       const pos = (a, y, n) => c.clone().addScaledVector(u, a).addScaledVector(nrm, n).setY(y);
       const H = d.head - d.base;
       if (open) {
@@ -328,7 +330,7 @@ function writeDoor(door) {
     } else ang = door.angle * (door.swing || 1) * (lf.k || 1);
     _dq.setFromAxisAngle(Y, base + ang);
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
-    DOOR_IM.leaf.setMatrixAt(lf.i, door.framed ? ZERO_M4 : _dm);
+    DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, LEAF_RAIL) : ZERO_M4);
     if (door.framed) DOOR_IM.frame.setMatrixAt(lf.fi, _dm);
     // vision panel / glazing
     const frac = door.glass;
@@ -883,13 +885,7 @@ function buildSpecialRoof(L, rt, bb) {
     for (const x of [46.0, 55.5, 60.0, 65.5]) P.g('fascia').box(x - 0.55, x + 0.55, 11.1, 11.55, -40.0, -38.9);
     P.g('steel').box(45.25, 47.1, 11.0, 12.4, -45.1, -42.55); // lift overrun
   } else if (rt === 'sen') {
-    // the west eaves stop short where the taller stair tower block stands against them (z -35.8 .. -30.1)
-    roofPitched(P.g('tile'), P.g('x:sen'), 74.3, 86.0, -39.0, -30.1, 6.0, 8.6, 'z', 'gable', 'open', [0.35, 0, 0, 0.35]);
-    roofPitched(P.g('tile'), P.g('x:sen'), 74.3, 86.0, -30.1, -11.4, 6.0, 8.6, 'z', 'open', 'hip', [0, 0.35, 0.35, 0.35]);
-    roofPitched(P.g('tile'), P.g('x:sen'), 71.4, 86.0, -46.0, -36.0, 6.0, 8.3, 'x', 'gable', 'gable', [0, 0.35, 0.35, 0.35]);
-    eavesKit(P, [[71.4, 86.0, -46.0, -36.0, 6.0, 8.3, 'x', 'gable', 'gable', [0, 0.35, 0.35, 0.35]],
-      [74.3, 86.0, -39.0, -30.1, 6.0, 8.6, 'z', 'gable', 'open', [0.35, 0, 0, 0.35]],
-      [74.3, 86.0, -30.1, -11.4, 6.0, 8.6, 'z', 'open', 'hip', [0, 0.35, 0.35, 0.35]]]);
+    senRoof(L, P);
   } else if (rt === 'old55') {
     retainedSlates(P); retainedEaves(P); retainedStacks(P);
   }

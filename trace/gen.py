@@ -301,7 +301,7 @@ for L in LEVELS:
                     length = b_m - a_m
                     zc = Z0 + j * R + (R if dname == 'N' else 0)
                     style = facade_style(L['id'], (a_m + b_m) / 2, zc)
-                    if style in O.STYLES: continue
+                    if O.drawn(style, (a_m + b_m) / 2, zc): continue
                     lay = window_layout(L, spc, length, style, dname, None)
                     if dname == 'N' and L['id'] in ('G', 'F') and b_m < 8.2 and zc > -0.5: lay = []   # east wing gable: blank
                     for (w0, w1, sill, head, kind) in lay:
@@ -335,7 +335,7 @@ for L in LEVELS:
                     length = b_m - a_m
                     xc = X0 + i * R + (R if dname == 'W' else 0)
                     style = facade_style(L['id'], xc, (a_m + b_m) / 2)
-                    if style in O.STYLES: continue
+                    if O.drawn(style, xc, (a_m + b_m) / 2): continue
                     lay = window_layout(L, spc, length, style, dname, None)
                     for (w0, w1, sill, head, kind) in lay:
                         if w1 - w0 < 0.5: continue

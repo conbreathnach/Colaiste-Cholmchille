@@ -99,6 +99,7 @@ const SASH = { sash32: [3, 2, 2], sash33: [3, 3, 3], clere: [2, 1, 0], fan33: [3
 const setBack = (depth) => clamp(depth - 0.3, 0.12, 0.42);        // the frames stand near the room side of the thick walls
 function retainedWindow(L, W) {
   const F = wallAxes(W.dir, W.plane), mid = (W.a0 + W.a1) / 2, P = spart(L.id, F.ns ? mid : W.plane, F.ns ? W.plane : mid);
+  if (W.pat.startsWith('sen:')) { casementWindow(P, F, W); return; }
   const clere = W.pat === 'clere', B = clere ? [0, 0] : batter(F.ns ? mid : W.plane, F.ns ? W.plane : mid), set = clere ? 0.16 : setBack(W.depth);
   const [cols, up, low] = SASH[W.pat], d = P.g('x:dress');
   stoneReveal(P, F, B, W.a0, W.a1, W.sill, W.head, set);
@@ -114,19 +115,24 @@ function retainedWindow(L, W) {
   F.sweep(d, W.a0, W.a1, [[0.001, W.sill - 0.02], [0.001, W.sill + 0.008], [-set, W.sill + 0.045], [-set, W.sill - 0.02]], false);
   // window board inside
   F.box(P.g('frameWhite'), W.a0 + 0.002, W.a1 - 0.002, W.sill + 0.002, W.sill + 0.046, -W.depth - 0.03, -set - 0.12, { bottom: true });
-  // plastered head on the room side
-  P.g('x:reveal').face([F.p(W.a0, -W.depth, W.head - 0.006), F.p(W.a1, -W.depth, W.head - 0.006), F.p(W.a1, -set - 0.11, W.head - 0.006), F.p(W.a0, -set - 0.11, W.head - 0.006)], undefined, F.p(mid, -set, W.head + 1));
+  plasterHead(P, F, W.a0, W.a1, W.head, set + 0.11, W.depth);
+}
+// plastered soffit of an opening on the room side, from the frame in to the face of the room
+function plasterHead(P, F, a0, a1, y, o0, o1) {
+  P.g('x:reveal').face([F.p(a0, -o1, y - 0.006), F.p(a1, -o1, y - 0.006), F.p(a1, -o0, y - 0.006), F.p(a0, -o0, y - 0.006)], undefined, F.p((a0 + a1) / 2, -o0, y + 1));
 }
 // colours and glazing of the outside doors: [frame material, leaf colour, glazed share of the leaf]
-const DOOR_LOOK = { white: ['frameWhite', '#eef0ec', 0.8], sash: ['frameWhite', '#eef0ec', 0.8], plant: ['frameWhite', '#5b6467', 0], porch: ['frame', '#3a3330', 0.8] };
-const doorSet = (d) => (!d.look ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
+const DOOR_LOOK = { sen: ['frameWhite', '#eef0ec', 0.8], senplant: ['frame', '#33383b', 0], white: ['frameWhite', '#eef0ec', 0.8], sash: ['frameWhite', '#eef0ec', 0.8], plant: ['frameWhite', '#5b6467', 0], porch: ['frame', '#3a3330', 0.8] };
+const doorSet = (d) => (!d.look || d.look.startsWith('sen') ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
 function retainedDoors() { // stone returns, thresholds and the lights over the doors
   for (const L of BLD.levels) for (const d of L.doors) {
-    if (!d.look || d.look.startsWith('sen')) continue;
+    if (!d.look) continue;
+    if (d.look.startsWith('sen')) { senDoor(L, d); continue; }
     const ax = d.ax === 'x', dir = ax ? (d.out > 0 ? 'N' : 'S') : (d.out > 0 ? 'W' : 'E'), [x0, x1, z0, z1] = d.box;
     const F = wallAxes(dir, ax ? (d.out > 0 ? z1 : z0) : (d.out > 0 ? x1 : x0)), [a0, a1] = ax ? [x0, x1] : [z0, z1], m = (a0 + a1) / 2;
     const P = spart(L.id, ax ? m : F.plane, ax ? F.plane : m), B = batter(ax ? m : F.plane, ax ? F.plane : m), set = doorSet(d) - 0.06, top = d.top || d.head;
     stoneReveal(P, F, B, a0, a1, d.base - 0.6, top, set);
+    plasterHead(P, F, a0, a1, top, set + 0.11, d.thick);
     // threshold: a stone step the full thickness of the reveal
     F.box(P.g('x:dress'), a0, a1, d.base - 0.6, d.base - 0.004, -set - 0.12, lean(B, d.base) + 0.02);
     if (d.top) { // lights carried on over the door: a transom, then sashes in line with the windows beside it
@@ -141,7 +147,7 @@ function retainedDoors() { // stone returns, thresholds and the lights over the 
 // ---- flat roofs: a slab edge that oversails the wall, on a smooth ring beam; no parapet
 function retainedFlatEdge(L, dir, line, a0, a1, tp) {
   const F = wallAxes(dir, line), m = (a0 + a1) / 2, at = (a, o) => (F.ns ? [a, line + F.s * o] : [line + F.s * o, a]);
-  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -8.9) return false;
+  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -11.5) return false;
   const thin = tp > 3.5, P = spart(L.id, ...at(m, -0.1)), over = thin ? 0.14 : 0.26, y0 = tp - (thin ? 0.13 : 0.28); // the west wing has a thinner edge and no ring beam
   const covered = (x, z, y) => L.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y);
   // an outer corner carries the edge round it; against a wall that rises past the roof it stops
@@ -247,10 +253,16 @@ function retainedMaterials() {
   MAT['x:dress'] = sectionShade(mkMat({ color: 0x8d8577, map: TEX.dress, roughness: 0.95 }));
   MAT['x:clay'] = mkMat({ color: 0xa0674a, roughness: 0.9 }); MAT['x:lead'] = mkMat({ color: 0x7d8489, roughness: 0.75, side: THREE.DoubleSide });
   UVS['x:dress'] = 2;
+  // special needs wing: dark painted base, brown fibre cement boards, grey panel at the floor edge
+  MAT['x:plinthDark'] = sectionShade(mkMat({ color: 0x46433f, map: TEX.dress, roughness: 0.95 })); UVS['x:plinthDark'] = 2;
+  MAT['x:fibre'] = sectionShade(mkMat({ color: 0x8a6448, map: TEX.dress, roughness: 0.85 })); UVS['x:fibre'] = 1.2;
+  MAT['x:spandrel'] = mkMat({ color: 0x8b9298, roughness: 0.8 });
+  MAT.ridgeTile = mkMat({ color: 0x4d4a49, roughness: 0.85 });
 }
 // lamps over the outside doors: on the plain band over the corridor and toilet doors, on the stone above the plant door
 function retainedDoorLight(door, fx, fz) {
   const d = door.d; if (!d.look) return null;
+  if (d.look.startsWith('sen')) return door.L === 'E' ? [0, null, 0] : [door.center.x + fx * 0.17, (d.top || d.head) + 0.36, door.center.z + fz * 0.17];
   const y = (d.top || d.head) + 0.14; if (y > RETAINED.wallTop - 0.3) return [0, null, 0];   // a light under the eaves: no room for a lamp
   const o = doorSet(d) + 0.012 + lean(batter(door.center.x, door.center.z), y);
   return [door.center.x + fx * o, y, door.center.z + fz * o];
@@ -272,4 +284,237 @@ function overWindow(x, z, u, half, y) {
     const ns = W.dir === 'N' || W.dir === 'S'; if (ns !== Math.abs(u.x) > 0.7 || W.head < y - 0.4 || W.sill > y + 0.15) return false;
     const a = ns ? x : z, o = Math.abs((ns ? z : x) - W.plane); return o < (W.depth || 0.4) + 0.3 && a > W.a0 - half && a < W.a1 + half;
   }));
+}
+
+// ---------------------------------------------------------------- special needs wing
+// lights of the casement windows: [transom as a share of the height (0 = none), top pane opens, bottom pane opens]
+const CASE = { a: [0.39, 1, 1], b: [0.39, 0, 1], c: [0.63, 1, 1], d: [0.42, 0, 1], e: [0.42, 0, 0], f: [0.51, 1, 0], g: [0.51, 0, 1], h: [0, 1], k: [0.45, 0, 1], p: [0.54, 1, 0], q: [0.6, 1, 0] };
+function casementWindow(P, F, W) {
+  const w = P.g('frameWhite'), gl = P.g('winGlass'), set = 0.1, d = 0.07, ft = 0.05, V = { top: false }, H = { bottom: true, px: false, nx: false };
+  const { a0, a1, sill, head } = W, y0 = sill + 0.015, y1 = head, code = W.pat.slice(4), mu = 0.032;
+  F.box(w, a0, a0 + ft, y0, y1, -set - d, -set, V); F.box(w, a1 - ft, a1, y0, y1, -set - d, -set, V);
+  F.box(w, a0 + ft, a1 - ft, y1 - ft, y1, -set - d, -set, H); F.box(w, a0 + ft, a1 - ft, y0, y0 + ft, -set - d, -set, H);
+  W.lights.forEach(([b0, b1], i) => {
+    const [t, top, bot] = CASE[code[i]], x0 = i ? b0 + mu : a0 + ft, x1 = i + 1 < W.lights.length ? b1 - mu : a1 - ft;
+    if (i) F.box(w, b0 - mu, b0 + mu, y0 + ft, y1 - ft, -set - d, -set + 0.002, V);
+    const yt = t ? sill + (head - sill) * t : 0;
+    if (t) F.box(w, x0, x1, yt - 0.03, yt + 0.03, -set - d, -set, H);
+    for (const [q0, q1, opens] of t ? [[y0 + ft, yt - 0.03, bot], [yt + 0.03, y1 - ft, top]] : [[y0 + ft, y1 - ft, top]]) {
+      const e = opens ? 0.042 : 0, o = -set + (opens ? 0.016 : -0.03);
+      if (opens) { // the sash of a top-hung pane, a little proud of the frame
+        F.box(w, x0 - 0.008, x0 + e, q0 - 0.008, q1 + 0.008, -set - 0.05, o); F.box(w, x1 - e, x1 + 0.008, q0 - 0.008, q1 + 0.008, -set - 0.05, o);
+        F.box(w, x0 + e, x1 - e, q0 - 0.008, q0 + e, -set - 0.05, o, H); F.box(w, x0 + e, x1 - e, q1 - e, q1 + 0.008, -set - 0.05, o, H);
+      }
+      gl.face([F.p(x0 + e, -set - 0.035, q0 + e), F.p(x1 - e, -set - 0.035, q0 + e), F.p(x1 - e, -set - 0.035, q1 - e), F.p(x0 + e, -set - 0.035, q1 - e)], undefined, F.p((x0 + x1) / 2, -9, (q0 + q1) / 2));
+    }
+  });
+  F.sweep(P.g('x:sill'), a0 - 0.04, a1 + 0.04, [[0.05, sill - 0.05], [0.05, sill - 0.012], [0, sill - 0.002], [0, sill - 0.05]]);
+  F.box(P.g('x:sill'), a0 + 0.002, a1 - 0.002, sill - 0.03, sill + 0.016, -set - 0.02, 0.001);
+  F.box(w, a0 + 0.002, a1 - 0.002, sill + 0.002, sill + 0.03, -W.depth - 0.02, -set - d, { bottom: true });   // window board
+  plasterHead(P, F, a0, a1, head, set + d, W.depth);
+}
+// glazed panels beside and over the leaves, threshold
+function senDoor(L, d) {
+  const ax = d.ax === 'x', dir = ax ? (d.out > 0 ? 'N' : 'S') : (d.out > 0 ? 'W' : 'E'), [x0, x1, z0, z1] = d.box;
+  const F = wallAxes(dir, ax ? (d.out > 0 ? z1 : z0) : (d.out > 0 ? x1 : x0)), [a0, a1] = ax ? [x0, x1] : [z0, z1], m = (a0 + a1) / 2;
+  const P = spart(L.id, ax ? m : F.plane, ax ? F.plane : m), w = P.g('frameWhite'), gl = P.g('winGlass'), set = doorSet(d) - 0.06, thick = ax ? z1 - z0 : x1 - x0;
+  F.box(P.g('x:sill'), a0, a1, d.base - 0.35, d.base - 0.004, -Math.min(thick, 0.45), 0.02);
+  const pane = (b0, b1, h0, h1) => gl.face([F.p(b0, -set - 0.06, h0), F.p(b1, -set - 0.06, h0), F.p(b1, -set - 0.06, h1), F.p(b0, -set - 0.06, h1)], undefined, F.p((b0 + b1) / 2, -9, (h0 + h1) / 2));
+  const V = { top: false }, H = { bottom: true, px: false, nx: false }, top = d.top || d.head;
+  plasterHead(P, F, a0, a1, top, set + 0.11, thick); plasterHead(P, F, a0, a1, top, 0, set);
+  if (d.side) for (const [b0, b1] of [[a0, a0 + d.side[0]], [a1 - d.side[1], a1]]) {
+    if (b1 - b0 < 0.1) continue;
+    const yr = d.base + (d.head - d.base) * 0.42;
+    F.box(w, b0, b0 + 0.05, d.base, top, -set - 0.12, -set, V); F.box(w, b1 - 0.05, b1, d.base, top, -set - 0.12, -set, V);
+    for (const y of [d.base + 0.05, yr, d.head - 0.025, top - 0.03]) F.box(w, b0 + 0.05, b1 - 0.05, y - 0.05, y + 0.03, -set - 0.12, -set, H);
+    pane(b0 + 0.05, b1 - 0.05, d.base + 0.05, top - 0.05);
+  }
+  if (d.top) {
+    const b0 = a0 + (d.side ? d.side[0] : 0), b1 = a1 - (d.side ? d.side[1] : 0), c = (b0 + b1) / 2;
+    F.box(w, b0, b1, d.head, d.head + 0.03, -set - 0.12, -set, H); F.box(w, b0, b1, d.top - 0.05, d.top, -set - 0.12, -set, H);
+    F.box(w, c - 0.03, c + 0.03, d.head + 0.03, d.top - 0.05, -set - 0.12, -set, V); pane(b0, b1, d.head + 0.03, d.top - 0.05);
+  }
+}
+const LEAF_RAIL = new THREE.Matrix4().makeScale(0.79, 0.055, 1).setPosition(0.105, 0.4, 0), _dm3 = new THREE.Matrix4();
+// height of the dark painted base on each side of the wing (none on the courtyard side)
+const senPlinth = (dir, x, z) => (z < -11.3 && x > 74.9 && dir !== 'E' && !(dir === 'W' && x < 80) ? (dir === 'S' ? 0.62 : 0.78) : dir === 'S' && z < -45 ? 0.62 : 0.3);
+// fibre cement boards with open joints on a dark ground; a plain grey panel at the floor edge between two windows
+function fibrePanel(L, p) {
+  const F = wallAxes(p.dir, p.plane), mid = (p.a0 + p.a1) / 2, P = spart(L.id, F.ns ? mid : p.plane, F.ns ? p.plane : mid), H = { bottom: true };
+  if (p.mat !== 'fibre') { F.box(P.g('x:spandrel'), p.a0, p.a1, p.y0, p.y1, 0, 0.012, H); return; }
+  const n = Math.max(1, Math.round((p.a1 - p.a0) / 0.34)), w = (p.a1 - p.a0) / n, g = P.g('x:fibre');
+  F.box(P.g('fascia'), p.a0 + 0.004, p.a1 - 0.004, p.y0 + 0.004, p.y1 - 0.004, 0, 0.014);
+  for (let k = 0; k < n; k++) F.box(g, p.a0 + k * w + (k ? 0.004 : 0), p.a0 + (k + 1) * w - (k + 1 < n ? 0.004 : 0), p.y0, p.y1, 0.014, 0.034, H);
+}
+
+// is there a building part standing at (x, z) that rises past y? `not` leaves out the roof's own footprints
+const standsAt = (x, z, y, not) => BLD.levels.some((L) => L.y < y && L.foot.some((f) => !(not && not.includes(f)) && x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y));
+// one line of eaves: boxed soffit and board, half-round gutter; it stops at whatever rises past it
+function eavesRun(P, own, dir, line, a0, a1, over, yE, deep, endA = true, endB = true) {
+  const F = wallAxes(dir, line), n = Math.max(1, Math.round((a1 - a0) / 0.05)), w = P.g('frameWhite'), g = P.g('fascia'), segs = []; let from = null;
+  for (let k = 0; k <= n; k++) {
+    const a = a0 + (a1 - a0) * (k + 0.5) / n, q = F.p(a, over * 0.6, 0), open = k < n && !standsAt(q.x, q.z, yE - deep * 0.5, own);
+    if (open && from === null) from = a0 + (a1 - a0) * k / n;
+    if (!open && from !== null) { segs.push([from, a0 + (a1 - a0) * k / n]); from = null; }
+  }
+  for (const [b0, b1] of segs) {
+    if (b1 - b0 < 0.12) continue;
+    F.box(w, b0, b1, yE - deep, yE - deep + 0.02, 0, over - 0.022, { bottom: true });
+    F.box(w, b0, b1, yE - deep - 0.012, yE - 0.012, over - 0.022, over, { bottom: true });
+    const r = 0.06, c = [over + r + 0.003, yE - 0.045], half = Array.from({ length: 7 }, (_, i) => { const t = Math.PI * (1 + i / 6); return [c[0] + Math.cos(t) * r, c[1] + Math.sin(t) * r]; });
+    F.sweep(g, b0 - (endA && b0 < a0 + 0.02 ? 0.03 : 0), b1 + (endB && b1 > a1 - 0.02 ? 0.03 : 0), half);
+  }
+  return segs;
+}
+// a rainwater pipe from a gutter down the wall: outlet, swan neck, brackets, shoe
+function rainPipe(P, F, a, yTop, yBot, over, r = 0.036) {
+  const g = P.g('fascia'), o = 0.02 + r, y1 = yTop - 0.42;
+  tube(g, F.p(a, over, yTop + 0.02), F.p(a, over, yTop - 0.12), r); tube(g, F.p(a, over, yTop - 0.11), F.p(a, o, y1), r); tube(g, F.p(a, o, y1 + 0.02), F.p(a, o, yBot + 0.1), r);
+  tube(g, F.p(a, o, yBot + 0.12), F.p(a, o + 0.1, yBot + 0.03), r);
+  for (let y = y1 - 0.15; y > yBot + 0.3; y -= 1.8) F.box(g, a - r - 0.022, a + r + 0.022, y - 0.02, y + 0.02, 0, o + r * 0.7, { bottom: true });
+}
+
+// tiled roof: a north-south range hipped at its north end, meeting a cross range with a gable at each end; one ridge height
+function senRoof(L, P) {
+  const own = L.foot.filter((f) => f[5] === 'sen'), S = own.reduce((a, b) => (b[2] < a[2] ? b : a)), N = own.find((f) => f !== S);
+  const o = 0.35, yE = 5.5, yR = 7.9, t = S[4], tile = P.g('tile'), wall = P.g('x:sen'), flash = P.g('x:lead');
+  const zr = (S[2] + S[3]) / 2, xr = (N[0] + N[1]) / 2, xa = N[0] - o, xb = N[1] + o, zs = S[2] - o, zn = S[3] + o, zN = N[3] + o, zh = zN - (xr - xa);
+  const inner = standsAt(S[0] - 0.4, S[2] + 1, yE, own), xv0 = S[0] - (inner ? 0 : o), low = V3(xr, 0, (zs + zN) / 2);
+  const kS = (yR - yE) / (zr - zs), kN = (yR - yE) / (xr - xa);
+  const J = [xr, zr], hS = ([, z]) => yR - Math.abs(z - zr) * kS, hN = ([x]) => yR - Math.abs(x - xr) * kN, hH = ([, z]) => yR - (z - zh) * (yR - yE) / (zN - zh);
+  const up = (poly, h, gb = tile) => { if (poly.length > 2) gb.face(poly.map((q) => V3(q[0], h(q), q[1])), undefined, low); };
+  up([[xv0, zs], [xb, zs], [xb, zr], [xv0, zr]], hS);
+  up([[xb, zr], J, [xb, zn]], hS); up([[xv0, zr], J, [xa, zn], [xv0, zn]], hS);
+  up([J, [xb, zn], [xb, zN], [xr, zh]], hN); up([[xa, zN], [xb, zN], [xr, zh]], hH);
+  // the courtyard slope stops behind the stair tower and the links that rise past the eaves
+  const east = [J, [xa, zn], [xa, zN], [xr, zh]], cuts = [];
+  for (const M of BLD.levels) for (const f of M.foot) if (!own.includes(f) && f[4] > yE && M.y < yE && f[1] > xa && f[1] < xr && f[3] > zn && f[2] < zN) cuts.push(f);
+  cuts.sort((a, b) => a[2] - b[2]); let z = zn - 9;
+  const strip = (z0, z1, x) => up(clipPoly(clipPoly(clipPoly(east, 0, -1, -z0), 0, 1, z1), -1, 0, -x), hN);
+  for (const f of cuts) { const z0 = Math.max(z, f[2]); if (z0 > z) strip(z, z0, xa); if (f[3] > z0) { strip(z0, f[3], f[1]); z = f[3]; } }
+  strip(z, zN + 1, xa);
+  // gable ends and what closes the roof space
+  for (const [x, vis] of [[S[1], true], [S[0], true]]) if (vis) wall.face([V3(x, t, S[2]), V3(x, t, S[3]), V3(x, hS([0, S[3]]) - 0.03, S[3]), V3(x, yR - 0.03, zr), V3(x, hS([0, S[2]]) - 0.03, S[2])], undefined, V3(xr, 6, zr));
+  for (const f of own) P.g('x:cap').box(f[0] + 0.1, f[1] - 0.1, t - 0.04, t - 0.02, f[2] + 0.1, f[3] - 0.1);
+  // eaves, gutters, bargeboards with a boxed foot
+  const deep = 0.34;
+  eavesRun(P, own, 'W', N[1], zn, zN, o, yE, deep, false); eavesRun(P, own, 'N', N[3], xa, xb, o, yE, deep); eavesRun(P, own, 'E', N[0], zn, zN, o, yE, deep, false);
+  eavesRun(P, own, 'S', S[2], xv0, xb, o, yE, deep); eavesRun(P, own, 'N', S[3], xv0, xa, o, yE, deep, true, false);
+  const w = P.g('frameWhite'), barge = (x, s) => { // s = side the gable looks to
+    for (const [zf, q] of [[zs, -1], [zn, 1]]) {
+      const p = (z, d, out) => V3(x + s * out, hS([0, z]) - d, z), A = [zf, zr], ins = V3(x + s * (o - 0.011), hS([0, (zf + zr) / 2]) - 0.12, (zf + zr) / 2);
+      for (const [u0, u1, d0, d1] of [[o - 0.022, o - 0.022, 0.01, 0.25], [o, o, 0.01, 0.25]]) w.face([p(A[0], d0, u0), p(A[1], d0, u0), p(A[1], d1, u1), p(A[0], d1, u1)], undefined, ins);
+      w.face([p(A[0], 0.25, o - 0.022), p(A[1], 0.25, o - 0.022), p(A[1], 0.25, o), p(A[0], 0.25, o)], undefined, ins);
+      w.face([p(A[0], 0.2, 0), p(A[1], 0.2, 0), p(A[1], 0.2, o - 0.022), p(A[0], 0.2, o - 0.022)], undefined, ins.clone().setY(ins.y + 1));      // underside
+      const zw = q < 0 ? S[2] : S[3], F = wallAxes(s > 0 ? 'W' : 'E', x), [b0, b1] = [Math.min(zf, zw), Math.max(zf, zw)];
+      F.box(w, b0, b1, yE - deep - 0.012, yE + 0.1, 0, o + 0.002, { bottom: true, top: false });                          // boxed foot
+    }
+  };
+  barge(S[1], 1); if (!inner) barge(S[0], -1);
+  if (inner) tileFlash(flash, S[0], zs, zn, zr, hS);
+  // ridge, hips, valleys
+  const cap = P.g('ridgeTile'), at = (q, h, d = 0) => V3(q[0], h(q) + d, q[1]);
+  ridgeRun(cap, at([xv0, zr], hS), at([xb, zr], hS)); ridgeRun(cap, at(J, hN), at([xr, zh], hN)); ridgeRun(cap, at([xr, zh], hN), at([xa, zN], hN)); ridgeRun(cap, at([xr, zh], hN), at([xb, zN], hN));
+  for (const e of [[xa, zn], [xb, zn]]) {
+    if (e[0] === xa && cuts.some((f) => f[2] < zn + 0.6)) { /* the foot of this valley runs in behind the link */ }
+    const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = at(J, hN, 0.012), B = at(e, hN, 0.012);
+    for (const s of [-1, 1]) { const q = [A.clone(), B.clone(), B.clone().addScaledVector(n, s * 0.14), A.clone().addScaledVector(n, s * 0.14)]; q[2].y = roofAt(q[2].x, q[2].z) + 0.012; q[3].y = roofAt(q[3].x, q[3].z) + 0.012; flash.face(q, undefined, low); }
+  }
+  function roofAt(x, zz) { return Math.max(hS([x, zz]), hN([x, zz])); }
+  // chimney of the boiler house: rendered, concrete cap, two flues
+  const c0 = xr - 0.05, c1 = xr + 1.72, d0 = N[3] - 20.4, d1 = N[3] - 19.2, yb = hN([c1, 0]) - 0.2;
+  P.g('x:sen').box(c0, c1, yb, 8.57, d0, d1, undefined, { top: false }); P.g('x:dress').box(c0 - 0.07, c1 + 0.07, 8.57, 8.68, d0 - 0.07, d1 + 0.07, undefined, { bottom: true });
+  for (const x of [(c0 * 2 + c1) / 3, (c0 + c1 * 2) / 3]) P.g('fascia').box(x - 0.13, x + 0.13, 8.68, 8.7, (d0 + d1) / 2 - 0.13, (d0 + d1) / 2 + 0.13);
+  for (const zz of [d0, d1]) { const s = zz === d0 ? -1 : 1; flash.face([V3(c0 - 0.1, hN([c0 - 0.1]) + 0.015, zz + s * 0.12), V3(xr, yR + 0.015, zz + s * 0.12), V3(xr, yR + 0.015, zz), V3(c0 - 0.1, hN([c0 - 0.1]) + 0.015, zz)], undefined, low); flash.face([V3(xr, yR + 0.015, zz + s * 0.12), V3(c1 + 0.12, hN([c1 + 0.12]) + 0.015, zz + s * 0.12), V3(c1 + 0.12, hN([c1 + 0.12]) + 0.015, zz), V3(xr, yR + 0.015, zz)], undefined, low); }
+  flash.face([V3(c1, hN([c1]) + 0.015, d0), V3(c1 + 0.15, hN([c1 + 0.15]) + 0.015, d0), V3(c1 + 0.15, hN([c1 + 0.15]) + 0.015, d1), V3(c1, hN([c1]) + 0.015, d1)], undefined, low);
+  // two square rooflights over the classrooms at the south end
+  for (const x of [xr - 5.85, xr + 1.42]) skylight(P, x, S[2] + 8.5, 1.2, (q) => hS(q), kS);
+  // rainwater pipes where the elevations show them
+  const FW = wallAxes('W', N[1]), FE = wallAxes('E', N[0]), FN = wallAxes('N', N[3]);
+  for (const a of [-12.06, -25.92, -30.72]) rainPipe(P, FW, a, yE - 0.1, 0.1, o + 0.06);
+  rainPipe(P, FE, -25.95, yE - 0.1, 0.1, o + 0.06); rainPipe(P, FN, N[0] + 0.2, yE - 0.1, 3.7, o + 0.06);
+  senStair(N[1], L.y);
+}
+// a half-round ridge or hip tile course from A to B
+function ridgeRun(gb, A, B, r = 0.1) {
+  const d = B.clone().sub(A).normalize(), side = V3(d.z, 0, -d.x).normalize(), up = side.clone().cross(d).normalize(); if (up.y < 0) up.negate();
+  const pr = [[-1.25, -0.42], [-0.72, 0.5], [0, 0.78], [0.72, 0.5], [1.25, -0.42]].map(([u, v]) => [u * r, v * r]);
+  const q = (P, [u, v]) => P.clone().addScaledVector(side, u).addScaledVector(up, v), m = A.clone().add(B).multiplyScalar(0.5).addScaledVector(up, -0.3);
+  for (let i = 0; i + 1 < pr.length; i++) gb.face([q(A, pr[i]), q(B, pr[i]), q(B, pr[i + 1]), q(A, pr[i + 1])], undefined, m);
+  for (const P of [A, B]) gb.face(pr.map((p) => q(P, p)), undefined, m);
+}
+// keep the part of a plan polygon with nx * x + nz * z <= c
+function clipPoly(poly, nx, nz, c) {
+  const out = [], f = (p) => nx * p[0] + nz * p[1] - c;
+  poly.forEach((p, i) => {
+    const q = poly[(i + 1) % poly.length], a = f(p), b = f(q);
+    if (a <= 1e-6) out.push(p);
+    if ((a < -1e-6 && b > 1e-6) || (a > 1e-6 && b < -1e-6)) { const t = a / (a - b); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+  });
+  return out;
+}
+// lead along a slope that runs into a higher wall at x
+function tileFlash(gb, x, z0, z1, zr, h) {
+  for (const [a, b] of [[z0, zr], [zr, z1]]) {
+    gb.face([V3(x, h([0, a]) + 0.012, a), V3(x, h([0, b]) + 0.012, b), V3(x + 0.15, h([0, b]) + 0.012, b), V3(x + 0.15, h([0, a]) + 0.012, a)], undefined, V3(x, 0, (a + b) / 2));
+  }
+}
+// a flush square rooflight in a slope that falls along z
+function skylight(P, x, z, s, h, k) {
+  const c = Math.cos(Math.atan(k)), d = s / 2 * c, y = (zz, up) => h([x, zz]) + up, low = V3(x, 0, z), f = P.g('fascia');
+  const q = (x0, x1, z0, z1, up, gb) => gb.face([V3(x0, y(z0, up), z0), V3(x1, y(z0, up), z0), V3(x1, y(z1, up), z1), V3(x0, y(z1, up), z1)], undefined, low);
+  const X0 = x - s / 2, X1 = x + s / 2, Z0 = z - d, Z1 = z + d, e = 0.07;
+  for (const [a, b, u, v] of [[X0, X1, Z0, Z0 + e], [X0, X1, Z1 - e, Z1], [X0, X0 + e, Z0 + e, Z1 - e], [X1 - e, X1, Z0 + e, Z1 - e]]) q(a, b, u, v, 0.07, f);
+  q(X0 + e, X1 - e, Z0 + e, Z1 - e, 0.05, P.g('winGlass')); q(X0 + e, X1 - e, Z0 + e, Z1 - e, 0.02, P.g('x:cap'));
+  const side = (A, B) => f.face([V3(A[0], y(A[1], 0), A[1]), V3(B[0], y(B[1], 0), B[1]), V3(B[0], y(B[1], 0.07), B[1]), V3(A[0], y(A[1], 0.07), A[1])], undefined, V3(x, y(z, 0), z));
+  side([X0, Z0], [X1, Z0]); side([X0, Z1], [X1, Z1]); side([X0, Z0], [X0, Z1]); side([X1, Z0], [X1, Z1]);
+}
+// outside escape stair on the west side: landing at the first floor door over the plant room door, two flights going south
+// between the wall and a solid parapet. X = wall face, y2 = landing. Low walls go to WK.low (75-walk.js): only in the way of people below them.
+const LOW_COLL = [];
+function senStair(X, y2) {
+  const P = spart('E', X - 0.5, -38, 'Stair'), con = P.g('concrete'), dark = P.g('x:plinthDark'), wh = P.g('x:sen'), cop = P.g('x:sill'), rail = P.g('rail');
+  const w = 1.36, xi = X + w, xo = xi + 0.3, zA = -34.5, zB = -34.78, zC = -36.19, zD = -39.44, zE = -40.56, y1 = 1.04, y0 = walkY(X + 0.7, -42), gr = -0.4;
+  const n1 = 11, n2 = Math.max(2, Math.round((y1 - y0) / 0.165)), g = 0.295, zF = zE - (n2 - 1) * g, zG = zF - 0.42, zW = -35.95, h = 1.07;
+  con.box(X, xi, y2 - 0.2, y2, zC, zB, undefined, { bottom: true });                                                    // landing
+  for (let k = 1; k < n1; k++) con.box(X, xi, gr, y2 - (y2 - y1) * k / n1, zC - k * (zC - zD) / n1, zC - (k - 1) * (zC - zD) / n1, undefined, { px: false, nx: false });
+  con.box(X, xi, gr, y1, zE, zD + 0.0, undefined, { px: false, nx: false });
+  for (let k = 1; k < n2; k++) con.box(X, xi, gr, y1 - (y1 - y0) * k / n2, zE - k * g, zE - (k - 1) * g, undefined, { px: false, nx: false });
+  wh.face([V3(X, gr, zC + 0.004), V3(xi, gr, zC + 0.004), V3(xi, y2 - 0.2, zC + 0.004), V3(X, y2 - 0.2, zC + 0.004)], undefined, V3(X, 1, zC - 1));      // under the landing
+  wh.box(X, xi, 2.45, y2 - 0.2, zC + 0.01, zB, undefined, { top: false, px: false, nx: false });
+  // parapet: outside dark like the base of the building, inside white; open under the landing to the plant room door
+  const y3 = y0 + h, top = [[zB, y2 + h], [zC, y2 + h], [zD, y1 + h], [zE, y1 + h], [zF, y3], [zG, y3]], at = (x) => ([z, y]) => V3(x, y, z), mid = V3((xi + xo) / 2, 0.5, -38);
+  for (let i = 0; i + 1 < top.length; i++) {
+    const [[za, ya], [zb, yb]] = [top[i], top[i + 1]];
+    for (const [x, gb] of [[xo, dark], [xi, wh]]) {
+      if (i === 0) { gb.face([[zW, 2.45], [zB, 2.45], [zB, ya], [zW, ya]].map(at(x)), undefined, mid); gb.face([[zb, gr], [zW, gr], [zW, ya], [zb, yb]].map(at(x)), undefined, mid); } else gb.face([[zb, gr], [za, gr], [za, ya], [zb, yb]].map(at(x)), undefined, mid);
+    }
+    // coping
+    const u = 0.03, a = [za, ya], b = [zb, yb], q = (x, p, d) => V3(x, p[1] + d, p[0]), m = V3((xi + xo) / 2, (ya + yb) / 2 + 0.03, (za + zb) / 2);
+    cop.face([q(xi - u, a, 0.06), q(xo + u, a, 0.06), q(xo + u, b, 0.06), q(xi - u, b, 0.06)], undefined, m); cop.face([q(xi - u, a, 0), q(xo + u, a, 0), q(xo + u, b, 0), q(xi - u, b, 0)], undefined, m);
+    for (const x of [xi - u, xo + u]) cop.face([q(x, a, 0), q(x, b, 0), q(x, b, 0.06), q(x, a, 0.06)], undefined, m);
+  }
+  dark.box(xi, xo, 2.44, 2.45, zW, zB, undefined, { bottom: true, top: false }); wh.face([V3(xi, gr, zW), V3(xo, gr, zW), V3(xo, 2.45, zW), V3(xi, 2.45, zW)], undefined, V3(mid.x, 1, zW - 1));
+  wh.face([V3(xi, gr, zG), V3(xo, gr, zG), V3(xo, y3, zG), V3(xi, y3, zG)], undefined, V3(mid.x, 0.5, zG + 1)); cop.box(xi - 0.03, xo + 0.03, y3, y3 + 0.06, zG - 0.03, zG + 0.001, undefined, { bottom: true });
+  // screen wall at the north end of the landing
+  wh.box(X, xo - 0.001, gr, 4.94, zB, zA, undefined, { top: false }); dark.box(xo - 0.002, xo, gr, 4.94, zB, zA, undefined, { top: false }); cop.box(X, xo + 0.03, 4.94, 5.0, zB - 0.03, zA + 0.03, undefined, { bottom: true });
+  // handrails on both sides, 0.9 above the nosings
+  for (const x of [X + 0.09, xi - 0.09]) {
+    const s = x < X + 0.5 ? -1 : 1, H = 0.9, pts = [[x === X + 0.09 ? zC + 0.02 : zB - 0.1, y2 + H], [zC, y2 + H], [zD, y1 + H], [zE, y1 + H], [zF - 0.05, y0 + H + 0.08], [zF - 0.32, y0 + H + 0.08]];
+    for (let i = 0; i + 1 < pts.length; i++) {
+      const A = V3(x, pts[i][1], pts[i][0]), B = V3(x, pts[i + 1][1], pts[i + 1][0]), len = A.distanceTo(B); if (len < 0.05) continue;
+      tube(rail, A, B, 0.021); const n = Math.max(1, Math.round(len / 1.2));
+      for (let k = 0; k < n; k++) { const q = A.clone().lerp(B, (k + 0.5) / n); tube(rail, q.clone().setY(q.y - 0.02), V3(x + s * 0.09, q.y - 0.07, q.z), 0.008, 5); }
+    }
+  }
+  // three lamps on the wall over the flights, in steel conduit
+  const lamps = [[-36.32, 4.53], [-39.99, 3.13], [-43.2, 1.72]], pipe = [[-36.32, 4.53], [-39.99, 4.53], [-39.99, 3.13], [-43.2, 3.13], [-43.2, 1.72]];
+  for (let i = 0; i + 1 < pipe.length; i++) tube(P.g('steel'), V3(X + 0.02, pipe[i][1], pipe[i][0]), V3(X + 0.02, pipe[i + 1][1], pipe[i + 1][0]), 0.012, 6);
+  for (const [z, y] of lamps) { P.g('fascia').box(X, X + 0.05, y - 0.06, y + 0.06, z - 0.15, z + 0.15, undefined, { bottom: true }); P.g('frameWhite').box(X + 0.05, X + 0.09, y - 0.045, y + 0.045, z - 0.13, z + 0.13, undefined, { bottom: true }); }
+  // where people walk and what stops them
+  const S = SCHOOL.surfaces, x0 = X, x1 = xi;
+  S.push({ x0, x1, z0: zC, z1: zB, y: y2, kind: 'landing' }, { x0, x1, z0: zD, z1: zC, ramp: { ax: 'z', dir: 1, y0: y1, y1: y2 }, kind: 'flight' }, { x0, x1, z0: zE, z1: zD, y: y1, kind: 'landing' }, { x0, x1, z0: zF - g, z1: zE, ramp: { ax: 'z', dir: 1, y0, y1 }, kind: 'flight' });
+  LVL.E.coll.push([xi, xo, zG, zA], [X, xo, zB, zA]);
+  LVL.G.coll.push([xi, xo, zG, zW], [X, xo, zB, zA]);
+  LOW_COLL.push([X, xi, -37.4, zC]);
 }
