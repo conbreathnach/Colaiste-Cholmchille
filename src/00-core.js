@@ -167,8 +167,8 @@ const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _c = new THREE.Vecto
 
 // texture tile size in metres for each material key (UV = metres / tile)
 const UVS = {
-  render: 2, render2: 2, stone: 2, granite: 2, fieldStone: 2, slate: 2, tile: 2, metalRoof: 2, metalLight: 2,
-  timber: 1.2, paving: 2, asphalt: 6, pathConcrete: 2, tactile: 0.8, bark: 2, gravel: 2, grass: 8, pv: 2, houseWall: 2, houseWall2: 2, houseRoof: 2,
+  render: 1, render2: 1, stone: 2, granite: 2, fieldStone: 2, slate: 2, tile: 2, metalRoof: 2, metalLight: 2,
+  timber: 1.2, paving: 2, asphalt: 4, pathConcrete: 2, tactile: 0.4, bark: 2, gravel: 2, grass: 8, pv: 2, houseWall: 2, houseWall2: 2, houseRoof: 2,
   houseRoof2: 2, industrial: 2, industrialBlue: 2, industrialRoof: 2, prefab: 2, shed: 2, meadow: 4, soft: 4,
   water: 5, sea: 30,
 };

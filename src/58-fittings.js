@@ -277,7 +277,24 @@ function ceilingPass() {
   // ceiling pieces per room: a device only goes where a ceiling at that height is actually built (not over a stair void)
   const CPC = new Map();
   for (const L of BLD.levels) for (const c of L.ceils || []) { const k = L.id + '|' + c.room; if (!CPC.has(k)) CPC.set(k, []); CPC.get(k).push(c); }
-  const under = (key, x, z, cy) => (CPC.get(key) || []).some((c) => Math.abs(c.y - cy) < 0.05 && (!c.rect || (x > c.rect[0] + 0.15 && x < c.rect[1] - 0.15 && z > c.rect[2] + 0.15 && z < c.rect[3] - 0.15)));
+  const taken = LIGHTS.map((l) => [l[0], l[2], l[1], l[3] / 2, l[4] / 2]);
+  // the free place nearest to (x, z) on the ceiling of a room: the middle of a tile of the 600 mm grid where there is one, clear of the lights
+  // and of what already hangs there (h: half the size of the device)
+  const spot = (key, x, z, cy, h = 0.12) => {
+    let best = null, bd = 1.7;
+    for (const c of CPC.get(key) || []) {
+      if (Math.abs(c.y - cy) > 0.05 || !c.rect) continue;
+      const [x0, x1, z0, z1] = c.rect, grid = finishOf(c.type)[2] === 'c:tile', gx = gridLine(x0, x1), gz = gridLine(z0, z1);
+      for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) {
+        const px = grid ? onTile(x + i * TILE_C, gx) : x + i * 0.4, pz = grid ? onTile(z + k * TILE_C, gz) : z + k * 0.4, d = Math.hypot(px - x, pz - z);
+        if (d >= bd || px < x0 + h + 0.05 || px > x1 - h - 0.05 || pz < z0 + h + 0.05 || pz > z1 - h - 0.05) continue;
+        if (taken.some((t) => Math.abs(t[2] - cy) < 0.3 && Math.abs(t[0] - px) < t[3] + h && Math.abs(t[1] - pz) < t[4] + h)) continue;
+        bd = d; best = [px, pz];
+      }
+    }
+    if (best) taken.push([best[0], best[1], cy, h, h]);
+    return best;
+  };
   for (const r of SCHOOL.rooms) {
     if (!r.rect || skip.has(r.type)) continue;
     const key = roomKey(r);
@@ -289,12 +306,12 @@ function ceilingPass() {
     const n = Math.max(1, Math.round(F.L / step));
     for (let k = 0; k < n; k++) {
       const a = -F.L / 2 + (k + 0.5) * (F.L / n);
-      const sp = [[a, 0], [a, F.W / 4], [a, -F.W / 4], [a + 1, 0], [a - 1, 0]].map(([aa, bb]) => F.toW(aa, bb)).find(([x, z]) => under(key, x, z, cy));
-      if (sp) put('smoke', sp[0], cy, sp[1], 0);
-      if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) { const [sx, sz] = F.toW(a + 1.2, F.W / 4); if (!wallAt(sx, sz, r.y) && under(key, sx, sz, cy)) put('speaker', sx, cy, sz, 0); }
-      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) { const [wx, wz] = F.toW(a - 1.0, -F.W / 4); if (!wallAt(wx, wz, r.y) && under(key, wx, wz, cy)) put('wifi', wx, cy, wz, 0); }
+      const hang = (name, a, b, h) => { const [x, z] = F.toW(a, b), q = spot(key, x, z, cy, h); if (q && !(name !== 'smoke' && wallAt(q[0], q[1], r.y))) put(name, q[0], cy, q[1], 0); };
+      hang('smoke', a, 0, 0.06);
+      if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) hang('speaker', a + 1.2, F.W / 4, 0.15);
+      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) hang('wifi', a - 1.0, -F.W / 4, 0.12);
     }
-    if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35); if (under(key, x, z, cy)) put('cctvDome', x, cy, z, 0); }
+    if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35), q = spot(key, x, z, cy, 0.08); if (q) put('cctvDome', q[0], cy, q[1], 0); }
     CUR_FY = null;
   }
 }

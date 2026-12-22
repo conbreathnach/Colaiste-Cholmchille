@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// People and vehicles (instanced, animated)
+// Paths and vehicles (instanced, animated)
 // ---------------------------------------------------------------------------
 function walkY(x, z) {
   let y = groundHeight(x, z);
@@ -26,141 +26,10 @@ class Path {
 }
 const arcPts = (cx, cz, r, a0, a1, n = 14) => { const o = []; for (let i = 0; i <= n; i++) { const a = ((a0 + (a1 - a0) * (i / n)) * Math.PI) / 180; o.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } return o; };
 
-// ---- people ----------------------------------------------------------------
-const PEOPLE = [];
-const PM = {};
-const SKIN = ['#f1d3bf', '#eac0a3', '#e3b796', '#d9a57f', '#c98e6a', '#a7714f', '#f3d9c8'];
-const HAIR = ['#3b2a20', '#5a3d27', '#2a201b', '#8a5a32', '#b5813f', '#d6b07a', '#a1471f', '#141210'];
-const UNIFORM_TOP = ['#1f2d52', '#22325a', '#1b284a'];
-const UNIFORM_LEG = ['#4f5359', '#565a60', '#3d4046', '#2c2f36'];
-const CASUAL_TOP = ['#7d2f3a', '#3b6b8c', '#e3e1da', '#2f5d46', '#b8863b', '#52545c', '#9c4a2e', '#6b5c8f'];
-const CASUAL_LEG = ['#2c3a54', '#3d5370', '#2a2a2e', '#6b6253', '#4a4f57'];
-const BIBS = ['#e8c13c', '#e06a2c'];
-function makePeopleMeshes(max) {
-  const mat = emissiveByColor(new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0 }));
-  MAT.people = mat;
-  const geos = {
-    torso: new THREE.BoxGeometry(0.38, 0.56, 0.22).translate(0, 1.12, 0),
-    head: new THREE.SphereGeometry(0.115, 8, 6).translate(0, 1.56, 0),
-    hair: new THREE.SphereGeometry(0.124, 8, 4, 0, Math.PI * 2, 0, Math.PI * 0.56).translate(0, 1.575, -0.012),
-    legL: new THREE.BoxGeometry(0.14, 0.84, 0.16).translate(0, -0.42, 0),
-    legR: new THREE.BoxGeometry(0.14, 0.84, 0.16).translate(0, -0.42, 0),
-    armL: new THREE.BoxGeometry(0.1, 0.6, 0.11).translate(0, -0.3, 0),
-    armR: new THREE.BoxGeometry(0.1, 0.6, 0.11).translate(0, -0.3, 0),
-    bag: new THREE.BoxGeometry(0.3, 0.36, 0.14).translate(0, 1.12, -0.18),
-    blob: new THREE.CircleGeometry(0.3, 12).rotateX(-Math.PI / 2).translate(0, 0.04, 0),
-  };
-  MAT.peopleBlob = new THREE.MeshBasicMaterial({ color: 0x0d1310, transparent: true, opacity: 0.26, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
-  for (const k in geos) {
-    const im = new THREE.InstancedMesh(geos[k], k === 'blob' ? MAT.peopleBlob : mat, max);
-    im.name = 'People_' + k; im.castShadow = false; im.receiveShadow = false;
-    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    for (let i = 0; i < max; i++) im.setMatrixAt(i, ZERO_M);
-    im.frustumCulled = false;
-    PM[k] = im; G.actors.add(im);
-  }
-}
-function addPerson(o) {
-  const p = Object.assign({ x: 0, z: 0, y: 0, h: 0, speed: 1.3, phase: rnd() * 6, s: rr(0.9, 1.06), kind: 'idle', visible: true }, o);
-  const student = o.student ?? rnd() < 0.82;
-  p.student = student;
-  const c = (arr) => new THREE.Color(pick(arr));
-  p.cols = {
-    torso: o.top ? new THREE.Color(o.top) : c(student ? UNIFORM_TOP : CASUAL_TOP),
-    leg: c(student ? UNIFORM_LEG : CASUAL_LEG),
-    skin: c(SKIN), hair: c(HAIR),
-    bag: c(['#2c2c30', '#7a2531', '#24486b', '#3e5c3a', '#b36b2a']),
-  };
-  if (!student) p.s *= 1.04;
-  p.hasBag = student && rnd() < 0.7 && !o.noBag;
-  p.i = PEOPLE.length;
-  PEOPLE.push(p);
-  return p;
-}
+// (the people are in 68-people.js, 69-poses.js and 71-crowd.js)
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 const _r = { x: 0, y: 0, z: 0, h: 0, p: 0 }, _q2 = new THREE.Quaternion(), ZAX = V3(0, 0, 1);
-const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
-const _e = new THREE.Euler();
-const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
-function writePerson(p, swing, bob, lean = 0, pose = null) {
-  const i = p.i;
-  if (!p.visible) { for (const k in PM) PM[k].setMatrixAt(i, ZERO_M); return; }
-  _q.setFromEuler(_e.set(lean, p.h, 0, 'YXZ'));
-  if (pose) PM.blob.setMatrixAt(i, ZERO_M);
-  else { _m2.makeScale(p.s, 1, p.s); _m2.setPosition(p.x, p.y, p.z); PM.blob.setMatrixAt(i, _m2); }
-  _m.compose(_p.set(p.x, p.y + bob, p.z), _q, _s.set(p.s, p.s, p.s));
-  PM.torso.setMatrixAt(i, _m); PM.head.setMatrixAt(i, _m); PM.hair.setMatrixAt(i, _m);
-  PM.bag.setMatrixAt(i, p.hasBag && !pose ? _m : ZERO_M);
-  const limb = (key, x, y, ang) => { _m2.makeRotationX(ang); _m2.setPosition(x, y, 0); PM[key].setMatrixAt(i, _m2.premultiply(_m)); };
-  if (pose) {
-    limb('legL', -0.1, 0.84, pose[0]); limb('legR', 0.1, 0.84, pose[1]);
-    limb('armL', -0.245, 1.38, pose[2]); limb('armR', 0.245, 1.38, pose[3]);
-    return;
-  }
-  limb('legL', -0.1, 0.84, swing); limb('legR', 0.1, 0.84, -swing);
-  limb('armL', -0.245, 1.38, -swing * 0.8); limb('armR', 0.245, 1.38, swing * 0.8);
-}
 const _pt = { x: 0, z: 0, dx: 0, dz: 0 };
-function updatePeople(dt, t) {
-  const n = INTERIOR_ON || PEOPLE.firstIndoor === undefined ? PEOPLE.length : PEOPLE.firstIndoor;
-  for (let j = 0; j < n; j++) {
-    const p = PEOPLE[j];
-    let moving = false, run = false;
-    if ((p.kind === 'sit' || p.kind === 'idle') && p.done && ((FRAME_NO + p.i) & 3)) continue;
-    p.done = true;
-    if (p.kind === 'path') {
-      p.d += p.dir * p.speed * dt;
-      if (p.d > p.path.length) { if (p.path.loop) p.d -= p.path.length; else { p.d = p.path.length; p.dir = -1; } }
-      if (p.d < 0) { if (p.path.loop) p.d += p.path.length; else { p.d = 0; p.dir = 1; } }
-      p.path.at(p.d, _pt);
-      const nx = -_pt.dz, nz = _pt.dx; // lateral offset so walkers don't overlap
-      p.x = _pt.x + nx * p.off; p.z = _pt.z + nz * p.off;
-      p.h = Math.atan2(_pt.dx * p.dir, _pt.dz * p.dir);
-      moving = true;
-    } else if (p.kind === 'play') {
-      const a = p.area;
-      if (p.wait > 0) p.wait -= dt;
-      else {
-        const dx = p.tx - p.x, dz = p.tz - p.z, d = Math.hypot(dx, dz);
-        if (d < 0.4) { p.wait = rr(0.2, 1.6); const b = p.ball; if (b && rnd() < 0.6) { p.tx = clamp(b.x + rr(-6, 6), a[0], a[1]); p.tz = clamp(b.z + rr(-5, 5), a[2], a[3]); } else { p.tx = rr(a[0], a[1]); p.tz = rr(a[2], a[3]); } }
-        else { const v = Math.min(p.speed * dt, d); p.x += (dx / d) * v; p.z += (dz / d) * v; p.h = Math.atan2(dx, dz); moving = true; run = true; }
-      }
-    } else if (p.kind === 'bus') {
-      if (p.state === 'walk') {
-        p.d += p.speed * dt; p.path.at(p.d, _pt);
-        p.x = _pt.x + -_pt.dz * p.off; p.z = _pt.z + _pt.dx * p.off; p.h = Math.atan2(_pt.dx, _pt.dz); moving = true;
-        if (p.d >= p.path.length) { p.state = 'in'; p.visible = false; }
-      }
-    } else if (p.kind === 'sit') {
-      const f = Math.sin(t * 0.7 + p.phase);
-      const arm = -0.55 + (f > 0.92 ? -0.9 : 0) + Math.sin(t * 1.9 + p.phase) * 0.04; // now and then a hand goes up
-      writePerson(p, 0, 0, 0.12, [-1.5, -1.45, arm, -0.5 + Math.sin(t * 1.3 + p.phase * 2) * 0.05]);
-      continue;
-    } else { // idle: small turns toward the group
-      p.h += Math.sin(t * 0.5 + p.phase) * 0.008;
-      if (p.teach) p.h = p.h0 + Math.sin(t * 0.35 + p.phase) * 0.5;
-    }
-    if (p.fixedY !== undefined) p.y = p.fixedY;
-    else if (p.kind !== 'idle' || p.y === 0) p.y = walkY(p.x, p.z);
-    let swing = 0, bob = 0;
-    if (moving) {
-      p.phase += dt * (run ? 11 : 6.2) * (p.speed / (run ? 4 : 1.3));
-      swing = Math.sin(p.phase) * (run ? 0.85 : 0.5);
-      bob = Math.abs(Math.cos(p.phase)) * (run ? 0.06 : 0.03);
-    } else {
-      swing = Math.sin(t * 1.3 + p.phase) * 0.03;
-    }
-    writePerson(p, swing, bob, run ? 0.12 : 0);
-  }
-  for (const k in PM) PM[k].instanceMatrix.needsUpdate = true;
-}
-function initPeopleColors() {
-  for (const p of PEOPLE) {
-    PM.torso.setColorAt(p.i, p.cols.torso); PM.legL.setColorAt(p.i, p.cols.leg); PM.legR.setColorAt(p.i, p.cols.leg);
-    PM.armL.setColorAt(p.i, p.cols.torso); PM.armR.setColorAt(p.i, p.cols.torso);
-    PM.head.setColorAt(p.i, p.cols.skin); PM.hair.setColorAt(p.i, p.cols.hair); PM.bag.setColorAt(p.i, p.cols.bag);
-  }
-  for (const k in PM) { PM[k].count = PEOPLE.length; if (PM[k].instanceColor) PM[k].instanceColor.needsUpdate = true; }
-}
 
 // ---- vehicles --------------------------------------------------------------
 const VEH = [];
@@ -318,80 +187,9 @@ function writeVehicles() {
 }
 let TRAFFIC_ON = true, PEOPLE_ON = true;
 const STREET_PEOPLE = [];
-function unloadBus(bus) {
-  const doorX = bus.x + 3.6, doorZ = bus.z - 1.6;
-  const pathPts = [[doorX, doorZ], [doorX - 3, 9.2], [56, 5.0], [46, 0.6], [40.6, -3.6], [38.2, -8.0]];
-  const P = new Path(pathPts);
-  let k = 0;
-  for (const p of PEOPLE) {
-    if (p.kind !== 'bus') continue;
-    p.state = 'walk'; p.visible = true; p.path = P; p.d = -k * 0.9; p.off = ((k % 3) - 1) * 0.55; k++;
-  }
-}
-
 function buildActors() {
   const R = rnd;
-  makePeopleMeshes(520);
-  // walkers on paths
-  const paths = [
-    [new Path([[5, 9.0], [20, 8.6], [45, 8.9], [59, 8.9], [61.6, 8.4], [62.2, 7.4], [67.2, 7.2], [68.0, 9.4], [70.0, 11.0], [75.0, 11.1], [76.7, 9.6], [80, 9.0], [95, 9.0]]), 10], // round the curved steps
-    [new Path([[9, 6.5], [16, 4.2], [24, 1.5], [31, -3.5], [37.6, -8.0]]), 6],
-    [new Path([[15.5, -6.5], [36.5, -6.5], [36.5, 1.0], [15.5, 1.0]], true), 8],
-    [new Path(arcPts(61.5, -18.4, 7.4, 0, 360, 20).slice(0, 20), true), 8],
-    [new Path([[48.6, -14], [55, -13], [62, -11], [70, -12.5], [73, -20], [70, -27], [52, -27], [48.6, -22]], true), 6],
-    [new Path([[96.2, -13.5], [94, -6], [95, 1.2], [88, 5.5], [80.5, 7.9]]), 4],
-    [new Path([[-2, -50.8], [30, -51.2], [60, -50.8], [84, -50.6]]), 6],
-    [new Path([[87.8, -44], [88.2, -30], [88.4, -12], [88, -8.5]]), 3],
-    [new Path([[20, -49.5], [21, -54], [25, -58.5], [31, -63]]), 4],
-    [new Path([[-2.4, -46], [-2.5, -20], [-2.4, 0.2], [2, 6]]), 3],
-  ];
-  for (const [path, n] of paths) {
-    const count = LOW_POWER ? Math.ceil(n * 0.6) : n;
-    for (let i = 0; i < count; i++) addPerson({ kind: 'path', path, d: R() * path.length, dir: R() < 0.5 ? 1 : -1, speed: rr(1.05, 1.5), off: rr(-0.9, 0.9) });
-  }
-  // standing groups
-  const groups = [[22, -3.5, 4], [29, 5.5, 3], [47, 4, 3], [66, -14, 3], [64.5, 9.3, 4], [78, 9.2, 2], [40, -48.8, 3], [88.5, -22, 2], [57, -24, 3], [12, -48.8, 2]];
-  for (const [gx, gz, n] of groups) {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + R();
-      const x = gx + Math.cos(a) * 0.75, z = gz + Math.sin(a) * 0.75;
-      addPerson({ kind: 'idle', x, z, h: Math.atan2(gx - x, gz - z) });
-    }
-  }
-  // football on the pitch, basketball on the ballcourt
-  const ball = { x: 40, z: -82 };
-  for (let i = 0; i < (LOW_POWER ? 10 : 14); i++) addPerson({ kind: 'play', area: [8, 72, -97, -67], x: rr(10, 70), z: rr(-95, -69), tx: rr(10, 70), tz: rr(-95, -69), speed: rr(3.2, 5.2), wait: 0, ball, top: BIBS[i % 2], noBag: true, student: true });
-  for (let i = 0; i < 6; i++) addPerson({ kind: 'play', area: [81, 93.8, -89, -67], x: rr(82, 93), z: rr(-88, -68), tx: rr(82, 93), tz: rr(-88, -68), speed: rr(2.5, 4.0), wait: 0, top: i % 2 ? '#e3e1da' : '#22325a', noBag: true, student: true });
-  // students who arrive on the school bus
-  for (let i = 0; i < 12; i++) addPerson({ kind: 'bus', state: 'in', visible: false, speed: rr(1.2, 1.45), student: true });
-  // inside: classes in session, teachers at the front, people moving along the corridors
-  const inClass = new Set(['R.019', 'R.017', 'R.008', 'R.005', 'R.006', 'R.127', 'R.128', 'R.113', 'R.114', 'R.112', 'R.205', 'R.206', 'R.207', 'R.203', 'R.203b',
-    'R.001', 'ER.111', 'ER.112', 'R.102', 'R.109', 'R.108', 'ER.S02', 'ER.101', 'ER.003', 'ER.009']);
-  PEOPLE.firstIndoor = PEOPLE.length; // everyone added from here on is indoors
-  const fill = LOW_POWER ? 0.4 : 0.7;
-  const taught = new Set();
-  for (const s of SEATS) {
-    if (!inClass.has(s.room) || rnd() > fill) continue;
-    const yOff = s.stool ? -0.13 : -0.34;
-    const adult = s.room === 'ER.003' || s.room === 'ER.009';
-    addPerson({ kind: 'sit', x: s.x, z: s.z, h: s.h + Math.PI / 2, fixedY: s.y + yOff, y: s.y + yOff, student: !adult, noBag: true });
-    taught.add(s.room);
-  }
-  for (const st of STANDS) if (taught.has(st.room)) addPerson({ kind: 'idle', teach: true, x: st.x, z: st.z, h: st.h + Math.PI / 2, h0: st.h + Math.PI / 2, fixedY: st.y, y: st.y, student: false });
-  const halls = [
-    [[[40.5, -38.45], [66.4, -38.45]], 0, 4], [[[15.0, -39.1], [38.6, -39.1]], 0, 3], [[[9.2, -44.0], [9.2, -6.0]], 0, 3], [[[42.0, -13.2], [42.0, -7.9]], 0, 2],
-    [[[40.6, -36], [46.2, -36], [46.2, -15.5], [40.6, -15.5]], 0, 3], [[[11.0, -39.1], [38.8, -39.1]], 3.825, 3], [[[40.5, -38.45], [66.2, -38.45]], 3.825, 3],
-    [[[9.2, -46.0], [9.2, -6.0]], 3.825, 2], [[[44.3, -40.05], [66.6, -40.05]], 7.65, 2], [[[76.5, -27.5], [76.5, -17.0]], 0, 1], [[[46.0, 1.95], [74.0, 1.95]], 0.6, 2],
-  ];
-  for (const [pts, y, n] of halls) {
-    const path = new Path(pts);
-    for (let i = 0; i < (LOW_POWER ? Math.ceil(n / 2) : n); i++) addPerson({ kind: 'path', path, d: rnd() * path.length, dir: rnd() < 0.5 ? 1 : -1, speed: rr(0.9, 1.3), off: rr(-0.45, 0.45), fixedY: y, y });
-  }
-  initPeopleColors();
-  PEOPLE.ball = ball;
-  const bm = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), MAT.white);
-  bm.castShadow = false; bm.name = 'Football'; G.actors.add(bm); PEOPLE.ballMesh = bm;
-  ball.tx = 40; ball.tz = -82;
+  buildCrowd();
 
   // vehicles
   buildRoutes();
@@ -418,15 +216,4 @@ function buildActors() {
   BUS = busMesh();
   addVehicle({ kind: 'route', isBus: true, s: ROUTE_END - 560, vmax: 13, speed: 12, stopAt: BUS_STOP_S, hidden: false, len: 11.6 });
   writeVehicles();
-}
-function updateBall(dt) {
-  const b = PEOPLE.ball; if (!b) return;
-  // nearest player kicks the ball somewhere new
-  let near = null, nd = 1e9;
-  for (const p of PEOPLE) if (p.kind === 'play' && p.area[0] === 8) { const d = Math.hypot(p.x - b.x, p.z - b.z); if (d < nd) { nd = d; near = p; } }
-  if (near && nd < 0.9) { b.tx = clamp(b.x + rr(-18, 18), 9, 71); b.tz = clamp(b.z + rr(-10, 10), -96, -68); }
-  const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
-  if (d > 0.05) { const v = Math.min(d, dt * Math.min(12, d * 1.5 + 1)); b.x += (dx / d) * v; b.z += (dz / d) * v; }
-  for (const p of PEOPLE) if (p.kind === 'play' && p.area[0] === 8 && rnd() < 0.004) { p.tx = b.x + rr(-2, 2); p.tz = b.z + rr(-2, 2); p.wait = 0; }
-  PEOPLE.ballMesh.position.set(b.x, Y_PITCH + 0.15, b.z);
 }

@@ -71,7 +71,7 @@ function texStone(palette, mortar, courseH = [26, 64], w = 512, seed = 11) {
   speckle(x, w, w, 5000, ['rgba(0,0,0,0.25)', 'rgba(255,255,255,0.18)', 'rgba(60,50,40,0.25)'], 1, 2, 0.8, R);
   return toTex(c);
 }
-function texSlate(colors, line = '#23272b', rowPx = 64, slatePx = 74, seed = 5) {
+function texSlate(colors, line = '#23272b', rowPx = 512 / 10, slatePx = 64, seed = 5) { // 2 m: slates 250 mm wide, 200 mm of each row showing
   const R = mulberry32(seed);
   const [c, x] = mkCanvas(512, 512);
   x.fillStyle = line; x.fillRect(0, 0, 512, 512);
@@ -80,9 +80,9 @@ function texSlate(colors, line = '#23272b', rowPx = 64, slatePx = 74, seed = 5) 
     while (xx < 512) {
       const col = colors[Math.floor(R() * colors.length)];
       x.fillStyle = hex(col, 0.9 + R() * 0.2);
-      x.fillRect(xx + 1.5, y + 1.5, slatePx - 3, rowPx - 3);
-      x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(xx + 2, y + 2, slatePx - 4, 6);
-      x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(xx + 2, y + rowPx - 8, slatePx - 4, 5);
+      x.fillRect(xx + 0.7, y + 0.7, slatePx - 1.4, rowPx - 1.4);
+      x.fillStyle = 'rgba(255,255,255,0.05)'; x.fillRect(xx + 1, y + 1, slatePx - 2, 5);
+      x.fillStyle = 'rgba(0,0,0,0.18)'; x.fillRect(xx + 1, y + rowPx - 5, slatePx - 2, 4);
       xx += slatePx;
     }
   }
@@ -301,7 +301,7 @@ function buildMaterials() {
   TEX.granite = texStone(['#a3a29d', '#b1afa8', '#959490', '#bdbab2', '#8a8985'], '#6e6d69', [30, 70], 512, 13);
   TEX.fieldStone = texStone(['#9a9993', '#8b8a84', '#a9a69e', '#7d7c77', '#b3b0a6'], '#55544f', [34, 80], 256, 17);
   TEX.slate = texSlate(['#3d434a', '#454b52', '#383e44', '#40464c']);
-  TEX.tile = texSlate(['#5a5653', '#514e4b', '#615c58', '#4b4846'], '#2e2c2a', 48, 64, 9);
+  TEX.tile = texSlate(['#5a5653', '#514e4b', '#615c58', '#4b4846'], '#2e2c2a', 512 / 6, 512 / 6, 9); // concrete roof tiles, 330 x 330 showing
   TEX.seam = texSeam();
   TEX.timber = texTimber();
   TEX.render = texRender();

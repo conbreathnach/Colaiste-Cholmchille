@@ -613,7 +613,7 @@ function farFrame() { // before every frame: what to draw, depth ranges, haze, p
     f.near = F.near = clamp(H * 0.12, 0.2, 300); F.far = FAR_REACH + 5000;
     F.drawNear = dn < (F.drawNear ? NEAR_SEEN + 400 : NEAR_SEEN);
   }
-  f.position.copy(p); f.quaternion.copy(c.quaternion); f.fov = c.fov; f.aspect = c.aspect; f.far = FAR_REACH + 5000; f.updateProjectionMatrix(); f.updateMatrixWorld();
+  f.position.copy(p); f.quaternion.copy(c.quaternion); f.fov = c.fov; f.aspect = c.aspect; f.view = c.view; f.far = FAR_REACH + 5000; f.updateProjectionMatrix(); f.updateMatrixWorld();
   if (!F.inside && F.drawNear) { _qM.multiplyMatrices(f.projectionMatrix, f.matrixWorldInverse); _qF.setFromProjectionMatrix(_qM); F.seen = _qF.intersectsSphere(_nearBall); }
   F.U.uCut.value = F.drawNear ? 1 : 0;
   if (F.ready && F.vis < VISIBILITY) F.vis = Math.min(VISIBILITY, F.vis * Math.pow(VISIBILITY / 9000, Math.min(F.dt, 0.05) / 2.2)); // the haze lifts when the land is in
