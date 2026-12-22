@@ -810,7 +810,7 @@ Units: metres, Y up. Ground floor level (FFL 28.200 m OD) is at Y = 0; first flo
 7.65 (35.850 m OD). +Z points 10.6 degrees west of true north: the R336 runs along the north of the site and Galway Bay lies to the south (-Z).
 
 The building is modelled inside and out: every room on all three floors with its walls, floors, ceilings and lights,
-door openings with door leaves, windows, stairs, lifts, and about 6,400 pieces of furniture, equipment and fittings laid
+door openings with door leaves, windows, stairs, lifts, and about 7,000 pieces of furniture, equipment and fittings laid
 out to the Department of Education's design guides (SDG 02-03 post-primary, SDG 02-04 special needs, SDG 02-06 and
 TN02 sanitary): desks and chairs, 130 two-compartment lockers, lab benches and fume cupboards, workshop machines,
 toilets with full-height cubicles, accessible WCs with rails and pull cords, fire and first-aid equipment, and
@@ -820,11 +820,14 @@ Main nodes: New_Build (New_Building_* shell and finishes, Fittings_G/F/S_* furni
 Signs_G/F/S_* signs, notices and screens, Doors_*, Light_Fittings, Lift_*_car), Existing_Buildings_Refurbished (the
 1955 school house and the 1995/2013 wing), New_Site_Works (Landscape_Hard_* paving, paths and kerbs, Site_Fittings_*
 benches, bins, bollards, flagpoles, bike racks and garden, Site_Signs_*, Trees_New_Landscaping_*), Common_Site (R336,
-pitch, stream), Surroundings (neighbouring houses, Inver Med, field walls), Trees, Terrain, Cars.
+pitch, stream), Surroundings (land, roads and buildings within 2.4 km), Trees, Terrain, Cars.
 
 Built from Galway County Council planning file 22/302 (Healy Partners Architects drawings: floor plans at 1:200, site plan
 at 1:500, elevations, sections and landscape plan 1020), the eTenders notice for contract 20-043, the school's video
 "An scoil nua", and the Department of Education's School Design Guides SDG 02-03, 02-04, 02-06 and Technical Note TN02.
+The surroundings use map data (c) OpenStreetMap contributors (openstreetmap.org/copyright) and Microsoft, through the
+Overture Maps Foundation, under the Open Database License; the Copernicus DEM (c) DLR/Airbus, provided under COPERNICUS by
+the European Union and ESA; and modified Copernicus Sentinel data 2025.
 This is an interpretation for visualisation, not a construction drawing: furniture, colours and landscaping are illustrative.
 `;
 let DL = null;

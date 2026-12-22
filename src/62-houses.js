@@ -217,12 +217,13 @@ function* buildHouses() {
     for (let j = Math.floor((z0 - 4 - LAND.Z0) / c); j <= Math.floor((z1 + 4 - LAND.Z0) / c); j++) for (let a = Math.floor((x0 - 4 - LAND.X0) / c); a <= Math.floor((x1 + 4 - LAND.X0) / c); a++) { const k = j * n2 + a; if (!HOUSES.grid.has(k)) HOUSES.grid.set(k, []); HOUSES.grid.get(k).push(H); }
     if (++n % 50 === 0) yield;
   }
-  planDrives(); yield;
+  planDrives(); yield; yield* prepWalls(); yield* prepPlants();
   // the far view: every building with roof, chimneys, windows and doors, in 4 x 4 pieces; the windows are left out far away
   const bins = Array.from({ length: HCN * HCN }, () => []), p = camera.position; for (const H of HOUSES.list) bins[clamp(Math.floor((H.cz - LAND.Z0) / HCHUNK), 0, HCN - 1) * HCN + clamp(Math.floor((H.cx - LAND.X0) / HCHUNK), 0, HCN - 1)].push(H);
   const order = bins.map((_, k) => k).sort((a, b) => hChunkDist(a, p.x, p.z) - hChunkDist(b, p.x, p.z));
   for (const k of order) {
-    if (!bins[k].length) continue; const mb = new MB(bins[k].length * 90); let q = 0; for (const H of bins[k]) { buildShell(mb, H); if (++q % 60 === 0) yield; } const ni = mb.ni; for (const H of bins[k]) { buildOpenings(mb, H); if (++q % 60 === 0) yield; }
+    const mb = new MB(bins[k].length * 90 + 2000); let q = 0; for (const H of bins[k]) { buildShell(mb, H); if (++q % 60 === 0) yield; } const ni = mb.ni; for (const H of bins[k]) { buildOpenings(mb, H); if (++q % 60 === 0) yield; } yield;
+    const x0 = LAND.X0 + (k % HCN) * HCHUNK, z0 = LAND.Z0 + Math.floor(k / HCN) * HCHUNK; farThings(mb, (x, z) => x >= x0 && x < x0 + HCHUNK && z >= z0 && z < z0 + HCHUNK); if (!mb.ni) continue; yield;
     const m = mb.mesh('Houses_' + k); m.userData.shell = ni; HOUSES.chunks.push({ k, m, ni, all: mb.ni }); G.context.add(m); houseLod(); requestShadowUpdate(); yield;
   }
 }
@@ -243,7 +244,7 @@ function planDrives() {
     const e = R() < 0.5 ? 1 : -1, front = gable ? [[(F.a + 3.2) * (F.ax * H.f[0] + F.az * H.f[1] > 0 ? 1 : -1), 0]] : [[(F.a - 1.6) * e, (F.b + 3) * t], [-(F.a - 1.6) * e, (F.b + 3) * t]];
     for (const [s, q] of front) {
       const T = at2(F, s, q), r = roadNear(T[0], T[1], 60, 2); if (!r || r.d - r.hw < 1.5) continue; const l = r.d, ux = (r.x - T[0]) / l, uz = (r.z - T[1]) / l, len = l - r.hw + 0.4; let ok = true;
-      for (let k = 0; ok && k <= len; k += 1.5) for (const w of [-1.9, 1.9]) { const x = T[0] + ux * k - uz * w, z = T[1] + uz * k + ux * w, o = houseAt(x, z, 0.4); if (o || fineCell(x, z) >= 0 || x > SITE_RECT[0] - 4 && x < SITE_RECT[1] + 4 && z > SITE_RECT[2] && z < SITE_RECT[3]) ok = false; }
+      for (let k = 0; ok && k <= len; k += 1.5) for (const w of [-1.9, 1.9]) { const x = T[0] + ux * k - uz * w, z = T[1] + uz * k + ux * w, o = houseAt(x, z, 0.4); if (o || fineCell(x, z) >= 0 || inHandPlot(x, z) || x > SITE_RECT[0] - 4 && x < SITE_RECT[1] + 4 && z > SITE_RECT[2] && z < SITE_RECT[3]) ok = false; }
       if (!ok) continue; const y = R(), D = { H, x: T[0], z: T[1], ux, uz, len, w: 1.55, look: y < 0.45 ? ['#9b958a', NL.gravel] : y < 0.8 ? ['#77787a', NL.asphalt] : ['#b3b1a8', NL.conc], cx: T[0] + ux * len / 2, cz: T[1] + uz * len / 2 };
       DRIVES.list.push(D); H.drive = D; H.yard = gable ? null : { F, t, s0: -F.a - 0.6, s1: F.a + 0.6, q0: F.b, q1: F.b + 4.6 };
       for (let k = 0; k <= len + 6; k += 6) for (const w of [-4, 4]) { const x = T[0] + ux * k - uz * w, z = T[1] + uz * k + ux * w, c = Math.floor((z - LAND.Z0) / DRIVES.cell) * 1000 + Math.floor((x - LAND.X0) / DRIVES.cell); if (!DRIVES.grid.has(c)) DRIVES.grid.set(c, new Set()); DRIVES.grid.get(c).add(D); }
