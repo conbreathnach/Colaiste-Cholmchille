@@ -332,7 +332,7 @@ function buildActors() {
     [new Path([[15.5, -6.5], [36.5, -6.5], [36.5, 1.0], [15.5, 1.0]], true), 8],
     [new Path(arcPts(61.5, -18.4, 7.4, 0, 360, 20).slice(0, 20), true), 8],
     [new Path([[48.6, -14], [55, -13], [62, -11], [70, -12.5], [73, -20], [70, -27], [52, -27], [48.6, -22]], true), 6],
-    [new Path([[101, -12], [99, -4], [96, 2.5], [88, 5.5], [80.5, 7.9]]), 4],
+    [new Path([[96.2, -13.5], [94, -6], [95, 1.2], [88, 5.5], [80.5, 7.9]]), 4],
     [new Path([[-2, -50.8], [30, -51.2], [60, -50.8], [84, -50.6]]), 6],
     [new Path([[87.8, -44], [88.2, -30], [88.4, -12], [88, -8.5]]), 3],
     [new Path([[20, -49.5], [21, -54], [25, -58.5], [31, -63]]), 4],
@@ -398,7 +398,7 @@ function buildActors() {
     addVehicle({ kind: 'road', dir, z: dir > 0 ? LANE_W : LANE_E, x: -520 + (i * 1040) / nThrough + rr(-20, 20), vmax: rr(15, 22), speed: 14, scale: R() < 0.15 ? [1.15, 1.35, 1.06] : [1, 1, 1] });
   }
   for (let i = 0; i < 4; i++) addVehicle({ kind: 'route', s: 130 + i * 160, vmax: 16, speed: 10, stopAt: pick(SETDOWN_S) });
-  for (const b of CAR_PARK_BAYS) if (R() < 0.75) addVehicle({ parked: true, x: b.x, z: b.z, h: b.rot + Math.PI / 2 });
+  for (const b of CAR_PARK_BAYS) if (R() < 0.72 && !(b.acc && b.z > -7)) addVehicle({ parked: true, x: b.x, z: b.z, h: b.rot + Math.PI / 2 });
   for (let x = 33; x < 95; x += 2.6) if (R() < 0.6) addVehicle({ parked: true, x: x + 1.3, z: 35.4, h: Math.PI / 2, ctx: true });
   const cars = VEH.filter((v) => !v.isBus);
   cars.forEach((v, k) => { v.ci = k; });

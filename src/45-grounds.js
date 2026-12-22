@@ -86,17 +86,12 @@ function buildSiteDetail() {
   S.g('kerb').box(LANE_ENDS.eX, zx0 - 0.2, 0, 0.14, 17.2, 17.42); S.g('kerb').box(zx1 + 0.2, LANE_ENDS.wX, 0, 0.14, 17.2, 17.42);
   S.g('kerb').box(zx0 - 0.2, zx1 + 0.2, 0, 0.06, 17.2, 17.42); // dropped kerb: 2 cm proud of the verge so the two never share a plane
 
-  // ---- accessible and EV bays (SDG 02-03 11.5: at least two accessible bays; dual EV charger serving an accessible bay) ----
-  flatDecal(baySymbolCell('wc'), 98.6, yR + 0.002, -3.25, Math.PI / 2, 1.3, 1.3);
-  flatDecal(baySymbolCell('ev'), 98.6, yR + 0.002, -5.75, Math.PI / 2, 1.3, 1.3);
-  flatDecal(baySymbolCell('wc'), 98.6, yR + 0.002, -8.25, Math.PI / 2, 1.3, 1.3);
-  for (const z of [-2.0, -4.5, -7.0, -9.5]) lineMark(S, 'yellowPaint', 96.6, z, 100.8, z, 0.12, yR + 0.001);
+  // ---- accessible set-down bay (car park bays are built with the car park in 40-site.js) ----
   // accessible set-down bay on the lane by the staff and SEN entrance
   lineMark(S, 'markings', 75.5, 11.0, 81.5, 11.0, 0.1, yR); lineMark(S, 'markings', 75.5, 13.3, 81.5, 13.3, 0.1, yR);
   for (const x of [75.5, 81.5]) lineMark(S, 'markings', x, 11.0, x, 13.3, 0.1, yR);
   flatDecal(baySymbolCell('wc'), 78.5, yR + 0.002, 12.15, -Math.PI / 2, 1.3, 1.3);
-  // car park kerbs and a speed ramp on the aisle; wheel stops
-  S.g('kerb').box(96.25, 96.5, 0, 0.14, -27.3, -1.7); S.g('kerb').box(112.9, 113.15, 0, 0.14, -26.4, -3.1);
+  // speed ramps on the car park road and the lane
   putX('speedRamp', 104.4, Y_ROAD, -1.0, Math.PI / 2, null, [1, 1, 1.15]); // across the car park road (traffic runs along z)
   putX('speedRamp', 4.5, Y_ROAD, 13.95, 0, null, [1, 1, 1.05]);           // across the set-down lane (traffic runs along x)
 
@@ -127,7 +122,7 @@ function buildSiteDetail() {
   for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [60.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
-  for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2], [99.2, -28.2]]) { const yb = x < -3 ? 0.06 : Y_PAVE; putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
+  for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2]]) { const yb = x < -3 ? 0.06 : Y_PAVE; putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
   putX('scooterRack', 7.0, Y_PAVE, 1.6, 0);
 
   // ---- flags at the entrance plaza: the national flag, the Green-Schools flag and the school flag ----
@@ -149,7 +144,7 @@ function buildSiteDetail() {
     });
   }
   for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -42, 0], [20, terraceZ(20) - 1.2, Math.PI / 2], [60, terraceZ(60) - 1.2, Math.PI / 2], [96.0, -52.0, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
-  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [95.6, -12.0], [45.0, -52.4], [76.6, -66.5], [84.3, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE + 0.03 : siteY(x, z)), z, R() * 3);
+  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -52.4], [76.6, -66.5], [84.3, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE + 0.03 : x > 86 ? standY(x, z) : siteY(x, z)), z, R() * 3);
 
   // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----
   const yG = Y_PITCH + 0.07;
@@ -174,12 +169,12 @@ function buildSiteDetail() {
   }
 
   // ---- walled and covered bin store (SDG 02-03 11.6 c) with Eurobins ----
-  { const g = S.g('render'), x0 = 96.6, x1 = 99.4, z0 = -44.3, z1 = -40.5, h = 1.9;
+  { const g = S.g('render'), x0 = 96.4, x1 = 98.1, z0 = -44.3, z1 = -40.5, h = 1.9;
     g.box(x0, x1, Y_PAVE, Y_PAVE + h, z0, z0 + 0.2); g.box(x0, x1, Y_PAVE, Y_PAVE + h, z1 - 0.2, z1); g.box(x0, x0 + 0.2, Y_PAVE, Y_PAVE + h, z0, z1);
     S.g('steel').box(x0 - 0.1, x1 + 0.3, Y_PAVE + h + 0.25, Y_PAVE + h + 0.32, z0 - 0.1, z1 + 0.1);
     for (const z of [z0 + 0.1, z1 - 0.1]) S.g('steel').box(x1 + 0.1, x1 + 0.2, Y_PAVE, Y_PAVE + h + 0.3, z - 0.05, z + 0.05);
     S.g('timber').box(x1, x1 + 0.1, Y_PAVE + 0.1, Y_PAVE + 1.7, z0 + 0.15, z0 + 1.6); // hung on the post, open
-    [['#2e7d32', -43.6], ['#1565c0', -42.4], ['#6d4c41', -41.2]].forEach(([col, z]) => putX('eurobin', 97.6, Y_PAVE, z, 0, col)); }
+    [['#2e7d32', -43.6], ['#1565c0', -42.4], ['#6d4c41', -41.2]].forEach(([col, z]) => putX('eurobin', 97.15, Y_PAVE, z, 0, col)); }
 
   // ---- construction studies yard (SDG 02-03 11.6): concrete bays, covered area, student block panels, mesh fence ----
   { const x0 = -4.3, x1 = -0.7, z0 = -19.5, z1 = -5.5;
