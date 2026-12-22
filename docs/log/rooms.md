@@ -66,3 +66,34 @@ R.009 door x 53.4..54.4, hinge x 54.4. R.008 door x 56.78..57.74, hinge x 56.75.
 Corridor R.033: door line x 48.3 (leaves 1.1 m open to the west; model x 47.25) and door line x 65.9 (frame lines 65.8 and 66.0, leaves open to the west; model x 67.05).
 Partition R.005 / R.006 x 58.95..59.2 (model 59.05..59.30).
 Fire stairs 3 R.007: door x 67.3..68.95, one and a half leaves (large leaf hinged x 67.3, small leaf hinged x 68.95).
+
+## Measured on the first floor (before any change)
+Toilets: R.119 girls x 10.60..13.15 (z -36.87..-32.7) and x 10.60..14.28 (z -32.7..-29.2); entrance open x 11.3..13.15, no door. R.121 boys x 15.6..18.22 and
+  x 14.5..18.22 (z -32.7..-29.2); entrance open x 15.6..17.55, no door. Between them: block of the accessible WC, then a dashed line x 14.28..14.48 z -32.7..-31.2
+  (something overhead), then a solid cubicle partition x 14.28..14.5 z -31.2..-29.2. Cubicle fronts z -31.2.
+Accessible WC R.120: walls x 13.15..13.45 and 15.3..15.6 from the corridor face; door set back at z -36.15..-35.85, x 14.1..15.2, hinge x 15.2, opening out into the
+  recess; room x 13.45..15.3, z -35.85..-33.3, duct z -33.3..-32.95, end wall to z -32.7.
+Double wall with a duct x 18.22..19.1. Fitness suite R.122 x 19.1..32.05, z -36.9..-29.2 (99.7 m2, printed 99); door x 19.2..20.2, hinge x 19.2, opening in, with a thin
+  fixed panel x 20.2..21.05 beside it; stub wall x 21.05..21.3 from the corridor to z -34.75. Second duct wall x 32.05..32.85.
+DCC R.123 x 32.85..35.9, z -36.9..-34.0 (8.9 m2, printed 9); door x 34.7..35.7, hinge x 35.7, opening in. Wall x 35.9..36.15.
+Recess off the corridor x 36.15..37.9, z -37.15..-32.65, open to the corridor.
+Staff WC R.124: door from the recess in the wall x 35.9..36.15, z -33.6..-32.75, hinge z -33.6, opening in; lobby z -33.75..-32.65, x 32.85..35.9; wall z -32.65..-32.4 from x 34.55
+  to 36.9; room x 32.85..35.2, z -32.65..-29.2; cubicle front z -30.45..-30.3 with door x 32.95..33.85.
+Staff WC R.125: x 35.45..37.9, z -32.4..-29.2; door from the recess in the wall z -32.65..-32.4, x 36.9..37.8, hinge x 37.8, opening in; cubicle front z -30.4, door x 36.95..37.75.
+Science prep R.126: wall x 37.9..38.15; door z -33.8..-32.77, hinge z -32.77, opening into the prep room; no corridor door. Partition to R.127 x 43.2..43.45, door z -30.95..-29.87,
+  hinge z -29.87, opening into the prep room.
+R.118 x 10.55..13.02, z -28.95..-24.63 (10.7 m2 as printed), door z -28.4..-27.45, hinge z -28.4. R.117 z -24.38..-17.42 (17.2 m2, printed 17), door z -18.6..-17.6, hinge z -17.6.
+  R.116 z -17.18..-13.25 (9.8 m2, printed 10), door z -17.0..-16.05, hinge z -17.0. All open into the rooms.
+Wall R.116 / stair lobby z -13.25..-12.98. Lobby R.132l: pair of doors in the wall x 10.28..10.55, z -12.72..-11.13, large leaf 1.0 m hinged z -12.72, small leaf 0.6 m hinged z -11.13,
+  opening into the lobby. No doors across the corridor at z -13.
+Fire stairs 2 R.110: one and a half leaves in the wall x 10.35..10.6, z -41.62..-40.07 (small leaf 0.5 m hinged z -41.62, large leaf hinged z -40.07), opening into the stairs; end wall solid.
+Corridor doors with a thin fixed panel of about 0.95 m beside them: R.112 (door z -30.1..-29.1, panel -29.1..-28.15; door z -19.25..-18.3, panel -20.2..-19.25), R.113 (door -9.75..-8.75, panel
+  -10.7..-9.75), R.114 (door -6.95..-5.95, panel -5.95..-5.0), R.108 (door x 32.25..33.25 hinge 33.25, panel 31.3..32.25), R.107 (door x 34.9..35.85 hinge 34.85, panel 35.85..36.8).
+Partitions R.109 / R.108 x 26.1..26.4 and R.108 / R.107 x 33.97..34.27 (then R.108 has the printed 58.7 m2).
+Hoist cupboard x 38.45..39.25, z -41.1..-39.8, walls x 38.2..38.45 and z -39.8..-39.55, door in the side z -40.75..-39.8 opening into the corridor.
+No doors across the corridor at x 39.4 on this floor (model has a pair). Cross-corridor doors at x 48.25, leaves open to the west (model x 47.25).
+Atrium stairs: glazed screen z -39.72..-39.57 with single doors x 39.55..40.6 (hinge x 39.55) and x 43.9..44.95 (hinge x 44.95), both opening into the stairs, fixed glazing x 40.6..43.9.
+  Partition to the lift lobby x 45.0..45.25: solid to z -42.1, open z -42.1..-40.8, solid z -40.8..-39.57. Lift lobby door x 46.05..47.05 (hinge x 47.05, opening in), thin panel x 45.25..46.05.
+  Flights x 39.6..41.1 and x 43.45..45.0, z -45.8..-42.45, with an open well x 41.1..43.45 between them (model: two flights of 2.5 m and a thin wall).
+R.103 x 47.4..51.05, z -47.5..-43.42 (14.9 m2, printed 15); door in the partition z -43.42..-43.15, x 49.85..50.9, hinge x 50.9. R.104 x 47.4..49.15, z -43.15..-39.8; door in the partition
+  x 49.15..49.4, z -41.0..-39.97, hinge z -39.97. Passage R.103l x 49.4..51.05 is open to the corridor (no door).
