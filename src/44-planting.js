@@ -77,7 +77,7 @@ function plantSite(S, R) {
       const px = x + R() * 1.1, pz = z + R() * 1.1;
       if (!inPoly(px, pz, poly) || insideFoot(px, pz) || onHard(px, pz, 0.4) || nearDoor(px, pz) || covered(px, pz) || (!court && paved(px, pz))) continue;
       if (busy.some(([a, b]) => Math.hypot(a - px, b - pz) < 1.1)) continue;
-      const y = terrainY(px, pz) + (court ? Y_PAVE + 0.012 : 0.01), k = look.h * (0.75 + R() * 0.5);
+      const y = court ? Y_PAVE : terrainY(px, pz) - 0.004, k = look.h * (0.75 + R() * 0.5);
       putX('nvTuft', px, y, pz, R() * 6, R() < 0.5 ? '#ffffff' : '#d5e0b0', [k, k, k]);
       if (R() < 0.45) putX('nvBloom', px + 0.2, y, pz + 0.1, R() * 6, look.blooms[(R() * look.blooms.length) | 0], [1, k, 1]);
     }
@@ -87,7 +87,7 @@ function plantSite(S, R) {
   const M = [[97.5, -96], [114, -96], [110, -79], [97.5, -79]];
   for (let x = 98; x < 114; x += 1.8) for (let z = -95.5; z < -79; z += 1.8) {
     const px = x + R(), pz = z + R(); if (!inPoly(px, pz, M)) continue;
-    const y = terrainY(px, pz) + 0.02;
+    const y = terrainY(px, pz) - 0.004;
     if (R() < 0.5) putX('nvTuft', px, y, pz, R() * 6, '#e6e4b4', [0.6, 0.65, 0.6]);
     putX('nvBloom', px + 0.25, y, pz - 0.2, R() * 6, ['#f4f3ea', '#e8c230', '#d8392b', '#8f4fb0', '#5873c8'][(R() * 5) | 0], [1, 0.55, 1]);
   }

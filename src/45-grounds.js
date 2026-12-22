@@ -137,10 +137,10 @@ function buildSiteDetail() {
     });
   }
   for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -42, 0], [20, terraceZ(20) - 1.2, Math.PI / 2], [60, terraceZ(60) - 1.2, Math.PI / 2], [96.0, -52.0, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
-  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -52.4], [76.6, -66.5], [80.6, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE + 0.03 : x > 86 ? standY(x, z) : siteY(x, z)), z, R() * 3);
+  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -52.4], [76.6, -66.5], [93.2, -5.6]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z)), z, R() * 3);
 
   // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----
-  const yG = Y_PITCH + 0.07;
+  const yG = Y_PITCH + 0.03;
   putX('polytunnel', 110.8, yG, -71.0, 0);
   for (const x of [100.0, 102.6, 105.2]) putX('raisedBed', x, yG, -70.4, 0);
   for (const x of [100.0, 102.6, 105.2]) putX('raisedBed', x, yG, -74.0, 0);
@@ -208,7 +208,7 @@ function buildSiteDetail() {
     const paved = PAVE_RECTS.some((r) => t.x > r[0] && t.x < r[1] && t.z > r[2] && t.z < r[3]) || PAVE_POLYS.some((p) => inPoly(t.x, t.z, p));
     const court = t.x > 46 && t.x < 74 && t.z < -7 && t.z > -28;
     if (paved && !court) putX('treeGrate', t.x, Y_PAVE + 0.002, t.z, 0);
-    else putX('treeStake', t.x, court ? Y_PAVE : standY(t.x, t.z), t.z, t.r);
+    else putX('treeStake', t.x, (court ? Y_PAVE : standY(t.x, t.z)) - 0.025, t.z, t.r);
   }
   foldInto(S.build({ cast: false }), [G.site, G.common]);
 }
