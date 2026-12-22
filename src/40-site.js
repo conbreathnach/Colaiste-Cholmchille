@@ -113,7 +113,7 @@ function groundStrip(part, key, pts, width, dy, bands = 3) {
 // south of the building the outdoor surface falls with the ground: the terrace paving (terrain + 0.05) where it runs,
 // grass elsewhere. siteY: the surface a piece of street furniture stands on (east footpath, south side, else paving)
 const SOUTH_TERRACE = [[-3, -49.9], [20, -50.9], [40, -49.6], [72, -49.4], [85.6, -48.8]];
-function southY(x, z) { return terrainY(x, z) + (distToPolyline(x, z, SOUTH_TERRACE) <= 1.5 ? 0.05 : 0); }
+function southY(x, z) { return terrainY(x, z) + (distToPolyline(x, z, SOUTH_TERRACE) <= 1.5 || (x > -3 && x < 85.6 && z > -55.5 && z < -50) ? 0.05 : 0); }
 function siteY(x, z) {
   if (x > -4.4 && x < -0.5 && z > -45.5 && z < 1.6) return 0.06; // east footpath (brushed concrete)
   if (z < -46.5) return southY(x, z);
@@ -280,7 +280,13 @@ function buildSiteWorks() {
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
   surf(S, 'asphalt', rectP(100.8, 108, -28.5, 2.0), Y_ROAD);
   groundStrip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, 0.045, 8); // access road down to the service road (was flat at 0.03 and floated 1.5 m over the slope)
-  surf(S, 'asphalt', rectP(14, 114, -60, -55.5), Y_PITCH + 0.03);    // service road
+  surf(S, 'paving', rectP(14, 96, -60, -55.5), Y_PITCH + 0.03);      // the paved way along the pitch (site layout plan)
+  surf(S, 'asphalt', rectP(96, 114, -60, -55.5), Y_PITCH + 0.03);    // and its tarmac end from the access road
+  { // paving from the terrace out to it, on the falling ground (the plan has no grass strip here)
+    const g = S.g('paving'), T = SOUTH_TERRACE, edge = (x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; return T[i][1] + ((T[i + 1][1] - T[i][1]) * (x - T[i][0])) / (T[i + 1][0] - T[i][0]) - 1.5; };
+    const P = (x, k) => { const z = -55.5 + ((edge(x) + 55.5) * k) / 5; return V3(x, terrainY(x, z) + 0.05, z); };
+    for (let x = -3; x < 85.5; x += 1) { const x1 = Math.min(85.6, x + 1); for (let k = 0; k < 5; k++) g.face([P(x, k), P(x1, k), P(x1, k + 1), P(x, k + 1)], undefined, V3(x, -20, -53)); }
+  }
   strip(S, 'asphalt', [[112.5, -57.7], [114.5, -57.7]], 4.5, () => Y_PITCH + 0.03);
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
   surf(S, 'grass', LE.eIslandPoly, 0.04); surf(S, 'grass', LE.wIslandPoly, 0.04);

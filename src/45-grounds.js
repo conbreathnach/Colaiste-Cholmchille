@@ -192,15 +192,6 @@ function buildSiteDetail() {
     S.g('stone').box(-4.2, -4.0, 0.1, 0.9, -17.2, -16.0); S.g('stone').box(-4.0, -3.4, 0.1, 0.9, -16.2, -16.0); // block-laying practice L, against the fence
     S.g('render').box(-4.2, -4.0, 0.1, 0.7, -10.6, -9.4); } // rendering practice panel under the canopy
 
-  // ---- paving round the feet of the south-facade steps: each flight stands across the 3 m terrace, so widen the terrace
-  //      past their feet (x 0-15) and pave from the terrace down to the service road at the west flight (x 37.9) ----
-  { const tz = (x) => -49.9 - x / 23, a = [], b = [];
-    for (let x = 0.2; x <= 15.25; x += 1.0) a.push([x, tz(x) - 2.2]);
-    groundStrip(S, 'paving', a, 3.0, 0.05, 3);
-    for (let z = -50.9; z > -55.3; z -= 0.4) b.push([37.9, z]);
-    b.push([37.9, -55.52]); // meets the service road edge (z -55.5)
-    groundStrip(S, 'paving', b, 5.0, 0.05, 3); }
-
   // ---- MUGA ball-retaining fences at the ballcourt ends; ball-stop netting behind the pitch goals ----
   for (const z of [-91.2, -64.9]) { const g = S.g('steel'); for (let x = 79.1; x <= 95.8; x += 2.78) g.box(x - 0.04, x + 0.04, Y_PITCH, Y_PITCH + 3.0, z - 0.04, z + 0.04); S.g('netting').face([V3(79.1, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 0.1, z), V3(95.8, Y_PITCH + 3.0, z), V3(79.1, Y_PITCH + 3.0, z)], 1, V3(87, 0, z + (z < -80 ? 1 : -1))); }
   for (const gx of [4.1 - 3.5, 4.1 + 71.6 + 3.5]) { const zc = -100.2 + 36.3 / 2; for (const z of [zc - 9, zc - 3, zc + 3, zc + 9]) S.g('steel').box(gx - 0.05, gx + 0.05, Y_PITCH, Y_PITCH + 5.5, z - 0.05, z + 0.05); S.g('netting').face([V3(gx, Y_PITCH + 0.5, zc - 9), V3(gx, Y_PITCH + 0.5, zc + 9), V3(gx, Y_PITCH + 5.5, zc + 9), V3(gx, Y_PITCH + 5.5, zc - 9)], 1, V3(gx + (gx < 20 ? -1 : 1), 0, zc)); }

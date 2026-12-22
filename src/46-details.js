@@ -116,4 +116,3 @@ function buildDrainageDetail() {
   }
   S.build({ cast: true });
 }
-window.__grounds = { siteY, LANE_ENDS, PAVE_RECTS, PAVE_POLYS, inPoly, TREE_SITE, TREE_CTX };
