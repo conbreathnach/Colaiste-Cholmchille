@@ -259,7 +259,11 @@ function buildCommon() {
   st.build({ cast: false });
   for (let i = 0; i < sp.length; i += 2) {
     const [x, z] = sp[i]; if (Math.abs(z - 24.4) < 8 || z < -400) continue;
-    if (rnd() < 0.55) tree(z > -110 && z < 25 ? TREE_SITE : TREE_CTX, x + rr(2.5, 5) * (rnd() < 0.5 ? -1 : 1), z + rr(-2, 2), rr(0.7, 1.25), rnd() < 0.3 ? 'shrub' : 'broad');
+    if (rnd() < 0.55) {
+      const tx = x + rr(2.5, 5) * (rnd() < 0.5 ? -1 : 1), tz = z + rr(-2, 2), ts = rr(0.7, 1.25), ty = rnd() < 0.3 ? 'shrub' : 'broad';
+      if (tz > -108 && tz < 19 && tx < 126) continue; // the school's side of the stream is planted to the landscape plan
+      tree(tz > -110 && tz < 25 ? TREE_SITE : TREE_CTX, tx, tz, ts, ty);
+    }
   }
 }
 
@@ -286,7 +290,6 @@ function buildSiteWorks() {
   surf(S, 'grass', LE.eIslandPoly, 0.04); surf(S, 'grass', LE.wIslandPoly, 0.04);
   for (const [pts, d] of [[LE.eIsland, -0.1], [LE.wIsland, -0.1], [LE.eOuter, 0.1], [LE.wBend, 0.1], [LE.wRound, 0.1]]) kerbBand(S, offsetPts(pts, d), 0.2, 0.14);
   for (const list of [TREE_SITE, TREE_CTX]) for (let i = list.length - 1; i >= 0; i--) if (onHard(list[i].x, list[i].z, 1.2)) TREE_LOG.push(['drop', list.splice(i, 1)[0]]);
-  for (const h of [LE.eHead, LE.wHead]) { tree(TREE_SITE, h.c[0] + 1.0, h.c[1] + 0.8, 1.25); tree(TREE_SITE, h.c[0] - 1.6, h.c[1] - 1.1, 0.9); }
   buildSetDown(S);
   for (let x = 2; x < 98; x += 14) { // one-way arrows pointing west (+x); one moved clear of the crossing
     const a = x === 72 ? 66.5 : x;
@@ -327,10 +330,7 @@ function buildSiteWorks() {
       S.g('granite').obox(V3(mx, h / 2 + Y_PAVE, mz), V3(-Math.sin(am), 0, Math.cos(am)), V3(Math.cos(am), 0, Math.sin(am)), (r * (a2 - a)) / 2 + 0.02, h / 2, 0.5);
     }
   }
-  for (const [x, z, s] of [[56.5, -12.5, 0.8], [52.5, -24, 0.95], [69.8, -19.5, 0.9], [71.6, -25.2, 0.8], [71, -10.6, 0.75]]) tree(TREE_SITE, x, z, s);
-  // plaza trees (two rows) + bus shelter
-  for (const x of [18.1, 27.3, 35.6]) { tree(TREE_SITE, x, -1.6, 1.0); tree(TREE_SITE, x, 6.6, 1.05); }
-  for (const x of [47.8, 52.2, 60.3, 76, 90]) tree(TREE_SITE, x, 7.2, rr(0.85, 1.05));
+  // bus shelter
   { // glazed bus shelter at the bus set-down
     const g = S.g('steel'); const x0 = 63, x1 = 69, z0 = 8.4, z1 = 9.9;
     for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.6, z - 0.05, z + 0.05);
@@ -384,14 +384,6 @@ function buildSiteWorks() {
   for (const [x, z] of [[81.5, -98.8], [84.9, -98.8], [81.5, -95.4], [84.9, -95.4]]) S.g('concrete').cyl(x, z, 1.35, Y_PITCH - 0.2, Y_PITCH + 0.35, 20);
   S.g('tank').box(89.2, 90.8, Y_PITCH, Y_PITCH + 1.4, -98, -96.6);
   fenceLine(S, [[78.6, -101.2], [93.2, -101.2], [93.2, -93], [78.6, -93], [78.6, -101.2]], 1.8, 2.5, false, 'steel');
-  { const g = S.g('grass'); const y0 = Y_PITCH - 0.6 - 0.04, y1 = Y_PITCH + 1.5; const [a0, a1, b0, b1] = [97.5, 115, -103, -89.5]; const i = 2.6;
-    g.face([V3(a0 + i, y1, b1 - i), V3(a1 - i, y1, b1 - i), V3(a1 - i, y1, b0 + i), V3(a0 + i, y1, b0 + i)], undefined, V3(106, 0, -96));
-    const top = [V3(a0 + i, y1, b0 + i), V3(a1 - i, y1, b0 + i), V3(a1 - i, y1, b1 - i), V3(a0 + i, y1, b1 - i)];
-    const bot = [V3(a0, y0, b0), V3(a1, y0, b0), V3(a1, y0, b1), V3(a0, y0, b1)];
-    for (let k = 0; k < 4; k++) g.face([bot[k], bot[(k + 1) % 4], top[(k + 1) % 4], top[k]], undefined, V3(106, y0 - 2, -96));
-    for (let k = 0; k < 4; k++) { const A = bot[k], B = bot[(k + 1) % 4]; for (let t = 0.1; t < 1; t += 0.16) tree(TREE_SITE, lerp(A.x, B.x, t), lerp(A.z, B.z, t), rr(0.45, 0.65), 'willow'); }
-  }
-  surf(S, 'meadow', rectP(97.5, 115, -88.5, -66), Y_PITCH + 0.06);
   // ESB substation kiosk
   S.g('concrete').box(99.6, 102.8, Y_PITCH, Y_PITCH + 0.15, -55.6, -53.1);
   S.g('esbGreen').box(100, 102.4, Y_PITCH + 0.15, Y_PITCH + 2.45, -55.3, -53.4);

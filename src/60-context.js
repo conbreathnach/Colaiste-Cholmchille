@@ -184,6 +184,7 @@ function buildTrees() {
   const TYPES = Object.keys(BLOBS);
   const crownSets = { hi: {}, lo: {} };
   TYPES.forEach((k, i) => { crownSets.hi[k] = crownGeometry(3 + i * 4, BLOBS[k], 1); crownSets.lo[k] = crownGeometry(3 + i * 4, BLOBS[k], 0); });
+  crownSets.hi.shrub = crownSets.lo.shrub; // the many small shrubs do not need the finer crown
   const palette = {
     broad: ['#4d7a35', '#5a8a3c', '#41692e', '#62904a', '#557f3a'],
     shrub: ['#5b7a3c', '#4f6d36', '#6c8440', '#7b8a3a', '#566f37'],

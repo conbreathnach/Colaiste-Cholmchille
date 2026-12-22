@@ -602,6 +602,13 @@ function definePrefabs() {
     P.box(-0.34, -0.12, 0.83, 0.87, -0.05, 0.05, '#101010'); P.box(0.32, 0.36, 0.86, 0.98, -0.018, 0.018, '#101010'); P.box(0.3, 0.38, 0.96, 1.0, -0.27, 0.27, '#101010');
     P.cylZ(-0.08, 0.3, 0.07, -0.05, 0.05, '#2b3036', 8);
   });
+  prefab('nvTuft', 'prop', (P) => { // a clump of rushes and grasses
+    const cols = ['#4f7a2c', '#678c34', '#3f6a2a', '#7d9a40'];
+    for (let k = 0; k < 5; k++) { const a = k * 2.4, r = 0.05 + (k % 3) * 0.05, h = 0.3 + ((k * 5) % 7) * 0.035; P.rod(Math.cos(a) * r * 0.5, -0.02, Math.sin(a) * r * 0.5, Math.cos(a) * (r + h * 0.35), h, Math.sin(a) * (r + h * 0.35), 0.022, cols[k % 4]); }
+  });
+  prefab('nvBloom', 'prop', (P) => { // three flower heads; the tint sets the colour
+    for (const [x, z, h] of [[0, 0, 0.5], [0.16, 0.1, 0.4]]) { P.rod(x, -0.02, z, x, h, z, 0.006, '#5f7a3a'); P.box(x - 0.045, x + 0.045, h - 0.012, h + 0.03, z - 0.045, z + 0.045, '#ffffff'); }
+  });
   prefab('scooterRack', 'prop', (P) => { P.box(-0.05, 0.05, 0, 0.6, -1.0, 1.0, '#2b3036'); for (let k = 0; k < 8; k++) P.box(0.05, 0.3, 0.45, 0.5, -0.9 + k * 0.25, -0.86 + k * 0.25, '#2b3036'); });
   prefab('eurobin', 'prop', (P) => { // 1100 litre wheeled refuse bin
     P.box(-0.55, 0.55, 0.15, 1.3, -0.65, 0.65, PC.white); P.rbox(0.0, 1.36, 0, 1.18, 0.1, 1.36, 0, PC.white, 0, 0.12);

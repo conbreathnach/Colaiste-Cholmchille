@@ -201,29 +201,14 @@ function buildSiteDetail() {
     const wf = wallFaceNear(x, y, z, 3.0, 0, 0, 0.5); if (wf) putX('cctvCam', wf.x, y, wf.z, Math.atan2(-wf.nz, wf.nx));
   }
 
-  // ---- specimen trees on timber stakes (landscape plan), grilles for trees in paving ----
+  // ---- planting to the landscape plan (44-planting.js), then timber stakes, or grilles for the trees in paving ----
+  plantSite(S, R);
   for (const t of TREE_SITE) {
-    if (t.type !== 'broad' || t.s < 0.75) continue;
+    if (!t.spec) continue;
     const paved = PAVE_RECTS.some((r) => t.x > r[0] && t.x < r[1] && t.z > r[2] && t.z < r[3]) || PAVE_POLYS.some((p) => inPoly(t.x, t.z, p));
-    if (paved) putX('treeGrate', t.x, Y_PAVE + 0.002, t.z, 0);
-    else if (t.z > -66 && t.x < 116) putX('treeStake', t.x, standY(t.x, t.z), t.z, t.r);
-  }
-  // more varied native planting: birch and rowan in the plaza and courtyard, Scots pine and alder along the boundaries
-  for (const [x, z, s, type] of [[12.0, -2.0, 0.8, 'birch'], [11.0, 6.5, 0.85, 'rowan'], [47.5, 0.5, 0.8, 'rowan'], [70.0, 0.8, 0.75, 'birch'], [92.0, 7.0, 0.9, 'birch'],
-    [58.5, -8.6, 0.7, 'rowan'], [73.0, -22.0, 0.75, 'birch'], [49.0, -20.5, 0.7, 'rowan'], [-9.5, -55, 1.0, 'pine'], [-7.2, -78, 1.1, 'pine'], [-5.5, -92, 1.05, 'pine'],
-    [117.5, -30, 0.9, 'alder'], [118.5, -45, 1.0, 'alder'], [118.0, -10, 0.95, 'alder'], [99.0, -60.5, 0.8, 'rowan'], [121.0, -57.5, 0.85, 'birch'], [-12.2, 18.9, 0.6, 'rowan'], [104.0, 18.6, 0.6, 'rowan']]) {
-    if (!tree(TREE_SITE, x, z, s, type)) continue;
-    if (z > -66 && x < 116 && type !== 'pine' && type !== 'alder') putX('treeStake', x, standY(x, z), z, R() * 3);
-  }
-  // shrub beds in bark mulch along the plaza edges and the courtyard (landscape plan: shrub planting in 100 mm bark mulch)
-  for (const [x0, x1, z0, z1] of [[14.9, 37.2, 9.0, 9.9], [45.3, 52.0, 3.6, 4.4], [48.0, 52.4, -28.4, -26.4], [70.2, 74.2, -8.6, -6.9]]) {
-    surf(S, 'bark', rectP(x0, x1, z0, z1), Y_PAVE + 0.03);
-    for (let x = x0 + 0.5; x < x1 - 0.3; x += 1.1) {
-      const px = x + R() * 0.4, pz = (z0 + z1) / 2 + (R() - 0.5) * (z1 - z0) * 0.5, sc = 0.32 + R() * 0.12;
-      // nothing grows under a concrete landing, step or ramp
-      if (SCHOOL.surfaces.some((f) => f.x0 !== undefined && f.y > 0.12 && f.y < 1.5 && px > f.x0 - 0.7 && px < f.x1 + 0.7 && pz > f.z0 - 0.7 && pz < f.z1 + 0.7)) continue;
-      tree(TREE_SITE, px, pz, sc, 'shrub');
-    }
+    const court = t.x > 46 && t.x < 74 && t.z < -7 && t.z > -28;
+    if (paved && !court) putX('treeGrate', t.x, Y_PAVE + 0.002, t.z, 0);
+    else putX('treeStake', t.x, court ? Y_PAVE : standY(t.x, t.z), t.z, t.r);
   }
   foldInto(S.build({ cast: false }), [G.site, G.common]);
 }
