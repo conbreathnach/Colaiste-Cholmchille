@@ -86,13 +86,44 @@ function heightAt1(x, z, y) {
     if (h <= y + 0.62 && h >= y - 1.3 && h > best) { best = h; found = true; }
   }
   if (!found && !insideFoot(x, z)) {
-    const h = walkY(x, z);
+    const h = walkGround(x, z);
     if (h <= y + 0.75 && h >= y - 2.0) { best = h; found = true; }
   }
   return found ? best : null;
 }
-function canStand(x, z, y) {
-  if (x < -400 || x > 500 || z < -380 || z > 400) return false;
+// ---- open country: the whole detailed square (NEAR) can be walked --------------------------------------------------
+// terrH: the land surface anywhere (shared function worldY when the landscape is loaded, else the design ground in NEAR
+// and the elevation model outside it). Always a finite number.
+function terrH(x, z) {
+  if (typeof worldY === 'function') { const v = worldY(x, z); if (Number.isFinite(v)) return v; }
+  if (inNear(x, z)) return groundHeight(x, z);
+  const d = demY(x, z);
+  return Number.isFinite(d) ? d : SEA_Y;
+}
+const SITE_BOX = [-40, 140, -130, 60]; // the school grounds: the design surface (paving, kerbs) rules here
+const WALK_EDGE = 25;                   // walking stops this far inside the edge of NEAR
+const WALK_BLOCK = [];                  // more obstacles: functions (x, z) => true where nobody can stand (houses, walls)
+const WALK_WET = -2.5;                  // metres out from the shore: wading depth, no further into sea or lakes
+function walkInBounds(x, z) { return Math.abs(x - NEAR.cx) <= NEAR.h - WALK_EDGE && Math.abs(z - NEAR.cz) <= NEAR.h - WALK_EDGE; }
+const inSiteBox = (x, z) => x > SITE_BOX[0] && x < SITE_BOX[1] && z > SITE_BOX[2] && z < SITE_BOX[3];
+function waterAt(x, z) { // signed distance to the water's edge (negative in water); big on land and where there is no data
+  const g = WGRID.near_water;
+  if (g && g.has(x, z)) return g.at(x, z);
+  return !inSiteBox(x, z) && terrH(x, z) <= SEA_Y + 0.2 ? -10 : 99;
+}
+function walkGround(x, z) { // the surface under foot: the school's own near the buildings, the landscape further out
+  const h = walkY(x, z);
+  if (typeof worldY !== 'function') return h;
+  const dx = Math.max(SITE_BOX[0] - x, 0, x - SITE_BOX[1]), dz = Math.max(SITE_BOX[2] - z, 0, z - SITE_BOX[3]);
+  const k = smoothstep(0, 60, Math.hypot(dx, dz));
+  if (k <= 0) return h;
+  const w = terrH(x, z);
+  return h + k * (w - groundHeight(x, z));
+}
+function canStand(x, z, y, dry = true) {
+  if (!walkInBounds(x, z)) return false;
+  if (dry && waterAt(x, z) < WALK_WET) return false;
+  for (let i = 0; i < WALK_BLOCK.length; i++) if (WALK_BLOCK[i](x, z)) return false;
   const r = 0.26;
   if (wallAt(x, z, y)) return false;
   for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2; if (wallAt(x + Math.cos(a) * r, z + Math.sin(a) * r, y)) return false; }

@@ -65,16 +65,16 @@ function frame() {
   const dt = Math.min(dt0, 0.1);
   elapsed += dt; FRAME_NO++;
   if (MODE === 'walk') stepWalk(dt);
+  else if (MODE === 'fly') stepFly(dt);
   else {
     stepFlight(dt);
     stepTour(dt);
     if (MODE === 'orbit' && !flight) controls.update(dt);
-    // keep the orbit target and camera sensible
-    const t = controls.target;
-    t.x = clamp(t.x, -300, 400); t.z = clamp(t.z, -360, 260); t.y = clamp(t.y, -3, 40);
-    const gy = groundHeight(camera.position.x, camera.position.z) + 1.2;
+    // keep the orbit target and camera sensible: the target stays inside the detailed square, the camera above the land
+    if (!flight) orbitLimits();
+    const gy = terrH(camera.position.x, camera.position.z) + 1.2;
     if (camera.position.y < gy) camera.position.y = gy;
-    camera.lookAt(t);
+    camera.lookAt(controls.target);
   }
   updateInteriors(); // before the people update, so indoor people are posed before they are drawn
   updateDoors(dt, walk.x, walk.z, walk.y, MODE === 'walk');

@@ -102,7 +102,7 @@ function buildDrainageDetail() {
 
   // ---- lighting columns round the turning heads (the lane already has its own) ----
   for (const [x, z, dir, onPave] of [[-21.1, 6.1, 0.654, true], [-7.65, 0.98, 1.73, true], [113.9, 2.8, 2.06, false], [121.25, 11.7, 2.857, false]]) {
-    lampPost(S, x, z, 6, onPave ? Y_PAVE : groundHeight(x, z), dir);
+    lampPost(S, x, z, 6, onPave ? Y_PAVE : terrainY(x, z), dir);
   }
 
   // ---- one-way arrows round each island ----

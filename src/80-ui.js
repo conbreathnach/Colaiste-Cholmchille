@@ -37,7 +37,7 @@ const PLACES = [
     facts: ['Second floor (FFL 35.850 m): library 58.5 m², meditation room 39.4 m², three classrooms', 'First floor: two science labs and a science prep room', 'Butterfly roof behind a metal-clad top band, 39.9 m OD'] },
   { id: 'labs', name: 'Science labs', ga: 'Saotharlanna eolaíochta', isNew: true, anchor: [55, 9, -33], cam: [70, 14, -13], tgt: [55, 4, -33],
     walk: { x: 44.6, z: -34.0, y: 3.825, yaw: -Math.PI / 2 },
-    text: 'Two science labs and a prep room on the first floor of the three-storey wing, with benches, fume cupboard and a chemical store between the labs.',
+    text: 'Two science labs and a prep room on the first floor of the three-storey wing, with benches, a fume cupboard and a chemical store off the prep room.',
     facts: ['Science lab R.127 and R.128', 'Science prep R.126 links to lab R.127', 'Reached by the atrium stairs or the lift'] },
   { id: 'east', name: 'East classroom wing', ga: 'Sciathán thoir', isNew: true, anchor: [3.8, 12.6, -24], cam: [-36, 14, -6], tgt: [3, 5, -26],
     walk: { x: 9.2, z: -6.5, y: 0, yaw: 0 },
@@ -70,8 +70,8 @@ const PLACES = [
     facts: ['New ballcourt about 16 m × 26 m', '150 PE treatment plant with a 360 m² sand polishing filter', 'Wildflower meadow along the western edge'] },
   { id: 'bay', name: 'View to Galway Bay', ga: 'Radharc ar Chuan na Gaillimhe', isNew: true, cam: [56.5, 9.5, -46.4], tgt: [58, 6, -320],
     walk: { x: 56.0, z: -45.6, y: 7.65, yaw: 0 },
-    text: 'Standing at the second-floor windows of the library: the land falls away to the coast about half a kilometre south, with the hills of the Burren across the bay.',
-    facts: ['Floor level 35.850 m OD', 'Galway Bay about 0.5 km south of the site'] },
+    text: 'Standing at the second-floor windows of the library: the land falls away to the coast about a kilometre south, with the hills of the Burren across the bay.',
+    facts: ['Floor level 35.850 m OD', 'Galway Bay about 1 km south of the site'] },
 ];
 const WALK_SPAWN = { G: { x: 42.1, z: -12.2, y: 0, yaw: 0 }, F: { x: 53.0, z: -38.45, y: 3.825, yaw: -Math.PI / 2 }, S: { x: 50.0, z: -40.0, y: 7.65, yaw: -Math.PI / 2 } };
 const BUILD_COLLIDERS = {
@@ -82,7 +82,7 @@ let BEFORE = false, LABELS_ON = true, MODE = 'orbit';
 const $ = (id) => document.getElementById(id);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.minDistance = 5; controls.maxDistance = 900; controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 5; controls.maxDistance = 4500; controls.maxPolarAngle = Math.PI * 0.495;
 controls.rotateSpeed = 0.55; controls.zoomSpeed = 1.1; controls.panSpeed = 0.9;
 controls.screenSpacePanning = false;
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -100,8 +100,10 @@ function fitCam(cam, tgt) {
   return t.clone().add(c.sub(t).multiplyScalar(k)).toArray();
 }
 function flyTo(cam, tgt, dur = 1.8) {
+  const p1 = V3(...cam), far = camera.position.distanceTo(p1);
+  if (far > 800) dur = Math.max(dur, clamp(2.4 + Math.log2(far / 800) * 0.55, 3, 6)); // long trips: rise, cross, descend
   if (REDUCED_MOTION) dur = 0.01;
-  flight = { t: 0, dur, p0: camera.position.clone(), p1: V3(...cam), t0: controls.target.clone(), t1: V3(...tgt) };
+  flight = { t: 0, dur, p0: camera.position.clone(), p1, t0: controls.target.clone(), t1: V3(...tgt), arc: far > 800 ? Math.min(far * 0.22, 2500) : Math.min(40, far * 0.18) };
   controls.autoRotate = false;
 }
 function cancelFlight() { flight = null; }
@@ -110,7 +112,7 @@ function stepFlight(dt) {
   flight.t += dt;
   const k = clamp(flight.t / flight.dur, 0, 1);
   const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-  const lift = Math.sin(Math.PI * k) * Math.min(40, flight.p0.distanceTo(flight.p1) * 0.18);
+  const lift = Math.sin(Math.PI * k) * flight.arc;
   camera.position.lerpVectors(flight.p0, flight.p1, e); camera.position.y += lift;
   controls.target.lerpVectors(flight.t0, flight.t1, e);
   if (k >= 1) flight = null;
@@ -213,11 +215,14 @@ function selectPlace(i, fly = true) {
   if (window.innerWidth <= 720) closePanels();
   $('placeCard').hidden = false;
   PLACES.forEach((p, k) => p.btn && p.btn.setAttribute('aria-current', String(k === i)));
+  $('placeCard').dataset.kind = ''; $('pcTitle').lang = '';
+  TRAVEL.forEach((t) => t.btn && t.btn.removeAttribute('aria-current'));
 }
 $('pcClose').addEventListener('click', () => { $('placeCard').hidden = true; });
-$('pcNext').addEventListener('click', () => selectPlace((currentPlace + 1) % PLACES.length));
-$('pcPrev').addEventListener('click', () => selectPlace((currentPlace - 1 + PLACES.length) % PLACES.length));
+$('pcNext').addEventListener('click', () => { if ($('placeCard').dataset.kind === 'travel') travelStep(1); else selectPlace((currentPlace + 1) % PLACES.length); });
+$('pcPrev').addEventListener('click', () => { if ($('placeCard').dataset.kind === 'travel') travelStep(-1); else selectPlace((currentPlace - 1 + PLACES.length) % PLACES.length); });
 $('pcWalk').addEventListener('click', () => {
+  if ($('placeCard').dataset.kind === 'travel') { travelWalkHere(); return; }
   const pl = PLACES[currentPlace] || PLACES[1];
   if (pl.walk) { startWalk(pl.walk.x, pl.walk.z, pl.walk.yaw, pl.walk.y); return; }
   const a = pl.anchor ? V3(...pl.anchor) : V3(...pl.tgt);
@@ -227,7 +232,7 @@ $('pcWalk').addEventListener('click', () => {
 });
 
 // ---- panels ----
-const panels = { btnPlaces: 'panelPlaces', btnAbout: 'panelAbout', btnSettings: 'panelSettings' };
+const panels = { btnPlaces: 'panelPlaces', btnTravel: 'panelTravel', btnAbout: 'panelAbout', btnSettings: 'panelSettings' };
 function closePanels() { for (const [b, p] of Object.entries(panels)) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
 for (const [b, p] of Object.entries(panels)) {
   $(b).addEventListener('click', () => {
@@ -291,44 +296,65 @@ function setHighlight(on) {
 $('tglHighlight').addEventListener('change', (e) => setHighlight(e.target.checked));
 
 // ---- modes ----
-const walk = { x: 25, z: 9, y: 0, eyeY: 1.62, yaw: Math.PI, pitch: -0.05, keys: {}, jx: 0, jy: 0, hudT: 0, room: null };
+const walk = { x: 25, z: 9, y: 0, eyeY: 1.62, yaw: Math.PI, pitch: -0.05, keys: {}, jx: 0, jy: 0, hudT: 0, room: null, boost: false, wet: 99, edgeT: -1e9, edgeMsgT: -1e9, stuckT: 0 };
 function setMode(m, announce = true) {
+  const prev = MODE;
   if (MODE === 'tour' && m !== 'tour') stopTour();
+  if (prev === 'fly' && m !== 'fly') leaveFlyState(m);
   MODE = m;
-  for (const [id, mode] of [['modeOrbit', 'orbit'], ['modeWalk', 'walk'], ['modeTour', 'tour']]) $(id).setAttribute('aria-pressed', String(m === mode));
+  for (const [id, mode] of [['modeOrbit', 'orbit'], ['modeWalk', 'walk'], ['modeFly', 'fly'], ['modeTour', 'tour']]) $(id).setAttribute('aria-pressed', String(m === mode));
   controls.enabled = m === 'orbit';
   document.body.classList.toggle('walking', m === 'walk');
-  // a close near plane inside the building so walls never clip when you stand against them
-  camera.near = m === 'walk' ? 0.08 : 0.25; camera.far = m === 'walk' ? 5200 : 9000; camera.updateProjectionMatrix();
-  $('joystick').hidden = !(m === 'walk' && IS_TOUCH);
-  $('walkHint').hidden = m !== 'walk';
+  document.body.classList.toggle('flying', m === 'fly');
+  // a close near plane inside the building so walls never clip when you stand against them; far enough to see the whole region
+  setCameraRange(m);
+  const moving = m === 'walk' || m === 'fly';
+  $('joystick').hidden = !(moving && IS_TOUCH);
+  $('touchPad').hidden = !(moving && IS_TOUCH);
+  $('padUpDown').hidden = m !== 'fly';
+  $('btnBoost').setAttribute('aria-label', m === 'fly' ? 'Fly faster' : 'Run'); $('btnBoost').lastChild.textContent = m === 'fly' ? 'Fast' : 'Run';
+  walk.boost = false; $('btnBoost').setAttribute('aria-pressed', 'false');
+  $('walkHint').hidden = !moving;
   $('walkHud').hidden = m !== 'walk';
-  $('floorBar').hidden = m === 'walk';
+  $('flyHud').hidden = m !== 'fly';
+  $('floorBar').hidden = moving;
   if (m !== 'walk') $('liftPanel').hidden = true;
+  if (moving && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); // keys now move you, they must not press a button
   if (m === 'walk') {
-    $('walkHint').textContent = IS_TOUCH ? 'Joystick to walk · drag to look around · doors open as you reach them' : 'W A S D or arrows to walk · drag to look · Shift to run · doors open as you reach them';
+    $('walkHint').textContent = IS_TOUCH ? 'Joystick to walk · drag to look around · Run for speed' : 'W A S D or arrows to walk · drag to look · Shift to run · doors open as you reach them';
     clearTimeout(walk.hintTimer); walk.hintTimer = setTimeout(() => { $('walkHint').hidden = true; }, 6000);
     $('placeCard').hidden = true;
   }
+  if (m === 'fly') {
+    $('walkHint').textContent = IS_TOUCH ? 'Joystick to fly · drag to look · ▲ ▼ for height' : 'W A S D to fly · drag to look · Space / E up · C / Q down · Shift faster · wheel sets speed';
+    clearTimeout(walk.hintTimer); walk.hintTimer = setTimeout(() => { $('walkHint').hidden = true; }, 7000);
+    if (prev !== 'fly') enterFlyState(prev);
+  }
   if (m === 'orbit' && announce) {
     const p = camera.position.clone();
-    const tgt = V3(clamp(p.x, -60, 150), 0, clamp(p.z, -110, 40));
-    flyTo([tgt.x - 40, 45, tgt.z + 55], [tgt.x, 0, tgt.z], 1.4);
+    if (prev === 'fly' || (prev === 'walk' && Math.hypot(p.x - 50, p.z + 20) > 250)) {
+      // from the drone, or from far out in the country: back to where you were if close to land, else to the school
+      if (prev === 'fly') { const o = PLACES[0]; flyTo(fitCam(o.cam, o.tgt), o.tgt, 2.0); setCut('all'); }
+      else { const g = terrH(p.x, p.z); flyTo([p.x - 40, g + 45, p.z + 55], [p.x, g, p.z], 1.4); }
+    } else {
+      const tgt = V3(clamp(p.x, -60, 150), 0, clamp(p.z, -110, 40));
+      flyTo([tgt.x - 40, 45, tgt.z + 55], [tgt.x, 0, tgt.z], 1.4);
+    }
   }
 }
 function startWalk(x, z, yaw = Math.PI, y = null) {
   closePanels();
-  let yy = y ?? (insideFoot(x, z) ? 0 : walkY(x, z));
+  let yy = y ?? (insideFoot(x, z) ? 0 : walkGround(x, z));
   const h = heightAt(x, z, yy + 0.3); if (h !== null) yy = h;
   // nudge out of walls if the spawn point is blocked
   if (!canStand(x, z, yy)) {
-    outer: for (let r = 0.3; r < 3; r += 0.3) for (let k = 0; k < 12; k++) {
+    outer: for (let r = 0.3; r < 40; r += r < 3 ? 0.3 : 1.5) for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r;
       const hh = heightAt(nx, nz, yy);
       if (hh !== null && canStand(nx, nz, hh)) { x = nx; z = nz; yy = hh; break outer; }
     }
   }
-  walk.x = x; walk.z = z; walk.y = yy; walk.yaw = yaw; walk.pitch = -0.04; walk.eyeY = yy + 1.62;
+  walk.x = x; walk.z = z; walk.y = yy; walk.yaw = yaw; walk.pitch = -0.04; walk.eyeY = yy + 1.62; walk.wet = waterAt(x, z); walk.stuckT = 0;
   cancelFlight(); setCut('all');
   setMode('walk');
   camera.position.set(x, walk.eyeY, z);
@@ -345,9 +371,10 @@ $('btnLeave').addEventListener('click', () => { if (MODE === 'walk') { const s =
 // keyboard
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.target && e.target.closest && e.target.closest('.touch-pad')) return; // its buttons handle their own keys
   walk.keys[e.code] = true;
   if (MODE === 'tour' && e.code !== 'Tab') setMode('orbit', false);
-  if (MODE === 'walk' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if ((MODE === 'walk' || MODE === 'fly') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'Escape') { closePanels(); if (MODE !== 'orbit') setMode('orbit'); }
 });
 window.addEventListener('keyup', (e) => { walk.keys[e.code] = false; });
@@ -356,19 +383,21 @@ window.addEventListener('blur', () => { walk.keys = {}; });
 let look = null;
 canvas.addEventListener('pointerdown', (e) => {
   if (MODE === 'tour') { setMode('orbit', false); return; }
-  if (MODE !== 'walk') return;
+  if (MODE !== 'walk' && MODE !== 'fly') return;
+  if (MODE === 'fly') cancelCine();
   look = { id: e.pointerId, x: e.clientX, y: e.clientY };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!look || e.pointerId !== look.id) return;
   const k = IS_TOUCH ? 0.006 : 0.0042;
-  walk.yaw -= (e.clientX - look.x) * k; walk.pitch = clamp(walk.pitch - (e.clientY - look.y) * k, -1.2, 1.1);
+  const V = MODE === 'fly' ? fly : walk, lim = MODE === 'fly' ? 1.5 : 1.1;
+  V.yaw -= (e.clientX - look.x) * k; V.pitch = clamp(V.pitch - (e.clientY - look.y) * k, MODE === 'fly' ? -lim : -1.2, lim);
   look.x = e.clientX; look.y = e.clientY;
 });
 const endLook = (e) => { if (look && e.pointerId === look.id) look = null; };
 canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
-canvas.addEventListener('wheel', () => { if (MODE === 'tour') setMode('orbit', false); }, { passive: true });
+canvas.addEventListener('wheel', (e) => { if (MODE === 'tour') setMode('orbit', false); else if (MODE === 'fly') flySpeedWheel(e.deltaY); }, { passive: true });
 // joystick
 (() => {
   const js = $('joystick'), knob = js.querySelector('.knob');
@@ -384,24 +413,34 @@ canvas.addEventListener('wheel', () => { if (MODE === 'tour') setMode('orbit', f
   js.addEventListener('pointermove', move); js.addEventListener('pointerup', end); js.addEventListener('pointercancel', end);
 })();
 function tryStep(nx, nz) {
-  if (!canStand(nx, nz, walk.y)) return false;
+  if (!walkInBounds(nx, nz)) { walk.edgeT = performance.now(); return false; }
+  if (!canStand(nx, nz, walk.y, false)) return false;
+  const wet = waterAt(nx, nz);
+  if (wet < WALK_WET && wet < walk.wet) return false; // no deeper into the sea or a lake (but you can always wade out)
   const h = heightAt(nx, nz, walk.y);
   if (h === null) return false;
-  if (!canStand(nx, nz, h)) return false;
-  walk.x = nx; walk.z = nz; walk.y = h;
+  if (!canStand(nx, nz, h, false)) return false;
+  if (!inSiteBox(nx, nz)) { // open country: steep cliffs stop you
+    const slope = (h - walk.y) / (Math.hypot(nx - walk.x, nz - walk.z) || 1e-6);
+    if (slope > 1.2 || slope < -2.2) return false;
+  }
+  walk.x = nx; walk.z = nz; walk.y = h; walk.wet = wet;
   return true;
 }
+// where you can walk: the school and its grounds at a stroll or a run, open country faster
 function stepWalk(dt) {
   const k = walk.keys;
   let f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + walk.jy;
   let s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + walk.jx;
   const mag = Math.hypot(f, s); if (mag > 1) { f /= mag; s /= mag; }
-  const run = k.ShiftLeft || k.ShiftRight || Math.hypot(walk.jx, walk.jy) > 0.95;
-  const speed = run ? 4.2 : 1.7;
+  const run = k.ShiftLeft || k.ShiftRight || walk.boost || Math.hypot(walk.jx, walk.jy) > 0.95;
+  const open = !inSiteBox(walk.x, walk.z);
+  const speed = run ? (open ? 7.5 : 4.2) : (open ? 2.1 : 1.7);
   const fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
   let dx = (fx * f + rx * s) * speed * dt, dz = (fz * f + rz * s) * speed * dt;
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
   dx /= n; dz /= n;
+  const x0 = walk.x, z0 = walk.z;
   for (let i = 0; i < n; i++) {
     if (tryStep(walk.x + dx, walk.z + dz)) continue;
     if (Math.abs(dx) > 1e-5 && tryStep(walk.x + dx, walk.z)) continue;
@@ -416,6 +455,13 @@ function stepWalk(dt) {
     }
     if (!ok) break;
   }
+  // never stuck: pushing against something for a while moves you to the nearest free ground
+  if (open && mag > 0.1 && Math.hypot(walk.x - x0, walk.z - z0) < speed * dt * 0.2 && performance.now() - walk.edgeT > 400) walk.stuckT += dt; else walk.stuckT = 0;
+  if (walk.stuckT > 2.5) { walk.stuckT = 0; if (walkShutIn()) walkUnstick(); }
+  if (performance.now() - walk.edgeT < 250 && performance.now() - walk.edgeMsgT > 12000) {
+    walk.edgeMsgT = performance.now();
+    toast(`This is the edge of the walkable map, ${(NEAR.h / 1000).toFixed(1)} km from the school. Switch to Drone to see further.`, 4200);
+  }
   const hh = heightAt(walk.x, walk.z, walk.y); if (hh !== null) walk.y = hh;   // lifts carry you
   walk.eyeY += (Math.min(walk.y + 1.62, headroomAt(walk.x, walk.z, walk.y)) - walk.eyeY) * Math.min(1, dt * 12);
   const bob = mag > 0.1 ? Math.sin(performance.now() / (run ? 110 : 170)) * 0.022 : 0;
@@ -423,7 +469,22 @@ function stepWalk(dt) {
   camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
   callLiftsNear(walk.x, walk.z, walk.y);
   walk.hudT -= dt;
-  if (walk.hudT <= 0) { walk.hudT = 0.2; updateWalkHud(); }
+  if (walk.hudT <= 0) { walk.hudT = 0.2; updateWalkHud(); walkCameraRange(); }
+}
+function walkShutIn() { // no step possible in any direction: not just leaning on a shore or a cliff foot
+  const x = walk.x, z = walk.z, y = walk.y, w = walk.wet;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    if (tryStep(x + Math.cos(a) * 0.15, z + Math.sin(a) * 0.15)) { walk.x = x; walk.z = z; walk.y = y; walk.wet = w; return false; }
+  }
+  return true;
+}
+function walkUnstick() { // a spiral search for the nearest spot you can stand on
+  for (let r = 1; r < 80; r += 1.5) for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2, nx = walk.x + Math.cos(a) * r, nz = walk.z + Math.sin(a) * r;
+    const h = heightAt(nx, nz, walk.y);
+    if (h !== null && canStand(nx, nz, h) && (inSiteBox(nx, nz) || Math.abs(h - walk.y) < 6)) { walk.x = nx; walk.z = nz; walk.y = h; walk.wet = waterAt(nx, nz); toast('Moved to the nearest open ground.'); return; }
+  }
 }
 // duck under a low beam or stair ceiling: keep the eye a little below it
 function headroomAt(x, z, y) {
@@ -441,6 +502,11 @@ function updateWalkHud() {
     sub = LEVEL_LABEL[lvl] + code;
   } else if (inside) { name = 'Inside the school'; sub = walk.y > 6 ? 'Second floor' : walk.y > 2.5 ? 'First floor' : 'Ground floor'; }
   else if (walk.z > 20.6 && walk.z < 28.2) name = 'On the R336';
+  if (!inside && !r) { // out in the country: where, and how far from the school
+    const d = fromSchool(walk.x, walk.z);
+    if (d.d > 250) { const np = nearestNamed(walk.x, walk.z); name = np ? placeLine(np) : 'Open country'; sub = `${fmtDist(d.d)} ${d.name} of the school`; }
+  }
+  const lv = $('btnLeave'); if (lv) lv.setAttribute('aria-label', Math.hypot(walk.x - 50, walk.z + 20) > 250 ? 'Back to the school plaza' : 'Go outside');
   $('hudRoom').textContent = name; $('hudFloor').textContent = sub;
   const lvlNow = walk.y > 6 ? 'S' : walk.y > 2.5 ? 'F' : 'G';
   document.querySelectorAll('#walkHud [data-go]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === lvlNow && inside)));

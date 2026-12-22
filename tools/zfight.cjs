@@ -1,7 +1,7 @@
 // Find coplanar overlapping triangles (z-fighting) in the static building meshes. node zfight.cjs <html> [out.json] [all]
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
-const [,, html, outJson = '../audit/zfight.json', mode = 'arch'] = process.argv;
+const [,, html, outJson = 'out/zfight.json', mode = 'arch'] = process.argv;
 const THREE_DIR = path.join(__dirname, '../node_modules/three');
 (async () => {
   const browser = await require('./lib.cjs').launch(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
