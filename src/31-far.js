@@ -100,9 +100,17 @@ const SEA_VERT = `
 varying vec2 vP; varying vec3 vRay;
 void main() { vP = position.xz; vRay = position - cameraPosition; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vRay, 1.); }
 `;
-const FAR_SHADE = FAR_COMMON + `
+const FAR_LIGHT = `
 #define INV_PI .31830989
-uniform float uT, uImg; uniform vec3 uSunE, uSunL, uHemiS, uHemiG, uSH[9], uTop, uCloudCol; uniform vec4 uGE;
+uniform vec3 uSunE, uSunL, uHemiS, uHemiG, uSH[9];
+vec3 irr(vec3 n) {                                     // sky light on a surface facing n, as three's own materials get it
+  vec3 e = mix(uHemiG, uHemiS, .5 * n.y + .5) + uSH[0] * .886227 + 1.023328 * (uSH[1] * n.y + uSH[2] * n.z + uSH[3] * n.x)
+    + .858086 * (uSH[4] * n.x * n.y + uSH[5] * n.y * n.z + uSH[7] * n.x * n.z) + uSH[6] * (.743125 * n.z * n.z - .247708) + uSH[8] * .429043 * (n.x * n.x - n.y * n.y);
+  return max(e, 0.);
+}
+`;
+const FAR_SHADE = FAR_COMMON + FAR_LIGHT + `
+uniform float uT, uImg; uniform vec3 uTop, uCloudCol; uniform vec4 uGE;
 uniform sampler2D tExpo, tWave, tDetail, tMidY, tMidC, tFarY, tFarC;
 varying vec2 vP; varying vec3 vRay;
 float sdfPix(vec2 p) {                                 // sdf0 for a pixel, filtered
@@ -110,11 +118,6 @@ float sdfPix(vec2 p) {                                 // sdf0 for a pixel, filt
   if (k < 1.) a = (texture(tSdfN, (p - uGN.xy) * uGN.zw).r * 255. - 128.) * uSQ.y;
   if (k > 0.) b = (texture(tSdf, (p - uGS.xy) * uGS.zw).r * 255. - 128.) * uSQ.x;
   return mix(a, b, k);
-}
-vec3 irr(vec3 n) {                                     // sky light on a surface facing n, as three's own materials get it
-  vec3 e = mix(uHemiG, uHemiS, .5 * n.y + .5) + uSH[0] * .886227 + 1.023328 * (uSH[1] * n.y + uSH[2] * n.z + uSH[3] * n.x)
-    + .858086 * (uSH[4] * n.x * n.y + uSH[5] * n.y * n.z + uSH[7] * n.x * n.z) + uSH[6] * (.743125 * n.z * n.z - .247708) + uSH[8] * .429043 * (n.x * n.x - n.y * n.y);
-  return max(e, 0.);
 }
 vec3 lin(vec3 c) { return c * (c * (c * .305306011 + .682171111) + .012522878); }
 vec3 ycc(float y, vec2 c) { c -= .50196; return clamp(vec3(y + c.x - c.y, y + c.y, y - c.x - c.y), 0., 1.); }
@@ -283,7 +286,7 @@ function setHaze(camY) {
 
 // ---- the quadtree ----
 // Level L patches are 320 * 2^L m wide (cells of 20 * 2^L m) and lie on the lines of the 80 m height map.
-const QT = { top: 10, x0: 50 - 163840, z0: -20 - 163840, E: [], LO: [], HI: [], CLIFF: null, n: 0, max: 900, tol: 1.4, tolMin: IS_TOUCH ? 2.4 : 1.4, limit: IS_TOUCH ? 150 : 300, buf: null, attr: null, moved: true };
+const QT = { top: 10, x0: 50 - 163840, z0: -20 - 163840, E: [], LO: [], HI: [], CLIFF: null, n: 0, max: 900, tol: 1.4, tolMin: IS_TOUCH ? 2.4 : 1.4, limit: IS_TOUCH ? 110 : 240, buf: null, attr: null, moved: true };
 for (let L = 0; L <= QT.top; L++) { const n = L < 2 ? 0 : 4 ** (QT.top - L), sag = (20 * 2 ** L) ** 2 * CURV / 4; QT.E.push(new Float32Array(n).fill(sag)); QT.LO.push(new Float32Array(n)); QT.HI.push(new Float32Array(n)); }
 const _qs = { x: 0, y: 0, z: 0, k: 1, cut: false, pl: new Float64Array(20) };
 function qtNode(L, i, j, m, e, lo, hi) {
@@ -591,6 +594,7 @@ function farFrame() { // before every frame: what to draw, depth ranges, haze, p
   if (F.ready && F.vis < VISIBILITY) F.vis = Math.min(VISIBILITY, F.vis * Math.pow(VISIBILITY / 9000, Math.min(F.dt, 0.05) / 2.2)); // the haze lifts when the land is in
   setHaze(p.y); F.U.uT.value = REDUCED_MOTION ? 0 : elapsed % 3600;
   if (F.land) selectPatches(f, F.drawNear);
+  villageFrame(f, H);
 }
 function farPass() {
   const I = renderer.info.render, a = I.calls, b = I.triangles; renderer.render(FAR.scene, FAR.camera); FAR.calls = I.calls - a; FAR.tris = I.triangles - b;
