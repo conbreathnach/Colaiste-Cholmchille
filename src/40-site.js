@@ -282,9 +282,9 @@ function buildSiteWorks() {
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
   surf(S, 'paving', rectP(14, 96, -60, -55.5), Y_PITCH + 0.03);      // the paved way along the pitch (site layout plan)
   { // paving from the terrace out to it, on the falling ground (the plan has no grass strip here)
-    const g = S.g('paving'), T = SOUTH_TERRACE, edge = (x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; return T[i][1] + ((T[i + 1][1] - T[i][1]) * (x - T[i][0])) / (T[i + 1][0] - T[i][0]) - 1.5; };
-    const P = (x, k) => { const z = -55.5 + ((edge(x) + 55.5) * k) / 5; return V3(x, terrainY(x, z) + 0.05, z); };
-    for (let x = -3; x < 85.5; x += 1) { const x1 = Math.min(85.6, x + 1); for (let k = 0; k < 5; k++) g.face([P(x, k), P(x1, k), P(x1, k + 1), P(x, k + 1)], undefined, V3(x, -20, -53)); }
+    const g = S.g('paving'), T = SOUTH_TERRACE, edge = (x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; return T[i][1] + ((T[i + 1][1] - T[i][1]) * (x - T[i][0])) / (T[i + 1][0] - T[i][0]) - 1.45; };
+    const P = (x, k) => { const z = -55.5 + ((edge(x) + 55.5) * k) / 10; return V3(x, terrainY(x, z) + 0.05, z); };
+    for (let x = -3; x < 85.5; x += 1) { const x1 = Math.min(85.6, x + 1); for (let k = 0; k < 10; k++) g.face([P(x, k), P(x1, k), P(x1, k + 1), P(x, k + 1)], undefined, V3(x, -20, -53)); }
   }
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
   surf(S, 'grass', LE.eIslandPoly, 0.04); surf(S, 'grass', LE.wIslandPoly, 0.04);
@@ -521,7 +521,7 @@ function buildCarPark(S) {
   // aisle, from the gate at the west turning head to the service road (6 m wide)
   const E = [[100.8, 2.0], [101.6, -2.75], [102.05, -5], [102.05, -26.7], [103.9, -33.6], [106.6, -43.3], [108.4, -49], [109.6, -55.7], [112.2, -67]];
   const W = [[108.1, 2.0], [108.1, -26.7], [109.05, -29.86], [112.45, -41.8], [113.17, -44.3], [118.2, -66.5], [118.3, -67]];
-  for (let z = 2.0; z > -67; z -= 1) {
+  for (let z = 2.15; z > -67; z -= 1) {
     const z1 = Math.max(-67, z - 1);
     groundQuad(S, 'asphalt', [[xAtZ(E, z), z], [xAtZ(W, z), z], [xAtZ(W, z1), z1], [xAtZ(E, z1), z1]], 0.045);
   }

@@ -50,7 +50,7 @@ const NV_LOOK = { 1: { h: 1.15, blooms: ['#f2cc1c', '#9b3fa8', '#f2cc1c'] }, 2: 
 function plantSite(S, R) {
   const paved = (x, z) => PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p));
   for (const [x, z, type, s] of PLANT.trees) { const t = tree(TREE_SITE, x, z, s, type); if (t) t.spec = true; }
-  for (const [x, z] of PLANT.shrubs) tree(TREE_SITE, x, z, 0.55 + R() * 0.25, 'shrub');
+  for (const [x, z] of PLANT.shrubs) tree(TREE_SITE, x, z, 0.42 + R() * 0.2, 'shrub');
   const nearDoor = (x, z) => SCHOOL.doors.some((d) => d.ext && Math.hypot(d.center.x - x, d.center.z - z) < 1.7);
   const covered = (x, z) => SCHOOL.surfaces.some((f) => f.x0 !== undefined && f.y > 0.12 && f.y < 1.5 && x > f.x0 - 0.5 && x < f.x1 + 0.5 && z > f.z0 - 0.5 && z < f.z1 + 0.5);
   for (const [x0, x1, z0, z1] of PLANT.beds) {
@@ -69,7 +69,9 @@ function plantSite(S, R) {
       const q = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]];
       if (!inPoly(x + 0.5, z + 0.5, poly) || insideFoot(x + 0.5, z + 0.5) || q.some(([a, b]) => insideFoot(a, b) || onHard(a, b))) continue;
       if (!court && paved(x + 0.5, z + 0.5)) continue;
-      groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.012 : 0.015);
+      // mixes 2 and 4 are tall flowering swards; 1 and 3 stay plain grass under their tufts (over paving, a grass bed)
+      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.012 : 0.015);
+      else if (court) groundQuad(S, 'grass', q, Y_PAVE + 0.012);
     }
     for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.55) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1.55) {
       const px = x + R() * 1.1, pz = z + R() * 1.1;
