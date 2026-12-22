@@ -37,8 +37,13 @@ const pickOf = (R, l) => l[Math.floor(R() * l.length)];
 function planHouse(b, i) {
   const f = fitFootprint(b.p), R = mulberry32(i * 7919 + 13), H = { i, kind: b.k, name: b.n, area: f.area, U: f.U, rects: f.rects }, M = f.rects[0];
   for (let pass = 0; pass < 2; pass++) { // a few outlines on the map touch a road by some decimetres: move them clear of it
-    let hit = 0, mx = 0, mz = 0; for (const r of f.rects) for (const [u, v] of [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1], [(r.u0 + r.u1) / 2, r.v0], [(r.u0 + r.u1) / 2, r.v1], [r.u0, (r.v0 + r.v1) / 2], [r.u1, (r.v0 + r.v1) / 2]]) { const [x, z] = toWorld(H, u, v), q = roadNear(x, z, 8, 3); if (q && q.hw + 0.7 - q.d > hit) { hit = q.hw + 0.7 - q.d; const c = toWorld(H, (M.u0 + M.u1) / 2, (M.v0 + M.v1) / 2), l = Math.hypot(c[0] - q.x, c[1] - q.z) || 1; mx = (c[0] - q.x) / l; mz = (c[1] - q.z) / l; } }
-    if (!hit) break; const du = (mx * f.U[0] + mz * f.U[1]) * (hit + 0.1), dv = (mz * f.U[0] - mx * f.U[1]) * (hit + 0.1); for (const r of f.rects) { r.u0 += du; r.u1 += du; r.v0 += dv; r.v1 += dv; }
+    let hit = 0, mx = 0, mz = 0; const at = []; for (const r of f.rects) { const nu = Math.ceil((r.u1 - r.u0) / 4), nv = Math.ceil((r.v1 - r.v0) / 4); for (let k = 0; k <= nu; k++) for (const v of [r.v0, r.v1]) at.push([lerp(r.u0, r.u1, k / nu), v]); for (let k = 1; k < nv; k++) for (const u of [r.u0, r.u1]) at.push([u, lerp(r.v0, r.v1, k / nv)]); }
+    for (const [u, v] of at) { const [x, z] = toWorld(H, u, v), q = roadNear(x, z, 8); if (q && q.hw + 0.7 - q.d > hit) { hit = q.hw + 0.7 - q.d; const c = toWorld(H, (M.u0 + M.u1) / 2, (M.v0 + M.v1) / 2), l = Math.hypot(c[0] - q.x, c[1] - q.z) || 1; mx = (c[0] - q.x) / l; mz = (c[1] - q.z) / l; } }
+    if (!hit || hit > 4) break; const du = (mx * f.U[0] + mz * f.U[1]) * (hit + 0.1), dv = (mz * f.U[0] - mx * f.U[1]) * (hit + 0.1); for (const r of f.rects) { r.u0 += du; r.u1 += du; r.v0 += dv; r.v1 += dv; }
+  }
+  for (const r of f.rects) for (let u = r.u0; u <= r.u1 + 0.01; u += Math.max(1, (r.u1 - r.u0) / Math.ceil((r.u1 - r.u0) / 3))) for (let v = r.v0; v <= r.v1 + 0.01; v += Math.max(1, (r.v1 - r.v0) / Math.ceil((r.v1 - r.v0) / 3))) { // what still stands in a road is cut back to its edge
+    const q = roadNear(...toWorld(H, u, v), 5); if (!q || q.d > q.hw + 0.35) continue; const m = q.hw + 0.4, a = q.x * f.U[0] + q.z * f.U[1], b = q.z * f.U[0] - q.x * f.U[1], cut = [a + m - r.u0, r.u1 - a + m, b + m - r.v0, r.v1 - b + m], k = cut.indexOf(Math.min(...cut)); if (cut[k] <= 0 || cut[k] > (k < 2 ? r.u1 - r.u0 : r.v1 - r.v0) * 0.45) continue;
+    if (k === 0) r.u0 += cut[0]; else if (k === 1) r.u1 -= cut[1]; else if (k === 2) r.v0 += cut[2]; else r.v1 -= cut[3];
   }
   let cx = 0, cz = 0; for (const r of f.rects) { const [x, z] = toWorld(H, (r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2), a = (r.u1 - r.u0) * (r.v1 - r.v0); cx += x * a; cz += z * a; r.area = a; } const s = f.rects.reduce((t, r) => t + r.area, 0); H.cx = cx / s; H.cz = cz / s;
   // the levels: floor at the highest side, walls down below the lowest one (and below the coarser ground of the far view)
@@ -222,9 +227,10 @@ function* buildHouses() {
   const bins = Array.from({ length: HCN * HCN }, () => []), p = camera.position; for (const H of HOUSES.list) bins[clamp(Math.floor((H.cz - LAND.Z0) / HCHUNK), 0, HCN - 1) * HCN + clamp(Math.floor((H.cx - LAND.X0) / HCHUNK), 0, HCN - 1)].push(H);
   const order = bins.map((_, k) => k).sort((a, b) => hChunkDist(a, p.x, p.z) - hChunkDist(b, p.x, p.z));
   for (const k of order) {
-    const mb = new MB(bins[k].length * 90 + 2000); let q = 0; for (const H of bins[k]) { buildShell(mb, H); if (++q % 60 === 0) yield; } const ni = mb.ni; for (const H of bins[k]) { buildOpenings(mb, H); if (++q % 60 === 0) yield; } yield;
-    const x0 = LAND.X0 + (k % HCN) * HCHUNK, z0 = LAND.Z0 + Math.floor(k / HCN) * HCHUNK; farThings(mb, (x, z) => x >= x0 && x < x0 + HCHUNK && z >= z0 && z < z0 + HCHUNK); if (!mb.ni) continue; yield;
-    const m = mb.mesh('Houses_' + k); m.userData.shell = ni; HOUSES.chunks.push({ k, m, ni, all: mb.ni }); G.context.add(m); houseLod(); requestShadowUpdate(); yield;
+    const mb = new MB(bins[k].length * 90 + 2000); let q = 0; for (const H of bins[k]) { buildShell(mb, H); if (++q % 60 === 0) yield; } const shells = mb.ni; mb.casts = 0; yield; // of these big pieces only the houses throw shadows
+    const x0 = LAND.X0 + (k % HCN) * HCHUNK, z0 = LAND.Z0 + Math.floor(k / HCN) * HCHUNK; farThings(mb, (x, z) => x >= x0 && x < x0 + HCHUNK && z >= z0 && z < z0 + HCHUNK); const ni = mb.ni; yield;
+    for (const H of bins[k]) { buildOpenings(mb, H); if (++q % 60 === 0) yield; } if (!mb.ni) continue; yield;
+    const m = mb.mesh('Houses_' + k); m.userData.shell = shells; HOUSES.chunks.push({ k, m, ni, all: mb.ni }); G.context.add(m); houseLod(); requestShadowUpdate(); yield;
   }
 }
 const hChunkDist = (k, x, z) => { const x0 = LAND.X0 + (k % HCN) * HCHUNK, z0 = LAND.Z0 + Math.floor(k / HCN) * HCHUNK; return Math.hypot(Math.max(x0 - x, 0, x - x0 - HCHUNK), Math.max(z0 - z, 0, z - z0 - HCHUNK)); };
@@ -285,12 +291,13 @@ function houseDetail(mb, H) {
   });
   if (H.chims) { const { F, yr } = roofOf(H, M); for (const s of H.chims) { const [x, z] = at2(F, s, 0); mb.set('#a8a59b', NL.conc).box(x, z, F.bx, F.bz, 0.48, 0.33, yr + 0.85, yr + 0.93, 2); mb.set('#a5654a', NL.plain); for (const q of [-0.2, 0.2]) mb.box(x + F.bx * q, z + F.bz * q, F.bx, F.bz, 0.09, 0.09, yr + 0.93, yr + 1.22, 1); } }
   if (H.yard) { const { F, t, s0, s1, q0, q1 } = H.yard; let clear = true; for (const s of [s0, 0, s1]) for (const q of [q0 + 2, q1]) { const [x, z] = at2(F, s, q * t); if (nearRoad(x, z, 0.3)) clear = false; } if (clear) { mb.set(H.drive.look[0], H.drive.look[1], 1); groundPatch(mb, Math.ceil((s1 - s0) / 3), 3, (u, v) => at2(F, lerp(s0, s1, u), lerp(q0, q1, v) * t), H.drive.look[1] === NL.gravel ? 4 : H.drive.look[1] === NL.asphalt ? 6 : 2, 0.03); } }
-  if (H.look === 'house') yardThings(mb, H, R);
+  if (H.look === 'house') { mb.casts = 1; yardThings(mb, H, R); mb.casts = 0; }
 }
 const down = (mb, p) => { let k = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) k += p[j][2] * p[i][0] - p[i][2] * p[j][0]; mb.face(k > 0 ? p.slice().reverse() : p, 2); }; // faces the ground
 function sill(mb, x, z, w, a, y0, y1, d) { const l = [x - w.dx * a, z - w.dz * a], r = [x + w.dx * a, z + w.dz * a], L = [l[0] + w.nx * d, l[1] + w.nz * d], Q = [r[0] + w.nx * d, r[1] + w.nz * d]; mb.wall(...L, ...Q, y0, y1); mb.wall(...l, ...L, y0, y1); mb.wall(...Q, ...r, y0, y1); roofFace(mb, [[l[0], y1, l[1]], [r[0], y1, r[1]], [Q[0], y1, Q[1]], [L[0], y1, L[1]]]); down(mb, [[l[0], y0, l[1]], [r[0], y0, r[1]], [Q[0], y0, Q[1]], [L[0], y0, L[1]]]); }
 // a car standing on the ground, turned by its direction (dx, dz)
 function standCar(mb, x, z, dx, dz, col) {
+  blockBox(x, z, dx, dz, 2.13, 0.88);
   const y = groundHeight(x, z) + 0.035, sl = (groundHeight(x + dx * 1.4, z + dz * 1.4) - groundHeight(x - dx * 1.4, z - dz * 1.4)) / 2.8, P = (s, t, h) => [x + dx * s - dz * t, y + h + s * sl, z + dz * s + dx * t];
   const loft = (rings, cap) => { for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; mb.face([rings[k][j], rings[k][i], rings[k + 1][i], rings[k + 1][j]], 2); } if (cap) roofFace(mb, rings[rings.length - 1]); }, ring = (s0, s1, w, h) => [P(s0, -w, h), P(s1, -w, h), P(s1, w, h), P(s0, w, h)];
   mb.set(col, NL.plain); loft([ring(-2.05, 2.08, 0.82, 0.24), ring(-2.12, 2.14, 0.88, 0.6), ring(-2.0, 2.0, 0.84, 0.93)], true); mb.set('#1d252c', NL.plain); loft([ring(-1.75, 1.0, 0.78, 0.93), ring(-1.2, 0.35, 0.64, 1.42)], false); mb.set(col, NL.plain); loft([ring(-1.2, 0.35, 0.64, 1.42), ring(-1.15, 0.28, 0.6, 1.47)], true);
@@ -308,6 +315,7 @@ function yardThings(mb, H, R) {
 const houseTiles = { h: null, d: null };
 TILE_PARTS.push((mb, t) => {
   if (!houseTiles.h) { houseTiles.h = binTiles(HOUSES.list.length, (i) => [HOUSES.list[i].cx, HOUSES.list[i].cz]); houseTiles.d = binTiles(DRIVES.list.length, (i) => [DRIVES.list[i].cx, DRIVES.list[i].cz]); }
-  for (const i of houseTiles.h[t.id]) houseDetail(mb, HOUSES.list[i]);
+  mb.casts = 0; for (const i of houseTiles.h[t.id]) houseDetail(mb, HOUSES.list[i]);
   for (const i of houseTiles.d[t.id]) { const D = DRIVES.list[i], y0 = D.H.yard ? 1.4 : 0, s = D.look[1] === NL.gravel ? 4 : D.look[1] === NL.asphalt ? 6 : 2; mb.set(D.look[0], D.look[1], 2); groundPatch(mb, 2, Math.max(2, Math.ceil((D.len - y0) / 2.2)), (u, v) => { const k = lerp(-y0, D.len, v), w = (u * 2 - 1) * (D.w + 0.9 * smoothstep(D.len - 2.6, D.len, k)); return [D.x + D.ux * k - D.uz * w, D.z + D.uz * k + D.ux * w]; }, s, 0.05); }
+  mb.casts = 1;
 });

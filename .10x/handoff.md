@@ -1,6 +1,6 @@
 # Handoff
 
-**To:** whoever leads the next session of Version 6 (branch `dev-v6`; the live site is `main`, Version 6.1).
+**To:** whoever leads the next session of Version 6 (branch `dev-v6`; the live site is `main`, Version 6.2).
 
 - Spec: `.10x/specs/2026-12-21-real-landscape-and-redesign-design.md`; decisions: ADR 001 to 003; state: `.10x/status.md`.
 - Developer guide with coordinates, data formats, budgets and tools: `docs/DEVGUIDE.md`. Every helper keeps a log in `docs/log/<name>.md`.

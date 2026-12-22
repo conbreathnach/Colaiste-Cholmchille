@@ -104,6 +104,12 @@ function faceDist(room, c, fx, fz) {
   else if (Math.abs(fz) > 0.7) d = ((fz > 0 ? z0 : z1) - c.z) * Math.sign(fz);
   return clamp(d, 0, 1.0);
 }
+// a spot at hand height on a glazed panel or side panel of an inner wall: nothing is screwed onto those
+const onPanel = ([x, z], y) => BLD.levels.some((L) => L.windows.some((W) => {
+  if (W.kind !== 'view' || y + 1.4 < W.sill || y + 0.3 > W.head) return false;
+  const [a, c] = W.dir === 'N' ? [x, z] : [z, x];
+  return a > W.a0 - 0.12 && a < W.a1 + 0.12 && c > W.plane - W.depth - 0.1 && c < W.plane + 0.1;
+}));
 function safetyPass() {
   const usedExt = new Set();
   for (const door of SCHOOL.doors) {
@@ -130,13 +136,13 @@ function safetyPass() {
     const inside = ([px, pz]) => !inRoom.rect || (px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05 && pz > inRoom.rect[2] - 0.05 && pz < inRoom.rect[3] + 0.05 && (Math.abs(fx) > 0.7 ? pz > inRoom.rect[2] + 0.05 && pz < inRoom.rect[3] - 0.05 : px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05));
     // beside the doors with a window next to them these stand on the first solid piece of wall
     const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
-    const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3)))) ?? 0;
+    const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3))) && !onPanel(side(k * (I.w / 2 + 0.3)), I.y)) ?? 0;
     if (kSide) { const cp = steps.flatMap((t) => [kSide, -kSide].map((k) => side(k * (I.w / 2 + 0.3 + t)))).find((p) => !door.d.look || (inside(p) && solid(p, 0.09))) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);
       const clear = ([px, pz]) => [-0.4, -0.27, -0.13, 0, 0.13, 0.27, 0.4].every((t) => [0.08, 0.25, 0.42].every((d) => !wallAt(px + I.u.x * t + fx * d, pz + I.u.z * t + fz * d, I.y))) && !solidNear(px + fx * 0.24, pz + fz * 0.24, I.y);
-      const ke = steps.flatMap((t) => [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75 + t)))).find((p) => inside(p) && clear(p) && solid(p, 0.2));
+      const ke = steps.flatMap((t) => [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75 + t)))).find((p) => inside(p) && clear(p) && solid(p, 0.2) && !onPanel(p, I.y));
       const [px, pz] = ke || [NaN, NaN];
       if (ke && !wallAt(px + fx * 0.3, pz + fz * 0.3, I.y)) { // on the floor the door opens onto (stair rooms span two levels)
         put('extinguishers', px, I.y, pz, rot);
@@ -146,7 +152,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // drinking-water points with bottle filling, spread around the school, the PE foyer and changing rooms (SDG 02-03 9.7 g, 10.6 b)
-  for (const code of ['R.033', 'R.130', 'R.208', 'R.026', 'R.035h', 'ER.022', 'R.001']) {
+  for (const code of ['R.033', 'R.130', 'R.208', 'R.026n', 'R.035h', 'ER.022', 'R.001']) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     CUR_FY = r.y;
     for (const s of ['z0', 'z1', 'x0', 'x1']) {
@@ -217,7 +223,7 @@ function doorSignsPass() {
   // floor numbers at every stair and lift lobby
   for (const r of SCHOOL.rooms) {
     if (!r.rect || !/Stair lobby|Lift lobby|Landing|^Lobby$/i.test(r.name)) continue;
-    const lv = r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
+    const lv = r.y < -0.5 ? 3 : r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
     CUR_FY = r.y;
     for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.2, min: 0.7, margin: 0.25 })[0]; if (!run) continue; wallSign(r, s, (run[0] + run[1]) / 2, r.y + 1.75, floorCell(lv), 0.42, 0.158); claim(r, s, (run[0] + run[1]) / 2 - 0.25, (run[0] + run[1]) / 2 + 0.25); break; }
     CUR_FY = null;
