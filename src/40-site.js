@@ -331,12 +331,12 @@ function buildSiteWorks() {
   wallLine(S, 'granite', [[-8.0, 20.2], [53.6, 20.2]], 0.9, 0.5, 0);
   wallLine(S, 'granite', [[58.4, 20.2], [104.5, 20.2]], 0.9, 0.5, 0);
   S.g('granite').box(52.9, 53.8, 0, 1.9, 19.8, 20.6); S.g('granite').box(58.2, 59.1, 0, 1.9, 19.8, 20.6);
-  S.g('granite').box(52.8, 53.9, 1.9, 2.05, 19.7, 20.7); S.g('granite').box(58.1, 59.2, 1.9, 2.05, 19.7, 20.7);
+  S.g('granite').box(52.875, 53.825, 1.9, 2.05, 19.775, 20.625); S.g('granite').box(58.175, 59.125, 1.9, 2.05, 19.775, 20.625); // caps overhang the piers by 2.5 cm
   { // wrought iron arch over the old pedestrian gate
     const g = S.g('steel');
     for (let i = 0; i < 14; i++) {
       const a0 = Math.PI * (i / 14), a1 = Math.PI * ((i + 1) / 14);
-      const x0 = 56 + Math.cos(a0) * 2.4, y0 = 2.0 + Math.sin(a0) * 0.9, x1 = 56 + Math.cos(a1) * 2.4, y1 = 2.0 + Math.sin(a1) * 0.9;
+      const x0 = 56 + Math.cos(a0) * 2.4, y0 = 2.06 + Math.sin(a0) * 0.9, x1 = 56 + Math.cos(a1) * 2.4, y1 = 2.06 + Math.sin(a1) * 0.9;
       g.box(Math.min(x0, x1) - 0.03, Math.max(x0, x1) + 0.03, Math.min(y0, y1) - 0.03, Math.max(y0, y1) + 0.03, 20.16, 20.24);
     }
   }
@@ -362,7 +362,7 @@ function buildSiteWorks() {
     const a = (i / 36) * Math.PI * 2, a2 = ((i + 1) / 36) * Math.PI * 2, am = (a + a2) / 2;
     S.g('granite').obox(V3(cx + Math.cos(am) * 2.15, 0.27 + Y_PAVE, cz + Math.sin(am) * 2.15), V3(-Math.sin(am), 0, Math.cos(am)), V3(Math.cos(am), 0, Math.sin(am)), 0.2, 0.27, 0.15);
   }
-  S.g('granite').obox(V3(cx, 1.3, cz), V3(1, 0, 0.3).normalize(), V3(-0.3, 0, 1).normalize(), 0.32, 1.25, 0.2); // standing stone
+  S.g('granite').obox(V3(cx, 1.525, cz), V3(1, 0, 0.3).normalize(), V3(-0.3, 0, 1).normalize(), 0.32, 1.025, 0.2); // standing stone, set on the mound
   for (const [r, h] of [[3.6, 0.45], [4.6, 0.9], [5.6, 1.35]]) { // stepped seats on the north-west side
     for (let i = 0; i < 20; i++) {
       const a = Math.PI * 0.05 + (i / 20) * Math.PI * 0.95, a2 = Math.PI * 0.05 + ((i + 1) / 20) * Math.PI * 0.95, am = (a + a2) / 2;
@@ -402,7 +402,7 @@ function buildSiteWorks() {
   // lighting columns
   for (const x of [12.8, 37.4, 62.3, 87]) lampPost(S, x, 10.25, 6, Y_PAVE, Math.PI / 2);
   for (const [x, z, dir] of [[95.9, -20, 0], [113.5, -8, Math.PI], [112.7, -40.8, -2.834], [118.4, -58.8, -2.834]]) // verges beside the bays
-    lampPost(S, x, z, 6, x < 96.25 ? Y_PAVE : groundHeight(x, z), dir);
+    lampPost(S, x, z, 6, x < 96.25 ? Y_PAVE : terrainY(x, z), dir);
   for (const x of [6, 38, 70]) lampPost(S, x, -61.3, 6, Y_PITCH, Math.PI / 2);
 
   // Ballcourt (new)
