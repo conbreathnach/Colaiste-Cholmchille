@@ -51,7 +51,7 @@ async function init() {
     try { for (const f of HOOK.world) await f(); } catch (e) { console.error(e); } // the school stays usable if the wider world fails
     window.__worldReady = true;
   } catch (err) {
-    console.error(err);
+    console.error(err); window.__bootError = window.__bootError || String((err && err.message) || err);
     const el = document.getElementById('loadError');
     el.hidden = false;
     el.textContent = 'Something went wrong while building the model. Reload the page to try again.';

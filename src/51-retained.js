@@ -557,7 +557,7 @@ const FIX = {
     c.forEach((p, i) => { const q = c[(i + 1) % 6]; g.face([F.p(p[0], o, p[1]), F.p(q[0], o, q[1]), F.p(q[0], o + 0.08, q[1]), F.p(p[0], o + 0.08, p[1])], undefined, m); });
   },
 };
-const groundAt = (F, a, o = 0.45) => { const q = F.p(a, o, 0); return walkY(q.x, q.z); };
+const groundByWall = (F, a, o = 0.45) => { const q = F.p(a, o, 0); return walkY(q.x, q.z); };
 function retainedRoofTrim(P) { // ridge and hip tiles, lead valley, bargeboards with boxed ends, rooflight, flashings over the flat roofs
   const R = RETAINED, [wx0, wx1, , wz1] = R.wing, [, , mz0, mz1] = R.main, o = R.over, yR = R.ridge, xr = (wx0 + wx1) / 2, zr = (mz0 + mz1) / 2;
   const fall = (yR - R.eave) / ((mz1 - mz0) / 2), ye = R.eave - o * fall, tile = P.g('ridgeTile'), g = P.g('fascia'), lead = P.g('x:lead');
@@ -604,12 +604,12 @@ function retainedFittings() {
   retainedRoofTrim(P);
   // rainwater: slated roofs to the flat roof or the ground, flat roofs to the ground
   for (const x of [46.25, 75.0]) rainPipe(P, wallAxes('N', mz1), x, ye - 0.06, 3.43, o + 0.06);
-  const down = (dir, a, yTop, lo, hi, over) => { const W = onWall('G', dir, a, yTop - 0.6, lo, hi); if (W) rainPipe(W.P, W.F, a, yTop, groundAt(W.F, a), over, 0.036, W.B); };
+  const down = (dir, a, yTop, lo, hi, over) => { const W = onWall('G', dir, a, yTop - 0.6, lo, hi); if (W) rainPipe(W.P, W.F, a, yTop, groundByWall(W.F, a), over, 0.036, W.B); };
   down('E', 3.57, ye - 0.06, wx0 - 0.5, wx0 + 0.5, o + 0.06); down('N', 52.9, 3.2, 3, 4, 0.14); down('N', 64.65, 3.2, 3, 4, 0.14); down('W', 6.46, 3.2, 83, 85, 0.14);
   const inner = LVL.G.faces.find((f) => f[0] === 'S' && f[1] > 0.5 && f[1] < 3.2 && f[3] > 82.6 && f[2] < 84 && isStone(f)), zc = inner ? inner[1] : 1.55;
   down('W', zc - 0.13, 3.2, 81, 83.2, 0.14); down('W', zc - 0.27, 3.2, 81, 83.2, 0.14);
   { const W = onWall('G', 'W', -7.49, 2.5, 80, 83.2), a = -7.49; // hopper on the west wing
-    if (W) { const g = W.P.g('fascia'), y = 2.62, l = lean(W.B, y); W.F.box(g, a - 0.13, a + 0.13, y + 0.12, y + 0.3, l - 0.02, l + 0.2, { bottom: true }); W.F.box(g, a - 0.085, a + 0.085, y, y + 0.12, l - 0.02, l + 0.15, { bottom: true }); rainPipe(W.P, W.F, a, y + 0.02, groundAt(W.F, a), 0, 0.036, W.B); } }
+    if (W) { const g = W.P.g('fascia'), y = 2.62, l = lean(W.B, y); W.F.box(g, a - 0.13, a + 0.13, y + 0.12, y + 0.3, l - 0.02, l + 0.2, { bottom: true }); W.F.box(g, a - 0.085, a + 0.085, y, y + 0.12, l - 0.02, l + 0.15, { bottom: true }); rainPipe(W.P, W.F, a, y + 0.02, groundByWall(W.F, a), 0, 0.036, W.B); } }
   // vents, lamps and boxes: [level, wall, position, height, between planes, kind, sizes]
   const put = [
     ...[-1.88, 0.16, 2.27].map((z) => ['G', 'E', z, 0.62, 36.6, 38.4, 'brick']), ['G', 'E', -5.08, 4.1, 36.6, 38.4, 'vent', 0.3, 0.17],

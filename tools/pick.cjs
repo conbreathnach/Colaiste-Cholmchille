@@ -12,7 +12,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => { const f = path.join(THREE_DIR, route.request().url().split('three@0.170.0/')[1]); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: 'application/javascript', body: fs.existsSync(f) ? fs.readFileSync(f) : 'nf' }); });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('file://' + path.resolve(html));
-  await page.waitForFunction(() => window.__ready === true, null, { timeout: 240000 });
+  await require('./lib.cjs').ready(page);
   await page.evaluate(() => { document.getElementById('qSharp').click(); __app.hideCard(); const s = document.createElement('style'); s.textContent = '#ui,#labels,#walkHud,#joystick,#walkHint,#toast,#compass,#floorBar,#liftPanel,#flyHud,#touchPad{visibility:hidden!important}'; document.head.appendChild(s); });
   if (!spec.early) await page.waitForFunction(() => window.__worldReady !== undefined, null, { timeout: 300000 });
   page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) console.log('[' + m.type() + ']', m.text().slice(0, 600)); });

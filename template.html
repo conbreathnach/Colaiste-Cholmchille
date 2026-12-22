@@ -1086,6 +1086,13 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
   </div>
 </div>
 
+<script>
+window.addEventListener('error', (e) => { // an error before the model is ready: say so instead of loading for ever
+  if (window.__ready || !(e.message || (e.target && e.target.src))) return;
+  window.__bootError = window.__bootError || e.message || 'could not load ' + e.target.src;
+  const el = document.getElementById('loadError'); if (el && el.hidden) { el.hidden = false; el.textContent = 'The model could not be loaded. Check your connection and reload the page.'; }
+}, true);
+</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",

@@ -16,7 +16,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => { const f = path.join(THREE_DIR, route.request().url().split('three@0.170.0/')[1]); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: 'application/javascript', body: fs.existsSync(f) ? fs.readFileSync(f) : 'nf' }); });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('file://' + path.resolve(html));
-  await page.waitForFunction(() => window.__ready === true, null, { timeout: 400000 });
+  await require('./lib.cjs').ready(page);
   const res = await page.evaluate(() => {
     const T = __THREE, model = __scene.children.find((c) => c.name === 'Colaiste_Cholmcille_Model');
     const propSet = new Set(__PROP.meshes), SKIP = new Set(['Before_Works_Removed', 'Trees', 'People_And_Vehicles']);
