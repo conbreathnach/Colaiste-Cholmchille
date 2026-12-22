@@ -184,6 +184,7 @@ function buildWalls() {
 }
 
 // ---------------------------------------------------------------- windows
+const LEAF_RGB = new THREE.Color('#c09468').toArray(); // timber door leaves
 const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 1.6, screen: 1.2, slot: 99, high: 99, old: 0.8, sen: 1.3, std: 0.9 };
 function buildWindows() {
   for (const L of BLD.levels) {
@@ -197,6 +198,18 @@ function buildWindows() {
       const inset = view ? W.depth / 2 : W.style === 'stone' ? Math.min(0.2, W.depth * 0.35) : Math.min(0.14, W.depth * 0.4);
       const len = W.a1 - W.a0, h = W.head - W.sill, mid = (W.a0 + W.a1) / 2, ym = (W.sill + W.head) / 2;
       const pt = (a, y, off) => (ns ? V3(a, y, W.plane - nrm.z * off) : V3(W.plane - nrm.x * off, y, a));
+      if (W.leaf) { // thin fixed panel beside a room door: made like the door leaf, with the same tall vision glass
+        const bx = (key, a, y, hu, hv, hd) => P.g(key).obox(pt(a, y, inset), along, nrm, hu, hv, hd), fw = 0.05, gw = Math.max(0.1, len * 0.1);
+        for (const a of [W.a0 + fw / 2, W.a1 - fw / 2]) bx(fk, a, ym, fw / 2, h / 2, W.depth / 2);
+        bx(fk, mid, W.head - fw / 2, len / 2, fw / 2, W.depth / 2);
+        P.g('p:paint').col = LEAF_RGB;
+        const y0 = W.sill + 0.005, g0 = W.sill + 0.9, g1 = W.head - 0.35, hl = len / 2 - fw;
+        bx('p:paint', mid, (y0 + g0) / 2, hl, (g0 - y0) / 2, 0.022); P.g('p:paint').col = LEAF_RGB;
+        bx('p:paint', mid, (g1 + W.head - fw) / 2, hl, (W.head - fw - g1) / 2, 0.022);
+        for (const sg of [-1, 1]) bx('p:paint', mid + sg * (gw + hl) / 2, (g0 + g1) / 2, (hl - gw) / 2, (g1 - g0) / 2, 0.022);
+        P.g('doorGlass').face([pt(mid - gw, g0, inset), pt(mid + gw, g0, inset), pt(mid + gw, g1, inset), pt(mid - gw, g1, inset)], 1, pt(mid, ym, inset + 1));
+        continue;
+      }
       P.g('winGlass').face([pt(W.a0, W.sill, inset), pt(W.a1, W.sill, inset), pt(W.a1, W.head, inset), pt(W.a0, W.head, inset)], 1, pt(mid, ym, inset + 1));
       const ft = W.kind === 'curtain' ? 0.07 : 0.06, fd = 0.07;
       const bar = (ac, yc, hu, hv, k = fk) => P.g(k).obox(pt(ac, yc, inset), along, nrm, hu, hv, fd);
@@ -273,8 +286,8 @@ function buildDoors() {
       P.g(fk).obox(pos(-w / 2 + fw / 2, d.base + H / 2, fN), u, nrm, fw / 2, H / 2, frameN);
       P.g(fk).obox(pos(w / 2 - fw / 2, d.base + H / 2, fN), u, nrm, fw / 2, H / 2, frameN);
       P.g(fk).obox(pos(0, d.head - fw / 2, fN), u, nrm, w / 2, fw / 2, frameN);
-      if (d.screen) { // glazed fanlight above corridor fire doors
-        const top = d.base + 3.1;
+      if (d.screen || d.top) { // glazed fanlight above corridor fire doors and in glazed screens
+        const top = d.top || d.base + 3.1;
         P.g('winGlass').face([pos(-w / 2, d.head, 0), pos(w / 2, d.head, 0), pos(w / 2, top, 0), pos(-w / 2, top, 0)], 1, pos(0, d.head + 0.3, 1));
         P.g(fk).obox(pos(0, top, 0), u, nrm, w / 2, 0.04, 0.06);
         P.g(fk).obox(pos(-w / 2 + fw / 2, (d.head + top) / 2, 0), u, nrm, fw / 2, (top - d.head) / 2, 0.06);
@@ -285,8 +298,8 @@ function buildDoors() {
       const nLeaves = (d.kind === 'double' || d.kind === 'ext2' || lift) ? 2 : 1;
       const door = { L: L.id, d, leaves: [], angle: 0, target: 0, sign: 1, center: pos(0, d.base, leafN), u, nrm, lift, w: lw, ext, pinned: false };
       for (let k = 0; k < nLeaves; k++) {
-        const width = lw / nLeaves;
         const lo = (k === 0) !== !!d.hi;
+        const width = nLeaves === 2 && d.split ? lw * (lo ? d.split : 1 - d.split) : lw / nLeaves; // one and a half leaves
         door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
       door.color = ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
@@ -630,6 +643,13 @@ function buildStairs() {
         }
         SCHOOL.surfaces.push({ x0, x1, z0, z1, y, kind: 'landing' });
       }
+    }
+    for (const [x0, z0, x1, z1, y] of st.guards || []) { // balustrade along the open edge of a landing: rail, posts and glass like the flights
+      const A = V3(x0, y, z0), B = V3(x1, y, z1), U = B.clone().sub(A), len = U.length(); U.normalize();
+      const Nn = V3(-U.z, 0, U.x), at = (s, h) => A.clone().addScaledVector(U, s).setY(y + h), n = Math.max(1, Math.round(len / 1.1));
+      P.g('rail').obox(at(len / 2, 1.08), U, Nn, len / 2 + 0.025, 0.025, 0.025);
+      for (let k = 0; k <= n; k++) { const p = at((len * k) / n, 0); P.g('rail').box(p.x - 0.02, p.x + 0.02, y, y + 1.08, p.z - 0.02, p.z + 0.02); }
+      P.g('railGlass').face([at(0, 0.05), at(len, 0.05), at(len, 1.03), at(0, 1.03)], 1, at(len / 2, 0.5).add(Nn.clone().multiplyScalar(5)));
     }
     if (st.spine) {
       const [x0, x1, z0, z1, y0, y1] = st.spine;

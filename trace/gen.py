@@ -31,6 +31,8 @@ LEVELS = [
 ROOF_TYPES = ['none', 'flat', 'mono_east', 'mono_south', 'hall', 'butterfly', 'sen', 'old55']
 NOFLOOR = {'void', 'stair', 'lift', 'ramp'}
 FIRST_STAIR_TYPES = {'stair'}
+INNER = dict(G=getattr(G, 'INNER', []), F=getattr(U, 'F_INNER', []))
+CIRCULATION = {'corridor', 'lobby', 'porch', 'atrium'}
 
 # ---------------------------------------------------------------- rasterise
 for L in LEVELS:
@@ -48,6 +50,7 @@ for L in LEVELS:
         code, name, typ, x0, x1, z0, z1 = s_[:7]; off = s_[7] if len(s_) > 7 else 0.0
         sp.append(dict(code=code, name=name, type=typ, rect=[x0, x1, z0, z1], off=off, y=L['y'] + off))
         lab[sl(x0, x1, z0, z1)] = len(sp) - 1
+    for q in INNER.get(L['id'], []): lab[sl(*q[:4])] = -1      # wall pieces that stand inside a room (stubs, privacy walls)
     for (code, cx, cz, r) in L['scirc']:
         base = next((k for k, q in enumerate(sp) if q['code'] == code), None)
         if base is None:
@@ -79,7 +82,8 @@ for L in LEVELS:
     doorid = np.full((NZ, NX), -1, np.int32)
     doors = []
     for d in L['doors']:
-        x, z, w, ax, kind = d[:5]; yexp = d[5] if len(d) > 5 else None
+        x, z, w, ax, kind = d[:5]; yexp = d[5] if len(d) > 5 else None; xt = d[6] if len(d) > 6 else {}
+        if xt == 'hi': xt = {'hi': 1}      # hinged at the end with the higher coordinate
         if ax == 'x': s = sl(x - w / 2, x + w / 2, z - 0.75, z + 0.75)
         else: s = sl(x - 0.75, x + 0.75, z - w / 2, z + w / 2)
         m = np.zeros((NZ, NX), bool); m[s] = True; m &= wall & (doorid < 0)
@@ -89,7 +93,7 @@ for L in LEVELS:
             base = yexp if yexp is not None else (spc['y'] if spc else L['y'])
             box = [x - w / 2, x + w / 2, z - 0.06, z + 0.06] if ax == 'x' else [x - 0.06, x + 0.06, z - w / 2, z + w / 2]
             doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(base + KIND_H.get(kind, 2.2), 3), ext=False, out=0,
-                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True))
+                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True, **xt))
             continue
         jj, ii = np.nonzero(m)
         bx0, bx1 = X0 + ii.min() * R, X0 + (ii.max() + 1) * R
@@ -109,7 +113,10 @@ for L in LEVELS:
         rec = dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(head, 3), ext=ext, out=outSide,
                    box=[round(bx0, 3), round(bx1, 3), round(bz0, 3), round(bz1, 3)], level=L['id'],
                    rooms=[(s_['code'] if s_ else None) for s_, k in sides])
-        if len(d) > 6 and d[6] == 'hi': rec['hi'] = 1      # hinged at the end with the higher coordinate
+        rec.update(xt)
+        if 'sw' not in rec and not ext and kind in ('single', 'double'):     # a door opens into the room, away from the corridor (sw: 1 = towards +x / +z)
+            cor = [s_ is not None and s_['type'] in CIRCULATION for s_, k in sides]
+            if cor[0] != cor[1]: rec['sw'] = -1 if cor[1] else 1
         doors.append(rec); doorid[m] = len(doors) - 1
     L['doorid'] = doorid; L['doorsOut'] = doors; L['wall'] = wall
 
@@ -347,14 +354,14 @@ for L in LEVELS:
                                          kind=kind, style=style, room=spc['code'], level=L['id']))
                         for (jx, ix) in cells: winid[jx, ix] = len(wins) - 1
     # glazed viewing panels in internal walls (no room: they get no blind and no radiator)
-    for (x, z, w, ax, sill, head) in (getattr(G if L['id'] == 'G' else U, 'VIEWS', []) if L['id'] in ('G', 'F') else []):
+    for (x, z, w, ax, sill, head, *op) in (getattr(G if L['id'] == 'G' else U, 'VIEWS', []) if L['id'] in ('G', 'F') else []):
         s = sl(x - w / 2, x + w / 2, z - 0.5, z + 0.5) if ax == 'x' else sl(x - 0.5, x + 0.5, z - w / 2, z + w / 2)
         m = np.zeros((NZ, NX), bool); m[s] = True; m &= solidwall & (winid < 0)
         jj, ii = np.nonzero(m)
         cross, along, c0, a0 = (jj, ii, Z0, X0) if ax == 'x' else (ii, jj, X0, Z0)
         wins.append(dict(dir='N' if ax == 'x' else 'W', plane=round(c0 + (cross.max() + 1) * R, 3), a0=round(a0 + along.min() * R, 3), a1=round(a0 + (along.max() + 1) * R, 3),
                          sill=round(L['y'] + sill, 3), head=round(L['y'] + head, 3), depth=round((cross.max() + 1 - cross.min()) * R, 3),
-                         kind='view', style='view', room=None, level=L['id']))
+                         kind='view', style='view', room=None, level=L['id'], **(op[0] if op else {})))
         winid[m] = len(wins) - 1
     L['winid'] = winid; L['winsOut'] = wins; L['panelsOut'] = panels
 
@@ -387,7 +394,7 @@ for L in LEVELS:
         yb = float(ybmap[j, i])
         d = doorid[j, i]; w = winid[j, i]
         if d >= 0:
-            hd = L['doorsOut'][d]['head']
+            hd = L['doorsOut'][d].get('top', L['doorsOut'][d]['head'])
             t = ((round(hd, 3), tp),) if hd < tp - 0.05 else ()
         elif w >= 0:
             W = L['winsOut'][w]
@@ -658,7 +665,7 @@ for L in LEVELS:
     out['levels'].append(dict(id=L['id'], y=L['y'],
         rooms=[dict(code=s['code'], name=s['name'], type=s['type'], rect=s.get('rect'), circle=s.get('circle'), y=round(s['y'], 3)) for s in L['sp']],
         faces=L['faces'], caps=L['caps'], doors=L['doorsOut'], windows=L['winsOut'], panels=L['panelsOut'], floors=L['floors'], ceils=L['ceils'],
-        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'],
+        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'], inner=[list(q) for q in INNER.get(L['id'], [])],
         foot=[list(f) for f in L['foot_src']] if 'foot_src' in L else None))
 for k, L in enumerate(LEVELS): out['levels'][k]['foot'] = [list(f) for f in (G.FOOT if L['id'] == 'G' else getattr(U, L['id'] + '_FOOT'))]
 js = json.dumps(out, separators=(',', ':'))

@@ -15,6 +15,10 @@ function buildWalkData() {
     for (const r of L.coll) fill(g, r);
     WK.grids[L.id] = g;
   }
+  for (const st of BLD.stairs) for (const [ax, az, bx, bz, y] of st.guards || []) { // balustrades round stair wells
+    const L = [...BLD.levels].filter((q) => q.id !== 'E' && q.y <= y + 0.01).sort((p, q) => q.y - p.y)[0];
+    fill(WK.grids[L.id], [Math.min(ax, bx) - 0.04, Math.max(ax, bx) + 0.04, Math.min(az, bz) - 0.04, Math.max(az, bz) + 0.04]);
+  }
   const f = new Uint8Array(nx * nz);
   for (const p of LVL.G.foot) fill(f, p);
   for (const C of LVL.G.curved) {
@@ -150,13 +154,13 @@ function prepDoors() {
 function updateDoors(dt, px, pz, py, active) {
   for (const d of SCHOOL.doors) {
     let want = d.d.screen ? Math.PI * 0.5 : 0;
-    if (d.d.screen && d.angle === 0) d.swing = 1;
+    if (d.d.screen && d.angle === 0) d.swing = d.d.sw || 1;
     if (active && !d.d.screen) {
       const dx = px - d.center.x, dz = pz - d.center.z;
       const along = dx * d.u.x + dz * d.u.z, perp = dx * d.nrm.x + dz * d.nrm.z;
-      if (Math.abs(along) < d.w / 2 + 0.7 && Math.abs(perp) < 2.0 && py > d.d.base - 1.2 && py < d.d.base + 1.2) {
+      if (Math.abs(along) < d.w / 2 + 0.7 && Math.abs(perp) < (perp * (d.d.sw || 0) > 0 ? 2.6 : 2.0) && py > d.d.base - 1.2 && py < d.d.base + 1.2) {
         want = Math.PI * 0.5;
-        if (d.angle < 0.02 && !d.lift) { d.swing = perp >= 0 ? -1 : 1; }
+        if (d.angle < 0.02 && !d.lift) { d.swing = d.d.sw || (perp >= 0 ? -1 : 1); } // as drawn on the plan, else away from the walker
       }
     }
     if (d.lift) {
