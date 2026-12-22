@@ -100,7 +100,12 @@ function cellSort(n, x, z) {
 }
 async function loadFarVillages() {
   const V = FARV, b = WGRID.far_dem && await worldBlob('far_vec', true); if (!b) return;
-  const data = JSON.parse(new TextDecoder().decode(b)), B = data.buildings, n = B.length / 6; await nextFrame(); SLICE.t = performance.now();
+  // the long list of house numbers is read in small pieces: parsing the whole file at once would hold up a frame
+  const txt = new TextDecoder().decode(b), i0 = txt.indexOf('"buildings":[') + 13, i1 = txt.indexOf(']', i0), B = new Int32Array(Math.ceil((i1 - i0 + 1) / 2)); let nb = 0;
+  await nextFrame(); SLICE.t = performance.now();
+  const data = JSON.parse(txt.slice(0, i0) + txt.slice(i1)); await nextFrame(); SLICE.t = performance.now();
+  { let v = 0, neg = false; await sliced(Math.ceil((i1 - i0) / 8192), (k) => { for (let i = i0 + k * 8192, e = Math.min(i1, i + 8192); i < e; i++) { const c = txt.charCodeAt(i); if (c === 44) { B[nb++] = neg ? -v : v; v = 0; neg = false; } else if (c === 45) neg = true; else if (c > 47 && c < 58) v = v * 10 + c - 48; } }); if (i1 > i0) B[nb++] = neg ? -v : v; }
+  const n = Math.floor(nb / 6);
   // houses
   const X = new Float32Array(n), Z = new Float32Array(n); for (let k = 0, x = 0, z = 0; k < n; k++) { X[k] = x += B[k * 6]; Z[k] = z += B[k * 6 + 1]; }
   const H = cellSort(n, (k) => X[k], (k) => Z[k]), P = new Float32Array(n * 3), Q = new Int16Array(n * 4); await SLICE.rest();
