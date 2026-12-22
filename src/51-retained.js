@@ -253,7 +253,34 @@ function windowParts(W) {
   if (!W.segs) return [W];
   return W.segs.map(([room, a0, a1]) => ({ ...W, room, a0, a1, lights: W.lights.filter(([b0, b1]) => b0 > a0 - 0.12 && b1 < a1 + 0.12) }));
 }
+// squared granite brought to courses, some stones split into two thin ones; pale lime joints. The picture covers 4 x 4 m
+function texGranite() {
+  const W = 1024, R = mulberry32(47), [c, x] = mkCanvas(W, W), pal = ['#97897a', '#877b6d', '#a39584', '#7b7066', '#ac9e8b', '#8f8071', '#8b8780', '#9c8675', '#74695e', '#a89a86'];
+  x.fillStyle = '#9b907e'; x.fillRect(0, 0, W, W); speckle(x, W, W, 9000, ['rgba(70,62,50,0.25)', 'rgba(255,248,230,0.2)'], 1, 2, 0.9, R);
+  const stone = (x0, y0, w, h) => {
+    const g = 2 + R() * 1.6, j = () => (R() - 0.5) * 3.4, q = [[x0 + g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + h - g + j()], [x0 + g + j(), y0 + h - g + j()]];
+    const col = pal[Math.floor(R() * pal.length)], k = 0.86 + R() * 0.26, blots = Array.from({ length: 5 }, () => [R(), R(), 8 + R() * 30, R() < 0.5 ? '48,42,36' : '255,246,228']);
+    for (const dx of x0 + w > W ? [0, -W] : [0]) {
+      const path = (o) => { x.beginPath(); q.forEach(([a, b], i) => { const [a2, b2] = q[(i + 1) % 4], t = 0.12, u = 0.88, p = [a + (a2 - a) * t + dx, b + (b2 - b) * t + o], r = [a + (a2 - a) * u + dx, b + (b2 - b) * u + o]; if (i) x.lineTo(...p); else x.moveTo(...p); x.lineTo(...r); const n = q[(i + 2) % 4], s = [a2 + (n[0] - a2) * 0.12 + dx, b2 + (n[1] - b2) * 0.12 + o]; x.quadraticCurveTo(a2 + dx, b2 + o, ...s); }); x.closePath(); };
+      x.fillStyle = 'rgba(38,32,26,0.55)'; path(2.2); x.fill();                 // shadow in the joint under the stone
+      x.fillStyle = hex(col, k); path(0); x.fill(); x.save(); path(0); x.clip();
+      for (const [u, v, r, f] of blots) { const a = x0 + dx + u * w, b = y0 + v * h, gr = x.createRadialGradient(a, b, 0, a, b, r * 1.6); gr.addColorStop(0, `rgba(${f},0.2)`); gr.addColorStop(1, `rgba(${f},0)`); x.fillStyle = gr; x.fillRect(a - r * 1.6, b - r * 1.6, r * 3.2, r * 3.2); }
+      x.strokeStyle = 'rgba(255,250,238,0.2)'; x.lineWidth = 3; path(1.6); x.stroke(); x.strokeStyle = 'rgba(20,16,12,0.22)'; x.lineWidth = 3; path(-1.6); x.stroke(); x.restore();
+    }
+  };
+  const rows = []; for (let t = 0; t < W;) { const h = 44 + R() * 42; rows.push(h); t += h; }
+  const f = W / rows.reduce((a, b) => a + b, 0); let y = 0;
+  for (const h0 of rows) {
+    const h = h0 * f, ws = []; for (let t = 0; t < W;) { const w = 66 + R() * R() * 190 + R() * 40; ws.push(w); t += w; }
+    const g = W / ws.reduce((a, b) => a + b, 0); let xx = R() * 180;
+    for (const w0 of ws) { const w = w0 * g, at = xx % W; if (h > 60 && R() < 0.24) { const s = h * (0.38 + R() * 0.24); stone(at, y, w, s); stone(at, y + s, w, h - s); } else stone(at, y, w, h); xx += w; }
+    y += h;
+  }
+  speckle(x, W, W, 26000, ['rgba(30,26,22,0.22)', 'rgba(255,255,255,0.16)', 'rgba(120,84,64,0.2)'], 1, 1.8, 0.9, R);
+  return toTex(c);
+}
 function retainedMaterials() {
+  TEX.granite = texGranite(); MAT['x:stone'] = sectionShade(mkMat({ color: 0xffffff, map: TEX.granite, roughness: 0.95 })); UVS['x:stone'] = 4;
   TEX.dress = texRender(33);
   MAT['x:dress'] = sectionShade(mkMat({ color: 0x8d8577, map: TEX.dress, roughness: 0.95 }));
   MAT['x:clay'] = mkMat({ color: 0xa0674a, roughness: 0.9 }); MAT['x:lead'] = mkMat({ color: 0x7d8489, roughness: 0.75, side: THREE.DoubleSide });
