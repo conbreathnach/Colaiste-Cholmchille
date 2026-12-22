@@ -849,7 +849,7 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
       <span class="txt">Places</span>
     </button>
-    <button class="icon-btn" id="btnTravel" aria-expanded="false" aria-controls="panelTravel">
+    <button class="icon-btn" id="btnTravel" data-region aria-expanded="false" aria-controls="panelTravel">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.5 21 4l-6.5 16-3.2-6.8Z"/><path d="m11.3 13.2 4-4"/></svg>
       <span class="txt">Travel</span>
     </button>
@@ -922,15 +922,18 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
     <h3>Inside the model</h3>
     <dl class="facts-grid">
       <dt>Rooms</dt><dd>every room on all three floors, over 100 spaces</dd>
-      <dt>Doors</dt><dd>162, they open as you walk up</dd>
+      <dt>Doors</dt><dd>164, they open as you walk up</dd>
       <dt>Stairs &amp; lifts</dt><dd>7 staircases, 2 lifts you can ride</dd>
       <dt>Windows</dt><dd>167 openings, placed from the elevations</dd>
     </dl>
+    <div data-region>
     <h3>The landscape</h3>
-    <p>The school stands in its real surroundings. Out to about 2.4 km each way the land, roads, buildings, walls and streams come from map data, and you can walk all of it. Beyond that the ground, sea and coast continue for about 50 km, from Galway city to the Cliffs of Moher, the Aran Islands, the Burren and the Connemara mountains. Use Drone to fly over all of it, or Travel to be taken to a place. The compass shows true north.</p>
-    <p class="note">Map data © OpenStreetMap contributors, Overture Maps Foundation; Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA; contains modified Copernicus Sentinel data.</p>
+    <p>The school stands in its real surroundings. Out to about 2.4 km each way the land, shore, roads, buildings and streams come from map data, and you can walk all of it. Beyond that the ground, sea and coast continue for about 50 km, from Galway city to the Cliffs of Moher, the Aran Islands, the Burren and the Connemara mountains. Use Drone to fly over all of it, or Travel to be taken to a place. The compass shows true north.</p>
+    <p class="note">Roads, buildings and water: map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> and Microsoft, through the Overture Maps Foundation, under the Open Database License. Land heights: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA. Ground colours: contains modified Copernicus Sentinel data 2025.</p>
+    </div>
     <h3>How this model was made</h3>
     <p>The walls, doors, stairs and rooms of each floor were traced from the floor plans lodged with Galway County Council (ground, first and second floors at 1:200). The site layout comes from the 1:500 site plan, floor levels and roof heights from the sections, and the window pairs, timber panels, portico and clerestory from the elevations. The result was checked against the architects' 3D view and the school's own video.</p>
+    <p class="note" data-no-region>Roads and buildings around the school: map data © OpenStreetMap contributors.</p>
     <h3>Sources</h3>
     <ol class="sources">
       <li><a href="https://apps.galwaycoco.ie/ViewExternalDocuments/?RefNo=22302" target="_blank" rel="noopener">Galway County Council planning file 22/302</a> (drawings, planner's report, grant)</li>
@@ -1022,7 +1025,7 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2.5-6 2.5 2.5V21M8 12l2.5-4h3l2 4 2.5 1M12.5 8 11 14"/></svg>
       <span>Walk</span>
     </button>
-    <button class="mode-btn" id="modeFly" aria-pressed="false" aria-label="Drone: fly over the whole region">
+    <button class="mode-btn" id="modeFly" aria-pressed="false" aria-label="Drone: fly freely">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M9.8 10.2 6.5 6.5M14.2 10.2l3.3-3.7M9.8 13.8l-3.3 3.7M14.2 13.8l3.3 3.7"/><circle cx="5.5" cy="5.5" r="2"/><circle cx="18.5" cy="5.5" r="2"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>
       <span>Drone</span>
     </button>
@@ -1083,6 +1086,13 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
   </div>
 </div>
 
+<script>
+window.addEventListener('error', (e) => { // an error before the model is ready: say so instead of loading for ever
+  if (window.__ready || !(e.message || (e.target && e.target.src))) return;
+  window.__bootError = window.__bootError || e.message || 'could not load ' + e.target.src;
+  const el = document.getElementById('loadError'); if (el && el.hidden) { el.hidden = false; el.textContent = 'The model could not be loaded. Check your connection and reload the page.'; }
+}, true);
+</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",

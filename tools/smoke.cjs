@@ -15,7 +15,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   const t0 = Date.now();
   await page.goto('file://' + path.resolve(html));
-  try { await page.waitForFunction(() => window.__ready === true, null, { timeout: 240000 }); } catch (e) { logs.push('NOT READY ' + e.message); }
+  try { await require('./lib.cjs').ready(page); } catch (e) { logs.push('NOT READY ' + e.message); }
   const t1 = Date.now() - t0;
   const out = await page.evaluate(() => { try { return { stats: __app.stats(), meshes: PROPMESH() }; } catch (e) { return { err: String(e) }; } function PROPMESH() { return null; } });
   console.log('ready ms', t1); console.log(JSON.stringify(out));
