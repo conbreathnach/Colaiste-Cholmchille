@@ -1049,6 +1049,7 @@ function buildExternalSteps() {
   const steps = [];
   for (const d of LVL.G.doors) {
     if (!d.ext || !d.out) continue;
+    if (d.look === 'porch') { retainedEntrance(d); continue; }
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);
     const c = alongX ? (bx0 + bx1) / 2 : (bz0 + bz1) / 2, w = (alongX ? bx1 - bx0 : bz1 - bz0) + 0.9;
@@ -1106,5 +1107,6 @@ function buildNewBuild() {
 function buildExisting() {
   retainedDoors();
   retainedFittings();
+  retainedBeds();
   for (const key of Object.keys(SPARTS)) SPARTS[key].build();
 }

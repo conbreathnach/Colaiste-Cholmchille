@@ -262,6 +262,7 @@ function retainedMaterials() {
   MAT['x:plinthDark'] = sectionShade(mkMat({ color: 0x46433f, map: TEX.dress, roughness: 0.95 })); UVS['x:plinthDark'] = 2;
   MAT['x:fibre'] = sectionShade(mkMat({ color: 0x8a6448, map: TEX.dress, roughness: 0.85 })); UVS['x:fibre'] = 1.2;
   MAT['x:spandrel'] = mkMat({ color: 0x8b9298, roughness: 0.8 });
+  MAT['x:nosing'] = mkMat({ color: 0x9a6a48, roughness: 0.9 }); MAT['x:corduroy'] = mkMat({ color: 0xc6af82, roughness: 0.95 });   // step edges and warning ribs of the staff entrance
   MAT.ridgeTile = mkMat({ color: 0x4d4a49, roughness: 0.85 });
 }
 // lamps over the outside doors: on the plain band over the corridor and toilet doors, on the stone above the plant door
@@ -490,7 +491,7 @@ function senStair(X, y2) {
   for (let k = 1; k < n1; k++) con.box(X, xi, gr, y2 - (y2 - y1) * k / n1, zC - k * (zC - zD) / n1, zC - (k - 1) * (zC - zD) / n1, undefined, { px: false, nx: false });
   con.box(X, xi, gr, y1, zE, zD + 0.0, undefined, { px: false, nx: false });
   for (let k = 1; k < n2; k++) con.box(X, xi, gr, y1 - (y1 - y0) * k / n2, zE - k * g, zE - (k - 1) * g, undefined, { px: false, nx: false });
-  wh.face([V3(X, gr, zC + 0.004), V3(xi, gr, zC + 0.004), V3(xi, y2 - 0.2, zC + 0.004), V3(X, y2 - 0.2, zC + 0.004)], undefined, V3(X, 1, zC - 1));      // under the landing
+  wh.face([V3(X, gr, zC + 0.03), V3(xi, gr, zC + 0.03), V3(xi, y2 - 0.2, zC + 0.03), V3(X, y2 - 0.2, zC + 0.03)], undefined, V3(X, 1, zC - 1));      // under the landing
   wh.box(X, xi, 2.45, y2 - 0.2, zC + 0.01, zB, undefined, { top: false, px: false, nx: false });
   // parapet: outside dark like the base of the building, inside white; open under the landing to the plant room door
   const y3 = y0 + h, top = [[zB, y2 + h], [zC, y2 + h], [zD, y1 + h], [zE, y1 + h], [zF, y3], [zG, y3]], at = (x) => ([z, y]) => V3(x, y, z), mid = V3((xi + xo) / 2, 0.5, -38);
@@ -507,7 +508,7 @@ function senStair(X, y2) {
   dark.box(xi, xo, 2.44, 2.45, zW, zB, undefined, { bottom: true, top: false }); wh.face([V3(xi, gr, zW), V3(xo, gr, zW), V3(xo, 2.45, zW), V3(xi, 2.45, zW)], undefined, V3(mid.x, 1, zW - 1));
   wh.face([V3(xi, gr, zG), V3(xo, gr, zG), V3(xo, y3, zG), V3(xi, y3, zG)], undefined, V3(mid.x, 0.5, zG + 1)); cop.box(xi - 0.03, xo + 0.03, y3, y3 + 0.06, zG - 0.03, zG + 0.001, undefined, { bottom: true });
   // screen wall at the north end of the landing
-  wh.box(X, xo - 0.001, gr, 4.94, zB, zA, undefined, { top: false }); dark.box(xo - 0.002, xo, gr, 4.94, zB, zA, undefined, { top: false }); cop.box(X, xo + 0.03, 4.94, 5.0, zB - 0.03, zA + 0.03, undefined, { bottom: true });
+  wh.box(X, xo, gr, 4.94, zB, zA, undefined, { top: false, px: false }); dark.box(xo - 0.002, xo, gr, 4.94, zB, zA, undefined, { top: false, nx: false, pz: false, nz: false }); cop.box(X, xo + 0.03, 4.94, 5.0, zB - 0.03, zA + 0.03, undefined, { bottom: true });
   // handrails on both sides, 0.9 above the nosings
   for (const x of [X + 0.09, xi - 0.09]) {
     const s = x < X + 0.5 ? -1 : 1, H = 0.9, pts = [[x === X + 0.09 ? zC + 0.02 : zB - 0.1, y2 + H], [zC, y2 + H], [zD, y1 + H], [zE, y1 + H], [zF - 0.05, y0 + H + 0.08], [zF - 0.32, y0 + H + 0.08]];
@@ -634,8 +635,80 @@ function retainedLettering() { // names on the gable and over the windows of the
     const s = (wide / w) * 2048 / g.measureText(text).width; g.save(); g.translate(1024, c.height / 2); g.scale(s, s); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 3; g.shadowOffsetX = -2; g.shadowOffsetY = 3; g.fillText(text, 0, 0); g.restore();
     const m = new THREE.MeshStandardMaterial({ map: toTex(c, { repeat: false }), transparent: true, roughness: 0.5, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -2 }); MAT[name] = m;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), B = batter(x, wall), t = B[0] > y ? B[1] : 0;
-    mesh.position.set(x, y, wall + lean(B, y) + 0.012); mesh.rotation.x = -Math.atan(t); mesh.name = name; G.existing.add(mesh);
+    mesh.position.set(x, y, wall + lean(B, y) + 0.022); mesh.rotation.x = -Math.atan(t); mesh.name = name; G.existing.add(mesh);
   };
   put('Coláiste Cholmcille', '400 120px "Uncial Antiqua", "Iowan Old Style", Georgia, serif', '#dfe3e6', 4.6, 0.72, 4.1, 41.35, 3.78, RETAINED.wing[3], 'Sign_Colaiste_Cholmcille');
   const W = onWall('G', 'N', 79.1, 3.0, 5.6, 7.6); if (W) put('GAIRM SCOIL COILM CILLE', '400 110px Arial, Helvetica, sans-serif', '#1f2326', 4.6, 0.3, 4.37, 79.1, 3.0, W.F.p(79.1, 0, 0).z, 'Sign_Gairm_Scoil');
+}
+
+// ---- staff entrance on the north side (plan 1110, elevation 2400): ramp along the corridor wall, three curved risers round the
+// porch, four straight risers going west, handrails, warning ribs at the head and foot of the steps
+function handrail(g, pts, hs = [1.0, 0.55]) { // pts: [x, height of the floor, z]; posts no more than 1.4 apart
+  const at = (p, h) => V3(p[0], p[1] + h, p[2]);
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const a = pts[i], b = pts[i + 1], len = Math.hypot(b[0] - a[0], b[2] - a[2]), n = Math.max(1, Math.ceil(len / 1.4)), free = (i === 0 || i === pts.length - 2) && len < 0.45;
+    for (const h of hs) if (!free || h === hs[0]) tube(g, at(a, h), at(b, h), 0.021, 8);
+    if (free) { const e = i === 0 ? a : b; tube(g, at(e, hs[0] + 0.021), at(e, hs[0] - 0.16), 0.021, 8); continue; }          // the end is turned down
+    for (let k = i && Math.hypot(a[0] - pts[i - 1][0], a[2] - pts[i - 1][2]) >= 0.45 ? 1 : 0; k <= n; k++) { const t = k / n, p = a.map((v, j) => v + (b[j] - v) * t); tube(g, V3(p[0], p[1] - 0.04, p[2]), at(p, hs[0]), 0.019, 6); }
+  }
+}
+function retainedEntrance(d) {
+  const P = spart('G', 71.9, 7, 'Steps'), con = P.g('concrete'), nose = P.g('x:nosing'), rib = P.g('x:corduroy'), rail = P.g('rail');
+  const wE = onWall('G', 'E', 5.2, 1.6, 71.5, 73.6), wN = onWall('G', 'N', 75.9, 1.6, 5.6, 7.6), wC = onWall('G', 'N', 65.5, 1.6, 3, 4);
+  const xE = wE ? wE.F.plane : 73, zN = wN ? wN.F.plane : 6.9, zC = wC ? wC.F.plane : 3.46, Y0 = d.base, g0 = walkY(70, 10), rise = (Y0 - g0) / 3, Y = [Y0, Y0 - rise, Y0 - 2 * rise], low = g0 - 0.3;
+  const cx = 71.9, cz = 6.95, R = [2.15, 2.6, 3.0], xR = 61.45, xT = 70.15, zU = 6.1, xW = 75.35, xS = [76.2, 76.47, 76.75, 77.1], zS = 8.5, zo = (x) => 5.2 + (x - xR) * 0.15 / (xT - xR), N = 12;
+  const flat = (gb, pts, y) => gb.face(pts.map(([x, z]) => V3(x, y, z)), undefined, V3(pts[0][0], y - 5, pts[0][1]));
+  const side = (gb, a, b, y0, y1, q) => gb.face([V3(a[0], y0, a[1]), V3(b[0], y0, b[1]), V3(b[0], y1, b[1]), V3(a[0], y1, a[1])], undefined, V3(q[0], (y0 + y1) / 2, q[1]));
+  const arc = (r) => Array.from({ length: N + 1 }, (_, i) => { const t = Math.PI / 2 * (1 + i / N); return [cx + r * Math.cos(t), cz + r * Math.sin(t)]; });
+  // a band between two radii: along the porch, round the corner, along the front
+  const band = (gb, r0, r1, y, zu = zU, xw = xW) => {
+    const a = arc(r0), b = arc(r1); flat(gb, [[cx - r1, zu], [cx - r0, zu], [cx - r0, cz], [cx - r1, cz]], y); flat(gb, [[cx, cz + r0], [xw, cz + r0], [xw, cz + r1], [cx, cz + r1]], y);
+    for (let i = 0; i < N; i++) flat(gb, [a[i], a[i + 1], b[i + 1], b[i]], y);
+  };
+  // landing
+  flat(con, [[xT, zC], [xE, zC], [xE, zU], [xT, zU]], Y0); flat(con, [[cx - R[0], zU], [xE, zU], [xE, cz], [cx - R[0], cz]], Y0); flat(con, [[cx, cz], ...arc(R[0])], Y0);
+  flat(con, [[cx, cz], [xW, cz], [xW, cz + R[0]], [cx, cz + R[0]]], Y0); if (zN < cz) flat(con, [[xE, zN], [xW, zN], [xW, cz], [xE, cz]], Y0); flat(con, [[xW, zN], [xS[0], zN], [xS[0], zS], [xW, zS]], Y0);
+  side(con, [xT, zo(xT)], [xT, zU], low, Y0, [xE, 6]); side(con, [xW, zS], [xS[0], zS], low, Y0, [xW, 7]);
+  // curved flight: treads, risers, ends, coloured edges
+  band(con, R[0], R[1], Y[1]); band(con, R[1], R[2], Y[2]);
+  R.forEach((r, k) => {
+    const y1 = Y[k], y0 = k < 2 ? Y[k + 1] : low, a = arc(r), q = [cx + 0.5, cz - 0.5];
+    side(con, [cx - r, zU], [cx - r, cz], y0, y1, q); side(con, [cx, cz + r], [xW, cz + r], y0, y1, q); for (let i = 0; i < N; i++) side(con, a[i], a[i + 1], y0, y1, q);
+    side(con, [cx - r, zU], [k ? cx - R[k - 1] : xT, zU], low, y1, [cx - r, zU + 1]); side(con, [xW, cz + r], [xW, k ? cz + R[k - 1] : zS], low, y1, [xW - 1, cz + r]);
+    band(nose, r - 0.055, r - 0.001, y1 + 0.003);
+  });
+  // straight flight going west
+  for (let k = 0; k < 4; k++) {
+    const y = Y0 - (Y0 - g0) * k / 4; flat(nose, [[xS[k] - 0.055, zN], [xS[k] - 0.001, zN], [xS[k] - 0.001, zS], [xS[k] - 0.055, zS]], y + 0.003);
+    side(con, [xS[k], zN], [xS[k], zS], k < 3 ? Y0 - (Y0 - g0) * (k + 1) / 4 : low, y, [xS[k] - 1, 7]); if (!k) continue;
+    flat(con, [[xS[k - 1], zN], [xS[k], zN], [xS[k], zS], [xS[k - 1], zS]], y); side(con, [xS[k - 1], zS], [xS[k], zS], low, y, [xS[k], 7]);
+  }
+  // ramp with a kerb on its open side
+  const s0 = g0 + 0.004, z0 = zo(xR), z1 = zo(xT), K = 0.1, slope = (pts) => con.face(pts, undefined, V3(66, -9, 4.5));
+  slope([V3(xR, s0, zC), V3(xT, Y0, zC), V3(xT, Y0, z1 - K), V3(xR, s0, z0 - K)]); slope([V3(xR, s0 + K, z0 - K), V3(xT, Y0 + K, z1 - K), V3(xT, Y0 + K, z1), V3(xR, s0 + K, z0)]);
+  con.face([V3(xR, low, z0), V3(xT, low, z1), V3(xT, Y0 + K, z1), V3(xR, s0 + K, z0)], undefined, V3(66, 0, 4)); con.face([V3(xR, s0, z0 - K), V3(xT, Y0, z1 - K), V3(xT, Y0 + K, z1 - K), V3(xR, s0 + K, z0 - K)], undefined, V3(66, 0.4, 6));
+  side(con, [xR, z0 - K], [xR, z0], low, s0 + K, [xR + 1, 5]); side(con, [xT, z1 - K], [xT, z1], Y0, Y0 + K, [xT - 1, 5]);
+  // handrails
+  const h = (...p) => handrail(rail, p), zk = (x) => zo(x) - K / 2;
+  h([xR - 0.3, g0, zk(xR)], [xR, g0, zk(xR)], [xT - 0.05, Y0, zk(xT)], [xT - 0.05, Y0, zU + 0.06], [cx - R[0], Y0, zU + 0.06], [cx - R[2], Y[2], zU + 0.06], [cx - R[2] - 0.28, Y[2], zU + 0.06]);
+  h([xR - 0.3, g0, zC + 0.32], [xR, g0, zC + 0.32], [xT, Y0, zC + 0.32], [xT + 0.3, Y0, zC + 0.32]);
+  for (const t of [159, 122]) { const c = Math.cos(t * Math.PI / 180), s = Math.sin(t * Math.PI / 180), p = (r, y) => [cx + r * c, y, cz + r * s]; h(p(R[0] - 0.35, Y0), p(R[0], Y0), p(R[2], Y[2]), p(R[2] + 0.28, Y[2])); for (const r of [1.9, 2.3, 2.7, 3.1]) COLLIDERS.push([cx + r * c - 0.02, cx + r * c + 0.02, cz + r * s - 0.02, cz + r * s + 0.02]); }
+  for (const x of [72.1, 73.3, xW - 0.07]) { h([x, Y0, cz + R[0] - 0.35], [x, Y0, cz + R[0]], [x, Y[2], cz + R[2]], [x, Y[2], cz + R[2] + 0.28]); COLLIDERS.push([x - 0.02, x + 0.02, cz + R[0] - 0.3, cz + R[2] + 0.2]); }
+  const yL = Y0 - (Y0 - g0) * 0.75;
+  h([xS[0] - 0.3, Y0, 7.25], [xS[0], Y0, 7.25], [xS[3], yL, 7.25], [xS[3] + 0.28, yL, 7.25]); h([xW - 0.07, Y0, zS - 0.06], [xS[0], Y0, zS - 0.06], [xS[3], yL, zS - 0.06], [xS[3] + 0.28, yL, zS - 0.06]);
+  // warning ribs
+  for (let i = 0; i < 6; i++) { const r = 1.02 + i * 0.13; band(rib, r, r + 0.07, Y0 + 0.004, 5.5, 75.0); const q = 3.36 + i * 0.13; band(rib, q, q + 0.07, g0 + 0.012, 5.75, xW); }
+  // walking
+  const S = SCHOOL.surfaces, land = (x0, x1, za, zb, y) => S.push({ x0, x1, z0: za, z1: zb, y, kind: 'landing' });
+  land(xT, xE, zC, cz, Y0); land(cx - R[0], xT, zU, cz, Y0); land(cx, xW, cz - 0.1, cz + R[0], Y0); land(xW, xS[0], zN, zS, Y0);
+  R.forEach((r, k) => { S.push({ circle: [cx, cz, r], y: Y[k], kind: 'landing' }); if (k) { land(cx - r, cx - R[k - 1], zU, cz, Y[k]); land(cx, xW, cz + R[k - 1], cz + r, Y[k]); } });
+  S.push({ x0: xS[0], x1: xS[3] + 0.3, z0: zN, z1: zS, ramp: { ax: 'x', dir: -1, y0: g0, y1: Y0 }, kind: 'flight' }, { x0: xR, x1: xT, z0: zC, z1: 5.3, ramp: { ax: 'x', dir: 1, y0: g0, y1: Y0 }, kind: 'flight' });
+  LVL.G.coll.push([xR - 0.3, xT, 5.1, 5.35], [xT - 0.15, xT, 5.1, zU + 0.12], [cx - R[2] - 0.25, xT, zU, zU + 0.12], [xR - 0.3, xT + 0.3, zC, zC + 0.35], [xW - 0.1, xS[3] + 0.28, zS - 0.1, zS], [xS[0] - 0.3, xS[3] + 0.28, 7.2, 7.3], [xW - 0.1, xW, zS, 9]);
+}
+// kerbed planting beds at the foot of the walls (plan 1110): round the gable of the cross wing, and west of the corridor door
+function retainedBeds() {
+  const P = spart('G', 48, 5, 'Beds'), k = P.g('kerb'), g = P.g('bark'), y = Y_PAVE, [wx0, wx1, , wz1] = RETAINED.wing, zc = 3.46, w = 0.1, h = 0.1, soil = (x0, x1, z0, z1) => g.box(x0, x1, y, y + 0.055, z0, z1, undefined, { sides: false });
+  const run = (x0, x1, z0, z1) => k.box(x0, x1, y - 0.05, y + h, z0, z1);
+  soil(36.45, wx0 + 0.05, -2.9, wz1); soil(36.45, 48.1, wz1, 5.7); soil(wx1 - 0.05, 48.1, zc - 0.05, wz1); run(36.35, wx0, -3.0, -2.9); run(36.35, 36.45, -2.9, 5.7); run(36.35, 48.2, 5.7, 5.8); run(48.1, 48.2, zc, 5.7);
+  soil(52.2, 59.6, zc - 0.05, 5.75); run(52.1, 52.2, zc, 5.75); run(52.1, 59.7, 5.75, 5.85); run(59.6, 59.7, zc, 5.75);
 }
