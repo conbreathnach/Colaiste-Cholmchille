@@ -1,0 +1,160 @@
+# Outside openings, roof levels and ceilings of the buildings that are kept: the 1955 school house (with its north
+# corridor, west wing and visitor toilets) and the two-storey special needs wing.
+#
+# Read off the survey elevations (0110, 0141) and the "proposed works" elevations (2400-2402). Every opening is given
+# by its place ALONG the facade (model x or z, metres) and by the heights of its sill and head (model y = level - 28.2).
+# The plane and the thickness of the wall are looked up in the traced plan, inside `band`, so the walls can be
+# re-traced without touching this file. gen.py prints a line for every opening it cannot place.
+import numpy as np
+
+STYLES = ('stone',)             # facade styles whose openings all come from this file
+
+def retained(lv, x, z):
+    return lv == 'G' and x > 36.9 and z > -7.3
+def stone(x, z):                # the west wing's stone walls run on south of the main range
+    return 72.5 < x < 83.0 and z > -8.78
+
+# ---------------------------------------------------------------- levels
+# roof levels by roof type and place: (level, roof type, x0, x1, z0, z1 of the part's centre, new level)
+TOPS = [
+    ('G', 'old55', 30, 80, -8, 6, 4.2),           # both slated ranges have their eaves at one height
+    ('G', 'flat', 44, 73.5, 0.5, 4, 3.4),         # north corridor
+    ('G', 'flat', 72, 85, 2, 8, 3.4),             # visitor toilets and porch
+    ('G', 'flat', 72, 84, -6, 2, 3.62),           # west wing
+]
+def tops(lv, foot):
+    out = []
+    for f in foot:
+        x0, x1, z0, z1, tp, rt = f
+        cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
+        for (l, r, a0, a1, b0, b1, y) in TOPS:
+            if l == lv and r == rt and a0 < cx < a1 and b0 < cz < b1: tp = y
+        out.append((x0, x1, z0, z1, tp, rt))
+    return out
+# rooms under the slates: the ceiling hangs from the rafters just above the window heads (3.6 m above the floor on the survey)
+CEIL = {'old55': 4.17}
+
+# ---------------------------------------------------------------- openings
+# glazing patterns: panes across, rows of panes in the upper sash, rows in the lower sash
+SASH2 = 'sash32'                # 3 x 2 panes over 3 x 2
+SASH3 = 'sash33'                # 3 x 3 panes over 3 x 3
+CLERE = 'clere'                 # one frame with a centre mullion
+WINDOWS, DOORS, PANELS = [], [], []
+def win(lv, dir, band, a0, a1, sill, head, n, m, pat, **kw):
+    WINDOWS.append(dict(lv=lv, dir=dir, band=band, a0=a0, a1=a1, sill=sill, head=head, n=n, m=m, pat=pat, **kw))
+def door(lv, dir, band, a0, a1, base, head, kind='ext2', **kw):
+    DOORS.append(dict(lv=lv, dir=dir, band=band, a0=a0, a1=a1, base=base, head=head, kind=kind, **kw))
+def group(lv, dir, band, a0, a1, sill, head, n, m, pat, doors=()):
+    """n lights of equal width between stone mullions m wide; `doors` = (first light, last light, base, door head, kind):
+    under those lights the wall is open to the floor and the lights carry on above the door as a fanlight"""
+    w = (a1 - a0 - (n - 1) * m) / n
+    at = lambda k: a0 + k * (w + m)
+    k = 0
+    for (d0, d1, base, dh, kind) in sorted(doors):
+        if d0 > k: win(lv, dir, band, at(k), at(d0 - 1) + w, sill, head, d0 - k, m, pat)
+        door(lv, dir, band, at(d0), at(d1) + w, base, dh, kind, top=head, over=[d1 - d0 + 1, pat], look='sash')
+        k = d1 + 1
+    if k < n: win(lv, dir, band, at(k), a1, sill, head, n - k, m, pat)
+
+MULL = 0.23                     # dressed stone mullion between two lights
+# --- north, corridor: double door and three pairs
+B = (2.6, 4.3)
+door('G', 'N', B, 49.08, 51.12, None, 2.85, 'ext2', look='white')
+for a in (54.85, 60.6, 66.38): win('G', 'N', B, a, a + 2.05, 1.53, 2.88, 2, 0.21, SASH2)
+# --- north, clerestory over the corridor roof
+for k in range(9):
+    c = 46.94 + 3.357 * k
+    win('G', 'N', (0.3, 1.8), c - 0.49, c + 0.49, 3.47, 4.1, 1, 0, CLERE, over=True)
+# --- north, visitor toilets
+win('G', 'N', (5.6, 7.6), 77.0, 81.42, 1.58, 2.86, 5, MULL, SASH2)
+# --- north, staff entrance in the porch: door leaf with a glazed side panel
+door('G', 'N', (5.6, 7.6), 73.4, 75.2, None, 2.78, 'ext', look='porch', side=[0.0, 0.62])
+# --- south
+B = (-7.7, -5.9)
+door('G', 'S', B, 45.6, 47.4, None, 2.7, 'ext2', top=3.23, over=[2, 'fan33'], look='sash')
+group('G', 'S', B, 49.9, 56.0, 1.89, 4.08, 5, MULL, SASH3, [(2, 2, None, 2.95, 'ext')])
+group('G', 'S', B, 58.6, 63.3, 1.89, 4.08, 4, MULL, SASH3)
+group('G', 'S', B, 66.25, 73.45, 1.89, 4.08, 6, MULL, SASH3, [(2, 3, None, 2.95, 'ext2')])
+# --- east, cross wing
+B = (36.6, 38.4)
+door('G', 'E', B, -5.76, -4.03, None, 2.78, 'ext2', look='white')
+group('G', 'E', B, -2.13, 2.57, 1.86, 4.08, 4, MULL, SASH3)
+# --- west, visitor toilets and west wing
+group('G', 'W', (83.2, 84.8), 2.33, 5.94, 1.62, 2.79, 4, MULL, SASH2)
+B = (81.0, 83.0)
+win('G', 'W', B, -0.26, 0.61, 1.19, 2.84, 1, 0, SASH2)
+group('G', 'W', B, -6.54, -1.28, 1.52, 2.71, 6, MULL, SASH2)
+
+# ---------------------------------------------------------------- placing them on the traced plan
+DI = {'N': (0, 1), 'S': (0, -1), 'W': (1, 0), 'E': (-1, 0)}
+def _locate(L, wall, grid, dir, band, a0, a1, over=None):
+    """(cells along the wall, index of the outer cell, thickness in cells, room index) of a stretch of facade"""
+    X0, Z0, R = grid; NZ, NX = wall.shape; foot, lab = L['foot'], L['lab']
+    ns = dir in 'NS'; di, dj = DI[dir]; s = di + dj
+    A0, B0, NA, NB = (X0, Z0, NX, NZ) if ns else (Z0, X0, NZ, NX)
+    i0, i1 = int(round((a0 - A0) / R)), int(round((a1 - A0) / R))
+    b0, b1 = int(round((band[0] - B0) / R)), int(round((band[1] - B0) / R))
+    get = (lambda M, a, b: M[b, a]) if ns else (lambda M, a, b: M[a, b])
+    lines, depths, rooms, behind = [], [], [], []
+    for a in range(max(0, i0), min(NA, i1)):
+        rng = range(min(NB - 2, b1), max(1, b0), -1) if s > 0 else range(max(1, b0), min(NB - 2, b1))
+        for b in rng:
+            if not get(wall, a, b): continue
+            if over is None: outside = not get(foot, a, b + s)
+            else: outside = get(lab, a, b + s) >= 0 and get(L['topEff'], a, b + 2 * s) < over + 0.02
+            if outside: lines.append((a, b)); break
+    if not lines: return None
+    vals, cnt = np.unique([b for _, b in lines], return_counts=True)
+    line = int(vals[cnt.argmax()])
+    for a, b in lines:
+        if b != line: continue
+        for k in range(1, 32):
+            if get(lab, a, line - s * k) >= 0:
+                depths.append(k); rooms.append(int(get(lab, a, line - s * k)))
+                if behind and behind[-1][0] == rooms[-1] and a - behind[-1][2] < 2: behind[-1][2] = a
+                else: behind.append([rooms[-1], a, a])
+                break
+            if not get(wall, a, line - s * k): break
+    if not depths: return None
+    d = int(np.median(depths)); r = max(set(rooms), key=rooms.count)
+    return i0, i1, line, d, r, s, behind
+
+def doors(L, wall, grid):
+    X0, Z0, R = grid; out = []
+    for D in DOORS:
+        if D['lv'] != L['id']: continue
+        q = _locate(L, wall, grid, D['dir'], D['band'], D['a0'], D['a1'])
+        if q is None: print('NO WALL for door', D); continue
+        i0, i1, line, d, r, s, _ = q; ns = D['dir'] in 'NS'
+        c = (Z0 if ns else X0) + (line + 0.5 - s * (d - 1) / 2) * R; a = (D['a0'] + D['a1']) / 2; w = D['a1'] - D['a0']
+        xt = {k: D[k] for k in ('head', 'top', 'over', 'look', 'side') if k in D}
+        xt['thick'] = d * R
+        out.append((a if ns else c, c if ns else a, w, 'x' if ns else 'z', D['kind'], D['base'], xt))
+    return out
+
+def windows(L, solidwall, winid, wins, panels, grid):
+    X0, Z0, R = grid
+    for W in WINDOWS:
+        if W['lv'] != L['id']: continue
+        q = _locate(L, solidwall, grid, W['dir'], W['band'], W['a0'], W['a1'], W['sill'] if W.get('over') else None)
+        if q is None: print('NO WALL for window', W); continue
+        i0, i1, line, d, r, s, behind = q; ns = W['dir'] in 'NS'
+        cells = [((b, a) if ns else (a, b)) for b in range(line, line - s * d, -s) for a in range(i0, i1)]
+        cells = [c for c in cells if solidwall[c] and winid[c] < 0]
+        A0, B0 = (X0, Z0) if ns else (Z0, X0)
+        a0, a1 = A0 + i0 * R, A0 + i1 * R; n, m = W['n'], W['m']; w = (a1 - a0 - (n - 1) * m) / n
+        lights = [[round(a0 + k * (w + m), 3), round(a0 + k * (w + m) + w, 3)] for k in range(n)]
+        room = L['sp'][r]['code']
+        wins.append(dict(dir=W['dir'], plane=round(B0 + (line + (1 if s > 0 else 0)) * R, 3), a0=round(a0, 3), a1=round(a1, 3),
+                         sill=W['sill'], head=W['head'], depth=round(d * R, 3), kind='clerestory' if W['pat'] == CLERE else 'old',
+                         style='sen' if L['id'] == 'E' or W['pat'].startswith('sen') else 'stone', room=room, level=L['id'],
+                         pat=W['pat'], lights=lights, m=m))
+        if len(behind) > 1: wins[-1]['segs'] = [[L['sp'][q_]['code'], round(A0 + a_ * R, 3), round(A0 + (b_ + 1) * R, 3)] for q_, a_, b_ in behind]
+        for c in cells: winid[c] = len(wins) - 1
+    for P in PANELS:
+        if P['lv'] != L['id']: continue
+        q = _locate(L, solidwall, grid, P['dir'], P['band'], P['a0'], P['a1'])
+        if q is None: print('NO WALL for panel', P); continue
+        i0, i1, line, d, r, s, _ = q; ns = P['dir'] in 'NS'; A0, B0 = (X0, Z0) if ns else (Z0, X0)
+        panels.append(dict(dir=P['dir'], plane=round(B0 + (line + (1 if s > 0 else 0)) * R, 3), a0=round(A0 + i0 * R, 3), a1=round(A0 + i1 * R, 3),
+                           y0=P['y0'], y1=P['y1'], level=L['id'], mat=P['mat']))
