@@ -853,8 +853,69 @@ function furnishChanging(r) { // plan: seats with hooks for 40 along both long w
   const at = su1 ? ['x0', -34.9] : r.code === 'R.031l' ? ['z0', 25.0] : null;
   if (at) { const p = atWall(r, at[0], at[1], 'basin', y); put('unitMirror', p.x, y + 1.45, p.z, p.rot, null, [1, 0.6, 0.55]); put('towelDisp', ...P2(lp(p.x, p.z, p.rot, 0, 0.55), y + 1.2), p.rot); }
 }
+// Toilets with everything where the approved plans draw it. wall = the wall the pans stand on, front = line of the cubicle doors,
+// cubs = [from, to, middle of the pan, hinge, closing edge of the door, 1 = opens outwards], t = partition; sink = [wall, basins, both ends of
+// the worktop]; tow = [wall, towel dispensers]. null = part of a neighbour's layout, nothing of its own
+const WC_G = [[10.55, 11.75, 11.35, 10.8, 11.55, 1], [11.75, 12.73, 12.18, 11.82, 12.57], [12.73, 13.72, 13.15, 12.8, 13.55]];
+const DRAWN_WC = {
+  'R.025': { wall: 'z0', front: -35.1, cubs: WC_G, sink: ['z1', [11.07, 12.1, 13.14], 10.55, 14.0], tow: ['z0', [14.29, 15.03]] },
+  'R.024': { wall: 'z1', front: -31.0, cubs: WC_G, sink: ['z0', [11.07, 12.1, 13.14], 10.55, 14.0], tow: ['z1', [14.28, 15.02]] },
+  'R.119': { wall: 'z1', front: -31.15, t: 0.1, cubs: [[10.55, 11.83, 11.36, 10.62, 11.38, 1], [11.83, 13.08, 12.28, 12.69, 11.93], [13.08, 14.3, 13.55, 13.94, 13.18]],
+    sink: ['x0', [-36.07, -35.07, -34.12], -36.85, -33.3], tow: ['x1', [-36.05, -35.07, -34.12]] },
+  'R.119b': null,
+  'R.121': { wall: 'z1', front: -31.15, t: 0.1, cubs: [[14.5, 15.67, 15.25, 14.86, 15.6], [15.67, 16.92, 16.5, 16.1, 16.86], [16.92, 18.2, 17.42, 18.13, 17.41, 1]],
+    sink: ['x1', [-36.07, -35.07, -34.12], -36.85, -33.3], tow: ['x0', [-36.05, -35.07, -34.12]] },
+  'R.121b': null,
+  'R.124': { sink: ['x1', [-31.85, -30.95], -32.35, -30.45], tow: ['z1', [34.25]] }, 'R.124l': null, 'R.124w': { pan: ['x1', -29.75, 'z1'] },
+  'R.125': { sink: ['x0', [-31.85, -30.95], -32.4, -30.45], tow: ['z1', [36.45]] }, 'R.125w': { pan: ['x0', -29.75, 'z1'] },
+};
+function furnishDrawnWC(r, T) {
+  const y = r.y, top = Math.min(ceilOf(r), y + 2.7), COL = '#7fa9a4', RAIL = '#1f4e8c', OFF = '#e9e9e4', bins = !/boys/i.test(r.name);
+  const away = (dx, dz) => Math.atan2(-dz, dx); // turn of a piece fixed to a partition, facing (dx, dz)
+  if (T.cubs) {
+    const S = side(r, T.wall), [nx, nz] = facing(S.rot), ux = S.alongX ? 1 : 0, uz = 1 - ux, D = Math.abs(T.front - S.c), t = T.t || 0.05;
+    const slab = (a0, a1, d, dd, y0, y1) => { if (a1 - a0 > 0.02) { const [x, z] = S.at((a0 + a1) / 2, d); put('cubWall', x, y0, z, 0, COL, S.alongX ? [a1 - a0, y1 - y0, dd] : [dd, y1 - y0, a1 - a0]); } };
+    const first = T.cubs[0][0], last = T.cubs[T.cubs.length - 1][1];
+    fb(...P2(S.at((first + last) / 2, 0.0975), y + 0.5575), 0.195, 1.115, last - first, S.rot, OFF); // duct behind the pans, right through
+    for (const [A0, A1, pan, hinge, edge, out] of T.cubs) {
+      const lo = Math.min(hinge, edge), hi = Math.max(hinge, edge), sg = Math.sign(edge - hinge), ja = out ? 0.3 : 0.55;
+      if (A0 > first) slab(A0 - t / 2, A0 + t / 2, D / 2, D, y, top);
+      slab(A0, lo, D, 0.05, y, top); slab(hi, A1, D, 0.05, y, top); slab(lo, hi, D, 0.05, y + 2.05, top);
+      const k = out ? 1 : -1, lx = ux * sg * Math.cos(ja) + k * nx * Math.sin(ja), lz = uz * sg * Math.cos(ja) + k * nz * Math.sin(ja);
+      put('cubDoor', ...P2(S.at(hinge, D), y + 0.12), Math.atan2(lx, lz), '#5f8f8a', [1, 0.97, (hi - lo) / 0.8]);
+      put('wc', ...P2(S.at(pan, 0), y), S.rot);
+      const e0 = A0 > first ? A0 + t / 2 : A0, e1 = A1 < last ? A1 - t / 2 : A1, s1 = e1 - pan < pan - e0 ? 1 : -1; // s1: the nearer partition
+      const on = (s) => (s > 0 ? e1 : e0), face = (s) => away(-s * ux, -s * uz);
+      put('rollHolder', ...P2(S.at(on(s1), out ? 1.1 : 0.55), y + 0.7), face(s1));
+      if (out) for (const s of [-1, 1]) put('grabRail', ...P2(S.at(on(s), 0.68), y + 0.7), face(s), RAIL); // rails on both sides of the ambulant cubicle
+      else if (bins) put('sanBin', ...P2(S.at(pan - s1 * 0.4, 0.2), y), S.rot);
+      put('hooks', ...P2(S.at(on(-s1), 1.05), y + 1.55), face(-s1), null, [1, 1, 0.22]);
+    }
+    slab(last - t / 2, last + t / 2, D / 2, D, y, top);
+  }
+  if (T.pan) { // staff cubicle: the room itself is the cubicle
+    const [s, a, w] = T.pan, S = side(r, s), W = side(r, w), sg = Math.sign(W.c - a), rot = away(S.alongX ? -sg : 0, S.alongX ? 0 : -sg);
+    fb(...P2(S.at((S.a0 + S.a1) / 2, 0.0975), y + 0.5575), 0.195, 1.115, S.a1 - S.a0, S.rot, OFF);
+    put('wc', ...P2(S.at(a, 0), y), S.rot);
+    put('rollHolder', ...P2(S.at(W.c, 0.65), y + 0.7), rot); put('hooks', ...P2(S.at(W.c, 1.35), y + 1.6), rot, null, [1, 1, 0.3]);
+    put('sanBin', ...P2(S.at(a - sg * 0.38, 0.2), y), S.rot);
+  }
+  if (T.sink) { // worktop with inset basins, one mirror over all of them
+    const [s, at, c0, c1] = T.sink, S = side(r, s), g = [c0, ...at.flatMap((a) => [a - 0.3, a + 0.3]), c1];
+    for (let k = 0; k < g.length; k += 2) if (g[k + 1] - g[k] > 0.02) {
+      const a = (g[k] + g[k + 1]) / 2, w = g[k + 1] - g[k];
+      fb(...P2(S.at(a, 0.275), y + 0.81), 0.55, 0.06, w, S.rot, PC.off); fb(...P2(S.at(a, 0.26), y + 0.665), 0.52, 0.23, w, S.rot, PC.off); fb(...P2(S.at(a, 0.0075), y + 0.89), 0.015, 0.1, w, S.rot, PC.off);
+    }
+    for (const a of at) put('basin', ...P2(S.at(a, 0), y), S.rot);
+    for (let k = 0; k < at.length - 1; k++) put('soapDisp', ...P2(S.at((at[k] + at[k + 1]) / 2, 0), y + 1.0), S.rot);
+    const m0 = Math.min(...at) - 0.35, m1 = Math.max(...at) + 0.35, q0 = Math.max(m0, Math.min(c0, c1) + 0.05), q1 = Math.min(m1, Math.max(c0, c1) - 0.05);
+    put('unitMirror', ...P2(S.at((q0 + q1) / 2, 0), y + 1.68), S.rot, null, [1, 0.85, q1 - q0]);
+  }
+  if (T.tow) { const [s, at] = T.tow; at.forEach((a, k) => { const p = atWall(r, s, a, 'towelDisp', y + 1.15); if (k % 2 === 0) put('wasteBin', ...P2(lp(p.x, p.z, p.rot, 0.22, 0), y), 0, OFF); }); }
+}
 function furnishWC(r) {
   const name = r.name || '';
+  if (r.code in DRAWN_WC) return DRAWN_WC[r.code] && furnishDrawnWC(r, DRAWN_WC[r.code]);
   if (/assisted/i.test(name)) return furnishAssisted(r);
   if (/toilets/i.test(name) && r.area > 6.5) return furnishWCBlock(r);
   const accessible = /Accessible|Visitor shower|Tutor shower|SEN accessible|WC \/ changing/i.test(name) || r.area > 4.2;
