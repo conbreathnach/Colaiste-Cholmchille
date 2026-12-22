@@ -65,14 +65,14 @@ function stoneFace(P, L, dir, line, a0, a1, y0, y1) {
   const o0 = lean(B, y0), o1 = lean(B, t), g = P.g('x:stone'), ins = F.p(m, -1, (y0 + t) / 2);
   const A = (y) => a0 - (e0 > 0 ? lean(B, y) : 0), Z = (y) => a1 + (e1 > 0 ? lean(B, y) : 0);
   const piece = (gb, ya, yb) => { if (yb > ya + 0.01) gb.face([F.p(A(ya), lean(B, ya), ya), F.p(Z(ya), lean(B, ya), ya), F.p(Z(yb), lean(B, yb), yb), F.p(A(yb), lean(B, yb), yb)], undefined, ins); };
-  const yp = dir === 'W' && line > 80 ? 0.5 : -9;      // the west faces stand on a smooth base course
+  const yp = (dir === 'W' && line > 80) || (dir === 'N' && line > 6 && a0 > 76.9) ? 0.5 : -9;      // the west faces stand on a smooth base course, which turns the corner of the toilets and runs to the steps
   piece(P.g('x:plinth'), Math.max(y0, 0), Math.min(t, yp)); piece(g, Math.max(y0, 0, yp), t); if (y0 < 0) piece(g, y0, 0);
   if (y1 > t + 0.01) addFace(g, dir, line, a0, a1, t, y1);
   for (const [a, e] of [[a0, e0], [a1, e1]]) if (e < 0) g.face([F.p(a, 0, y0), F.p(a, o0, y0), F.p(a, o1, t), F.p(a, 0, t)], undefined, F.p(m, 0, (y0 + t) / 2));
 }
 // stone returns of an opening, from the leaning wall face in to the frame, and the stone over it
 function stoneReveal(P, F, B, a0, a1, y0, y1, set, bottom) {
-  const g = P.g('x:dress'), e = 0.006, m = F.p((a0 + a1) / 2, -set / 2, (y0 + y1) / 2);
+  const g = P.g('x:dressDark'), e = 0.006, m = F.p((a0 + a1) / 2, -set / 2, (y0 + y1) / 2);
   for (const [a, sg] of [[a0, 1], [a1, -1]]) {
     const f = [F.p(a + sg * e, -set, y0), F.p(a + sg * e, lean(B, y0), y0), F.p(a + sg * e, lean(B, y1), y1), F.p(a + sg * e, -set, y1)];
     g.face(f, undefined, F.p(a - sg, -set / 2, (y0 + y1) / 2));
@@ -105,7 +105,7 @@ function retainedWindow(L, W) {
   const F = wallAxes(W.dir, W.plane), mid = (W.a0 + W.a1) / 2, P = spart(L.id, F.ns ? mid : W.plane, F.ns ? W.plane : mid);
   if (W.pat.startsWith('sen:')) { casementWindow(P, F, W); return; }
   const clere = W.pat === 'clere', B = clere ? [0, 0] : batter(F.ns ? mid : W.plane, F.ns ? W.plane : mid), set = clere ? 0.16 : setBack(W.depth);
-  const [cols, up, low] = SASH[W.pat], d = P.g('x:dress');
+  const [cols, up, low] = SASH[W.pat], d = P.g('x:dressDark');
   stoneReveal(P, F, B, W.a0, W.a1, W.sill, W.head, set);
   for (const [b0, b1] of W.lights) sashLight(P, F, b0, b1, W.sill + 0.04, W.head, set, cols, up, low, clere ? 0.028 : undefined);
   for (let i = 0; i + 1 < W.lights.length; i++) { // dressed mullions, plastered on the room side
@@ -152,7 +152,7 @@ function retainedDoors() { // stone returns, thresholds and the lights over the 
 // ---- flat roofs: a slab edge that oversails the wall, on a smooth ring beam; no parapet
 function retainedFlatEdge(L, dir, line, a0, a1, tp) {
   const F = wallAxes(dir, line), m = (a0 + a1) / 2, at = (a, o) => (F.ns ? [a, line + F.s * o] : [line + F.s * o, a]);
-  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -11.5) return false;
+  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -11.7) return false;
   const thin = tp > 3.5, P = spart(L.id, ...at(m, -0.1)), over = thin ? 0.14 : 0.26, y0 = tp - (thin ? 0.13 : 0.28); // the west wing has a thinner edge and no ring beam
   const covered = (x, z, y) => L.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y);
   // an outer corner carries the edge round it; against a wall that rises past the roof it stops
@@ -172,6 +172,20 @@ function retainedSeams(L) {
     const g = spart(L.id, (a[1] + a[2]) / 2, (a[3] + a[4]) / 2, 'Roof').g('flatRoof');
     if (Math.abs(a[2] - b[1]) < 0.01 && z1 > z0 + 0.05) g.box(a[2] - 0.05, a[2] + 0.05, y - 0.01, y, z0, z1, undefined, { sides: false });
     if (Math.abs(a[4] - b[3]) < 0.01 && x1 > x0 + 0.05) g.box(x0, x1, y - 0.01, y, a[4] - 0.05, a[4] + 0.05, undefined, { sides: false });
+  }
+}
+// the wall pieces of two floors end at different heights along an inner corner, and a hairline there would let the dark inside
+// show: a bead of the same render, 1 to 2 cm wide, closes the corner
+function cornerBeads() {
+  const N = { N: 1, S: -1, W: 1, E: -1 }, fs = [];
+  for (const L of BLD.levels) if (L.id === 'G' || L.id === 'E') for (const f of L.faces) if (BLD.mats[f[5]] === 'ext:sen') fs.push(f);
+  for (const f of fs) if (f[0] === 'N' || f[0] === 'S') for (const g of fs) if (g[0] === 'W' || g[0] === 'E') {
+    const nf = N[f[0]], ng = N[g[0]];
+    if (Math.abs((ng > 0 ? f[2] : f[3]) - g[1]) > 0.01 || Math.abs((nf > 0 ? g[2] : g[3]) - f[1]) > 0.01) continue;
+    for (const [p0, p1] of f[4]) for (const [q0, q1] of g[4]) {
+      const y0 = Math.max(p0, q0, 0), y1 = Math.min(p1, q1), x = g[1] + ng * 0.005, z = f[1] + nf * 0.005, tx = ng * 0.012, tz = -nf * 0.012;
+      if (y1 > y0 + 0.05) spart('G', g[1], f[1]).g('x:sen').face([V3(x - tx, y0, z - tz), V3(x + tx, y0, z + tz), V3(x + tx, y1, z + tz), V3(x - tx, y1, z - tz)], undefined, V3(x - ng, y0, z - nf));
+    }
   }
 }
 // ceiling over a door in the kept buildings (the light over a corridor door stops there)
@@ -253,30 +267,32 @@ function windowParts(W) {
   if (!W.segs) return [W];
   return W.segs.map(([room, a0, a1]) => ({ ...W, room, a0, a1, lights: W.lights.filter(([b0, b1]) => b0 > a0 - 0.12 && b1 < a1 + 0.12) }));
 }
-// squared granite brought to courses, some stones split into two thin ones; pale lime joints. The picture covers 4 x 4 m
+// squared granite as on the photograph of the west wing: stones 0.25 to 0.6 m long in courses of 0.15 to 0.28 m, some split
+// into two thin ones; mauve grey to brown, narrow joints that read as a shadow line. The picture covers 4 x 4 m
 function texGranite() {
-  const W = 1024, R = mulberry32(47), [c, x] = mkCanvas(W, W), pal = ['#97897a', '#877b6d', '#a39584', '#7b7066', '#ac9e8b', '#8f8071', '#8b8780', '#9c8675', '#74695e', '#a89a86'];
-  x.fillStyle = '#9b907e'; x.fillRect(0, 0, W, W); speckle(x, W, W, 9000, ['rgba(70,62,50,0.25)', 'rgba(255,248,230,0.2)'], 1, 2, 0.9, R);
+  const W = 1024, M = W / 4, R = mulberry32(47), [c, x] = mkCanvas(W, W);
+  const pal = ['#877b74', '#7f746d', '#90847d', '#786d68', '#998d84', '#837368', '#8a7d78', '#7c716b', '#978c84', '#82777a', '#8b766a', '#79736f'];
+  x.fillStyle = '#7d756b'; x.fillRect(0, 0, W, W); speckle(x, W, W, 9000, ['rgba(60,54,46,0.25)', 'rgba(235,226,208,0.18)'], 1, 2, 0.9, R);
   const stone = (x0, y0, w, h) => {
-    const g = 2 + R() * 1.6, j = () => (R() - 0.5) * 3.4, q = [[x0 + g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + h - g + j()], [x0 + g + j(), y0 + h - g + j()]];
-    const col = pal[Math.floor(R() * pal.length)], k = 0.86 + R() * 0.26, blots = Array.from({ length: 5 }, () => [R(), R(), 8 + R() * 30, R() < 0.5 ? '48,42,36' : '255,246,228']);
+    const g = 1.5 + R() * 1.1, j = () => (R() - 0.5) * 2.6, q = [[x0 + g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + h - g + j()], [x0 + g + j(), y0 + h - g + j()]];
+    const col = pal[Math.floor(R() * pal.length)], k = 0.93 + R() * 0.14, blots = Array.from({ length: 4 }, () => [R(), R(), 5 + R() * 18, R() < 0.5 ? '44,36,32' : '255,244,232']);
     for (const dx of x0 + w > W ? [0, -W] : [0]) {
-      const path = (o) => { x.beginPath(); q.forEach(([a, b], i) => { const [a2, b2] = q[(i + 1) % 4], t = 0.12, u = 0.88, p = [a + (a2 - a) * t + dx, b + (b2 - b) * t + o], r = [a + (a2 - a) * u + dx, b + (b2 - b) * u + o]; if (i) x.lineTo(...p); else x.moveTo(...p); x.lineTo(...r); const n = q[(i + 2) % 4], s = [a2 + (n[0] - a2) * 0.12 + dx, b2 + (n[1] - b2) * 0.12 + o]; x.quadraticCurveTo(a2 + dx, b2 + o, ...s); }); x.closePath(); };
-      x.fillStyle = 'rgba(38,32,26,0.55)'; path(2.2); x.fill();                 // shadow in the joint under the stone
+      const path = (o) => { x.beginPath(); q.forEach(([a, b], i) => { const [a2, b2] = q[(i + 1) % 4], t = 0.1, u = 0.9, p = [a + (a2 - a) * t + dx, b + (b2 - b) * t + o], r = [a + (a2 - a) * u + dx, b + (b2 - b) * u + o]; if (i) x.lineTo(...p); else x.moveTo(...p); x.lineTo(...r); const [a3, b3] = q[(i + 2) % 4]; x.quadraticCurveTo(a2 + dx, b2 + o, a2 + (a3 - a2) * t + dx, b2 + (b3 - b2) * t + o); }); x.closePath(); };
+      x.fillStyle = 'rgba(30,25,21,0.6)'; path(1.8); x.fill();                 // shadow in the joint under the stone
       x.fillStyle = hex(col, k); path(0); x.fill(); x.save(); path(0); x.clip();
-      for (const [u, v, r, f] of blots) { const a = x0 + dx + u * w, b = y0 + v * h, gr = x.createRadialGradient(a, b, 0, a, b, r * 1.6); gr.addColorStop(0, `rgba(${f},0.2)`); gr.addColorStop(1, `rgba(${f},0)`); x.fillStyle = gr; x.fillRect(a - r * 1.6, b - r * 1.6, r * 3.2, r * 3.2); }
-      x.strokeStyle = 'rgba(255,250,238,0.2)'; x.lineWidth = 3; path(1.6); x.stroke(); x.strokeStyle = 'rgba(20,16,12,0.22)'; x.lineWidth = 3; path(-1.6); x.stroke(); x.restore();
+      for (const [u, v, r, f] of blots) { const a = x0 + dx + u * w, b = y0 + v * h, gr = x.createRadialGradient(a, b, 0, a, b, r * 1.6); gr.addColorStop(0, `rgba(${f},0.17)`); gr.addColorStop(1, `rgba(${f},0)`); x.fillStyle = gr; x.fillRect(a - r * 1.6, b - r * 1.6, r * 3.2, r * 3.2); }
+      x.strokeStyle = 'rgba(255,250,240,0.17)'; x.lineWidth = 2.4; path(1.3); x.stroke(); x.strokeStyle = 'rgba(20,15,12,0.22)'; x.lineWidth = 2.4; path(-1.3); x.stroke(); x.restore();
     }
   };
-  const rows = []; for (let t = 0; t < W;) { const h = 44 + R() * 42; rows.push(h); t += h; }
+  const rows = []; for (let t = 0; t < W;) { const h = (0.15 + R() * 0.13) * M; rows.push(h); t += h; }
   const f = W / rows.reduce((a, b) => a + b, 0); let y = 0;
   for (const h0 of rows) {
-    const h = h0 * f, ws = []; for (let t = 0; t < W;) { const w = 66 + R() * R() * 190 + R() * 40; ws.push(w); t += w; }
-    const g = W / ws.reduce((a, b) => a + b, 0); let xx = R() * 180;
-    for (const w0 of ws) { const w = w0 * g, at = xx % W; if (h > 60 && R() < 0.24) { const s = h * (0.38 + R() * 0.24); stone(at, y, w, s); stone(at, y + s, w, h - s); } else stone(at, y, w, h); xx += w; }
+    const h = h0 * f, ws = []; for (let t = 0; t < W;) { const w = (0.24 + R() * 0.24 + R() * R() * 0.16) * M; ws.push(w); t += w; }
+    const g = W / ws.reduce((a, b) => a + b, 0); let xx = R() * 120;
+    for (const w0 of ws) { const w = w0 * g, at = xx % W; if (h > 0.22 * M && R() < 0.3) { const s = h * (0.4 + R() * 0.2); stone(at, y, w, s); stone(at, y + s, w, h - s); } else stone(at, y, w, h); xx += w; }
     y += h;
   }
-  speckle(x, W, W, 26000, ['rgba(30,26,22,0.22)', 'rgba(255,255,255,0.16)', 'rgba(120,84,64,0.2)'], 1, 1.8, 0.9, R);
+  speckle(x, W, W, 30000, ['rgba(26,22,20,0.24)', 'rgba(255,255,255,0.16)', 'rgba(150,104,84,0.2)'], 1, 1.6, 0.9, R);
   return toTex(c);
 }
 function retainedMaterials() {
@@ -284,7 +300,7 @@ function retainedMaterials() {
   TEX.dress = texRender(33);
   MAT['x:dress'] = sectionShade(mkMat({ color: 0x8d8577, map: TEX.dress, roughness: 0.95 }));
   MAT['x:clay'] = mkMat({ color: 0xa0674a, roughness: 0.9 }); MAT['x:lead'] = mkMat({ color: 0x7d8489, roughness: 0.75, side: THREE.DoubleSide });
-  UVS['x:dress'] = 2;
+  UVS['x:dress'] = 2; MAT['x:dressDark'] = sectionShade(mkMat({ color: 0x6b6a67, map: TEX.dress, roughness: 0.9 })); UVS['x:dressDark'] = 2;   // surrounds, mullions and sills are painted dark grey (photograph of the west wing)
   // special needs wing: dark painted base, brown fibre cement boards, grey panel at the floor edge
   MAT['x:plinthDark'] = sectionShade(mkMat({ color: 0x46433f, map: TEX.dress, roughness: 0.95 })); UVS['x:plinthDark'] = 2;
   MAT['x:fibre'] = sectionShade(mkMat({ color: 0x8a6448, map: TEX.dress, roughness: 0.85 })); UVS['x:fibre'] = 1.2;
@@ -433,6 +449,7 @@ function senRoof(L, P) {
   strip(z, zN + 1, xa);
   // gable ends and what closes the roof space
   for (const [x, vis] of [[S[1], true], [S[0], true]]) if (vis) wall.face([V3(x, t, S[2]), V3(x, t, S[3]), V3(x, hS([0, S[3]]) - 0.03, S[3]), V3(x, yR - 0.03, zr), V3(x, hS([0, S[2]]) - 0.03, S[2])], undefined, V3(xr, 6, zr));
+  for (const x of [S[1] - 0.01, S[0] + 0.01]) wall.face([V3(x, t - 0.05, S[2] + 0.02), V3(x, t - 0.05, S[3] - 0.02), V3(x, t + 0.05, S[3] - 0.02), V3(x, t + 0.05, S[2] + 0.02)], undefined, V3(xr, 6, zr)); // behind the joint of wall and gable
   for (const f of own) P.g('x:cap').box(f[0] + 0.1, f[1] - 0.1, t - 0.04, t - 0.02, f[2] + 0.1, f[3] - 0.1);
   // eaves, gutters, bargeboards with a boxed foot
   const deep = 0.34;
@@ -454,11 +471,20 @@ function senRoof(L, P) {
   const cap = P.g('ridgeTile'), at = (q, h, d = 0) => V3(q[0], h(q) + d, q[1]);
   ridgeRun(cap, at([xv0, zr], hS), at([xb, zr], hS)); ridgeRun(cap, at(J, hN), at([xr, zh], hN)); ridgeRun(cap, at([xr, zh], hN), at([xa, zN], hN)); ridgeRun(cap, at([xr, zh], hN), at([xb, zN], hN));
   for (const e of [[xa, zn], [xb, zn]]) {
-    if (e[0] === xa && cuts.some((f) => f[2] < zn + 0.6)) { /* the foot of this valley runs in behind the link */ }
-    const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = at(J, hN, 0.012), B = at(e, hN, 0.012);
-    for (const s of [-1, 1]) { const q = [A.clone(), B.clone(), B.clone().addScaledVector(n, s * 0.14), A.clone().addScaledVector(n, s * 0.14)]; q[2].y = roofAt(q[2].x, q[2].z) + 0.012; q[3].y = roofAt(q[3].x, q[3].z) + 0.012; flash.face(q, undefined, low); }
+    const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = V3(J[0], 0, J[1]).addScaledVector(d, 0.12), B = V3(e[0], 0, e[1]);
+    for (const s of [-1, 1]) { // each half lies on its own slope
+      const onS = s * n.z < 0, q = [A.clone(), B.clone(), B.clone().addScaledVector(n, s * 0.15), A.clone().addScaledVector(n, s * 0.15)];
+      for (const v of q) v.y = 0.013 + (onS ? yR - (v.z - zr) * kS : hN([v.x]));
+      flash.face(q, undefined, low);
+    }
   }
-  function roofAt(x, zz) { return Math.max(hS([x, zz]), hN([x, zz])); }
+  // lead where the slates end over a lower flat roof (the link and the stair tower): an apron down to the felt and a strip up the slope
+  for (const M of BLD.levels) for (const f of M.foot) {
+    const y0 = f[4] + 0.03, y1 = yE + 0.014; if (own.includes(f) || M.y > yE || y0 > yE || y0 < yE - 0.5) continue;
+    const run = (a, b, at, k) => { if (b < a + 0.05) return; flash.face([at(a, -0.008, y0), at(b, -0.008, y0), at(b, -0.008, y1), at(a, -0.008, y1)], undefined, at(a, 1, y0)); flash.face([at(a, -0.008, y1), at(b, -0.008, y1), at(b, 0.16, y1 + 0.16 * k), at(a, 0.16, y1 + 0.16 * k)], undefined, low); };
+    if (f[2] < S[3] + 0.01 && f[3] > zn) run(Math.max(f[0], xv0), Math.min(f[1], xa), (q, d, y) => V3(q, y, zn - d), kS);
+    if (f[0] < xa && f[1] > xa) run(Math.max(f[2], zn), Math.min(f[3], zN), (q, d, y) => V3(xa + d, y, q), kN);
+  }
   // chimney of the boiler house: rendered, concrete cap, two flues
   const c0 = xr - 0.05, c1 = xr + 1.72, d0 = N[3] - 20.4, d1 = N[3] - 19.2, yb = hN([c1, 0]) - 0.2;
   P.g('x:sen').box(c0, c1, yb, 8.57, d0, d1, undefined, { top: false }); P.g('x:dress').box(c0 - 0.07, c1 + 0.07, 8.57, 8.68, d0 - 0.07, d1 + 0.07, undefined, { bottom: true });

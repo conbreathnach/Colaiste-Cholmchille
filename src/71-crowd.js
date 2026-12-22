@@ -301,9 +301,10 @@ HOOK.prefabs.push(() => prefab('stadSign', 'prop', (P) => {
 }));
 HOOK.site.push(() => { const { x, z, h, height } = WARDEN, k = height / 1.7, c = Math.cos(h), n = Math.sin(h), a = -0.335 * k, b = 0.27 * k; putX('stadSign', x + a * c + b * n, Y_PAVE + 1.21 * k, z - a * n + b * c, h - Math.PI / 2); });
 // everyone where they are now, as ordinary meshes for the downloadable model: plain colours, and faces, crests and seams as a thin layer over them
+// The file for download gets the people outside, who give the building its scale; the 250 or so indoors would add 18 MB and only stand in the way there.
 function peopleForFile() {
   const out = [], paint = new THREE.MeshLambertMaterial({ name: 'people', vertexColors: true }), ink = new THREE.MeshLambertMaterial({ name: 'people_details', map: FIG.map, transparent: true, depthWrite: false });
-  for (const inside of [false, true]) {
+  for (const inside of [false]) {
     const F = PEOPLE.filter((p) => p.visible && p.indoor === inside).map((p) => bakeFigure(p, 1)), n = F.reduce((s, f) => s + f.n, 0); if (!n) continue;
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Uint8Array(n * 4).fill(255), idx = [], P2 = [], N2 = [], U2 = [], I2 = []; let o = 0;
     for (const f of F) {
