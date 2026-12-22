@@ -33,7 +33,7 @@ far_vec.json = { "v":1, "roads":[{c,w,n,r,p}], "buildings": flat list, "places":
   places: x,z integer metres, k town|village|island|mountain|lake|headland|pier|airport|strand|castle|lighthouse|bay, y priority 1 (most) .. 4, h summit height m (mountains);
         ga = Irish name (Logainm form, "" when none is known), en = English name
 """
-import sys, os, json, math, pickle, gzip, random, hashlib
+import sys, os, json, math, pickle, gzip, random, hashlib, glob
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np, shapely
 from shapely import wkb
@@ -376,6 +376,128 @@ def mapped_utilities(infra):
                     if q is not None: parking.append(q)
     return poles, lines, parking
 
+# ---------------------------------------------------------------- walls, trees, places
+COUNCIL_PX = [(200, 250), (2620, 250), (2620, 2120), (200, 2120)]     # part of the council sheet that was traced
+WALL_GEN_KM = 22.0
+def council_area():
+    from council_lines import px_to_model
+    return Polygon([px_to_model(x, y) for x, y in COUNCIL_PX])
+def line_parts(g, minlen):
+    return [q for q in parts(g, 'LineString') if q.length >= minlen]
+def rnd(*key):
+    return random.Random(hashlib.md5(repr(key).encode()).hexdigest())
+def wall_blockers(items, blds, streams, lakes, sea):
+    """where no wall may run"""
+    g = []
+    for i in items:
+        if i['c'] in ('regional', 'local', 'lane'): g.append(i['L'].buffer(i['w'] / 2 + .7))
+        else: g.append(i['L'].buffer(i['w'] / 2 + .5))
+    g += [b['g'].buffer(1.2) for b in blds]
+    g += [s['L'].buffer(s['w'] / 2 + .3) for s in streams]
+    g += [l['g'].buffer(1.0) for l in lakes]
+    g += [q for q in sea]
+    g.append(SCHOOL.buffer(2))
+    return unary_union(g)
+def build_walls(items, blds, streams, lakes, sea, lu, mapped, gates):
+    block = wall_blockers(items, blds, streams, lakes, sea)
+    inner = box(NEAR[0], NEAR[2], NEAR[1], NEAR[3])
+    out = []
+    def put(o, L, minlen=3.0):
+        for q in line_parts(L.intersection(inner).difference(block), minlen): out.append(dict(o=o, L=q))
+    council = [LineString(c) for c in json.load(open(os.path.join(DST, 'council_lines.json')))]
+    council = [i['L'] for i in snap_network([dict(L=L) for L in council], tol=4.0)]     # field corners share their end points
+    for L in council: put('c', L, 4.0)
+    cbuf = unary_union([L.buffer(3.0) for L in council])
+    for w in mapped: put('m', w['L'].difference(cbuf), 4.0)
+    have = unary_union([w['L'].buffer(5.0) for w in out])
+    area_c = council_area()
+    gate_gaps = unary_union([Point(*p).buffer(2.2) for p in gates] + [b['g'].buffer(3.0) for b in blds] + [i['L'].buffer(2.4) for i in items if i['c'] in ('drive', 'track', 'foot', 'steps')])
+    skip = unary_union([have, gate_gaps, area_c, block])
+    cand = []
+    def offer(L, bias):
+        for q in line_parts(L.intersection(inner).difference(skip), 6.0):
+            n = max(1, int(math.ceil(q.length / 70)))
+            for k in range(n):
+                s = substring(q, k * q.length / n, (k + 1) * q.length / n)
+                c = s.interpolate(.5, normalized=True)
+                r = math.hypot(c.x - 40, c.y + 45)
+                cand.append((r * bias * (.7 + .6 * rnd(round(c.x), round(c.y)).random()), s))
+    # walls along both sides of the public roads
+    public = [i for i in items if i['c'] in ('regional', 'local', 'lane')]
+    road_sides = unary_union([i['L'].buffer(i['w'] / 2 + 1.3, cap_style=2) for i in public])
+    for ring in parts(road_sides.boundary, 'LineString'): offer(ring.simplify(.4), .9)
+    # field divisions: strips across the land between roads and streams
+    water = unary_union([g.buffer(12) for g in sea] + [l['g'].buffer(4) for l in lakes])
+    land = inner.difference(water)
+    bars = [i['L'] for i in public] + [s['L'] for s in streams] + [l['g'].exterior for l in lu if l['k'] in ('pitch', 'graveyard', 'farmyard', 'wood')]
+    lines = unary_union([b.intersection(inner) for b in bars] + [land.boundary])
+    for face in shapely.ops.polygonize(lines):
+        if face.area < 3000 or not land.contains(face.representative_point()): continue
+        f = face.buffer(-4)
+        for pg in parts(f, 'Polygon'):
+            if pg.area < 2500: continue
+            R = rnd(round(pg.centroid.x), round(pg.centroid.y))
+            mr = list(pg.minimum_rotated_rectangle.exterior.coords)
+            e1 = np.subtract(mr[1], mr[0]); e2 = np.subtract(mr[2], mr[1])
+            if np.linalg.norm(e1) < np.linalg.norm(e2): e1, e2 = e2, e1
+            u = e1 / np.linalg.norm(e1); v = np.array([-u[1], u[0]])
+            c0 = np.array(pg.centroid.coords[0]); pts = np.array(mr[:4]) - c0
+            for axis, across, lo, hi in ((u, v, 55, 95), (v, u, 65, 120)):
+                a = pts @ axis; b = pts @ across
+                t = a.min() + R.uniform(lo, hi) * .8
+                while t < a.max() - 25:
+                    tilt = R.uniform(-.06, .06); seq = []
+                    for k, d in enumerate(np.arange(b.min() - 5, b.max() + 35, 28)):
+                        seq.append(tuple(c0 + axis * (t + tilt * (d - b.min()) + R.uniform(-1.3, 1.3)) + across * d))
+                    offer(LineString(seq).intersection(pg), 1.0)
+                    t += R.uniform(lo, hi)
+    cand.sort(key=lambda t: t[0])
+    total = 0
+    for _, L in cand:
+        if total > WALL_GEN_KM * 1000: break
+        out.append(dict(o='g', L=L)); total += L.length
+    print('walls km', {o: round(sum(w['L'].length for w in out if w['o'] == o) / 1000, 1) for o in 'mcg'})
+    return out
+
+def build_trees(items, blds, streams, lakes, sea, lu, walls):
+    block = unary_union([i['L'].buffer(i['w'] / 2 + 2.0) for i in items] + [b['g'].buffer(2.5) for b in blds] + [s['L'].buffer(1.5) for s in streams]
+                        + [l['g'].buffer(3) for l in lakes] + [g.buffer(8) for g in sea] + [SCHOOL.buffer(4)])
+    shapely.prepare(block)
+    inner = box(NEAR[0], NEAR[2], NEAR[1], NEAR[3])
+    out = []
+    def put(x, z, k, f=1):
+        p = Point(x, z)
+        if inner.contains(p) and not block.intersects(p) and all(abs(x - t[0]) > 2.5 or abs(z - t[1]) > 2.5 for t in out): out.append((x, z, k, f)); return True
+        return False
+    def near_r(x, z): return math.hypot(x - 40, z + 45)
+    for b in blds:
+        if b['k'] != 'house': continue
+        c = b['g'].centroid; R = rnd('t', round(c.x), round(c.y))
+        if R.random() > (.5 if near_r(c.x, c.y) < 900 else .25): continue
+        a = R.uniform(0, 6.28)
+        for n in range(R.randint(1, 3)):
+            d = R.uniform(9, 15)
+            put(c.x + d * math.cos(a + n * .35), c.y + d * math.sin(a + n * .35), 1 if R.random() < .7 else 2)
+    for w in walls:
+        c = w['L'].interpolate(.5, normalized=True); R = rnd('h', round(c.x), round(c.y))
+        if w['L'].length > 20 and R.random() < (.16 if near_r(c.x, c.y) < 900 else .05):
+            put(c.x + R.choice((-1, 1)) * 1.8, c.y + R.uniform(-1.8, 1.8), 0)
+    for l in lu:
+        if l['k'] != 'wood': continue
+        x0, z0, x1, z1 = l['g'].bounds; R = rnd('w', round(x0), round(z0))
+        for x in np.arange(x0, x1, 11):
+            for z in np.arange(z0, z1, 11):
+                X, Z = x + R.uniform(-3, 3), z + R.uniform(-3, 3)
+                if len(out) < 3000 and l['g'].contains(Point(X, Z)): put(X, Z, 3 if R.random() < .5 else 2)
+    print('trees', len(out))
+    return out
+
+def near_places():
+    o = []
+    for p in far_places():
+        if NEAR[0] <= p['x'] <= NEAR[1] and NEAR[2] <= p['z'] <= NEAR[3]: o.append(p)
+    return o
+
 # ---------------------------------------------------------------- output
 def inbox(g): return g.intersects(box(NX0, NZ0, NX1, NZ1))
 def clip_lines(L):
@@ -425,23 +547,6 @@ def write_near(items, blds, streams, lakes, lu, coast, walls, gates, trees, plac
     print('near_vec.json', os.path.getsize(p), 'gz', gz_size(p), {k: len(v) for k, v in out.items() if isinstance(v, list)},
           'wall km', round(sum(w['L'].length for w in walls) / 1000, 1))
     return out
-
-def near_main():
-    items = build_roads()
-    items = straighten_r336(items)
-    items = snap_network(items)
-    blds = build_buildings()
-    blds, log = resolve_building_road(blds, items)
-    items = trim_minor(items, blds)
-    items = snap_network(items)
-    open(os.path.join(OUT, 'overlaps.txt'), 'w').write('\n'.join(map(str, log)))
-    streams, lakes, sea = build_water()
-    lu, coast, infra = build_land()
-    walls, gates = mapped_walls_gates(infra)
-    trees = []
-    places = []
-    util = mapped_utilities(infra)
-    return write_near(items, blds, streams, lakes, lu, coast, walls, gates, trees, places, util)
 
 
 # ================================================================ FAR FILE
@@ -546,6 +651,8 @@ def far_places():
         if c == 'village' and d > 45000 and ga not in IMP: continue
         if d > 70000 and c != 'city': continue
         if ga == 'Cathair na Gaillimhe': ga, en = 'Gaillimh', 'Galway'
+        if ga == 'Pointe': continue
+        if ga == 'na hAille': ga = 'Na hAille'
         if ga in seen: continue
         seen.add(ga)
         k = 'town' if c in ('city', 'town') else 'village'
@@ -559,10 +666,11 @@ def far_places():
         if c == 'peak':
             h = r.get('elevation') or 0
             if not prim or h < 250 or 'Top' in prim or 'top' in (cm.get('ga') or '') or 'barr' in (cm.get('ga') or '') or 'mullach' in (cm.get('ga') or ''): continue
-            ga = cm.get('ga') or prim
-            if ga in names: continue
-            names.add(ga)
+            ga = cm.get('ga') or ''
+            if (ga or prim) in names: continue
+            names.add(ga or prim)
             en = prim if prim != ga else ''
+            if ga == 'Binn Bhán or Maolán': ga, en = 'Binn Bhán', ''
             add(ga, en, g.x, g.y, 'mountain', 2 if h >= 700 else 3 if h >= 500 else 4, h)
     # fix known English / Irish forms
     for p in P:
@@ -616,6 +724,24 @@ def write_far():
     p = os.path.join(DST, 'far_vec.json')
     json.dump(out, open(p, 'w'), ensure_ascii=False, separators=(',', ':'))
     print('far_vec.json', os.path.getsize(p), 'gz', gz_size(p), 'roads', len(ro), 'buildings', len(bl) // 6, 'places', len(places))
+
+def near_main():
+    items = build_roads()
+    items = straighten_r336(items)
+    items = snap_network(items)
+    blds = build_buildings()
+    blds, log = resolve_building_road(blds, items)
+    items = trim_minor(items, blds)
+    items = snap_network(items)
+    open(os.path.join(OUT, 'overlaps.txt'), 'w').write('\n'.join(map(str, log)))
+    streams, lakes, sea = build_water()
+    lu, coast, infra = build_land()
+    walls, gates = mapped_walls_gates(infra)
+    walls = build_walls(items, blds, streams, lakes, sea, lu, walls, gates)
+    trees = build_trees(items, blds, streams, lakes, sea, lu, walls)
+    places = near_places()
+    util = mapped_utilities(infra)
+    return write_near(items, blds, streams, lakes, lu, coast, walls, gates, trees, places, util)
 
 if __name__ == '__main__':
     what = sys.argv[1] if len(sys.argv) > 1 else 'near'
