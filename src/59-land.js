@@ -87,7 +87,8 @@ function buildLand(dem, water, px) {
   for (const f of NEAR_FLATTEN) plot(f.poly, f.y ?? null, 1, f.blend ?? 15, 1);
   // into the school's own levels
   for (let j = Math.floor((SITE_RECT[2] - SITE_BLEND - Z0) / D); j <= Math.ceil((SITE_RECT[3] + SITE_BLEND - Z0) / D); j++) for (let i = Math.floor((SITE_RECT[0] - SITE_BLEND - X0) / D); i <= Math.ceil((SITE_RECT[1] + SITE_BLEND - X0) / D); i++) {
-    const x = X0 + i * D, z = Z0 + j * D, k = siteMaskF(x, z); if (k > 0) h[j * N + i] += (siteHeightF(x, z) - h[j * N + i]) * k;
+    const x = X0 + i * D, z = Z0 + j * D, q = j * N + i, k = siteMaskF(x, z); if (k <= 0) continue;
+    h[q] += (siteHeightF(x, z) - h[q]) * k; if (W[q] > 0) h[q] += (Y[q] / W[q] - h[q]) * K[q] * (1 - k * k); // the roads there have the blended height already
   }
   // the shore: the land meets the sea where the water map says, the sea bed falls away from there
   if (water) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
@@ -216,7 +217,7 @@ function paintLand(water, px) {
     }
     O[q] = col[0]; O[q + 1] = col[1]; O[q + 2] = col[2]; O[q + 3] = 255;
   }
-  mg.putImageData(im, 0, 0);
+  mg.putImageData(im, 0, 0); LAND.tint = O;
   g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(m, 0, 0, S, S);
   const ring = (p) => { g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.closePath(); };
   const path = (p) => { g.beginPath(); p.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); };
@@ -428,13 +429,3 @@ function buildNearWater() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere();
   const m = new THREE.Mesh(g, MAT.water); m.name = 'Lakes_And_Streams'; m.receiveShadow = false; G.terrain.add(m);
 }
-
-// ---- what is drawn finely follows the viewer ------------------------------------
-const NEAR_R = IS_TOUCH ? 170 : 300;                   // metres round the viewer with the full 8 m ground
-const _eye = { x: 1e9, z: 1e9 };
-function followViewer() {
-  const p = camera.position; if (!LANDMESH.mesh || Math.abs(p.x - _eye.x) + Math.abs(p.z - _eye.z) < 24) return;
-  _eye.x = p.x; _eye.z = p.z;
-  drawLand(p.x, p.z, (bi, bj) => { const x0 = LAND.X0 + bi * 120, z0 = LAND.Z0 + bj * 120; return Math.hypot(Math.max(x0 - p.x, 0, p.x - x0 - 120), Math.max(z0 - p.z, 0, p.z - z0 - 120)) < NEAR_R; });
-}
-HOOK.frame.push(followViewer);

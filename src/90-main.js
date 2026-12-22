@@ -13,7 +13,7 @@ async function init() {
     definePrefabs(); for (const f of HOOK.prefabs) f();
     TEX.sign = texSign('Coláiste Cholmcille', '400 80px "Uncial Antiqua", "Iowan Old Style", Georgia, serif');
     progress('Shaping the land down to Galway Bay…', 0.14); await nextFrame();
-    await loadNear(); buildTerrain(); buildLandMesh(); buildNearWater(); followViewer(); buildHorizon(); SKY = buildSky();
+    await loadNear(); buildTerrain(); buildLandMesh(); buildNearWater(); nearMaterial(); followViewer(true); buildHorizon(); SKY = buildSky();
     progress('Laying the R336, lane and plaza…', 0.3); await nextFrame();
     buildCommon(); buildSiteWorks(); buildBefore();
     progress('Raising the walls of all three floors…', 0.42); await nextFrame();

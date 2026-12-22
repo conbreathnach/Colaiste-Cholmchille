@@ -77,6 +77,7 @@ function addPerson(o) {
   PEOPLE.push(p);
   return p;
 }
+const _r = { x: 0, y: 0, z: 0, h: 0, p: 0 }, _q2 = new THREE.Quaternion(), ZAX = V3(0, 0, 1);
 const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _p = new THREE.Vector3();
 const _e = new THREE.Euler();
 const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -205,15 +206,15 @@ function busMesh() {
   G.actors.add(grp);
   return grp;
 }
-const LANE_W = 22.6, LANE_E = 26.2;
+const LANE_W = 22.6, LANE_E = 26.2, ROUTE_END = 1500;    // vehicles run this far along the R336 (distance along the road, the same as x on the straight)
 let SCHOOL_ROUTE = null, BUS_STOP_S = 0, SETDOWN_S = [];
 function buildRoutes() {
   // in by the outer leg of the east half roundabout, round its island, along the lane, round the west island and out
   const eh = LANE_ENDS.eHead.c, wh = LANE_ENDS.wHead.c, a1 = 215 * Math.PI / 180, p1 = [wh[0] + Math.cos(a1) * 9.6, wh[1] + Math.sin(a1) * 9.6];
-  const pts = [[-560, LANE_W], [-60, LANE_W], [-36, LANE_W], [-29.5, 22.4], [-25.6, 21.4], [-22.4, 19.6], [-20.0, 17.2], [-19.1, 15.2],
+  const pts = [[-ROUTE_END, LANE_W], [-60, LANE_W], [-36, LANE_W], [-29.5, 22.4], [-25.6, 21.4], [-22.4, 19.6], [-20.0, 17.2], [-19.1, 15.2],
     ...arcPts(eh[0], eh[1], 9.15, 180, 330, 16), [3, 11.5], [8, 12.25], [60, 12.3], [80, 12.6],
     ...bez3([86, 12.4], [90, 12.4], [p1[0] + 3 * Math.sin(a1), p1[1] - 3 * Math.cos(a1)], p1, 8),
-    ...arcPts(wh[0], wh[1], 9.6, 215, 360, 18).slice(1), [115.6, 17.6], [116.0, 19.4], [116.9, 21.0], [118.6, 22.1], [121.5, 22.55], [126, LANE_W], [560, LANE_W]];
+    ...arcPts(wh[0], wh[1], 9.6, 215, 360, 18).slice(1), [115.6, 17.6], [116.0, 19.4], [116.9, 21.0], [118.6, 22.1], [121.5, 22.55], [126, LANE_W], [ROUTE_END, LANE_W]];
   SCHOOL_ROUTE = new Path(pts);
   const sAtX = (x) => { // distance along route where it passes x inside the lane
     let best = 0, bd = 1e9; for (let s = 520; s < SCHOOL_ROUTE.length - 400; s += 0.5) { SCHOOL_ROUTE.at(s, _pt); if (Math.abs(_pt.z - 12.3) < 1 && Math.abs(_pt.x - x) < bd) { bd = Math.abs(_pt.x - x); best = s; } } return best;
@@ -246,7 +247,7 @@ let BUS_STATE = { stopTimer: 0, unloaded: false, nextRun: 6 };
 function updateVehicles(dt) {
   for (const v of VEH) {
     if (v.parked) continue;
-    if (v.isBus && v.hidden) { BUS_STATE.nextRun -= dt; if (BUS_STATE.nextRun <= 0) { v.hidden = false; v.s = 0; v.speed = 12; BUS_STATE.unloaded = false; } else continue; }
+    if (v.isBus && v.hidden) { BUS_STATE.nextRun -= dt; if (BUS_STATE.nextRun <= 0) { v.hidden = false; v.s = ROUTE_END - 560; v.speed = 12; BUS_STATE.unloaded = false; } else continue; }
     let target = v.vmax;
     if (v.kind === 'road') {
       const zone = v.x > -120 && v.x < 180;
@@ -274,7 +275,7 @@ function updateVehicles(dt) {
     v.speed += clamp(target - v.speed, -acc * dt, acc * dt);
     if (v.kind === 'road') {
       v.x += v.dir * v.speed * dt;
-      if (v.x * v.dir > 560) { v.x = -560 * v.dir; v.speed = v.vmax; }
+      if (v.x * v.dir > ROUTE_END) { v.x = -ROUTE_END * v.dir; v.speed = v.vmax; }
       v.h = v.dir > 0 ? 0 : Math.PI;
     } else {
       v.s += v.speed * dt;
@@ -295,10 +296,14 @@ function writeVehicles() {
   for (const v of VEH) {
     if (v.isBus) {
       BUS.visible = !v.hidden && TRAFFIC_ON;
-      BUS.position.set(v.x, 0.03, v.z); BUS.rotation.y = v.h;
+      r336At(v.x, v.z, _r); BUS.position.set(_r.x, _r.y, _r.z); BUS.rotation.set(0, v.h + _r.h, Math.cos(v.h) > 0 ? _r.p : -_r.p);
       continue;
     }
-    const y = v.parked && !v.ctx && v.z < -27.5 ? terrainY(v.x, v.z) + 0.04 : Y_ROAD; // bays beside the access road follow the slope
+    const y = v.parked && v.z < -27.5 ? terrainY(v.x, v.z) + 0.04 : Y_ROAD; // bays beside the access road follow the slope
+    if (!v.parked && (v.x < OWN_ROAD[0] || v.x > OWN_ROAD[1])) { // out on the R336: follow its bends and hills
+      r336At(v.x, v.z, _r); _q.setFromAxisAngle(Y, v.h + _r.h); _m.compose(_p.set(_r.x, _r.y, _r.z), _q.multiply(_q2.setFromAxisAngle(ZAX, Math.cos(v.h) > 0 ? _r.p : -_r.p)), _s.set(v.scale[0], v.scale[1], v.scale[2]));
+      CARM.setMatrixAt(v.ci, _m); CARL.setMatrixAt(v.ci, _m); continue;
+    }
     _q.setFromAxisAngle(Y, v.h);
     if (y !== Y_ROAD) { // lean with the ground under the wheels (worked out once per parked car)
       if (!v.lean) { const gx = (terrainY(v.x + 1.2, v.z) - terrainY(v.x - 1.2, v.z)) / 2.4, gz = (terrainY(v.x, v.z + 1.2) - terrainY(v.x, v.z - 1.2)) / 2.4; v.lean = new THREE.Quaternion().setFromUnitVectors(Y, V3(-gx, 1, -gz).normalize()); }
@@ -392,14 +397,13 @@ function buildActors() {
   const carMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x444444 });
   carMat.userData.pbr = { roughness: 0.35, metalness: 0.45 };
   MAT.carLights = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: 0xffffff, emissiveIntensity: 0.2 });
-  const nThrough = LOW_POWER ? 10 : 16;
+  const nThrough = LOW_POWER ? 14 : 26, nRoute = LOW_POWER ? 5 : 8;
   for (let i = 0; i < nThrough; i++) {
     const dir = i % 2 ? 1 : -1;
-    addVehicle({ kind: 'road', dir, z: dir > 0 ? LANE_W : LANE_E, x: -520 + (i * 1040) / nThrough + rr(-20, 20), vmax: rr(15, 22), speed: 14, scale: R() < 0.15 ? [1.15, 1.35, 1.06] : [1, 1, 1] });
+    addVehicle({ kind: 'road', dir, z: dir > 0 ? LANE_W : LANE_E, x: -ROUTE_END + 40 + (i * (ROUTE_END * 2 - 80)) / nThrough + rr(-30, 30), vmax: rr(15, 22), speed: 14, scale: R() < 0.15 ? [1.15, 1.35, 1.06] : [1, 1, 1] });
   }
-  for (let i = 0; i < 4; i++) addVehicle({ kind: 'route', s: 130 + i * 160, vmax: 16, speed: 10, stopAt: pick(SETDOWN_S) });
+  for (let i = 0; i < nRoute; i++) addVehicle({ kind: 'route', s: 130 + i * (ROUTE_END * 2 / nRoute), vmax: 16, speed: 10, stopAt: pick(SETDOWN_S) });
   for (const b of CAR_PARK_BAYS) if (R() < 0.75) addVehicle({ parked: true, x: b.x, z: b.z, h: b.rot + Math.PI / 2 });
-  for (let x = 33; x < 95; x += 2.6) if (R() < 0.6) addVehicle({ parked: true, x: x + 1.3, z: 35.4, h: Math.PI / 2, ctx: true });
   const cars = VEH.filter((v) => !v.isBus);
   cars.forEach((v, k) => { v.ci = k; });
   CARM = new THREE.InstancedMesh(carG, carMat, cars.length); CARM.name = 'Cars'; CARM.castShadow = false; CARM.frustumCulled = false;
@@ -409,7 +413,7 @@ function buildActors() {
   cars.forEach((v) => { col.set(pick(CAR_COLS)); CARM.setColorAt(v.ci, col); });
   G.actors.add(CARM); G.actors.add(CARL);
   BUS = busMesh();
-  addVehicle({ kind: 'route', isBus: true, s: 0, vmax: 13, speed: 12, stopAt: BUS_STOP_S, hidden: false, len: 11.6 });
+  addVehicle({ kind: 'route', isBus: true, s: ROUTE_END - 560, vmax: 13, speed: 12, stopAt: BUS_STOP_S, hidden: false, len: 11.6 });
   writeVehicles();
 }
 function updateBall(dt) {
