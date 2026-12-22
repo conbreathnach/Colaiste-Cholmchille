@@ -501,10 +501,14 @@ function updateWalkHud() {
     const lvl = r.type === 'stair' ? (walk.y > 6 ? 'S' : walk.y > 2.5 ? 'F' : 'G') : r.level;
     sub = LEVEL_LABEL[lvl] + code;
   } else if (inside) { name = 'Inside the school'; sub = walk.y > 6 ? 'Second floor' : walk.y > 2.5 ? 'First floor' : 'Ground floor'; }
-  else if (walk.z > 20.6 && walk.z < 28.2) name = 'On the R336';
-  if (!inside && !r) { // out in the country: where, and how far from the school
-    const d = fromSchool(walk.x, walk.z);
-    if (d.d > 250) { const np = nearestNamed(walk.x, walk.z); name = np ? placeLine(np) : 'Open country'; sub = `${fmtDist(d.d)} ${d.name} of the school`; }
+  else if (walk.z > 20.6 && walk.z < 28.2 && walk.x > -62 && walk.x < 162) name = 'On the R336';
+  if (!inside && !r) { // off the grounds: the road you stand on or the nearest place, and how far from the school
+    const d = fromSchool(walk.x, walk.z), grounds = walk.x > -62 && walk.x < 128 && walk.z > -128 && walk.z < 20.6;
+    if (!grounds && (REGION || d.d > 250)) {
+      const np = nearestNamed(walk.x, walk.z), rd = typeof roadNear === 'function' ? roadNear(walk.x, walk.z, 12) : null, on = rd && rd.d < rd.hw + 0.4 ? ROADS.chains[ROADS.C[rd.k]] : null;
+      if (name === 'Outside') name = on && on.name ? on.name : on && on.c === RCLASS.regional ? 'On the R336' : np ? placeLine(np) : 'Open country';
+      sub = `${fmtDist(d.d)} ${d.name} of the school`;
+    }
   }
   const lv = $('btnLeave'); if (lv) lv.setAttribute('aria-label', Math.hypot(walk.x - 50, walk.z + 20) > 250 ? 'Back to the school plaza' : 'Go outside');
   $('hudRoom').textContent = name; $('hudFloor').textContent = sub;
@@ -633,7 +637,7 @@ const _dir = new THREE.Vector3();
 let compassDeg = 1e9;
 function updateCompass() {
   camera.getWorldDirection(_dir);
-  const deg = (-Math.atan2(-_dir.x, _dir.z) * 180) / Math.PI; // from north, clockwise to east
+  const deg = (-Math.atan2(-_dir.x, _dir.z) * 180) / Math.PI - GEO.bearingZ; // minus the true bearing you look towards
   if (Math.abs(deg - compassDeg) < 0.25) return; // only touch the DOM when it turns
   compassDeg = deg;
   rose.setAttribute('transform', `rotate(${deg.toFixed(2)} 20 20)`);
@@ -684,9 +688,48 @@ function toPBR(m, cache) {
   cache.set(m, out);
   return out;
 }
+// ---- the surroundings in the download ----
+// The website draws the land, roads, houses, walls and trees round the school with two shaders and only as finely as the viewer
+// needs. The file gets the same shapes as ordinary meshes: only the triangles in use, plain normals and one colour per surface.
+const FLAT_TINT = { 11: [92, 108, 120], 15: [78, 80, 84], 16: [240, 240, 236], 17: [240, 240, 236], 18: [116, 116, 109], 19: [118, 118, 108], 20: [146, 136, 118] }; // layers whose colour is in the texture
+function plainGeometry(g, uvOf) {
+  const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.aC, X = g.attributes.aX, ix = g.index, all = ix ? ix.count : P.count, s = g.drawRange.start, n = Math.min(all - s, g.drawRange.count);
+  if (N instanceof THREE.BufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && !s && n === all && !C) return g;
+  const map = new Int32Array(P.count).fill(-1), idx = new Uint32Array(n), used = [];
+  for (let i = 0; i < n; i++) { const k = ix ? ix.getX(s + i) : s + i; if (map[k] < 0) { map[k] = used.length; used.push(k); } idx[i] = map[k]; }
+  const m = used.length, pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), uv = uvOf || (U && !C) ? new Float32Array(m * 2) : null, col = C ? new Float32Array(m * 3) : null;
+  used.forEach((k, i) => {
+    const x = P.getX(k), z = P.getZ(k), nx = N.getX(k), ny = N.getY(k), nz = N.getZ(k), l = Math.hypot(nx, ny, nz);
+    pos[i * 3] = x; pos[i * 3 + 1] = P.getY(k); pos[i * 3 + 2] = z; nor[i * 3] = l ? nx / l : 0; nor[i * 3 + 1] = l ? ny / l : 1; nor[i * 3 + 2] = l ? nz / l : 0;
+    if (uvOf) { const q = uvOf(x, z); uv[i * 2] = q[0]; uv[i * 2 + 1] = q[1]; } else if (uv) { uv[i * 2] = U.getX(k); uv[i * 2 + 1] = U.getY(k); }
+    if (col) { const t = FLAT_TINT[Math.round(X.getX(k))]; for (let c = 0; c < 3; c++) col[i * 3 + c] = Math.pow(t ? t[c] / 255 : [C.getX(k), C.getY(k), C.getZ(k)][c], 2.2); }
+  });
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (uv) o.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (col) o.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  o.setIndex(new THREE.BufferAttribute(m < 65536 ? Uint16Array.from(idx) : idx, 1)); return o;
+}
+// land and fine objects as they are drawn for someone standing at the school, wherever the viewer is now
+function surroundingsForFile() {
+  if (typeof LANDMESH === 'undefined' || !LANDMESH.mesh || !window.__worldReady) return [];
+  const out = [], add = (m, mat, uvOf) => { const c = new THREE.Mesh(plainGeometry(m.geometry, uvOf), mat); c.name = m.name; c.applyMatrix4(m.matrixWorld); out.push(c); };
+  const flat = new THREE.MeshStandardMaterial({ name: 'surroundings', vertexColors: true, roughness: 0.95, metalness: 0 }), land = new THREE.MeshStandardMaterial({ name: 'land', map: TEX.land, roughness: 1, metalness: 0 });
+  LANDMESH.lvl.fill(9); drawLand(50, -20, (bi, bj) => Math.hypot(LAND.X0 + bi * 120 + 60 - 50, LAND.Z0 + bj * 120 + 60 + 20) < 420);
+  add(LANDMESH.mesh, land, (x, z) => [(x - LAND.X0) / (NEAR.h * 2), (z - LAND.Z0) / (NEAR.h * 2)]);
+  LANDMESH.lvl.fill(9); followViewer(true);
+  for (let id = 0; id < TILES * TILES; id++) {
+    if (tileDist(id, 50, -20) >= NEAR_R) continue;
+    let m = TILEMAP.get(id) && TILEMAP.get(id).mesh;
+    if (!m) { const mb = new MB(), t = { id, x0: LAND.X0 + (id % TILES) * TILE, z0: LAND.Z0 + Math.floor(id / TILES) * TILE }; for (const f of TILE_PARTS) f(mb, t); m = mb.mesh('Near_' + id); }
+    if (m) add(m, flat);
+  }
+  if (ROADS.mesh) add(ROADS.mesh, flat);
+  for (const c of HOUSES.chunks) { const g = c.m.geometry, n = g.drawRange.count; g.setDrawRange(0, hChunkDist(c.k, 50, -20) < 500 ? c.all : c.ni); add(c.m, flat); g.setDrawRange(0, n); }
+  return out;
+}
 async function exportGLB(onStep = () => {}) {
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
   onStep('Collecting the model…');
+  for (let i = 0; i < 300 && !window.__worldReady; i++) await new Promise((r) => setTimeout(r, 100)); // the surroundings are built during the first seconds
   const root = new THREE.Group(); root.name = 'Colaiste_Cholmcille_Indreabhan';
   const lowCrowns = {};
   for (const [k, blobs] of Object.entries({ broad: [[0, 3.9, 0, 2.0], [0.9, 4.6, 0.4, 1.5], [-0.8, 4.4, -0.5, 1.6]], shrub: [[0, 0.8, 0, 1.1], [0.6, 1.0, 0.3, 0.8]], willow: [[0, 1.6, 0, 1.0], [0.2, 2.4, 0.1, 0.8]] })) {
@@ -695,22 +738,24 @@ async function exportGLB(onStep = () => {}) {
   lowCrowns.Furniture_round = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
   const groups = [G.terrain, G.common, G.site, G.newBuild, G.existing, G.context, G.trees];
   const prevVis = groups.map((g) => g.visible);
+  const landMesh = typeof LANDMESH === 'undefined' ? null : LANDMESH.mesh;
   for (const src of groups) {
     const copy = new THREE.Group(); copy.name = src.name;
     src.traverse((o) => {
-      if (o === src) return;
+      if (o === src || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
       if (o.isInstancedMesh) {
         const type = Object.keys(lowCrowns).find((t) => o.name.endsWith('_' + t) || o.name === t);
         const baked = bakeInstanced(o, type ? lowCrowns[type] : null);
         if (baked) copy.add(baked);
       } else if (o.isMesh) {
-        const c = new THREE.Mesh(o.geometry, o.userData.origMat || o.material);
+        const c = new THREE.Mesh(plainGeometry(o.geometry), o.userData.origMat || o.material);
         c.name = o.name || o.parent.name; c.applyMatrix4(o.matrixWorld);
         copy.add(c);
       }
     });
     root.add(copy);
   }
+  const around = new THREE.Group(); around.name = 'Surroundings'; for (const m of surroundingsForFile()) around.add(m); if (around.children.length) root.add(around);
   // parked cars as part of the scene
   if (CARM) { const parked = bakeInstanced(CARM); if (parked) { parked.name = 'Cars'; root.add(parked); } }
   // centre the school near the origin (metres, Y up)
@@ -762,10 +807,10 @@ File: colaiste-cholmcille.glb (glTF 2.0 binary). Opens in Blender (File > Import
 macOS Preview/Reality Composer, SketchUp (glTF importer extension), and online viewers such as gltf-viewer.donmccurdy.com.
 
 Units: metres, Y up. Ground floor level (FFL 28.200 m OD) is at Y = 0; first floor 3.825 (32.025 m OD); second floor
-7.65 (35.850 m OD). North is +Z: the R336 runs along the north of the site and Galway Bay lies to the south (-Z).
+7.65 (35.850 m OD). +Z points 10.6 degrees west of true north: the R336 runs along the north of the site and Galway Bay lies to the south (-Z).
 
 The building is modelled inside and out: every room on all three floors with its walls, floors, ceilings and lights,
-door openings with door leaves, windows, stairs, lifts, and about 6,400 pieces of furniture, equipment and fittings laid
+door openings with door leaves, windows, stairs, lifts, and about 7,000 pieces of furniture, equipment and fittings laid
 out to the Department of Education's design guides (SDG 02-03 post-primary, SDG 02-04 special needs, SDG 02-06 and
 TN02 sanitary): desks and chairs, 130 two-compartment lockers, lab benches and fume cupboards, workshop machines,
 toilets with full-height cubicles, accessible WCs with rails and pull cords, fire and first-aid equipment, and
@@ -775,11 +820,14 @@ Main nodes: New_Build (New_Building_* shell and finishes, Fittings_G/F/S_* furni
 Signs_G/F/S_* signs, notices and screens, Doors_*, Light_Fittings, Lift_*_car), Existing_Buildings_Refurbished (the
 1955 school house and the 1995/2013 wing), New_Site_Works (Landscape_Hard_* paving, paths and kerbs, Site_Fittings_*
 benches, bins, bollards, flagpoles, bike racks and garden, Site_Signs_*, Trees_New_Landscaping_*), Common_Site (R336,
-pitch, stream), Surroundings (neighbouring houses, Inver Med, field walls), Trees, Terrain, Cars.
+pitch, stream), Surroundings (land, roads and buildings within 2.4 km), Trees, Terrain, Cars.
 
 Built from Galway County Council planning file 22/302 (Healy Partners Architects drawings: floor plans at 1:200, site plan
 at 1:500, elevations, sections and landscape plan 1020), the eTenders notice for contract 20-043, the school's video
 "An scoil nua", and the Department of Education's School Design Guides SDG 02-03, 02-04, 02-06 and Technical Note TN02.
+The surroundings use map data (c) OpenStreetMap contributors (openstreetmap.org/copyright) and Microsoft, through the
+Overture Maps Foundation, under the Open Database License; the Copernicus DEM (c) DLR/Airbus, provided under COPERNICUS by
+the European Union and ESA; and modified Copernicus Sentinel data 2025.
 This is an interpretation for visualisation, not a construction drawing: furniture, colours and landscaping are illustrative.
 `;
 let DL = null;
