@@ -125,7 +125,7 @@ function buildTerrain() {
     };
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
       if (child && xs[i] >= child[0] - 1e-6 && xs[i + 1] <= child[1] + 1e-6 && zs[j] >= child[2] - 1e-6 && zs[j + 1] <= child[3] + 1e-6) continue; // the finer grid covers this cell
-      if (L === 0 && fineCell(xs[i] + 0.01, zs[j] + 0.01)) { fineCellMesh(pos, idx, xs[i], xs[i + 1], zs[j], zs[j + 1]); V(i, j); V(i + 1, j); V(i, j + 1); V(i + 1, j + 1); continue; } // stream banks
+      if (L === 0 && fineCell(xs[i] + 0.01, zs[j] + 0.01) >= 0) { fineCellMesh(pos, idx, xs[i], xs[i + 1], zs[j], zs[j + 1]); V(i, j); V(i + 1, j); V(i, j + 1); V(i + 1, j + 1); continue; } // stream banks
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1);
       idx.push(a, c, b, b, c, d);
     }
@@ -141,6 +141,7 @@ function buildTerrain() {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
+  { const P = g.attributes.position, N = g.attributes.normal, v = V3(0, 0, 0), S = SITE_GRID; for (let k = 0; k < P.count; k++) { const x = P.getX(k), z = P.getZ(k); if (x === S[0] || x === S[1] || z === S[2] || z === S[3]) { landNormal(x, z, v); N.setXYZ(k, v.x, v.y, v.z); } } } // lit like the land it joins
   const mesh = new THREE.Mesh(g, MAT.terrain);
   mesh.name = 'Ground';
   mesh.receiveShadow = true;

@@ -13,8 +13,8 @@ const seaAt = (x, z) => SEA_Y - GEO.drop(x, z);
 
 // Loaded and worked out before anything is built: every other part asks for heights
 async function loadNear() {
-  const [dem, water, vec, tint] = await Promise.all([loadGrid('near_dem'), loadGrid('near_water'), worldJSON('near_vec'), worldImage('near_tint')]);
-  const v = vec || {}, list = (k) => v[k] || [];
+  const [dem, water, vec, tint] = await Promise.all([loadGrid('near_dem'), loadGrid('near_water'), worldBlob('near_vec', true), worldImage('near_tint')]); // near_vec stays in the page: the travel list reads its place names later
+  const v = vec ? JSON.parse(new TextDecoder().decode(vec)) : {}, list = (k) => v[k] || [];
   NV = {
     roads: list('roads').map((r) => ({ ...r, p: vecPts(r.p) })), paths: list('paths').map((r) => ({ ...r, p: vecPts(r.p) })),
     builds: list('buildings').map((b) => ({ ...b, p: vecPts(b.p) })), school: new Set(list('school')), walls: list('walls').map((w) => ({ o: w.o, p: vecPts(w.p) })),
@@ -170,8 +170,8 @@ function prepStreams() {
   LAND.fc = new Int32Array(LAND.nf); for (let q = 0; q < C * C; q++) if (fine[q] >= 0) LAND.fc[fine[q]] = q;
 }
 function channel(S, x, z) { // [half width at the top of the banks, depth, half width of the bed]
-  if (!S.big && x > 95 && x < 170 && z > -170 && z < 130) { const k = 1 - Math.max(smoothstep(44, 105, z), smoothstep(-126, -165, z)); return [lerp(3.4, 9 - 2.5 * smoothstep(-20, -6, z), k), lerp(0.7, 1.1, k), lerp(0.6, 1.2, k)]; }
-  return S.big ? [5.6, 1.0, 1.7] : [3.4, 0.7, 0.6];
+  if (!S.big && x > 95 && x < 170 && z > -170 && z < 130) { const k = 1 - Math.max(smoothstep(44, 105, z), smoothstep(-126, -165, z)); return [lerp(2.9, 9 - 2.5 * smoothstep(-20, -6, z), k), lerp(0.65, 1.1, k), lerp(0.5, 1.2, k)]; }
+  return S.big ? [5.4, 1.0, 1.7] : [2.9, 0.65, 0.5];
 }
 function fineCell(x, z) { // number of the split cell at a point, -1 where the lattice is not split
   if (!LAND.fine) return -1;
@@ -205,7 +205,7 @@ function paintLand(water, px) {
   const S = IS_TOUCH ? 1024 : 2048, k = S / (NEAR.h * 2), [c, g] = mkCanvas(S, S), X = (x) => (x - LAND.X0) * k, Z = (z) => (LAND.Z1 - z) * k, D = px.data, n = 600;
   // satellite colours brought to the light of the model
   const lut = new Uint8ClampedArray(256); for (let i = 0; i < 256; i++) lut[i] = 255 * 0.935 * Math.pow(i / 255, 0.7265);
-  const grade = (r, gg, b) => { r = lut[r]; gg = lut[gg]; b = lut[b]; const l = 0.3 * r + 0.59 * gg + 0.11 * b; return [l + (r - l) * 1.6, l + (gg - l) * 1.6, l + (b - l) * 1.6]; };
+  const grade = (r, gg, b) => { r = lut[r]; gg = lut[gg]; b = lut[b]; const l = 0.3 * r + 0.59 * gg + 0.11 * b; return [l + (r - l) * 1.18 + 4, l + (gg - l) * 1.18, l + (b - l) * 1.18 - 3]; };
   const [m, mg] = mkCanvas(n, n), im = mg.createImageData(n, n), O = im.data, R = mulberry32(9);
   for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < n; i++, q += 4) {
     let col = grade(D[q], D[q + 1], D[q + 2]);
@@ -257,7 +257,7 @@ function fieldTints(g, k, D, grade) {
     if (edge || area > 60000 || area < 150) { cols.push(null); continue; }
     const col = grade(Math.round(sr / n), Math.round(sg / n), Math.round(sb / n)), u = R(), f = 0.9 + R() * 0.24;
     // some fields lately cut or grazed (brighter), some full of rushes (browner), most in between
-    const aim = u < 0.22 ? [124, 152, 78] : u < 0.45 ? [112, 116, 66] : u < 0.55 ? [134, 140, 84] : [96, 130, 62];
+    const aim = u < 0.22 ? [122, 148, 80] : u < 0.45 ? [112, 116, 70] : u < 0.55 ? [130, 134, 84] : [98, 126, 66];
     cols.push(col.map((v, i) => clamp(lerp(v, aim[i], 0.5) * f, 0, 255)));
   }
   for (let pass = 0; pass < 3; pass++) { const src = lab.slice(); for (let j = 1; j < h - 1; j++) for (let i = 1; i < w - 1; i++) { const v = j * w + i; if (!src[v]) lab[v] = src[v - 1] || src[v + 1] || src[v - w] || src[v + w]; } } // over the lines themselves
@@ -276,8 +276,8 @@ function texGroundDetail() {
   const grey = (v, a) => `rgba(${v},${v},${v},${a})`;
   const blot = (x, at, n, r0, r1, a) => { for (let i = 0; i < n; i++) { const r = r0 + R() * r1, v = R() < 0.5 ? 40 : 220; at(R() * S, R() * S, r, (px, py) => { const g = x.createRadialGradient(px, py, 0, px, py, r); g.addColorStop(0, grey(v, a)); g.addColorStop(1, grey(v, 0)); x.fillStyle = g; x.fillRect(px - r, py - r, 2 * r, 2 * r); }); } };
   const blades = (x, at, n, l0, l1, w) => { for (let i = 0; i < n; i++) { const a = R() * 7, l = l0 + R() * l1, v = Math.floor(50 + R() * 175); x.strokeStyle = grey(v, 0.55); x.lineWidth = w * (0.6 + R()); at(R() * S, R() * S, l, (px, py) => { x.beginPath(); x.moveTo(px, py); x.quadraticCurveTo(px + Math.cos(a) * l * 0.6, py + Math.sin(a) * l * 0.6, px + Math.cos(a + 0.5) * l, py + Math.sin(a + 0.5) * l); x.stroke(); }); } };
-  layer((x, at) => { blot(x, at, 60, 20, 50, 0.22); blades(x, at, 5200, 4, 9, 1.5); }, 0);
-  layer((x, at) => { blot(x, at, 420, 5, 15, 0.42); blades(x, at, 2600, 6, 14, 1.7); }, 1);
+  layer((x, at) => { blot(x, at, 90, 14, 46, 0.2); blades(x, at, 5600, 3, 7, 1.4); }, 0);
+  layer((x, at) => { blot(x, at, 700, 5, 14, 0.4); blades(x, at, 2600, 3, 6, 2); }, 1);
   layer((x, at) => { blot(x, at, 60, 12, 40, 0.2); for (let i = 0; i < 1500; i++) { const r = 2 + R() * R() * 15, v = Math.floor(95 + R() * 110), a = R() * 3; at(R() * S, R() * S, r + 2, (px, py) => { x.fillStyle = grey(30, 0.5); x.beginPath(); x.ellipse(px + 1.4, py + 1.8, r, r * 0.75, a, 0, 7); x.fill(); x.fillStyle = grey(v, 0.95); x.beginPath(); x.ellipse(px, py, r, r * 0.72, a, 0, 7); x.fill(); }); } }, 2);
   for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255;
   out.putImageData(im, 0, 0);
@@ -291,16 +291,16 @@ function buildLandMaterial() {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vGround;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround = position.xz;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D uLand, uDet; uniform vec3 uLandR; varying vec2 vGround;').replace('#include <map_fragment>', `
-      { // colour of the place from the land map, structure from three scales of the detail texture (which average out to 1)
+      { // colour of the place from the land map, structure from four scales of the detail texture (which average out to 1)
         vec3 base = texture2D( uLand, ( vGround - uLandR.xy ) * uLandR.z ).rgb;
         float lum = dot( base, vec3( 0.3, 0.59, 0.11 ) ) + 0.001;
         float heath = smoothstep( -0.12, 0.22, ( base.r - base.g ) / lum );
         float stone = 1.0 - smoothstep( 0.28, 0.62, ( max( base.r, base.g ) - base.b ) / lum );
         vec2 q = vec2( 0.8 * vGround.x + 0.6 * vGround.y, 0.8 * vGround.y - 0.6 * vGround.x );
-        vec3 a = texture2D( uDet, vGround * 0.29 ).rgb, b = texture2D( uDet, q * 0.071 ).rgb, c = texture2D( uDet, vGround.yx * 0.0113 + 0.37 ).rgb;
+        vec3 a = texture2D( uDet, vGround * 0.29 ).rgb, b = texture2D( uDet, q * 0.071 ).rgb, c = texture2D( uDet, vGround.yx * 0.0113 + 0.37 ).rgb, d = texture2D( uDet, q.yx * 0.0029 + 0.11 ).rgb;
         float f = mix( mix( a.r, a.g, heath ), a.b, stone ), m = mix( mix( b.r, b.g, heath ), b.b, stone );
-        diffuseColor.rgb = base * max( 0.15, 1.0 + ( f - 0.5 ) * 1.5 + ( m - 0.5 ) * 0.9 + ( c.g - 0.5 ) * 0.7 );
-        diffuseColor.rgb *= 1.0 + vec3( 0.34, 0.12, -0.1 ) * ( b.g - 0.5 + c.r - 0.5 ) * ( 1.0 - stone ); // drier and greener patches
+        diffuseColor.rgb = base * max( 0.15, 1.0 + ( f - 0.5 ) * 1.3 + ( m - 0.5 ) * 0.8 + ( mix( c.r, c.g, heath ) - 0.5 ) * 0.9 + ( mix( d.r, d.g, 0.3 + 0.7 * heath ) - 0.5 ) * ( 0.5 + 0.5 * heath ) );
+        diffuseColor.rgb *= 1.0 + vec3( 0.3, 0.1, -0.1 ) * ( b.g - 0.5 + d.r - 0.5 ) * ( 1.0 - stone ); // drier and greener patches
       }`);
   };
   m.customProgramCacheKey = () => 'land';
@@ -390,3 +390,51 @@ function landFine(f) { // vertices of one split cell
   LANDMESH.done[f] = 1;
 }
 function landNormal(x, z, out) { const gx = (landY(x - 2, z) - landY(x + 2, z)) / 4, gz = (landY(x, z - 2) - landY(x, z + 2)) / 4; return out.set(gx, 1, gz).normalize(); }
+// height of the surface you see and walk on, anywhere: land, road or water in the square, the far land outside it
+function worldY(x, z) {
+  if (!inNear(x, z)) { if (typeof farY === 'function') return farY(x, z); const y = demY(x, z); return y === y ? y : seaAt(x, z); }
+  if (x >= SITE_RECT[0] && x <= SITE_RECT[1] && z >= SITE_RECT[2] && z <= SITE_RECT[3]) return siteDesignY(x, z);
+  let y = landY(x, z); const r = roadY(x, z); if (r !== null && r > y) y = r;
+  if (y < SEA_Y + 1) return Math.max(y, seaAt(x, z));
+  for (const L of NV.lakes) if (L.y !== null && y < L.y && inPoly(x, z, L.p)) return L.y;
+  return y;
+}
+
+// ---- water in the lakes and streams (the sea is drawn with the far land) -------------
+function buildNearWater() {
+  const pos = [], nor = [], uv = [], idx = [], vert = (x, y, z) => { pos.push(x, y, z); nor.push(0, 1, 0); uv.push(x / 5, z / 5); return pos.length / 3 - 1; };
+  for (const L of NV.lakes) {
+    if (L.y === null) continue;
+    // a little larger than the lake, so the water always runs under the bank
+    const n = L.p.length, area = L.p.reduce((s, p, i) => s + p[0] * L.p[(i + 1) % n][1] - L.p[(i + 1) % n][0] * p[1], 0), sg = area > 0 ? 1 : -1;
+    const ring = L.p.map((p, i) => { const a = L.p[(i + n - 1) % n], b = L.p[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [clamp(p[0] + ((b[1] - a[1]) / l) * 7 * sg, LAND.X0, LAND.X1), clamp(p[1] - ((b[0] - a[0]) / l) * 7 * sg, LAND.Z0, LAND.Z1)]; });
+    const v0 = pos.length / 3; for (const [x, z] of ring) vert(x, L.y, z);
+    for (const [a, b, c] of THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, z)), [])) { const [p, q, r] = [ring[a], ring[b], ring[c]], up = (q[1] - p[1]) * (r[0] - p[0]) - (q[0] - p[0]) * (r[1] - p[1]) > 0; idx.push(v0 + a, v0 + (up ? b : c), v0 + (up ? c : b)); }
+  }
+  const lake = (x, z) => NV.lakes.some((L) => L.y !== null && inPoly(x, z, L.p));
+  for (const st of STREAMS) {
+    const P = st.pts, bed = P.map(([x, z]) => latticeY(x, z)), lev = bed.map((_, i) => { let s = 0, n = 0; for (let k = Math.max(0, i - 2); k <= Math.min(P.length - 1, i + 2); k++) { s += bed[k]; n++; } return s / n; });
+    let prev = -1;
+    P.forEach(([x, z], i) => {
+      const road = roadNear(x, z, 9), site = x > 95 && x < 150 && z < 42 && z > -126; // the stretch on the site has its own water (40-site.js)
+      if (!inNear(x, z) || site || (road && road.d < road.hw + 0.7) || lake(x, z) || bed[i] < SEA_Y + 0.4) { prev = -1; return; }
+      const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, [, dp, bw] = channel(st, x, z), hw = bw * 1.55 + 0.35, y = Math.max(lev[i], bed[i] - 0.1) - dp + (st.big ? 0.4 : dp > 1 ? 0.45 : 0.2);
+      const v = vert(x + nx * hw, y, z + nz * hw); vert(x - nx * hw, y, z - nz * hw);
+      if (prev >= 0) idx.push(prev, v, prev + 1, prev + 1, v, v + 1);
+      prev = v;
+    });
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeBoundingSphere();
+  const m = new THREE.Mesh(g, MAT.water); m.name = 'Lakes_And_Streams'; m.receiveShadow = false; G.terrain.add(m);
+}
+
+// ---- what is drawn finely follows the viewer ------------------------------------
+const NEAR_R = IS_TOUCH ? 170 : 300;                   // metres round the viewer with the full 8 m ground
+const _eye = { x: 1e9, z: 1e9 };
+function followViewer() {
+  const p = camera.position; if (!LANDMESH.mesh || Math.abs(p.x - _eye.x) + Math.abs(p.z - _eye.z) < 24) return;
+  _eye.x = p.x; _eye.z = p.z;
+  drawLand(p.x, p.z, (bi, bj) => { const x0 = LAND.X0 + bi * 120, z0 = LAND.Z0 + bj * 120; return Math.hypot(Math.max(x0 - p.x, 0, p.x - x0 - 120), Math.max(z0 - p.z, 0, p.z - z0 - 120)) < NEAR_R; });
+}
+HOOK.frame.push(followViewer);
