@@ -209,6 +209,7 @@ function buildSchoolMaterials() {
     'f:terrazzo': 6, 'f:vinylBlue': 3, 'f:vinylWarm': 3, 'f:vinylGrey': 3, 'f:vinylSoft': 3, 'f:rubber': 3, 'f:tiles': 2.4, 'f:carpet': 2,
     'f:carpetWarm': 2, 'f:wood': 2, 'f:concrete': 3, 'c:tile': 2.4, 'c:plaster': 3, 'c:slats': 2, tread: 3, bronze: 2,
   });
+  retainedMaterials();
   for (const k of ['p:paint', 'p:tiles',
     'x:cap', 'x:sill', 'f:slab', 'nosing', 'skirting', 'rail', 'railGlass', 'winGlass', 'doorGlass', 'lightPanel', 'c:tile', 'c:plaster', 'c:slats']) NO_CAST.add(k);
 }

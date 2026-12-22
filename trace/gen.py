@@ -128,7 +128,7 @@ def facade_style(Lid, x, z):
     if Lid == 'G':
         if O.stone(x, z): return 'stone'
         if x > 71.0 and z < -7.05: return 'sen'
-        if z > -7.3 and x > 36.9: return 'stone'
+        if z > -6.95 and x > 36.9: return 'stone'
     return 'render'
 
 DIRS = {'N': (0, 1), 'S': (0, -1), 'W': (1, 0), 'E': (-1, 0)}   # (di, dj): W=+x, N=+z
@@ -271,7 +271,7 @@ for L in LEVELS:
     winid = np.full((NZ, NX), -1, np.int32)
     wins = []; panels = []
     solidwall = wall & (doorid < 0)
-    O.windows(L, solidwall, winid, wins, panels, (X0, Z0, R))
+    O.windows(L, wall, doorid, winid, wins, panels, (X0, Z0, R))
     for dname, (di, dj) in DIRS.items():
         nb_foot = shift(foot, di, dj, False)
         face = solidwall & ~nb_foot & ~L['circm']
@@ -401,6 +401,7 @@ for L in LEVELS:
         if d >= 0:
             hd = L['doorsOut'][d].get('top', L['doorsOut'][d]['head'])
             t = ((round(hd, 3), tp),) if hd < tp - 0.05 else ()
+            if w >= 0: W = L['winsOut'][w]; t = tuple(q for q in ((round(hd, 3), W['sill']), (W['head'], tp)) if q[1] > q[0] + 0.02)   # a window high above a door
         elif w >= 0:
             W = L['winsOut'][w]
             parts = []

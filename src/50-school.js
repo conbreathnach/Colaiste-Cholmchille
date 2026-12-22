@@ -99,6 +99,7 @@ function buildWalls() {
       const mx = dir === 'N' || dir === 'S' ? (a0 + a1) / 2 : line, mz = dir === 'N' || dir === 'S' ? line : (a0 + a1) / 2;
       const P = spart(L.id, mx, mz);
       for (const [y0, y1] of ivs) {
+        if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
         const ptop = key === 'x:stone' ? 0.45 : 0.3;
         if (plinth) {
@@ -188,6 +189,7 @@ const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 1.6, screen: 1.2, slo
 function buildWindows() {
   for (const L of BLD.levels) {
     for (const W of L.windows) {
+      if (W.pat) { retainedWindow(L, W); continue; }
       const ns = W.dir === 'N' || W.dir === 'S';
       const nrm = W.dir === 'N' ? V3(0, 0, 1) : W.dir === 'S' ? V3(0, 0, -1) : W.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
       const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -255,7 +257,8 @@ function buildDoors() {
       const ext = d.ext, lift = d.kind === 'lift', open = d.kind === 'open';
       const w = alongX ? bx1 - bx0 : bz1 - bz0;          // opening width
       const depth = alongX ? bz1 - bz0 : bx1 - bx0;      // wall thickness
-      const fk = ext ? 'frame' : lift ? 'steel' : 'frameWhite';
+      const look = DOOR_LOOK[d.look];                      // doors of the kept buildings
+      const fk = look ? look[0] : ext ? 'frame' : lift ? 'steel' : 'frameWhite';
       const u = alongX ? V3(1, 0, 0) : V3(0, 0, 1);
       const nrm = alongX ? V3(0, 0, 1) : V3(1, 0, 0);
       const c = V3((bx0 + bx1) / 2, 0, (bz0 + bz1) / 2);
@@ -268,13 +271,13 @@ function buildDoors() {
       }
       // frame / architrave: an external door gets a slim frame at its leaf, and the rest of its (often deep) reveal stays rendered like the wall
       const fw = 0.05;
-      const leafN = ext ? (d.out || 1) * (depth / 2 - 0.12) : 0;    // external doors sit near the outer face
+      const leafN = ext ? (d.out || 1) * (depth / 2 - doorSet(d)) : 0;    // external doors sit near the outer face
       const frameN = d.screen || ext ? 0.06 : depth / 2, fN = ext ? leafN : 0;
       P.g(fk).obox(pos(-w / 2 + fw / 2, d.base + H / 2, fN), u, nrm, fw / 2, H / 2, frameN);
       P.g(fk).obox(pos(w / 2 - fw / 2, d.base + H / 2, fN), u, nrm, fw / 2, H / 2, frameN);
       P.g(fk).obox(pos(0, d.head - fw / 2, fN), u, nrm, w / 2, fw / 2, frameN);
       if (d.screen) { // glazed fanlight above corridor fire doors
-        const top = d.base + 3.1;
+        const top = Math.min(d.base + 3.1, retainedCeiling(L, d.x, d.z));
         P.g('winGlass').face([pos(-w / 2, d.head, 0), pos(w / 2, d.head, 0), pos(w / 2, top, 0), pos(-w / 2, top, 0)], 1, pos(0, d.head + 0.3, 1));
         P.g(fk).obox(pos(0, top, 0), u, nrm, w / 2, 0.04, 0.06);
         P.g(fk).obox(pos(-w / 2 + fw / 2, (d.head + top) / 2, 0), u, nrm, fw / 2, (top - d.head) / 2, 0.06);
@@ -289,8 +292,9 @@ function buildDoors() {
         const lo = (k === 0) !== !!d.hi;
         door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
-      door.color = ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
-      door.glass = ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
+      door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
+      door.framed = !!(look && look[2] > 0);
+      door.glass = look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
   }
@@ -300,6 +304,7 @@ function buildDoors() {
   DOOR_IM.leaf = new THREE.InstancedMesh(box, MAT.doorLeaf, nLeaves);
   DOOR_IM.glass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.doorGlass, nLeaves);
   DOOR_IM.handle = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.rail, nLeaves);
+  glazedLeaves();
   for (const k of ['leaf', 'glass', 'handle']) { DOOR_IM[k].name = 'Doors_' + k; DOOR_IM[k].frustumCulled = false; DOOR_IM[k].instanceMatrix.setUsage(THREE.DynamicDrawUsage); }
   DOOR_IM.leaf.castShadow = false; DOOR_IM.leaf.receiveShadow = true;
   let i = 0; const col = new THREE.Color();
@@ -323,13 +328,14 @@ function writeDoor(door) {
     } else ang = door.angle * (door.swing || 1) * (lf.k || 1);
     _dq.setFromAxisAngle(Y, base + ang);
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
-    DOOR_IM.leaf.setMatrixAt(lf.i, _dm);
+    DOOR_IM.leaf.setMatrixAt(lf.i, door.framed ? ZERO_M4 : _dm);
+    if (door.framed) DOOR_IM.frame.setMatrixAt(lf.fi, _dm);
     // vision panel / glazing
     const frac = door.glass;
     if (frac > 0) {
       const gw = door.ext ? lf.width * 0.78 : Math.max(0.16, lf.width * (frac > 0.3 ? 0.42 : 0.2));
       const gh = door.ext ? lf.h * 0.85 : lf.h * (frac > 0.3 ? 0.62 : 0.4);
-      const gx = door.ext ? lf.width / 2 : lf.width * 0.6, gy = door.ext ? lf.h * 0.5 : lf.h * 0.62;
+      const gx = door.ext ? lf.width / 2 : lf.width * 0.6, gy = door.framed ? lf.h * 0.531 : door.ext ? lf.h * 0.5 : lf.h * 0.62;
       _dm2.compose(_dv.set(gx, gy, 0), new THREE.Quaternion(), _ds.set(gw / lf.width, gh / lf.h, 1.25));
       _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
       const gm = new THREE.Matrix4().compose(_dv.set(px, lf.hinge.y, pz), _dq, new THREE.Vector3(1, 1, 1));
@@ -344,6 +350,7 @@ function writeDoor(door) {
     } else DOOR_IM.handle.setMatrixAt(lf.i, ZERO_M4);
   }
   DOOR_IM.leaf.instanceMatrix.needsUpdate = true; DOOR_IM.glass.instanceMatrix.needsUpdate = true; DOOR_IM.handle.instanceMatrix.needsUpdate = true;
+  if (door.framed) DOOR_IM.frame.instanceMatrix.needsUpdate = true;
 }
 const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -669,7 +676,7 @@ function buildLifts() {
 function facadeStyle(lv, x, z) {
   if (lv === 'S') return 'metal';
   if (lv === 'E') return 'sen';
-  if (lv === 'G') { if (x > 71.0 && z < -7.05) return 'sen'; if (z > -7.3 && x > 36.9) return 'stone'; }
+  if (lv === 'G') { if (x > 72.5 && x < 83 && z > -8.78) return 'stone'; if (x > 71.0 && z < -7.05) return 'sen'; if (z > -6.95 && x > 36.9) return 'stone'; }
   return 'render';
 }
 // height of a mono-pitch roof's surface over a point, if one covers it
@@ -692,7 +699,9 @@ function buildRoofs() {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2, 'Roof');
       P.g('flatRoof').box(x0, x1, tp - 0.3, tp + 0.03, z0, z1, undefined, { sides: false });
     }
+    retainedSeams(L);
     for (const [dir, line, pa0, pa1, tp, rt, drop] of L.parapets) {
+      if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
       const h = rt === 'butterfly' ? 0.7 : rt === 'hall' ? 0.18 : 0.42;
@@ -882,10 +891,7 @@ function buildSpecialRoof(L, rt, bb) {
       [74.3, 86.0, -39.0, -30.1, 6.0, 8.6, 'z', 'gable', 'open', [0.35, 0, 0, 0.35]],
       [74.3, 86.0, -30.1, -11.4, 6.0, 8.6, 'z', 'open', 'hip', [0, 0.35, 0.35, 0.35]]]);
   } else if (rt === 'old55') {
-    roofPitched(P.g('slate'), P.g('x:stone'), 37.3, 45.2, -6.85, 4.5, 4.6, 7.6, 'z', 'hip', 'gable', 0.3);
-    roofPitched(P.g('slate'), null, 41.25, 75.0, -6.85, 1.06, 4.2, 7.45, 'x', 'gable', 'hip', 0.3);
-    eavesKit(P, [[37.3, 45.2, -6.85, 4.5, 4.6, 7.6, 'z', 'hip', 'gable', 0.3], [41.25, 75.0, -6.85, 1.06, 4.2, 7.45, 'x', 'gable', 'hip', 0.3]]);
-    for (const x of [52.3, 66.4]) { P.g('x:stone').box(x - 0.45, x + 0.45, 6.4, 8.35, -3.2, -2.6); P.g('concrete').box(x - 0.55, x + 0.55, 8.35, 8.5, -3.3, -2.5); }
+    retainedSlates(P); retainedEaves(P); retainedStacks(P);
   }
 }
 // The walls of a mono-pitch block rise to the sloping roof. Above the plan's own wall faces this adds
@@ -1103,5 +1109,6 @@ function buildNewBuild() {
   buildRoofs();
 }
 function buildExisting() {
+  retainedDoors();
   for (const key of Object.keys(SPARTS)) SPARTS[key].build();
 }

@@ -60,25 +60,25 @@ MULL = 0.23                     # dressed stone mullion between two lights
 # --- north, corridor: double door and three pairs
 B = (2.6, 4.3)
 door('G', 'N', B, 49.08, 51.12, None, 2.85, 'ext2', look='white')
-for a in (54.85, 60.6, 66.38): win('G', 'N', B, a, a + 2.05, 1.53, 2.88, 2, 0.21, SASH2)
+for a in (54.85, 60.6, 66.38): win('G', 'N', B, a, a + 2.05, 1.49, 2.88, 2, 0.21, SASH2)
 # --- north, clerestory over the corridor roof
 for k in range(9):
     c = 46.94 + 3.357 * k
-    win('G', 'N', (0.3, 1.8), c - 0.49, c + 0.49, 3.47, 4.1, 1, 0, CLERE, over=True)
+    win('G', 'N', (0.3, 1.8), c - 0.49, c + 0.49, 3.47, 4.12, 1, 0, CLERE, over=True)
 # --- north, visitor toilets
 win('G', 'N', (5.6, 7.6), 77.0, 81.42, 1.58, 2.86, 5, MULL, SASH2)
 # --- north, staff entrance in the porch: door leaf with a glazed side panel
 door('G', 'N', (5.6, 7.6), 73.4, 75.2, None, 2.78, 'ext', look='porch', side=[0.0, 0.62])
 # --- south
 B = (-7.7, -5.9)
-door('G', 'S', B, 45.6, 47.4, None, 2.7, 'ext2', top=3.23, over=[2, 'fan33'], look='sash')
-group('G', 'S', B, 49.9, 56.0, 1.89, 4.08, 5, MULL, SASH3, [(2, 2, None, 2.95, 'ext')])
-group('G', 'S', B, 58.6, 63.3, 1.89, 4.08, 4, MULL, SASH3)
-group('G', 'S', B, 66.25, 73.45, 1.89, 4.08, 6, MULL, SASH3, [(2, 3, None, 2.95, 'ext2')])
+door('G', 'S', B, 45.6, 47.4, None, 2.32, 'ext2', top=3.18, over=[2, 'fan33'], look='plant')
+group('G', 'S', B, 49.9, 56.0, 1.96, 4.1, 5, MULL, SASH3, [(2, 2, None, 2.92, 'ext')])
+group('G', 'S', B, 58.6, 63.3, 1.96, 4.1, 4, MULL, SASH3)
+group('G', 'S', B, 66.25, 73.45, 1.96, 4.1, 6, MULL, SASH3, [(2, 3, None, 2.92, 'ext2')])
 # --- east, cross wing
 B = (36.6, 38.4)
 door('G', 'E', B, -5.76, -4.03, None, 2.78, 'ext2', look='white')
-group('G', 'E', B, -2.13, 2.57, 1.86, 4.08, 4, MULL, SASH3)
+group('G', 'E', B, -2.13, 2.57, 1.96, 4.1, 4, MULL, SASH3)
 # --- west, visitor toilets and west wing
 group('G', 'W', (83.2, 84.8), 2.33, 5.94, 1.62, 2.79, 4, MULL, SASH2)
 B = (81.0, 83.0)
@@ -129,18 +129,22 @@ def doors(L, wall, grid):
         c = (Z0 if ns else X0) + (line + 0.5 - s * (d - 1) / 2) * R; a = (D['a0'] + D['a1']) / 2; w = D['a1'] - D['a0']
         xt = {k: D[k] for k in ('head', 'top', 'over', 'look', 'side') if k in D}
         xt['thick'] = d * R
+        fl = L['sp'][r]['y'] if D['base'] is None else D['base']
+        xt['head'] = max(xt['head'], round(fl + 2.05, 3))       # a floor the plan has higher than the survey must not cut the leaf short
         out.append((a if ns else c, c if ns else a, w, 'x' if ns else 'z', D['kind'], D['base'], xt))
     return out
 
-def windows(L, solidwall, winid, wins, panels, grid):
-    X0, Z0, R = grid
+def windows(L, wall, doorid, winid, wins, panels, grid):
+    X0, Z0, R = grid; solidwall = wall & (doorid < 0)
+    heads = np.array([d['head'] for d in L['doorsOut']] + [99.0])       # by door number; -1 (no door) reads the last one
     for W in WINDOWS:
         if W['lv'] != L['id']: continue
-        q = _locate(L, solidwall, grid, W['dir'], W['band'], W['a0'], W['a1'], W['sill'] if W.get('over') else None)
+        free = wall & ((doorid < 0) | (heads[doorid] < W['sill'] - 0.1)) if W.get('over') else solidwall   # high windows may stand over a room's door
+        q = _locate(L, free, grid, W['dir'], W['band'], W['a0'], W['a1'], W['sill'] if W.get('over') else None)
         if q is None: print('NO WALL for window', W); continue
         i0, i1, line, d, r, s, behind = q; ns = W['dir'] in 'NS'
         cells = [((b, a) if ns else (a, b)) for b in range(line, line - s * d, -s) for a in range(i0, i1)]
-        cells = [c for c in cells if solidwall[c] and winid[c] < 0]
+        cells = [c for c in cells if free[c] and winid[c] < 0]
         A0, B0 = (X0, Z0) if ns else (Z0, X0)
         a0, a1 = A0 + i0 * R, A0 + i1 * R; n, m = W['n'], W['m']; w = (a1 - a0 - (n - 1) * m) / n
         lights = [[round(a0 + k * (w + m), 3), round(a0 + k * (w + m) + w, 3)] for k in range(n)]
