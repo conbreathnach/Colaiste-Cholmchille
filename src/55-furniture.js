@@ -226,8 +226,8 @@ function teachingWall(r, s, lesson = 0) {
   atWall(r, s, c, 'clock', r.y + 2.45);
   return { x, z, rot: S.rot, a: c };
 }
-function postersOn(r, s, n, R, kinds = null, y = 1.55) {
-  const runs = freeRuns(r, s, { top: 2.2, min: 0.7 });
+function postersOn(r, s, n, R, kinds = null, y = 1.55, occ = null) {
+  const runs = occ ? runsClear(r, s, { top: 2.2, min: 0.7 }, occ, 0.7) : freeRuns(r, s, { top: 2.2, min: 0.7 });
   const pos = slots(runs, 1.3, 0.5, n);
   for (const a of pos) {
     atWall(r, s, a, 'pinboard', r.y + 0.9, ['#2c5e8a', '#8a2c3b', '#2e6b4f', '#6a5a8c', '#a0522d'][Math.floor(R() * 5)]);
@@ -618,8 +618,8 @@ function furnishOffice(r) {
     for (const a of slots(runsClear(r, s, { top: 2.1, min: 0.6 }, occ, 0.66), 0.55, 0.1, 2)) { const n = k++ % 3; if (n === 2) atWall(r, s, a, 'cupboard', F.y, '#dcc49c', [1, 1, 0.55]); else atWall(r, s, a, 'filing', F.y); occ.push(wallBox(r, s, a, 0.55, 0.66)); }
     if (k >= 3) break;
   }
-  const pins = ['x0', 'x1', 'z0', 'z1'].find((s) => freeRuns(r, s, { top: 2.3, min: 1.3 }).length);
-  if (pins) postersOn(r, pins, 1, R, [16 + Math.floor(R() * 3), 16 + Math.floor(R() * 3)]);
+  const pins = ['x0', 'x1', 'z0', 'z1'].find((s) => runsClear(r, s, { top: 2.3, min: 1.3 }, occ, 0.7).length);
+  if (pins) postersOn(r, pins, 1, R, [16 + Math.floor(R() * 3), 16 + Math.floor(R() * 3)], 1.55, occ); // a noticeboard is never hidden behind a cabinet
   cornerPlant(F, occ, doors);
 }
 function furnishFirstAid(r) { // first aid / sick room: couch, sink with drinking water, lockable worktop, wheelchair (SDG 02-03 8.6)
@@ -868,11 +868,11 @@ function furnishHall(r) {
   for (const [x, dir] of [[x0 + 0.05, 1], [x1 - 0.05, -1]]) {
     put('bballGoal', x + dir * 0.45, y, cz, dir > 0 ? 0 : Math.PI);
     if (ceil - y > 6.95) fb(x + dir * 0.45, (y + 6.9 + ceil) / 2, cz, 0.1, ceil - y - 6.9, 0.1, 0, '#4a5560');
-    put('shotClock', x + dir * 0.06, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
-    signQuad(scoreCell('24'), x + dir * 0.215, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
+    put('shotClock', x - dir * 0.05, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
+    signQuad(scoreCell('24'), x + dir * 0.105, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
   }
-  fg(cx, y + 6.0, z1 - 0.06, 2.4, 1.0, 0.06, 0, '#1b2330');
-  signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.1, Math.PI / 2, 2.3, 0.92, 'lit');
+  fg(cx, y + 6.0, z1 - 0.03, 2.4, 1.0, 0.06, 0, '#1b2330');
+  signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.066, Math.PI / 2, 2.3, 0.92, 'lit');
   // divisional net, raised, across the centre; short-throw projectors either side; six magnetic whiteboards
   put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.4]);
   for (let zz = z0 + 0.6; zz <= z1 - 0.5; zz += (z1 - z0 - 1.2) / 4) fc(cx, ceil - 0.165, zz, 0.012, 0.33, '#6b7479'); // drop rods to the ceiling
@@ -1144,8 +1144,8 @@ function furnishLobby(r) {
   if (r.code === 'R.037') { // entrance hall: welcome sign, trophy cabinet, AED, seating, entrance matting
     put('beam3', 44.2, r.y, -12.2, Math.PI);
     plant(40.2, r.y, -13.4, 1.3); plant(40.2, r.y, -7.5, 1.3);
-    fg(44.7, r.y + 1.7, -10.4, 0.03, 0.9, 1.6, 0, '#2a3f5a');
-    signQuad(screenCell('welcome'), 44.67, r.y + 1.7, -10.4, Math.PI, 1.55, 0.86, 'lit');
+    fg(44.785, r.y + 1.7, -10.4, 0.03, 0.9, 1.6, 0, '#2a3f5a');
+    signQuad(screenCell('welcome'), 44.755, r.y + 1.7, -10.4, Math.PI, 1.55, 0.86, 'lit');
     put('trophyCab', 39.56, r.y, -9.6, 0);
     put('aed', 39.56, r.y + 1.0, -12.85, 0); // on the solid wall beside the glazed doors (it hung in front of the glass)
     signQuad(safetyCell('aed'), 39.58, r.y + 1.75, -12.85, 0, 0.3, 0.3);
