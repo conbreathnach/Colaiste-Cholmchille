@@ -133,10 +133,12 @@ def sample_sub(D2, org, lon, lat):
     return ndi.map_coordinates(D2, [row.ravel(), col.ravel()], order=1, mode='nearest').reshape(np.shape(lon))
 
 def lake_fix(h, X, Z, lk, sea, d, skip_sub=('river', 'stream', 'canal')):
-    """lakes flat at their median level, land beside them above it. h in metres OD. lk: [(idx, geom)]"""
-    for i, g in lk:
-        sub = LAKES_META[i][0]
-        if sub in skip_sub: continue
+    """lakes flat at their median level, land beside them above it. h in metres OD. lk: [(idx, geom)]
+    All shores are raised first and all lake surfaces set afterwards, so a neighbouring shore cannot lift part of a lake."""
+    flat = []
+    still = [g for i, g in lk if LAKES_META[i][0] not in skip_sub]
+    for g in shapely.get_parts(shapely.union_all(still)):          # overlapping outlines are one lake with one level
+        if g.geom_type != 'Polygon': continue
         x0, z0, x1, z1 = g.bounds
         i0, i1 = max(int((x0 - 80 - X[0, 0]) / d), 0), min(int((x1 + 80 - X[0, 0]) / d) + 2, X.shape[1])
         j0, j1 = max(int((z0 - 80 - Z[0, 0]) / d), 0), min(int((z1 + 80 - Z[0, 0]) / d) + 2, Z.shape[0])
@@ -149,10 +151,11 @@ def lake_fix(h, X, Z, lk, sea, d, skip_sub=('river', 'stream', 'canal')):
         else:
             rp = g.representative_point(); lev = float(np.interp(0, [0], [np.median(sub_h[dist < d * 1.5])])) if (dist < d * 1.5).any() else None
         if lev is None: continue
-        if (sea is not None) and lev < 1.0: continue
-        sub_h[ins] = lev
+        if lev < 1.0 and sea is not None and g.intersects(sea): lev = 0.0       # tidal: at sea level
+        flat.append((sub_h, ins, lev))
         ring = (~ins) & (dist < 80)
         sub_h[ring] = np.maximum(sub_h[ring], lev + 0.1 + 0.015 * dist[ring])
+    for sub_h, ins, lev in flat: sub_h[ins] = lev          # sub_h is a view of h
     return h
 
 # ---------------- main ----------------
@@ -165,9 +168,6 @@ def cached_water(S, L, name, b, d, margin, min_area, step):
     else:
         xs, zs = grid_xz(b, d); X, Z = np.meshgrid(xs, zs); sd, _ = signed_dist(X, Z, W, step); np.savez_compressed(p, sd=sd)
     return sd, sea, lk
-
-def make_dem(M, S, L, name, b, d, step, sdsea=None):
-    pass
 
 def main():
     global LAKES_META
@@ -205,9 +205,9 @@ FARW = 0.7
 FARCLAMP = 200
 def finish(h, X, Z, sea, lk, d):
     """make DEM and vectors consistent. h metres OD"""
-    h = lake_fix(h.copy(), X, Z, lk, sea, d)
     sd, _ = signed_dist(X, Z, sea, 1.0 if d <= 20 else 2.0)
-    land = sd > 0
-    h = np.where(land, np.maximum(h, 0.2 + 0.02 * np.minimum(sd, 30)), 0.0)
+    h = np.where(sd > 0, np.maximum(h, 0.2 + 0.02 * np.minimum(sd, 30)), 0.0)
+    h = lake_fix(h, X, Z, lk, sea, d)
+    h[sd <= 0] = 0.0
     return h
 if __name__ == '__main__': main()
