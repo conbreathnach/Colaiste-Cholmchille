@@ -37,8 +37,13 @@ const pickOf = (R, l) => l[Math.floor(R() * l.length)];
 function planHouse(b, i) {
   const f = fitFootprint(b.p), R = mulberry32(i * 7919 + 13), H = { i, kind: b.k, name: b.n, area: f.area, U: f.U, rects: f.rects }, M = f.rects[0];
   for (let pass = 0; pass < 2; pass++) { // a few outlines on the map touch a road by some decimetres: move them clear of it
-    let hit = 0, mx = 0, mz = 0; for (const r of f.rects) for (const [u, v] of [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1], [(r.u0 + r.u1) / 2, r.v0], [(r.u0 + r.u1) / 2, r.v1], [r.u0, (r.v0 + r.v1) / 2], [r.u1, (r.v0 + r.v1) / 2]]) { const [x, z] = toWorld(H, u, v), q = roadNear(x, z, 8, 3); if (q && q.hw + 0.7 - q.d > hit) { hit = q.hw + 0.7 - q.d; const c = toWorld(H, (M.u0 + M.u1) / 2, (M.v0 + M.v1) / 2), l = Math.hypot(c[0] - q.x, c[1] - q.z) || 1; mx = (c[0] - q.x) / l; mz = (c[1] - q.z) / l; } }
-    if (!hit) break; const du = (mx * f.U[0] + mz * f.U[1]) * (hit + 0.1), dv = (mz * f.U[0] - mx * f.U[1]) * (hit + 0.1); for (const r of f.rects) { r.u0 += du; r.u1 += du; r.v0 += dv; r.v1 += dv; }
+    let hit = 0, mx = 0, mz = 0; const at = []; for (const r of f.rects) { const nu = Math.ceil((r.u1 - r.u0) / 4), nv = Math.ceil((r.v1 - r.v0) / 4); for (let k = 0; k <= nu; k++) for (const v of [r.v0, r.v1]) at.push([lerp(r.u0, r.u1, k / nu), v]); for (let k = 1; k < nv; k++) for (const u of [r.u0, r.u1]) at.push([u, lerp(r.v0, r.v1, k / nv)]); }
+    for (const [u, v] of at) { const [x, z] = toWorld(H, u, v), q = roadNear(x, z, 8); if (q && q.hw + 0.7 - q.d > hit) { hit = q.hw + 0.7 - q.d; const c = toWorld(H, (M.u0 + M.u1) / 2, (M.v0 + M.v1) / 2), l = Math.hypot(c[0] - q.x, c[1] - q.z) || 1; mx = (c[0] - q.x) / l; mz = (c[1] - q.z) / l; } }
+    if (!hit || hit > 4) break; const du = (mx * f.U[0] + mz * f.U[1]) * (hit + 0.1), dv = (mz * f.U[0] - mx * f.U[1]) * (hit + 0.1); for (const r of f.rects) { r.u0 += du; r.u1 += du; r.v0 += dv; r.v1 += dv; }
+  }
+  for (const r of f.rects) for (let u = r.u0; u <= r.u1 + 0.01; u += Math.max(1, (r.u1 - r.u0) / Math.ceil((r.u1 - r.u0) / 3))) for (let v = r.v0; v <= r.v1 + 0.01; v += Math.max(1, (r.v1 - r.v0) / Math.ceil((r.v1 - r.v0) / 3))) { // what still stands in a road is cut back to its edge
+    const q = roadNear(...toWorld(H, u, v), 5); if (!q || q.d > q.hw + 0.35) continue; const m = q.hw + 0.4, a = q.x * f.U[0] + q.z * f.U[1], b = q.z * f.U[0] - q.x * f.U[1], cut = [a + m - r.u0, r.u1 - a + m, b + m - r.v0, r.v1 - b + m], k = cut.indexOf(Math.min(...cut)); if (cut[k] <= 0 || cut[k] > (k < 2 ? r.u1 - r.u0 : r.v1 - r.v0) * 0.45) continue;
+    if (k === 0) r.u0 += cut[0]; else if (k === 1) r.u1 -= cut[1]; else if (k === 2) r.v0 += cut[2]; else r.v1 -= cut[3];
   }
   let cx = 0, cz = 0; for (const r of f.rects) { const [x, z] = toWorld(H, (r.u0 + r.u1) / 2, (r.v0 + r.v1) / 2), a = (r.u1 - r.u0) * (r.v1 - r.v0); cx += x * a; cz += z * a; r.area = a; } const s = f.rects.reduce((t, r) => t + r.area, 0); H.cx = cx / s; H.cz = cz / s;
   // the levels: floor at the highest side, walls down below the lowest one (and below the coarser ground of the far view)
@@ -292,6 +297,7 @@ const down = (mb, p) => { let k = 0; for (let i = 0, j = p.length - 1; i < p.len
 function sill(mb, x, z, w, a, y0, y1, d) { const l = [x - w.dx * a, z - w.dz * a], r = [x + w.dx * a, z + w.dz * a], L = [l[0] + w.nx * d, l[1] + w.nz * d], Q = [r[0] + w.nx * d, r[1] + w.nz * d]; mb.wall(...L, ...Q, y0, y1); mb.wall(...l, ...L, y0, y1); mb.wall(...Q, ...r, y0, y1); roofFace(mb, [[l[0], y1, l[1]], [r[0], y1, r[1]], [Q[0], y1, Q[1]], [L[0], y1, L[1]]]); down(mb, [[l[0], y0, l[1]], [r[0], y0, r[1]], [Q[0], y0, Q[1]], [L[0], y0, L[1]]]); }
 // a car standing on the ground, turned by its direction (dx, dz)
 function standCar(mb, x, z, dx, dz, col) {
+  blockBox(x, z, dx, dz, 2.13, 0.88);
   const y = groundHeight(x, z) + 0.035, sl = (groundHeight(x + dx * 1.4, z + dz * 1.4) - groundHeight(x - dx * 1.4, z - dz * 1.4)) / 2.8, P = (s, t, h) => [x + dx * s - dz * t, y + h + s * sl, z + dz * s + dx * t];
   const loft = (rings, cap) => { for (let k = 0; k < rings.length - 1; k++) for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; mb.face([rings[k][j], rings[k][i], rings[k + 1][i], rings[k + 1][j]], 2); } if (cap) roofFace(mb, rings[rings.length - 1]); }, ring = (s0, s1, w, h) => [P(s0, -w, h), P(s1, -w, h), P(s1, w, h), P(s0, w, h)];
   mb.set(col, NL.plain); loft([ring(-2.05, 2.08, 0.82, 0.24), ring(-2.12, 2.14, 0.88, 0.6), ring(-2.0, 2.0, 0.84, 0.93)], true); mb.set('#1d252c', NL.plain); loft([ring(-1.75, 1.0, 0.78, 0.93), ring(-1.2, 0.35, 0.64, 1.42)], false); mb.set(col, NL.plain); loft([ring(-1.2, 0.35, 0.64, 1.42), ring(-1.15, 0.28, 0.6, 1.47)], true);
