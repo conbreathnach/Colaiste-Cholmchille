@@ -365,7 +365,8 @@ function buildFloorsCeilings() {
       // thresholds of free-standing (screen) doors lie on a corridor floor: lift them clear of it
       const lift = f.room === 'door' && L.floors.some((q) => q.room !== 'door' && Math.abs(q.y - f.y) < 0.01 && q.rect[0] < x1 && q.rect[1] > x0 && q.rect[2] < z1 && q.rect[3] > z0) ? 0.004 : 0;
       quadUp(P.g(fin[1]), x0, x1, z0, z1, f.y + lift);
-      P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
+      const e = f.room === 'door' ? 0.006 : 0;   // the slab under a threshold stays behind the wall faces over the door below
+      P.g('f:slab').box(x0 + e, x1 - e, f.y - 0.3, f.y - 0.005, z0 + e, z1 - e, undefined, { top: false, bottom: f.y > 1.0 });
     }
     for (const c of L.ceils) {
       const fin = finishOf(c.type);

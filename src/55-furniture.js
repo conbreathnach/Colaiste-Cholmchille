@@ -355,7 +355,24 @@ function furnishLab(r) {
   if (sideS) { const run = freeRuns(r, sideS, { top: 2.4, min: 1.2 })[0]; wallSign(r, sideS, (run[0] + run[1]) / 2, F.y + 1.75, periodicCell(), 1.1, 0.68); }
 }
 function furnishPrep(r) {
-  if (r.code === 'R.126b') return; // the part of the science prep beside the chemical store: kept clear, the corridor door opens into it
+  if (r.code === 'R.126b') { // plan: beside the chemical store tall cupboards and the fridge, opposite the wet bench
+    for (const z of [-36.32, -35.27]) atWall(r, 'x0', z, 'cupboard', r.y, null, [0.72, 1, 1.04]);
+    atWall(r, 'x0', -34.45, 'labFridge', r.y);
+    for (const z of [-36.24, -35.04]) { const p = atWall(r, 'x1', z, 'labBench', r.y); put('labSink', p.x, r.y, p.z, p.rot); }
+    return;
+  }
+  if (r.code === 'R.126') { // plan: cupboards along two walls, storage island ending at the fume cupboard, trolley table, low unit and acid cabinet beside the lab door
+    const y = r.y, X = 40.02;
+    for (const z of [-31.51, -30.43]) atWall(r, 'x0', z, 'cupboard', y, null, [0.78, 1, 1.06]);
+    atWall(r, 'z1', 39.05, 'cupboard', y, null, [0.7, 1, 1]);
+    for (const z of [-32.03, -31.3]) for (const rot of [0, Math.PI]) put('lowCupboard', X, y, z, rot, null, [0.8, 1, 0.73]);
+    put('lowCupboard', X, y, -30.57, Math.PI, null, [0.8, 1, 0.73]); put('cupboard', X, y, -29.71, Math.PI, null, [0.8, 1, 0.98]);
+    atWall(r, 'z1', 40.62, 'fumeCupboard', y, null, [0.8, 1, 0.67]);
+    atWall(r, 'x1', -33.2, 'lowCupboard', y, null, [0.85, 1, 0.7]); atWall(r, 'z1', 42.88, 'coshh', y, null, [1, 1, 0.6]);
+    table(41.9, y, -31.45, 1.5, 0.9, Math.PI / 2, '#30363b', 0.9);
+    atWall(r, 'x0', -32.4, 'eyewash', y + 1.2); atWall(r, 'x0', -32.4, 'fireBlanket', y + 1.7);
+    return;
+  }
   const F = roomFrame(r), doors = doorPts(r);
   if (/Technology|Wood/i.test(r.name)) return furnishMachining(r);
   // science preparation room: fume cupboard (ducted above the roof), benching, sink, fridge, glassware (SDG 02-03 7.10)
@@ -374,6 +391,12 @@ function furnishPrep(r) {
 }
 function furnishChemStore(r) {
   const F = roomFrame(r);
+  if (r.code === 'R.127s') { // plan: open shelves round two walls, two cabinets opposite
+    for (const z of [-36.05, -34.95]) atWall(r, 'x0', z, 'shelving', r.y, null, [0.6, 1, 1.07]);
+    atWall(r, 'z0', 38.72, 'shelving', r.y, null, [0.54, 1, 1.07]);
+    for (const z of [-36.27, -35.63]) atWall(r, 'x1', z, 'coshh', r.y, null, [0.77, 1, 0.7]);
+    return;
+  }
   const sides = ['x0', 'x1', 'z0', 'z1'];
   let placedCosh = false;
   for (const s of sides) {
@@ -876,11 +899,12 @@ function furnishDrawnWC(r, T) {
     const S = side(r, T.wall), [nx, nz] = facing(S.rot), ux = S.alongX ? 1 : 0, uz = 1 - ux, D = Math.abs(T.front - S.c), t = T.t || 0.05;
     const slab = (a0, a1, d, dd, y0, y1) => { if (a1 - a0 > 0.02) { const [x, z] = S.at((a0 + a1) / 2, d); put('cubWall', x, y0, z, 0, COL, S.alongX ? [a1 - a0, y1 - y0, dd] : [dd, y1 - y0, a1 - a0]); } };
     const first = T.cubs[0][0], last = T.cubs[T.cubs.length - 1][1];
-    fb(...P2(S.at((first + last) / 2, 0.0975), y + 0.5575), 0.195, 1.115, last - first, S.rot, OFF); // duct behind the pans, right through
+    const duct = [first, ...T.cubs.flatMap((q) => [q[2] - 0.42, q[2] + 0.42]), last]; // duct panel between the pans (each pan brings its own piece)
+    for (let k = 0; k < duct.length; k += 2) if (duct[k + 1] - duct[k] > 0.01) fb(...P2(S.at((duct[k] + duct[k + 1]) / 2, 0.1), y + 0.56), 0.2, 1.12, duct[k + 1] - duct[k], S.rot, OFF);
     for (const [A0, A1, pan, hinge, edge, out] of T.cubs) {
       const lo = Math.min(hinge, edge), hi = Math.max(hinge, edge), sg = Math.sign(edge - hinge), ja = out ? 0.3 : 0.55;
       if (A0 > first) slab(A0 - t / 2, A0 + t / 2, D / 2, D, y, top);
-      slab(A0, lo, D, 0.05, y, top); slab(hi, A1, D, 0.05, y, top); slab(lo, hi, D, 0.05, y + 2.05, top);
+      slab(A0, lo, D, 0.05, y, top); slab(hi, A1, D, 0.05, y, top); fb(...P2(S.at((lo + hi) / 2, D), (y + 2.05 + top) / 2), 0.05, top - y - 2.05, hi - lo, S.rot, COL);
       const k = out ? 1 : -1, lx = ux * sg * Math.cos(ja) + k * nx * Math.sin(ja), lz = uz * sg * Math.cos(ja) + k * nz * Math.sin(ja);
       put('cubDoor', ...P2(S.at(hinge, D), y + 0.12), Math.atan2(lx, lz), '#5f8f8a', [1, 0.97, (hi - lo) / 0.8]);
       put('wc', ...P2(S.at(pan, 0), y), S.rot);
@@ -895,7 +919,7 @@ function furnishDrawnWC(r, T) {
   }
   if (T.pan) { // staff cubicle: the room itself is the cubicle
     const [s, a, w] = T.pan, S = side(r, s), W = side(r, w), sg = Math.sign(W.c - a), rot = away(S.alongX ? -sg : 0, S.alongX ? 0 : -sg);
-    fb(...P2(S.at((S.a0 + S.a1) / 2, 0.0975), y + 0.5575), 0.195, 1.115, S.a1 - S.a0, S.rot, OFF);
+    for (const [q0, q1] of [[S.a0, a - 0.42], [a + 0.42, S.a1]]) if (q1 - q0 > 0.01) fb(...P2(S.at((q0 + q1) / 2, 0.1), y + 0.56), 0.2, 1.12, q1 - q0, S.rot, OFF); // duct panel beside the pan
     put('wc', ...P2(S.at(a, 0), y), S.rot);
     put('rollHolder', ...P2(S.at(W.c, 0.65), y + 0.7), rot); put('hooks', ...P2(S.at(W.c, 1.35), y + 1.6), rot, null, [1, 1, 0.3]);
     put('sanBin', ...P2(S.at(a - sg * 0.38, 0.2), y), S.rot);
@@ -1211,12 +1235,12 @@ function furnishMeditation(r) { // yoga / dance / meditation: full mirror wall, 
 function furnishLobby(r) {
   if (r.code === 'R.037') { // entrance hall: welcome sign, trophy cabinet, AED, seating, entrance matting
     put('beam3', 44.2, r.y, -12.2, Math.PI);
-    plant(40.2, r.y, -13.4, 1.3); plant(40.2, r.y, -7.5, 1.3);
+    plant(44.25, r.y, -13.55, 1.2); plant(40.2, r.y, -7.5, 1.3);
     fg(44.7, r.y + 1.7, -10.4, 0.03, 0.9, 1.6, 0, '#2a3f5a');
     signQuad(screenCell('welcome'), 44.67, r.y + 1.7, -10.4, Math.PI, 1.55, 0.86, 'lit');
     put('trophyCab', 39.56, r.y, -9.6, 0);
-    put('aed', 39.56, r.y + 1.0, -12.85, 0); // on the solid wall beside the glazed doors (it hung in front of the glass)
-    signQuad(safetyCell('aed'), 39.58, r.y + 1.75, -12.85, 0, 0.3, 0.3);
+    put('aed', 39.7, r.y + 1.0, -13.35, 0); // on the thick end of the wall to the hall
+    signQuad(safetyCell('aed'), 39.72, r.y + 1.75, -13.35, 0, 0.3, 0.3);
     put('matting', 42.1, r.y, -7.6, 0, null, [3.2, 1, 1.6]);
   }
   if (r.code === 'ER.013') { // reception / general office: counter with hatches, desk, CCTV and door-entry (SDG 02-03 8.2)
@@ -1232,7 +1256,7 @@ function furnishLobby(r) {
 function furnishAtrium(r) {
   const [x0, x1, z0, z1] = r.rect, y = r.y, doors = doorPts(r);
   if (r.code === 'R.001a') { // plan: counter along the servery wall below the hatch, queue rail, two rows of dining tables
-    put('servery', 39.9, y, -33.05, 0, null, [0.8, 1, 1]);
+    put('servery', x0, y, -33.05, 0);
     fb(39.9, y + 0.45, -36.0, 0.56, 0.9, 2.2, 0, '#d9d6cf'); fb(39.9, y + 0.92, -36.0, 0.64, 0.04, 2.24, 0, '#c8ced2');
     for (let z = -36.2; z < -31.5; z += 1.4) { fb(41.35, y + 0.95, z, 0.05, 0.05, 1.2, 0, '#c8ced2'); fc(41.35, y + 0.48, z - 0.6, 0.025, 0.96, '#c8ced2'); }
     put('drinksFridgeBody', 39.62, y, -29.3, 0); put('drinksFridge', 39.62, y, -29.3, 0);
