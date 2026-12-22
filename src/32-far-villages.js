@@ -119,7 +119,7 @@ async function loadFarVillages() {
   // meshes
   const add = (g, vert, frag, name, order, o) => {
     g.boundingSphere = new THREE.Sphere(V3(0, 0, 0), 1e6); const mat = new THREE.ShaderMaterial(Object.assign({ name, uniforms: V.U, vertexShader: vert, fragmentShader: frag, fog: false }, o));
-    const mesh = o.points ? new THREE.Points(g, mat) : new THREE.Mesh(g, mat); mesh.name = name; mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.renderOrder = order; FAR.scene.add(mesh); return mesh;
+    const mesh = o.points ? new THREE.Points(g, mat) : new THREE.Mesh(g, mat); mesh.name = name; mesh.frustumCulled = false; mesh.raycast = () => {}; mesh.renderOrder = order; mesh.visible = false; FAR.scene.add(mesh); return mesh;
   };
   const inst = (arr, size) => { const a = new THREE.InstancedBufferAttribute(arr, size); a.setUsage(THREE.DynamicDrawUsage); return a; }, blend = { transparent: true, depthWrite: false };
   const gh = houseGeometry(); gh.setAttribute('aPos', V.hP = inst(new Float32Array(V.capH * 3), 3)); gh.setAttribute('aBox', V.hQ = inst(new Int16Array(V.capH * 4), 4)); gh.instanceCount = 0;
@@ -129,7 +129,7 @@ async function loadFarVillages() {
   V.rMesh = add(gr, ROAD_VERT, ROAD_FRAG, 'far_roads', 1, Object.assign({ side: THREE.DoubleSide }, blend));
   const gd = new THREE.BufferGeometry(), step = IS_TOUCH ? 3 : 1; let D = P; if (step > 1) { D = new Float32Array(Math.floor(n / step) * 3); for (let k = 0; k < D.length / 3; k++) for (let i = 0; i < 3; i++) D[k * 3 + i] = P[k * step * 3 + i]; }
   gd.setAttribute('position', new THREE.BufferAttribute(D, 3)); V.dMesh = add(gd, DOT_VERT, DOT_FRAG, 'far_house_dots', 2, Object.assign({ points: true }, blend));
-  V.ready = true;
+  await renderer.compileAsync(FAR.scene, FAR.camera); V.dMesh.visible = V.ready = true; // drawn once the shaders are ready
 }
 HOOK.world.push(loadFarVillages);
 
