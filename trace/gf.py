@@ -28,7 +28,7 @@ SPACES = [
     # ---------- east wing ----------
     ('R.017', 'Engineering', 'workshop', 0.05, 7.65, -47.90, -27.90),
     ('R.018', 'Technology prep', 'prep', 0.05, 7.65, -27.60, -20.00),
-    ('R.019', 'Construction studies', 'workshop', 0.05, 7.65, -19.70, -0.12),
+    ('R.019', 'Construction studies', 'workshop', 0.05, 7.65, -19.70, -0.10),
     ('R.035', 'Corridor', 'corridor', 7.95, 10.25, -44.00, -4.60),
     ('R.035p', 'Porch', 'porch', 8.00, 10.25, -47.05, -44.20),     # lobby between two pairs of doors; open recess beyond (plan: PITCH ACCESS)
     # ---------- core column ----------
@@ -49,13 +49,13 @@ SPACES = [
     ('R.014', 'Boiler room', 'plant', 34.35, 39.15, -49.20, -44.70),
     ('R.013', 'GP room store', 'store', 34.25, 39.25, -44.30, -39.80),
     ('R.013h', 'Hoist cupboard', 'store', 38.45, 39.25, -41.10, -39.80),
-    ('R.026', 'Changing lobby', 'corridor', 15.88, 18.17, -37.17, -29.20),     # open to the corridor
-    ('R.026n', 'Drinking water', 'corridor', 14.95, 15.88, -34.00, -32.15),     # niche between the two toilets
+    ('R.026', 'Changing lobby', 'corridor', 15.85, 18.20, -37.15, -29.20),     # open to the corridor
+    ('R.026n', 'Drinking water', 'corridor', 14.95, 15.85, -34.00, -32.15),     # niche between the two toilets
     ('R.028', 'Visitor shower / changing', 'wc', 18.45, 21.10, -36.90, -33.45),
     ('R.029', 'Tutor shower / changing', 'wc', 21.40, 24.00, -36.90, -33.45),
-    ('R.027', 'PE tutor control room', 'office', 18.50, 22.33, -31.45, -29.20),
-    ('R.027l', 'Changing lobby', 'corridor', 18.17, 26.05, -33.15, -31.70),
-    ('R.030', 'Changing suite 1', 'changing', 24.32, 33.90, -36.90, -33.20),
+    ('R.027', 'PE tutor control room', 'office', 18.50, 22.35, -31.45, -29.20),
+    ('R.027l', 'Changing lobby', 'corridor', 18.20, 26.05, -33.15, -31.70),
+    ('R.030', 'Changing suite 1', 'changing', 24.30, 33.90, -36.90, -33.20),
     ('R.031', 'Changing suite 2', 'changing', 26.35, 33.90, -32.90, -29.20),
     ('R.031l', 'Changing suite 2 entrance', 'changing', 22.65, 26.35, -31.40, -29.20),     # open to the suite
     ('R.003', 'Store', 'store', 34.25, 36.50, -36.85, -34.50),
@@ -133,7 +133,7 @@ SPACES = [
 INNER = [
     (6.75, 7.65, -16.30, -16.10), (58.25, 58.90, -33.65, -33.45),         # end walls of the timber racks (Construction Studies) and of the tall units (music)
     (14.00, 14.95, -34.27, -31.93), (14.95, 15.60, -34.27, -34.00), (14.95, 15.60, -32.15, -31.93),     # duct and niche between the toilets
-    (17.95, 18.17, -37.17, -35.42),                                       # nib at the changing lobby
+    (17.95, 18.20, -37.15, -35.40),                                       # nib at the changing lobby
     (24.32, 26.05, -33.45, -33.20), (26.05, 26.35, -34.52, -33.20),       # suite 1: entrance wall and privacy wall
     (24.05, 24.32, -29.80, -29.20),                                       # suite 2: nib beside the hall door
     (31.00, 31.30, -36.90, -35.65), (31.00, 31.30, -34.45, -33.20), (31.00, 31.30, -32.90, -31.65), (31.00, 31.30, -30.33, -29.20),     # in front of the showers
