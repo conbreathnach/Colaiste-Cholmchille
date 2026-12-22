@@ -1171,7 +1171,7 @@ function furnishAtrium(r) {
     for (let z = -35.3; z < -29.6; z += 1.4) { fb(42.0, y + 0.95, z, 0.05, 0.05, 1.2, 0, '#c8ced2'); fc(42.0, y + 0.48, z - 0.6, 0.025, 0.96, '#c8ced2'); }
     put('drinksFridgeBody', 39.62, y, -35.6, 0); put('drinksFridge', 39.62, y, -35.6, 0);
     for (const x of [43.4, 45.6]) for (let z = -35.6; z < -31; z += 2.4) {
-      table(x, y, z, 0.75, 2.0, Math.PI / 2, '#f1ece0');
+      table(x, y, z, 2.0, 0.75, Math.PI / 2, '#f1ece0');
       for (const s of [-1, 1]) for (const k of [-0.6, 0.6]) { put('stool', x + s * 0.55, y, z + k, 0, '#2e8b57', 0.75); SEATS.push({ x: x + s * 0.55, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, stool: true }); }
     }
     put('bins3', 46.5, y, -29.8, -Math.PI / 2);

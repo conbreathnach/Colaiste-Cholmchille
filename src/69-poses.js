@@ -331,6 +331,24 @@ function propTop(x, z, lo, hi) {
   }
   return best;
 }
+// is a point inside a solid part of the furniture? (surfaces above it, counted with their direction, so overlapping solids are right)
+function solidAt(x, y, z, skip) {
+  for (const it of SITMAP.get(Math.floor(x / 2) * 4099 + Math.floor(z / 2)) || []) {
+    if (skip && skip.test(it.name)) continue;
+    const g = PROP.defs[it.name].geo, B = g.boundingBox, S = Array.isArray(it.s) ? it.s : [it.s, it.s, it.s], c = Math.cos(it.rot), s = Math.sin(it.rot), dx = x - it.x, dz = z - it.z, a = (dx * c - dz * s) / S[0], b = (dx * s + dz * c) / S[2], h = (y - it.y) / S[1];
+    if (a < B.min.x || a > B.max.x || b < B.min.z || b > B.max.z || h < B.min.y || h > B.max.y) continue;
+    const P = g.attributes.position.array, I = g.index.array; let n = 0;
+    for (let t = 0; t < I.length; t += 3) {
+      const i = I[t] * 3, j = I[t + 1] * 3, k = I[t + 2] * 3, x0 = P[i], z0 = P[i + 2], x1 = P[j] - x0, z1 = P[j + 2] - z0, x2 = P[k] - x0, z2 = P[k + 2] - z0, D = x1 * z2 - x2 * z1;
+      if (Math.abs(D) < 1e-9) continue;
+      const u = ((a - x0) * z2 - x2 * (b - z0)) / D, v = (x1 * (b - z0) - (a - x0) * z1) / D; if (u < 0 || v < 0 || u + v > 1) continue;
+      if (P[i + 1] + u * (P[j + 1] - P[i + 1]) + v * (P[k + 1] - P[i + 1]) > h) n += D < 0 ? 1 : -1;
+    }
+    if (n > 0) return true;
+  }
+  return false;
+}
+const OWN_SEAT = /stool|chair|swivel|bench|beam|bag/i; // what the leg room test looks through
 // what a sitter has under and in front of them, in metres from the floor and from the middle of the seat
 function seatInfo(s) {
   const h = s.h + Math.PI / 2, fx = Math.sin(h), fz = Math.cos(h), I = { h, top: 0, desk: 0, edge: 0, ring: 0, free: 0.7 };
@@ -338,6 +356,9 @@ function seatInfo(s) {
   for (let d = 0.2; d < 0.75; d += 0.03) { const t = propTop(s.x + fx * d, s.z + fz * d, s.y + I.top + 0.18, s.y + I.top + 0.42); if (t !== null) { I.desk = t - s.y; I.edge = d; break; } }
   if (I.desk) for (const d of [0.22, 0.32, 0.42]) if (propTop(s.x + fx * (I.edge + d), s.z + fz * (I.edge + d), s.y + I.desk + 0.2, s.y + I.desk + 0.7) !== null) I.screen = true; // a computer stands on it
   if (s.stool && I.top > 0.55) I.ring = 0.252;
+  const hit = (d, q, y) => solidAt(s.x + fx * d + fz * q, s.y + y, s.z + fz * d - fx * q, OWN_SEAT);
+  if (!s.bench) for (let d = 0.22; d < 0.6 && I.free > 0.6; d += 0.02) for (const q of [-0.12, 0.12]) for (const y of [0.14, 0.36, I.top + 0.09]) if (hit(d, q, y)) I.free = d; // room for the knees
+  I.tight = hit(0.36, -0.27, 0.5) || hit(0.36, 0.27, 0.5) || hit(0.36, -0.36, 0.5) || hit(0.36, 0.36, 0.5); // a drawer unit or side panel beside them
   return I;
 }
 // pupil or teacher on a seat: hips on it, thighs along it, feet on the floor (or the ring of a high stool), hands on the desk or lap
@@ -345,17 +366,19 @@ function sitPose(p, I, style) {
   const u = 1 / p.s, o = p.o = newPose({ hk: p.hk }), top = I.top * u, desk = I.desk * u, edge = I.edge * u, skirt = p.bodySit.includes('Skirt'), g = p.i * 1.7, jit = (k, a) => a * Math.sin(g * k + k), stool = I.ring > 0;
   let hz = (stool ? -0.01 : I.bench ? -0.03 : -0.058) * u, lean = 4 + jit(3, 3);
   const small = clamp((I.top - 0.44 * p.s) / 0.06, 0, 1); if (!stool) hz += small * 0.03; // short legs: a little further forward
+  const turn = I.free * u < hz + LIMB.th + 0.06 ? (I.turn || (p.i % 2 ? 1 : -1)) * clamp(Math.acos(clamp((I.free * u - 0.13) / 0.4, 0, 1)), 0.6, 1.25) : 0; // no room for the knees: sits side-on, one arm on the bench
   const hy = top + 0.082; o.shin = stool ? 1 : clamp((hy - 0.03 - LIMB.an) / LIMB.sn, 1, 1.05);
   for (const s of [1, -1]) { // legs
-    const B = s > 0 ? o.l : o.r, out = skirt ? 0.03 + jit(5 + s, 0.012) : 0.075 + jit(4 + s, 0.05), sl = LIMB.sn * o.shin;
+    const B = s > 0 ? o.l : o.r, out = skirt ? 0.03 + jit(5 + s, 0.012) : turn || I.tight ? 0.03 + jit(4 + s, 0.015) : 0.075 + jit(4 + s, 0.05), sl = LIMB.sn * o.shin;
     if (stool) { B.a = [s * (0.085 + out * 0.3), I.ring * u + LIMB.an, 0.205 * u + jit(6 + s, 0.012)]; B.p = [s * (out * 1.3), 0.6, 1]; B.yaw = 8; continue; }
     const tilt = (8 + jit(7 + s * 2, 17) - small * 6) * RAD, kz = hz + Math.sqrt(LIMB.th ** 2 - out * out) * 0.996, ky = Math.max(LIMB.an + sl * Math.cos(tilt), hy - 0.034), ay = ky - sl * Math.cos(tilt), up = clamp((ay - LIMB.an) / 0.135, 0, 0.9);
-    B.a = [s * (p.T.hp + out), LIMB.an * Math.cos(up) + 0.13 * Math.sin(up), kz + sl * Math.sin(tilt)]; B.pitch = up / RAD; B.p = [s * 0.12, 1, 0.55]; B.yaw = skirt ? 3 : 8 + jit(9 + s, 5);
+    B.a = [s * (p.T.hp + out), LIMB.an * Math.cos(up) + 0.13 * Math.sin(up), kz + sl * Math.sin(tilt)]; B.a[0] = s * Math.min(Math.abs(B.a[0]), 0.115 + 0.9 * Math.max(0, B.a[2] - 0.29)); B.pitch = up / RAD; B.p = [s * 0.12, 1, 0.55]; B.yaw = skirt ? 3 : 8 + jit(9 + s, 5);
   }
   o.hip = [0, hy, hz]; p.style = style;
   const lap = (s) => arm({ w: [s * (0.085 + (skirt ? 0 : 0.02)), hy + 0.112, hz + 0.25], p: [s * 1, -0.35, -0.5], f: [-s * 0.45, -0.28, 0.85], n: [0, -1, -0.15] });
   const onDesk = (s, x, dz, turn) => arm({ w: [s * x, desk + 0.036 * u ** 0.5, edge + dz], ey: desk + 0.047, f: [-s * Math.sin(turn * RAD), -0.09, Math.cos(turn * RAD)], n: [0, -1, 0] });
   let yaw = 0, nod = 6, held = 0;
+  if (style === 'back' && stool) style = 'listen';
   if (!I.desk || style === 'back') {
     lean = I.desk ? -3 : stool || I.bench ? 7 : 1; o.L = lap(1); o.R = lap(-1);
     if (style === 'phone') { held = heldId.phone; o.R = arm({ w: [-0.04, hy + 0.27, hz + 0.27], p: [-0.8, -1, 0], f: [0.3, 0.65, 0.5], n: [0.45, 0.5, -0.7] }); o.L = arm({ w: [0.06, hy + 0.255, hz + 0.26], p: [0.8, -1, 0], f: [-0.5, 0.55, 0.5], n: [-0.5, 0.5, -0.6] }); nod = 30; lean += 4; }
@@ -373,10 +396,17 @@ function sitPose(p, I, style) {
     const cy = hy + 0.03 + 0.145 + 0.415 * Math.cos(lean * RAD) + 0.012, cz = hz + 0.415 * Math.sin(lean * RAD) + 0.05;
     o.L.w = [0.06, cy - 0.115, cz + 0.075]; o.chest[2] = -3;
   }
+  if (turn) { // arms and eyes stay with the bench while hips and knees turn away from it
+    const c = Math.cos(turn), n = Math.sin(turn), back = (v) => { const x = v[0]; v[0] = x * c - v[2] * n; v[2] = v[2] * c + x * n; }, near = turn > 0 ? 'R' : 'L', far = turn > 0 ? 'L' : 'R';
+    p.h = I.h + turn;
+    if (I.desk) for (const k of ['L', 'R']) if (k === near || style === 'write' || style === 'keys') { back(o[k].w); back(o[k].f); back(o[k].n); if (o[k].p) back(o[k].p); } else o[k] = lap(k === 'L' ? 1 : -1);
+    if (style === 'chin') o[near] = Object.assign(onDesk(near === 'L' ? 1 : -1, 0.04, 0.1, 30)), back(o[near].w), back(o[near].f);
+    const w = -turn / RAD; o.chest[0] += w * 0.5; o.head[0] = clamp(o.head[0] + w * 0.86, -76, 76); o.chest[1] = 5 + jit(3, 2); p.side = turn;
+  }
   o.base = { head: [...o.head], chest: [...o.chest], R: o.R.w && [...o.R.w], L: o.L.w && [...o.L.w] };
   p.held = held; FIG.W[p.i * WHO_W * 4 + 3] = held; if (held) FIG.W.set(_fc.set(held === heldId.pen ? pick(['#20262e', '#2f5f9a', '#a8342c']) : '#15171b').toArray(), (p.i * WHO_W + 5 + ZN.held) * 4);
   FIG.whoNew = true; solvePose(p.T, o, p.i * PROW);
-  if (I.desk) { const S = _J, B = o.R; o.rest = { w: [...B.w], f: B.f, n: B.n }; } // for the hand that goes up now and then
+  if (I.desk) { const B = o.R; o.rest = { w: [...B.w], f: B.f, n: B.n }; } // for the hand that goes up now and then
 }
 // the shader's work in plain code: one figure as a still mesh, for the downloadable model and the checks
 function bakeFigure(p, lod) {
