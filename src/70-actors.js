@@ -187,17 +187,6 @@ function writeVehicles() {
 }
 let TRAFFIC_ON = true, PEOPLE_ON = true;
 const STREET_PEOPLE = [];
-function unloadBus(bus) {
-  const doorX = bus.x + 3.6, doorZ = bus.z - 1.6;
-  const pathPts = [[doorX, doorZ], [doorX - 3, 9.2], [56, 5.0], [46, 0.6], [40.6, -3.6], [38.2, -8.0]];
-  const P = new Path(pathPts);
-  let k = 0;
-  for (const p of PEOPLE) {
-    if (p.kind !== 'bus') continue;
-    p.state = 'walk'; p.visible = true; p.path = P; p.d = -k * 0.9; p.off = ((k % 3) - 1) * 0.55; k++;
-  }
-}
-
 function buildActors() {
   const R = rnd;
   buildCrowd();

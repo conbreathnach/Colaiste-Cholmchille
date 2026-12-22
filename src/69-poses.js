@@ -366,7 +366,7 @@ function sitPose(p, I, style) {
   const u = 1 / p.s, o = p.o = newPose({ hk: p.hk }), top = I.top * u, desk = I.desk * u, edge = I.edge * u, skirt = p.bodySit.includes('Skirt'), g = p.i * 1.7, jit = (k, a) => a * Math.sin(g * k + k), stool = I.ring > 0;
   let hz = (stool ? -0.01 : I.bench ? -0.03 : -0.058) * u, lean = 4 + jit(3, 3);
   const small = clamp((I.top - 0.44 * p.s) / 0.06, 0, 1); if (!stool) hz += small * 0.03; // short legs: a little further forward
-  const turn = I.free * u < hz + LIMB.th + 0.06 ? (I.turn || (p.i % 2 ? 1 : -1)) * clamp(Math.acos(clamp((I.free * u - 0.13) / 0.4, 0, 1)), 0.6, 1.25) : 0; // no room for the knees: sits side-on, one arm on the bench
+  const turn = I.free * u < hz + LIMB.th + 0.06 ? (I.turn || (p.i % 2 ? 1 : -1)) * clamp(Math.acos(clamp((I.free * u - 0.165) / 0.41, 0, 1)), 0.6, 1.35) : 0; // no room for the knees: sits side-on, one arm on the bench
   const hy = top + 0.082; o.shin = stool ? 1 : clamp((hy - 0.03 - LIMB.an) / LIMB.sn, 1, 1.05);
   for (const s of [1, -1]) { // legs
     const B = s > 0 ? o.l : o.r, out = skirt ? 0.03 + jit(5 + s, 0.012) : turn || I.tight ? 0.03 + jit(4 + s, 0.015) : 0.075 + jit(4 + s, 0.05), sl = LIMB.sn * o.shin;

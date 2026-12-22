@@ -218,7 +218,7 @@ function buildBody(T, lod) {
     const k = (T.f ? 0.9 : 1) * (T.adult ? 1.06 : 1) * (T.id === 'coat' ? 1.2 : 1), t = (long, bare) => (tee ? bare : long);
     const AR = [[0.022, 0.004], [0.017, 0.026], [0.001, 0.043], [-0.04, 0.0525], [-0.1, 0.05], [-0.185, t(0.045, 0.052)], [-0.186, t(0.045, 0.037)], [-0.25, t(0.041, 0.034)],
       [-0.284, t(0.0405, 0.0325)], [-0.318, t(0.0405, 0.0335)], [-0.4, t(0.037, 0.0305)], [-0.51, t(0.0305, 0.0225)], [-0.527, t(0.0315, 0.0215)], [-0.52, 0.016]];
-    const bones = (i) => (i < 8 ? [ua, ua, 0] : i > 8 ? [fa, fa, 0] : [ua, fa, 0.5]);
+    const bones = (i) => (i < 5 ? [BN.chest, ua, [0.08, 0.16, 0.32, 0.58, 0.88][i]] : i < 8 ? [ua, ua, 0] : i > 8 ? [fa, fa, 0] : [ua, fa, 0.5]); // the cap of the shoulder stays with the chest
     M.grid(L.arm.map((i) => ringAt(n, s, (a) => [x0 + Math.sin(a) * AR[i][1] * k * 0.96, LIMB.sho + AR[i][0], -0.012 + Math.cos(a) * AR[i][1] * k * 1.04])), {
       J, rows: L.arm.map((i) => ({ b: bones(i), z: i < 6 ? ZN.top : ZN.sleeve, k: tex ? undefined : 0, ao: i > 12 ? 0.45 : i > 11 ? 0.85 : 1 })),
       ao: (r, c) => (c === 0 || (n > 6 && (c === 1 || c === n - 1)) ? 0.84 : 1), runs: [[0, n, UVK.sleeve, (r, c, p) => cellUV(ATL.sleeve, c / n, (p[1] - (LIMB.sho - 0.53)) / 0.58)]],
@@ -280,7 +280,7 @@ const HAIR_STYLES = [
   { id: 'parted', th: (d, t, sd) => lerp(0.021 + 0.007 * Math.sin((d * sd - 20) * RAD), 0.01, smoothstep(0.4, 1, t)), end: (d) => lut(HAIRLINE, d) - 0.012 * smoothstep(60, 95, d), noise: 0.002 },
   { id: 'curls', th: (d, t) => lerp(0.037, 0.018, smoothstep(0.45, 1, t)), end: (d) => lut(HAIRLINE, d) - (d < 40 ? 0.012 : 0.004), noise: 0.0085, curl: 1 },
   { id: 'bob', noEar: 1, th: (d, t) => lerp(0.013, 0.02, t), drop: (d) => (d < 44 ? 0 : lerp(0.115, 0.135, smoothstep(90, 180, d))), end: (d) => (d < 44 ? 0.18 - 0.03 * smoothstep(20, 44, d) : 0.108), noise: 0.0018, in: 0.35 },
-  { id: 'long', noEar: 1, th: (d, t) => lerp(0.012, 0.019, t), drop: (d) => (d < 44 ? 0 : lerp(0.26, 0.31, smoothstep(60, 180, d))), end: (d) => (d < 44 ? 0.182 - 0.03 * smoothstep(18, 44, d) : 0.108), noise: 0.002, in: 0.1 },
+  { id: 'long', noEar: 1, th: (d, t) => lerp(0.012, 0.019, t), drop: (d) => (d < 44 ? 0 : lerp(0.2, 0.32, smoothstep(56, 168, d))), end: (d) => (d < 44 ? 0.182 - 0.03 * smoothstep(18, 44, d) : 0.108), noise: 0.002, in: 0.42 },
   { id: 'pony', th: (d, t) => lerp(0.0115, 0.005, smoothstep(0.3, 1, t)), noise: 0.0008, tube: [[0, 0.168, -0.088, 0.01], [0, 0.178, -0.121, 0.021], [0, 0.145, -0.152, 0.027], [0, 0.06, -0.162, 0.026], [0, -0.03, -0.152, 0.02], [0, -0.11, -0.14, 0.004]] },
   { id: 'bun', th: (d, t) => lerp(0.011, 0.005, smoothstep(0.3, 1, t)), noise: 0.001, tube: [[0, 0.206, -0.054, 0.012], [0, 0.224, -0.062, 0.033], [0, 0.243, -0.07, 0.04], [0, 0.26, -0.077, 0.036], [0, 0.274, -0.083, 0.022], [0, 0.28, -0.086, 0.003]] },
   { id: 'curlyLong', noEar: 1, th: (d, t) => lerp(0.028, 0.044, t), drop: (d) => (d < 50 ? 0 : lerp(0.17, 0.2, smoothstep(80, 180, d))), end: (d) => (d < 50 ? 0.176 - 0.03 * smoothstep(20, 50, d) : 0.112), noise: 0.011, curl: 1, in: 0.1 },
@@ -505,6 +505,14 @@ function figureAtlas() {
   cell(272, 836, 40, 56, () => { c.strokeStyle = 'rgba(120,48,38,0.5)'; c.lineWidth = 3; c.beginPath(); c.arc(21, 24, 9, 2.2, 6.6); c.stroke(); c.fillStyle = 'rgba(96,36,28,0.45)'; c.beginPath(); c.ellipse(24, 32, 4, 7, 0.2, 0, 7); c.fill(); });
   // skirt: box pleats
   cell(320, 868, 256, 150, () => { for (let i = 0; i < 16; i++) { const g = c.createLinearGradient(i * 16, 0, i * 16 + 16, 0); g.addColorStop(0, 'rgba(0,0,0,0.42)'); g.addColorStop(0.16, 'rgba(0,0,0,0.05)'); g.addColorStop(0.75, 'rgba(255,255,255,0.07)'); g.addColorStop(1, 'rgba(0,0,0,0.12)'); c.fillStyle = g; c.fillRect(i * 16, 18, 16, 132); } st(0, 146, 256, 146, 'rgba(0,0,0,0.3)', 1.4); });
+  // a person's shadow on the ground: soft dark figure, feet at the lower edge
+  cell(...ATL.shade, (w, h) => {
+    const X = (x) => w / 2 + (x / 0.68) * w, Y = (y) => h - 2 - (y / 1.76) * (h - 4), k = w / 0.68;
+    for (const [m, a] of [[0.075, 0.14], [0.05, 0.18], [0.028, 0.26], [0.008, 0.4]]) {
+      const q = `rgba(0,0,0,${a})`, li = (x0, y0, x1, y1, r) => st(X(x0), Y(y0), X(x1), Y(y1), q, (r + m) * 2 * k);
+      for (const s of [-1, 1]) li(s * 0.1, 0.0, s * 0.085, 0.86, 0.05); li(0, 0.9, 0, 1.32, 0.115); for (const s of [-1, 1]) li(s * 0.17, 1.36, s * 0.21, 0.86, 0.03); li(0, 1.58, 0, 1.64, 0.08);
+    }
+  });
   const t = toTex(cv, { repeat: false }); t.name = 'Figures';
   return t;
 }
