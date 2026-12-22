@@ -1,0 +1,15 @@
+[
+ {"start": [35.2, -11.0, -1.5708, 0.1], "note": "start outside entrance"},
+ {"walk": 2.5, "note": "walk east->west to door", "wait": 300},
+ {"walk": 2.5, "note": "through door into foyer", "shot": 1},
+ {"yaw": 1.5708, "walk": 0.88, "note": "line up with the atrium doors"},
+ {"yaw": 0, "walk": 3.0, "note": "turn south toward atrium doors", "wait": 200},
+ {"walk": 3.0, "note": "into atrium", "shot": 1},
+ {"walk": 8.0, "note": "down the atrium"},
+ {"walk": 6.0, "note": "to the corridor by the stairs", "shot": 1},
+ {"yaw": 3.1416, "walk": 0.6, "note": "face north"},
+ {"start": [41.0, -41.0, 0.0, 0], "note": "at GF stair landing (west half)"},
+ {"yaw": 0, "walk": 4.0, "note": "up flight G1 east half? (south)", "shot": 1},
+ {"yaw": -1.5708, "walk": 1.2, "note": "across half landing"},
+ {"yaw": 3.1416, "walk": 4.0, "note": "up flight G2 to FF", "shot": 1}
+]

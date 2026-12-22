@@ -1,0 +1,288 @@
+// ---------------------------------------------------------------------------
+// Building-wide fittings: lockers, blinds and radiators, ceiling services, fire safety, drinking water,
+// door plates and wayfinding. Runs after the rooms are furnished.
+// ---------------------------------------------------------------------------
+const CLAIMS = new Map(); // room|side -> [[a0, a1]] stretches already used by lockers, boards etc.
+const roomKey = (r) => r.level + '|' + r.code;
+const ROOM_BY = new Map();
+const CIRC = new Set(['corridor', 'lobby', 'atrium', 'stair', 'ramp', 'porch']);
+function claim(r, s, a0, a1) { const k = roomKey(r) + '|' + s; (CLAIMS.get(k) || CLAIMS.set(k, []).get(k)).push([a0, a1]); }
+function runsFree(r, s, o = {}) { // freeRuns minus anything already claimed
+  const cl = CLAIMS.get(roomKey(r) + '|' + s) || [];
+  let runs = freeRuns(r, s, o);
+  for (const [c0, c1] of cl) runs = runs.flatMap(([a0, a1]) => (c1 <= a0 || c0 >= a1 ? [[a0, a1]] : [[a0, c0 - 0.05], [c1 + 0.05, a1]]).filter(([p, q]) => q - p >= (o.min ?? 0.4)));
+  return runs;
+}
+const rotFacing = (fx, fz) => Math.atan2(-fz, fx);
+
+function buildFittings() {
+  for (const r of SCHOOL.rooms) if (r.rect) ROOM_BY.set(roomKey(r), r);
+  const R = mulberry32(2027);
+  try { lockersPass(); } catch (e) { console.warn('lockers', e); }
+  try { windowsPass(R); } catch (e) { console.warn('windows', e); }
+  try { safetyPass(); } catch (e) { console.warn('safety', e); }
+  try { doorSignsPass(); } catch (e) { console.warn('door signs', e); }
+  try { corridorExtras(R); } catch (e) { console.warn('corridors', e); }
+  try { ceilingPass(); } catch (e) { console.warn('ceilings', e); }
+}
+
+// ---- student lockers: one 2000 x 405 x 450 two-compartment unit per two pupils, in banks along the wide
+// corridors and the social area, clear of doors, windows, ramps and pinch points (SDG 02-03 9.5) ----
+function lockersPass() {
+  const target = 130; // 250 pupils plus spares
+  let n = 0, bank = 0;
+  const order = ['R.001', 'R.033', 'R.034b', 'R.131', 'R.130'];
+  for (const code of order) {
+    const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
+    const F = roomFrame(r);
+    const sides = F.alongX ? ['z0', 'z1'] : ['x0', 'x1'];
+    const oneSide = F.W < 2.6; // a 2.4 m corridor keeps 1.95 m clear with lockers down one side only
+    let used = false;
+    for (const s of sides) {
+      if (n >= target || (oneSide && used)) break;
+      const S = side(r, s);
+      for (const [a0, a1] of freeRuns(r, S, { top: 2.15, min: 1.25, margin: 0.4 })) {
+        // banks of up to ten units with a 0.8 m gap between banks
+        let a = a0;
+        while (a + 0.405 * 3 <= a1 && n < target) {
+          const k = Math.min(10, Math.floor((a1 - a) / 0.405), target - n);
+          const col = LOCKER_COLS[bank++ % LOCKER_COLS.length];
+          for (let i = 0; i < k; i++) atWall(r, s, a + 0.2025 + i * 0.405, 'locker', r.y, col);
+          claim(r, s, a, a + k * 0.405);
+          n += k; a += k * 0.405 + 0.8; used = true;
+        }
+      }
+    }
+  }
+  PROP.lockers = n;
+}
+
+// ---- windows: translucent roller blinds (SDG 02-03 6.3 f), radiators under the sills ----
+function windowsPass(R) {
+  const noBlind = new Set(['hall', 'stair', 'void', 'plant', 'store', 'porch', 'ramp', 'lift', 'wc', 'changing', 'corridor', 'lobby', 'atrium']);
+  const noRad = new Set(['hall', 'stair', 'void', 'plant', 'store', 'porch', 'ramp', 'lift', 'changing', 'wc', 'kitchen']);
+  for (const L of BLD.levels) for (const W of L.windows) {
+    const r = ROOM_BY.get(L.id + '|' + W.room); if (!r) continue;
+    const ns = W.dir === 'N' || W.dir === 'S';
+    let nx = W.dir === 'W' ? 1 : W.dir === 'E' ? -1 : 0, nz = W.dir === 'N' ? 1 : W.dir === 'S' ? -1 : 0;
+    if (r.rect) { // -n must point into the room
+      const rc = ns ? (r.rect[2] + r.rect[3]) / 2 : (r.rect[0] + r.rect[1]) / 2, sg = Math.sign(rc - W.plane);
+      if (sg) { if (ns) nz = -sg; else nx = -sg; }
+    }
+    const rot = rotFacing(-nx, -nz);
+    const len = W.a1 - W.a0, mid = (W.a0 + W.a1) / 2, d = W.depth || 0.35;
+    const at = (a) => (ns ? [a, W.plane - nz * d] : [W.plane - nx * d, a]);
+    const [x, z] = at(mid);
+    CUR_FY = r.y;
+    if (!noBlind.has(r.type) && W.kind !== 'clerestory' && W.head - W.sill < 3.2) {
+      const lab = r.type === 'lab' || r.type === 'sensory', calm = r.type === 'meditation';
+      const drop = (W.head - W.sill) * (calm ? 0.85 : lab ? 0.3 + R() * 0.2 : 0.12 + R() * 0.5);
+      put('blindBox', x, W.head, z, rot, null, [1, 1, len + 0.04]);
+      put('blindFabric', x, W.head - 0.09, z, rot, lab ? '#41474e' : calm ? '#cfc6b3' : '#ebe7dc', [1, drop, len]);
+    }
+    if (!noRad.has(r.type) && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
+    CUR_FY = null;
+  }
+}
+
+// ---- fire safety, drinking water, hygiene ----
+function doorInfo(door) { // which side of a door is which room, and the facing angles
+  const c = door.center, n = door.nrm, y = door.d.base;
+  const ra = roomAt(c.x + n.x * 0.8, c.z + n.z * 0.8, y + 0.2), rb = roomAt(c.x - n.x * 0.8, c.z - n.z * 0.8, y + 0.2);
+  return { ra, rb, y, c, n, u: door.u, w: door.w + 0.1 };
+}
+// how far the wall face of `room` lies from a door's centre line, measured along f (pointing into that room); the
+// door centre sits mid-wall, and external and old stone walls are up to 0.8 m thick
+function faceDist(room, c, fx, fz) {
+  if (!room || !room.rect) return 0.1;
+  const [x0, x1, z0, z1] = room.rect;
+  let d = 0.1;
+  if (Math.abs(fx) > 0.7) d = ((fx > 0 ? x0 : x1) - c.x) * Math.sign(fx);
+  else if (Math.abs(fz) > 0.7) d = ((fz > 0 ? z0 : z1) - c.z) * Math.sign(fz);
+  return clamp(d, 0, 1.0);
+}
+function safetyPass() {
+  const usedExt = new Set();
+  for (const door of SCHOOL.doors) {
+    if (door.lift) continue;
+    const I = doorInfo(door);
+    const toStair = (I.ra && I.ra.type === 'stair') || (I.rb && I.rb.type === 'stair');
+    if (!door.ext && !toStair) continue;
+    // the side we fit things on: inside for external doors, the corridor side for stair doors
+    let s = 1;
+    if (door.ext) s = I.ra ? 1 : -1;
+    else s = I.ra && I.ra.type !== 'stair' ? 1 : -1;
+    const inRoom = s > 0 ? I.ra : I.rb;
+    if (!inRoom) continue;
+    const fx = I.n.x * s, fz = I.n.z * s, rot = rotFacing(fx, fz);
+    const d0 = faceDist(inRoom, I.c, fx, fz);
+    CUR_FY = inRoom.y;
+    // illuminated exit sign above the door, on the room-side face of the wall
+    const ex = I.c.x + fx * (d0 + 0.02), ez = I.c.z + fz * (d0 + 0.02), ey = door.d.head + 0.2;
+    put('exitBox', ex, ey, ez, rot);
+    signQuad(exitCell('none'), ex + fx * 0.031, ey, ez + fz * 0.031, rot, 0.44, 0.165, 'lit');
+    // manual call point beside the door, extinguishers further along the wall
+    const side = (k) => [I.c.x + I.u.x * k + fx * (d0 + 0.02), I.c.z + I.u.z * k + fz * (d0 + 0.02)];
+    const inside = ([px, pz]) => !inRoom.rect || (px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05 && pz > inRoom.rect[2] - 0.05 && pz < inRoom.rect[3] + 0.05 && (Math.abs(fx) > 0.7 ? pz > inRoom.rect[2] + 0.05 && pz < inRoom.rect[3] - 0.05 : px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05));
+    const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3)))) ?? 0;
+    if (kSide) { const cp = side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
+    const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
+    if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
+      usedExt.add(key);
+      const clear = ([px, pz]) => [-0.4, -0.27, -0.13, 0, 0.13, 0.27, 0.4].every((t) => [0.08, 0.25, 0.42].every((d) => !wallAt(px + I.u.x * t + fx * d, pz + I.u.z * t + fz * d, I.y))) && !solidNear(px + fx * 0.24, pz + fz * 0.24, I.y);
+      const ke = [-(kSide || 1), kSide || 1].map((k) => side(k * (I.w / 2 + 0.75))).find((p) => inside(p) && clear(p));
+      const [px, pz] = ke || [NaN, NaN];
+      if (ke && !wallAt(px + fx * 0.3, pz + fz * 0.3, I.y)) { // on the floor the door opens onto (stair rooms span two levels)
+        put('extinguishers', px, I.y, pz, rot);
+        signQuad(safetyCell('extinguisher'), px + fx * 0.012, I.y + 1.75, pz + fz * 0.012, rot, 0.2, 0.24);
+      }
+    }
+    CUR_FY = null;
+  }
+  // drinking-water points with bottle filling, spread around the school, the PE foyer and changing rooms (SDG 02-03 9.7 g, 10.6 b)
+  for (const code of ['R.033', 'R.130', 'R.208', 'R.026', 'R.035h', 'ER.022', 'R.001']) {
+    const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
+    CUR_FY = r.y;
+    for (const s of ['z0', 'z1', 'x0', 'x1']) {
+      const run = runsFree(r, s, { top: 1.6, min: 0.7, margin: 0.4 })[0];
+      if (!run) continue;
+      const a = run[0] + 0.35;
+      atWall(r, s, a, 'fountain', r.y);
+      wallSign(r, s, a, r.y + 1.62, safetyCell('water'), 0.16, 0.19);
+      claim(r, s, a - 0.35, a + 0.35);
+      break;
+    }
+    CUR_FY = null;
+  }
+  // hand sanitiser stations at the entrances
+  for (const [code, x, z] of [['R.037', 40.3, -8.2], ['ER.014', 38.4, 2.2], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
+    const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
+    // on the nearest wall, facing into the room
+    const [x0, x1, z0, z1] = r.rect, dd = [[x - x0, 'x0'], [x1 - x, 'x1'], [z - z0, 'z0'], [z1 - z, 'z1']].sort((p, q) => p[0] - q[0]);
+    const S = side(r, dd[0][1]), a = S.alongX ? x : z, [sx, sz] = S.at(a, 0.2); // a floor stand, clear of the wall
+    CUR_FY = r.y; put('sanitiser', sx, r.y, sz, S.rot); CUR_FY = null;
+  }
+  // refuge areas at upper-floor stairs: sign and emergency voice communication outstation
+  for (const code of ['R.132l', 'R.130l', 'R.204l', 'R.133', 'R.208']) {
+    const r = SCHOOL.rooms.find((q) => q.code === code && q.rect && q.y > 1); if (!r) continue;
+    CUR_FY = r.y;
+    for (const s of ['x0', 'x1', 'z0', 'z1']) {
+      const run = runsFree(r, s, { top: 2.2, min: 0.5, margin: 0.3 })[0]; if (!run) continue;
+      const a = run[1] - 0.3;
+      atWall(r, s, a, 'evc', r.y + 1.3);
+      wallSign(r, s, a, r.y + 1.85, safetyCell('refuge'), 0.2, 0.24);
+      claim(r, s, a - 0.3, a + 0.3);
+      break;
+    }
+    CUR_FY = null;
+  }
+  // AED and first aid sign at the PE hall lobby too
+  { const r = SCHOOL.rooms.find((q) => q.code === 'R.035h' && q.rect); if (r) { CUR_FY = r.y; const run = runsFree(r, 'x1', { top: 2.0, min: 0.5 })[0] || runsFree(r, 'z0', { top: 2.0, min: 0.5 })[0]; if (run) { const s = runsFree(r, 'x1', { top: 2.0, min: 0.5 })[0] ? 'x1' : 'z0'; atWall(r, s, run[0] + 0.3, 'aed', r.y + 1.0); wallSign(r, s, run[0] + 0.3, r.y + 1.75, safetyCell('aed'), 0.2, 0.24); claim(r, s, run[0], run[0] + 0.6); } CUR_FY = null; } }
+}
+
+// ---- door plates in Irish and English on the corridor side, floor signs and directories ----
+function doorSignsPass() {
+  const done = new Set();
+  for (const door of SCHOOL.doors) {
+    if (door.ext || door.lift || !door.d.rooms) continue;
+    const I = doorInfo(door);
+    if (!I.ra || !I.rb) continue;
+    const aCirc = CIRC.has(I.ra.type), bCirc = CIRC.has(I.rb.type);
+    if (aCirc === bCirc) continue;
+    const room = aCirc ? I.rb : I.ra, circ = aCirc ? I.ra : I.rb;
+    if (room.type === 'stair' || room.type === 'void') continue;
+    const key = room.level + room.code;
+    if (done.has(key)) continue;
+    const nm = gaName(room); if (!nm) continue;
+    done.add(key);
+    const s = aCirc ? 1 : -1, fx = I.n.x * s, fz = I.n.z * s, rot = rotFacing(fx, fz);
+    const d0 = faceDist(circ, I.c, fx, fz);
+    // beside the door on the handle side, clear of the frame
+    for (const k of [1, -1]) {
+      const off = k * (I.w / 2 + 0.28);
+      const px = I.c.x + I.u.x * off + fx * d0, pz = I.c.z + I.u.z * off + fz * d0;
+      if (!wallAt(px - fx * 0.08, pz - fz * 0.08, circ.y)) continue;
+      CUR_FY = circ.y;
+      signQuad(plateCell(nm[0], nm[1], room.code, room.type === 'wc' ? 'wc' : 'room'), px + fx * 0.012, I.y + 1.55, pz + fz * 0.012, rot, 0.3, 0.098);
+      CUR_FY = null;
+      break;
+    }
+  }
+  // floor numbers at every stair and lift lobby
+  for (const r of SCHOOL.rooms) {
+    if (!r.rect || !/Stair lobby|Lift lobby|Landing|^Lobby$/i.test(r.name)) continue;
+    const lv = r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
+    CUR_FY = r.y;
+    for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.2, min: 0.7, margin: 0.25 })[0]; if (!run) continue; wallSign(r, s, (run[0] + run[1]) / 2, r.y + 1.75, floorCell(lv), 0.42, 0.158); claim(r, s, (run[0] + run[1]) / 2 - 0.25, (run[0] + run[1]) / 2 + 0.25); break; }
+    CUR_FY = null;
+  }
+  // directories at the entrance and on the main landings
+  const dirs = [
+    ['R.037', 'entrance', [['0', 'Fáiltiú · Oifig', 'Reception · Office'], ['0', 'Bialann · Halla', 'Dining · Hall'], ['1', 'Saotharlanna · Ealaín', 'Labs · Art'], ['2', 'Leabharlann', 'Library']]],
+    ['R.130e', 'first', [['1', 'Saotharlanna Eolaíochta', 'Science Labs'], ['1', 'Ealaín · Eacnamaíocht Bhaile', 'Art · Home Economics'], ['2', 'Leabharlann · Machnamh', 'Library · Meditation']]],
+    ['R.204l', 'second', [['2', 'Leabharlann', 'Library'], ['2', 'Seomra Machnaimh', 'Meditation Room'], ['2', 'Seomraí Ranga', 'Classrooms']]],
+  ];
+  for (const [code, id, lines] of dirs) {
+    const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
+    CUR_FY = r.y;
+    for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.3, min: 0.9, margin: 0.2 })[0]; if (!run) continue; const a = (run[0] + run[1]) / 2; wallSign(r, s, a, r.y + 1.65, wayCell(id, lines), 0.6, (40 + lines.length * 34) / 500); claim(r, s, a - 0.35, a + 0.35); break; }
+    CUR_FY = null;
+  }
+  // welcome lettering in the entrance hall
+  { const r = SCHOOL.rooms.find((q) => q.code === 'R.037' && q.rect); if (r) { CUR_FY = r.y; signQuad(schoolSignCell(), 44.73, r.y + 2.55, -8.6, Math.PI, 1.6, 0.57); CUR_FY = null; } }
+}
+
+// ---- corridors: notice boards, display, benches, emergency lighting, sounders ----
+function corridorExtras(R) {
+  for (const r of SCHOOL.rooms) {
+    if (!r.rect || (r.type !== 'corridor' && r.type !== 'atrium')) continue;
+    const F = roomFrame(r);
+    if (F.L < 6) continue;
+    CUR_FY = r.y;
+    const sides = F.alongX ? ['z0', 'z1'] : ['x0', 'x1'];
+    for (const s of sides) {
+      // notice boards with posters every few metres
+      const boards = slots(runsFree(r, s, { top: 2.2, min: 1.4, margin: 0.3 }), 1.25, 3.2, Math.max(1, Math.floor(F.L / 9)));
+      for (const a of boards) { atWall(r, s, a, 'pinboard', r.y + 0.95, ['#2c5e8a', '#8a2c3b', '#2e6b4f', '#6a5a8c'][Math.floor(R() * 4)]); wallSign(r, s, a - 0.3, r.y + 1.6, posterCell(Math.floor(R() * 16)), 0.42, 0.59, 'sign', 0.03); wallSign(r, s, a + 0.3, r.y + 1.55, posterCell(Math.floor(R() * 16)), 0.42, 0.59, 'sign', 0.03); claim(r, s, a - 0.65, a + 0.65); }
+      // emergency lighting and alarm sounders high on the wall
+      for (let a = side(r, s).a0 + 3; a < side(r, s).a1 - 2; a += 9) { const [x, z] = side(r, s).at(a, 0); if (sideIsWall(r, side(r, s), a)) { put('emLight', x, r.y + 2.45, z, side(r, s).rot); if (((a * 7) | 0) % 2) put('sounder', x, r.y + 2.3, z, side(r, s).rot); } }
+    }
+    // benches in the wide corridors and the social area
+    if (F.W >= 3.4) {
+      const s = sides[1];
+      for (const a of slots(runsFree(r, s, { top: 1.0, min: 2.0, margin: 0.4 }), 1.9, 4.0, 3)) { const p = atWall(r, s, a, 'benchIn', r.y, null, 1, 0.22); claim(r, s, a - 0.95, a + 0.95); void p; }
+    }
+    CUR_FY = null;
+  }
+  // display case and recycling points in the social area
+  const at = SCHOOL.rooms.find((q) => q.code === 'R.001' && q.rect);
+  if (at) { CUR_FY = at.y; const run = runsFree(at, 'x0', { top: 2.1, min: 1.9 })[0]; if (run) { atWall(at, 'x0', run[0] + 0.95, 'trophyCab', at.y); claim(at, 'x0', run[0], run[0] + 1.9); } put('bins3', 46.6, at.y, -15.2, Math.PI); CUR_FY = null; }
+}
+
+// ---- ceilings: smoke detectors, PA speakers, Wi-Fi (SDG 02-03 6.2: Wi-Fi throughout), CCTV in circulation ----
+function ceilingPass() {
+  const skip = new Set(['void', 'lift', 'hall']);
+  // ceiling pieces per room: a device only goes where a ceiling at that height is actually built (not over a stair void)
+  const CPC = new Map();
+  for (const L of BLD.levels) for (const c of L.ceils || []) { const k = L.id + '|' + c.room; if (!CPC.has(k)) CPC.set(k, []); CPC.get(k).push(c); }
+  const under = (key, x, z, cy) => (CPC.get(key) || []).some((c) => Math.abs(c.y - cy) < 0.05 && (!c.rect || (x > c.rect[0] + 0.15 && x < c.rect[1] - 0.15 && z > c.rect[2] + 0.15 && z < c.rect[3] - 0.15)));
+  for (const r of SCHOOL.rooms) {
+    if (!r.rect || skip.has(r.type)) continue;
+    const key = roomKey(r);
+    if (!CEIL.has(key)) continue;
+    const cy = CEIL.get(key), F = roomFrame(r);
+    CUR_FY = r.y;
+    const circ = r.type === 'corridor' || r.type === 'atrium' || r.type === 'lobby';
+    const step = circ ? 7.5 : 6.5;
+    const n = Math.max(1, Math.round(F.L / step));
+    for (let k = 0; k < n; k++) {
+      const a = -F.L / 2 + (k + 0.5) * (F.L / n);
+      const sp = [[a, 0], [a, F.W / 4], [a, -F.W / 4], [a + 1, 0], [a - 1, 0]].map(([aa, bb]) => F.toW(aa, bb)).find(([x, z]) => under(key, x, z, cy));
+      if (sp) put('smoke', sp[0], cy, sp[1], 0);
+      if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) { const [sx, sz] = F.toW(a + 1.2, F.W / 4); if (!wallAt(sx, sz, r.y) && under(key, sx, sz, cy)) put('speaker', sx, cy, sz, 0); }
+      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) { const [wx, wz] = F.toW(a - 1.0, -F.W / 4); if (!wallAt(wx, wz, r.y) && under(key, wx, wz, cy)) put('wifi', wx, cy, wz, 0); }
+    }
+    if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35); if (under(key, x, z, cy)) put('cctvDome', x, cy, z, 0); }
+    CUR_FY = null;
+  }
+}

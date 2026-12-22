@@ -1,0 +1,20 @@
+[
+ {"start": [46.2, -41.2, 0, 0], "note": "GF lift lobby"},
+ {"walk": 1.5, "note": "into lift"},
+ {"eval": "__dbg.SCHOOL.lifts[0].target = 7.65", "idle": 9.0, "note": "ride to second floor"},
+ {"yaw": 3.1416, "idle": 1.5, "note": "turn round, doors open?"},
+ {"walk": 1.6, "note": "out into SF lobby"},
+ {"yaw": -1.5708, "walk": 3.5, "note": "west along SF corridor"},
+ {"start": [58.2, -40.2, 0, 7.65], "note": "SF corridor at library door"},
+ {"walk": 2.5, "note": "into the library", "shot": 1},
+ {"start": [9.2, -30.0, 3.1416, 0], "note": "GF east corridor R.035"},
+ {"walk": 10.0, "note": "north along R.035"},
+ {"start": [9.2, -40.0, 0, 0], "note": "GF R.035 south"},
+ {"walk": 6.0, "note": "south to porch & steps out"},
+ {"start": [8.5, -24.0, 1.5708, 0], "note": "corridor facing east (tech prep)"},
+ {"walk": 3.0, "note": "into technology prep? (door z-24)"},
+ {"start": [26.0, -39.1, 3.1416, 0], "note": "R.034b facing north"},
+ {"walk": 3.0, "note": "into changing suite? "},
+ {"start": [17.0, -38.0, 3.1416, 0], "note": "R.034b facing north to lobby"},
+ {"walk": 9.0, "note": "through changing lobby to hall"}
+]

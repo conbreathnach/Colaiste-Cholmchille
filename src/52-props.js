@@ -1,0 +1,331 @@
+// ---------------------------------------------------------------------------
+// Props: prefab fittings (chairs, desks, lockers, WCs, basins, machines, benches, bins...) are built once as
+// small vertex-coloured meshes, placed many times, and baked into a handful of merged meshes per floor.
+// That keeps the draw calls low however much detail there is, and lets walking draw only the floors you
+// can see. Tiny items (books on desks, bags, taps, detectors) are only drawn when you walk.
+// ---------------------------------------------------------------------------
+const PROP = { defs: {}, items: [], meshes: [], visKey: '' };
+const _pcol = new THREE.Color();
+class PGeo {
+  constructor() { this.geos = []; }
+  _add(g, col) {
+    g.deleteAttribute('uv');
+    const n = g.attributes.position.count, a = new Float32Array(n * 3);
+    _pcol.set(col);
+    for (let i = 0; i < n; i++) { a[i * 3] = _pcol.r; a[i * 3 + 1] = _pcol.g; a[i * 3 + 2] = _pcol.b; }
+    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+    this.geos.push(g);
+    return this;
+  }
+  box(x0, x1, y0, y1, z0, z1, col) { return this._add(new THREE.BoxGeometry(Math.abs(x1 - x0), Math.abs(y1 - y0), Math.abs(z1 - z0)).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), col); }
+  // box centred at (cx,cy,cz), size (sx,sy,sz), rotated about y (then x, z if given)
+  rbox(cx, cy, cz, sx, sy, sz, ry, col, rx = 0, rz = 0) { const g = new THREE.BoxGeometry(sx, sy, sz); if (rz) g.rotateZ(rz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); g.translate(cx, cy, cz); return this._add(g, col); }
+  cyl(x, z, r, y0, y1, col, seg = 10, rTop = r) { return this._add(new THREE.CylinderGeometry(rTop, r, y1 - y0, seg).translate(x, (y0 + y1) / 2, z), col); }
+  cylX(y, z, r, x0, x1, col, seg = 8) { const g = new THREE.CylinderGeometry(r, r, x1 - x0, seg); g.rotateZ(Math.PI / 2); g.translate((x0 + x1) / 2, y, z); return this._add(g, col); }
+  cylZ(x, y, r, z0, z1, col, seg = 8) { const g = new THREE.CylinderGeometry(r, r, z1 - z0, seg); g.rotateX(Math.PI / 2); g.translate(x, y, (z0 + z1) / 2); return this._add(g, col); }
+  // tube between two points (for frames, rails, legs at an angle)
+  tube(ax, ay, az, bx, by, bz, r, col, seg = 6) {
+    const a = V3(ax, ay, az), b = V3(bx, by, bz), d = b.clone().sub(a), L = d.length();
+    const g = new THREE.CylinderGeometry(r, r, L, seg);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()));
+    g.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2);
+    return this._add(g, col);
+  }
+  // thin open-ended rod (4 sides) between two points: cheap legs, rails and frames
+  rod(ax, ay, az, bx, by, bz, r, col) {
+    const a = V3(ax, ay, az), d = V3(bx - ax, by - ay, bz - az), L = d.length();
+    const g = new THREE.CylinderGeometry(r, r, L, 4, 1, true);
+    g.rotateY(Math.PI / 4);
+    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(V3(0, 1, 0), d.normalize()));
+    g.translate(a.x + (bx - ax) / 2, a.y + (by - ay) / 2, a.z + (bz - az) / 2);
+    return this._add(g, col);
+  }
+  sph(x, y, z, r, col, sx = 1, sy = 1, sz = 1, w = 8, h = 6) { const g = new THREE.SphereGeometry(r, w, h); g.scale(sx, sy, sz); g.translate(x, y, z); return this._add(g, col); }
+  torus(x, y, z, r, t, col, seg = 14, rx = Math.PI / 2, ry = 0) { const g = new THREE.TorusGeometry(r, t, 4, seg); g.rotateX(rx); if (ry) g.rotateY(ry); g.translate(x, y, z); return this._add(g, col); }
+  // indexed triangles with their own normals; a closed solid that came out inside out is turned
+  _tri(pos, idx, col) {
+    let v = 0;
+    for (let i = 0; i < idx.length; i += 3) {
+      const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3];
+      v += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]);
+    }
+    if (v < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return this._add(g, col);
+  }
+  // solid through a row of four-cornered cross-sections [[x,y,z] x4]: curved seats, shells, tapered and bent parts.
+  // Smooth along the row, crisp along its four edges; 8(n-1)+4 triangles
+  loft(S, col) {
+    const pos = [], idx = [], n = S.length;
+    const push = (p) => { pos.push(p[0], p[1], p[2]); return pos.length / 3 - 1; };
+    for (let e = 0; e < 4; e++) {
+      let a, b;
+      for (let k = 0; k < n; k++) {
+        const c = push(S[k][e]), d = push(S[k][(e + 1) % 4]);
+        if (k) idx.push(a, b, d, a, d, c);
+        a = c; b = d;
+      }
+    }
+    for (const [k, flip] of [[0, true], [n - 1, false]]) {
+      const [a, b, c, d] = S[k].map(push);
+      if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d);
+    }
+    return this._tri(pos, idx, col);
+  }
+  // convex outline [[u,v]...] pushed from a0 to a1 along an axis: 'y' outline is [x,z], 'x' is [z,y], 'z' is [x,y]
+  prism(pts, a0, a1, col, axis = 'y') {
+    const at = (p, a) => (axis === 'y' ? [p[0], a, p[1]] : axis === 'x' ? [a, p[1], p[0]] : [p[0], p[1], a]);
+    const pos = [], idx = [], n = pts.length;
+    const push = (p) => { pos.push(...p); return pos.length / 3 - 1; };
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], q = pts[(i + 1) % n];
+      const a = push(at(p, a0)), b = push(at(q, a0)), c = push(at(q, a1)), d = push(at(p, a1));
+      idx.push(a, b, c, a, c, d);
+    }
+    for (const [a, flip] of [[a0, true], [a1, false]]) {
+      const base = pos.length / 3;
+      for (const p of pts) push(at(p, a));
+      for (let i = 1; i < n - 1; i++) if (flip) idx.push(base, base + i + 1, base + i); else idx.push(base, base + i, base + i + 1);
+    }
+    return this._tri(pos, idx, col);
+  }
+  // box with rounded corners seen along an axis (r = corner radius; seg 1 = chamfer, 28 triangles; seg 2 = 44)
+  slab(x0, x1, y0, y1, z0, z1, r, col, axis = 'y', seg = 1) {
+    if (x0 > x1) [x0, x1] = [x1, x0]; if (y0 > y1) [y0, y1] = [y1, y0]; if (z0 > z1) [z0, z1] = [z1, z0];
+    const [u0, u1, v0, v1, a0, a1] = axis === 'y' ? [x0, x1, z0, z1, y0, y1] : axis === 'x' ? [z0, z1, y0, y1, x0, x1] : [x0, x1, y0, y1, z0, z1];
+    const pts = [];
+    for (const [cu, cv, a] of [[u1 - r, v1 - r, 0], [u0 + r, v1 - r, 1], [u0 + r, v0 + r, 2], [u1 - r, v0 + r, 3]])
+      for (let k = 0; k <= seg; k++) { const t = (a + k / seg) * Math.PI / 2; pts.push([cu + Math.cos(t) * r, cv + Math.sin(t) * r]); }
+    return this.prism(pts, a0, a1, col, axis);
+  }
+  // turned shape about a vertical axis through (x, z): profile [[r, y]...] from the bottom up; sx, sz squash it to an oval
+  lathe(x, z, prof, col, seg = 10, sx = 1, sz = 1) {
+    const pos = [], idx = [];
+    for (let j = 0; j < prof.length - 1; j++) {
+      const base = pos.length / 3;
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        for (const [r, y] of [prof[j], prof[j + 1]]) pos.push(x + c * r * sx, y, z + s * r * sz);
+      }
+      for (let i = 0; i < seg; i++) {
+        const a = base + i * 2;
+        if (prof[j][0] > 0) idx.push(a, a + 1, a + 2);
+        if (prof[j + 1][0] > 0) idx.push(a + 2, a + 1, a + 3);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return this._add(g, col);
+  }
+  // run of thin rods through the points [[x,y,z]...] (8 triangles each)
+  pipe(pts, r, col) { for (let i = 1; i < pts.length; i++) this.rod(...pts[i - 1], ...pts[i], r, col); return this; }
+  // flat top of a sink or basin with an oval hole in it: the rectangle's edge is joined to the ellipse (32 triangles)
+  holed(x0, x1, z0, z1, y, cx, cz, rx, rz, col, seg = 16) {
+    const pos = [], idx = [];
+    for (let k = 0; k < seg; k++) {
+      const a = ((k + 0.5 * ((seg / 4) % 2)) / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      const t = Math.min(c > 1e-6 ? (x1 - cx) / c : c < -1e-6 ? (x0 - cx) / c : 1e9, s > 1e-6 ? (z1 - cz) / s : s < -1e-6 ? (z0 - cz) / s : 1e9);
+      let ox = cx + c * t, oz = cz + s * t;
+      if (k % (seg / 4) === seg / 8) { ox = c > 0 ? x1 : x0; oz = s > 0 ? z1 : z0; } // the four corners
+      pos.push(cx + c * rx, y, cz + s * rz, ox, y, oz);
+      const i = k * 2, j = ((k + 1) % seg) * 2;
+      idx.push(i, j + 1, i + 1, i, j, j + 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return this._add(g, col);
+  }
+  // flat disc facing +x (8 to 20 triangles less than a cylinder seen only from the front)
+  disc(x, y, z, r, col, seg = 10) { const g = new THREE.CircleGeometry(r, seg); g.rotateY(Math.PI / 2); g.translate(x, y, z); return this._add(g, col); }
+  build() { const g = mergeGeometries(this.geos); g.computeBoundingSphere(); return g; }
+}
+// kind: 'prop' (lit, casts), 'small' (walk-only detail), 'glow' (self-lit screens and signs), 'mirror'
+function prefab(name, kind, fn) { const P = new PGeo(); fn(P); PROP.defs[name] = { geo: P.build(), kind }; }
+const LVL_GROUP = (y) => (y < 1.6 ? 0 : y < 6.2 ? 1 : 2); // ground | first (and the SEN wing's mezzanine) | second
+// place a prefab: rot turns its local +x (its "front") to face (cos rot, -sin rot); s = scale (number or [x,y,z])
+let CUR_FY = null; // floor of the room being furnished (so ceiling fittings stay with their floor)
+function put(name, x, y, z, rot = 0, tint = null, s = 1, floorY = CUR_FY ?? y) { PROP.items.push({ name, x, y, z, rot, tint, s, g: LVL_GROUP(floorY) }); }
+function putX(name, x, y, z, rot = 0, tint = null, s = 1) { PROP.items.push({ name, x, y, z, rot, tint, s, g: -1 }); }
+
+// ---- signs, posters and screens: one canvas atlas, quads baked like the props --------------------------------
+const SIGN = { canvas: null, ctx: null, tex: null, cells: new Map(), shelf: { x: 0, y: 0, h: 0 }, quads: [], W: 2048, H: 3072, full: false };
+function signAtlas() {
+  if (SIGN.canvas) return;
+  SIGN.canvas = document.createElement('canvas'); SIGN.canvas.width = SIGN.W; SIGN.canvas.height = SIGN.H;
+  SIGN.ctx = SIGN.canvas.getContext('2d');
+  SIGN.ctx.clearRect(0, 0, SIGN.W, SIGN.H);
+  signCell('__blank', 8, 8, (c, w, h) => { c.fillStyle = '#e9e7e0'; c.fillRect(0, 0, w, h); });
+}
+// allocate (once per id) a cell of w x h pixels and draw into it
+function signCell(id, w, h, draw) {
+  if (SIGN.cells.has(id)) return SIGN.cells.get(id);
+  signAtlas();
+  const S = SIGN.shelf, pad = 3;
+  if (S.x + w + pad > SIGN.W) { S.x = 0; S.y += S.h + pad; S.h = 0; }
+  if (S.y + h > SIGN.H) { if (!SIGN.full) console.warn('sign atlas full at', id); SIGN.full = true; const b = SIGN.cells.get('__blank'); SIGN.cells.set(id, b); return b; }
+  const x = S.x, y = S.y; S.x += w + pad; S.h = Math.max(S.h, h);
+  const c = SIGN.ctx; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); draw(c, w, h); c.restore();
+  const cell = { u0: (x + 0.5) / SIGN.W, u1: (x + w - 0.5) / SIGN.W, v0: 1 - (y + h - 0.5) / SIGN.H, v1: 1 - (y + 0.5) / SIGN.H, w, h };
+  SIGN.cells.set(id, cell);
+  return cell;
+}
+const SANS = '"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+function fitFont(c, text, maxW, size, weight = 600, fam = SANS) {
+  let s = size;
+  do { c.font = `${weight} ${s}px ${fam}`; if (c.measureText(text).width <= maxW) break; s -= 1; } while (s > 6);
+  return s;
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+// wall sign: a quad facing (cos rot, -sin rot), centred at (x, y, z); kind 'sign' (printed), 'lit' (self-lit), 'decal' (alpha)
+function signQuad(cell, x, y, z, rot, w, h, kind = 'sign', floorY = CUR_FY ?? y, ext = false) {
+  if (!cell) return;
+  SIGN.quads.push({ cell, x, y, z, rot, w, h, kind, g: ext ? -1 : LVL_GROUP(floorY), flat: false });
+}
+// flat decal lying on the ground (road text, bay symbols): reads along direction rot
+function flatDecal(cell, x, y, z, rot, w, h) { if (cell) SIGN.quads.push({ cell, x, y, z, rot, w, h, kind: 'decal', g: -1, flat: true }); }
+
+// ---- baking -------------------------------------------------------------------------------------------------------
+// spatial cells (15 m east-west x two north-south halves) so the frustum and the walker's position can drop far ones
+const BAND = (x, z = 0) => Math.max(0, Math.min(6, Math.floor((x + 3) / 15))) * 2 + (z < -25 ? 0 : 1);
+function buildProps() {
+  MAT.prop = emissiveByColor(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }));
+  MAT.prop.userData.pbr = { roughness: 0.7, metalness: 0 };
+  INTERIOR_MATS.push(MAT.prop);
+  MAT.propX = new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true });
+  MAT.propX.userData.pbr = { roughness: 0.85, metalness: 0 };
+  MAT.propGlow = new THREE.MeshBasicMaterial({ color: 0xffffff, vertexColors: true });
+  MAT.mirror = new THREE.MeshStandardMaterial({ color: 0xdfe7ea, metalness: 0.9, roughness: 0.12, envMapIntensity: 1.1, emissive: 0x8d9aa2, emissiveIntensity: 0.45 });
+  MAT.mirror.userData.pbr = { roughness: 0.05, metalness: 1 };
+  const grpI = new THREE.Group(); grpI.name = 'Fittings';
+  const grpX = new THREE.Group(); grpX.name = 'Street_Furniture';
+  // group instances into buckets: (floor group, band, kind)
+  const buckets = new Map();
+  for (const it of PROP.items) {
+    const d = PROP.defs[it.name];
+    if (!d) { console.warn('missing prefab', it.name); continue; }
+    const kind = it.g < 0 ? (d.kind === 'glow' ? 'glowX' : d.kind === 'mirror' ? 'mirror' : 'ext') : d.kind;
+    const band = it.g < 0 ? 0 : BAND(it.x, it.z); // outdoors: one mesh per kind
+    const key = it.g + '|' + band + '|' + kind;
+    let b = buckets.get(key); if (!b) buckets.set(key, (b = { g: it.g, band, kind, list: [] }));
+    b.list.push(it);
+  }
+  const m = new THREE.Matrix4(), nm = new THREE.Matrix3(), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+  const v = new THREE.Vector3(), n = new THREE.Vector3(), tint = new THREE.Color();
+  let tris = 0;
+  for (const b of buckets.values()) {
+    let nv = 0, ni = 0;
+    for (const it of b.list) { const g = PROP.defs[it.name].geo; nv += g.attributes.position.count; ni += g.index.count; }
+    const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), col = new Float32Array(nv * 3);
+    const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+    let vo = 0, io = 0;
+    for (const it of b.list) {
+      const g = PROP.defs[it.name].geo, P = g.attributes.position, N = g.attributes.normal, Cc = g.attributes.color, I = g.index;
+      const s = it.s;
+      q.setFromAxisAngle(Y, it.rot);
+      m.compose(p.set(it.x, it.y, it.z), q, Array.isArray(s) ? sc.set(s[0], s[1], s[2]) : sc.set(s, s, s));
+      nm.getNormalMatrix(m);
+      tint.set(it.tint === null || it.tint === undefined ? 0xffffff : it.tint);
+      for (let k = 0; k < P.count; k++) {
+        v.fromBufferAttribute(P, k).applyMatrix4(m); n.fromBufferAttribute(N, k).applyMatrix3(nm).normalize();
+        const o = (vo + k) * 3;
+        pos[o] = v.x; pos[o + 1] = v.y; pos[o + 2] = v.z; nor[o] = n.x; nor[o + 1] = n.y; nor[o + 2] = n.z;
+        col[o] = Cc.getX(k) * tint.r; col[o + 1] = Cc.getY(k) * tint.g; col[o + 2] = Cc.getZ(k) * tint.b;
+      }
+      for (let k = 0; k < I.count; k++) idx[io + k] = I.getX(k) + vo;
+      vo += P.count; io += I.count;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.computeBoundingSphere();
+    const mat = b.kind === 'glow' || b.kind === 'glowX' ? MAT.propGlow : b.kind === 'mirror' ? MAT.mirror : b.g < 0 ? MAT.propX : MAT.prop;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = (b.g < 0 ? 'Site_Fittings_' : 'Fittings_' + 'GFS'[b.g] + '_') + b.kind + '_' + b.band;
+    mesh.castShadow = b.kind === 'prop' || b.kind === 'ext';
+    mesh.receiveShadow = b.kind !== 'glow' && b.kind !== 'glowX';
+    mesh.userData.lg = b.g; mesh.userData.small = b.kind === 'small';
+    if (b.g >= 0) { mesh.layers.set(INTERIOR_LAYER); grpI.add(mesh); } else grpX.add(mesh);
+    PROP.meshes.push(mesh);
+    tris += ni / 3;
+  }
+  buildSigns(grpI, grpX);
+  G.newBuild.add(grpI); G.site.add(grpX);
+  PROP.tris = tris;
+}
+function buildSigns(grpI, grpX) {
+  if (!SIGN.canvas) return;
+  const tex = new THREE.CanvasTexture(SIGN.canvas);
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  SIGN.tex = tex;
+  MAT.sign2 = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  MAT.signLit = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  MAT.decal = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+  MAT.sign2.userData.pbr = { roughness: 0.6, metalness: 0 }; MAT.signLit.userData.exportGlow = 0; MAT.decal.userData.pbr = { roughness: 0.9, metalness: 0 };
+  const groups = new Map();
+  for (const qd of SIGN.quads) {
+    const band = qd.g < 0 ? 0 : BAND(qd.x, qd.z);
+    const key = qd.g + '|' + band + '|' + qd.kind;
+    let L = groups.get(key); if (!L) groups.set(key, (L = { g: qd.g, kind: qd.kind, band, list: [] }));
+    L.list.push(qd);
+  }
+  for (const L of groups.values()) {
+    const n = L.list.length, pos = new Float32Array(n * 12), nor = new Float32Array(n * 12), uv = new Float32Array(n * 8), idx = new Uint32Array(n * 6);
+    L.list.forEach((qd, i) => {
+      const c = Math.cos(qd.rot), s = Math.sin(qd.rot), { cell } = qd;
+      let corners, N;
+      if (qd.flat) { // lying on the ground: text reads along a = (c, -s); the top of the letters points along b
+        const ax = c, az = -s, bx = az, bz = -ax; // b = a turned 90° anticlockwise seen from above
+        const hw = qd.w / 2, hh = qd.h / 2;
+        corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, bb]) => [qd.x + ax * a + bx * bb, qd.y, qd.z + az * a + bz * bb]);
+        N = [0, 1, 0];
+      } else { // facing f = (c, 0, -s); the viewer looks along -f, so their right-hand side is u = (fz, 0, -fx)
+        const fx = c, fz = -s, ux = fz, uz = -fx;
+        const hw = qd.w / 2, hh = qd.h / 2;
+        corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, bb]) => [qd.x + ux * a + fx * 0.004, qd.y + bb, qd.z + uz * a + fz * 0.004]);
+        N = [fx, 0, fz];
+      }
+      corners.forEach((p, k) => { pos.set(p, i * 12 + k * 3); nor.set(N, i * 12 + k * 3); });
+      uv.set([cell.u0, cell.v0, cell.u1, cell.v0, cell.u1, cell.v1, cell.u0, cell.v1], i * 8);
+      idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
+    const mesh = new THREE.Mesh(geo, L.kind === 'lit' ? MAT.signLit : L.kind === 'decal' ? MAT.decal : MAT.sign2);
+    mesh.name = (L.g < 0 ? 'Site_Signs_' : 'Signs_' + 'GFS'[L.g] + '_') + L.kind + '_' + L.band;
+    mesh.receiveShadow = L.kind !== 'lit';
+    mesh.userData.lg = L.g; mesh.userData.small = false;
+    if (L.g >= 0) { mesh.layers.set(INTERIOR_LAYER); grpI.add(mesh); } else grpX.add(mesh);
+    PROP.meshes.push(mesh);
+  }
+}
+// which floors' fittings to draw: walking shows your floor and the next one up or down (stairs, voids);
+// a cutaway shows the floors up to the cut; small items only on the floor you are walking on
+function propVisibility() {
+  const walking = MODE === 'walk';
+  const lv = walking ? LVL_GROUP(walk.y + 0.3) : -1;
+  const cut = CUT.level === 'all' ? 9 : ({ G: 0, F: 1, S: 2 })[CUT.level];
+  const qx = walking ? Math.floor(walk.x / 4) : 0, qz = walking ? Math.floor(walk.z / 4) : 0;
+  const key = INTERIOR_ON + '|' + walking + '|' + lv + '|' + cut + '|' + qx + '|' + qz;
+  if (key === PROP.visKey) return;
+  const castChanged = PROP.visKey.split('|').slice(0, 4).join('|') !== key.split('|').slice(0, 4).join('|');
+  PROP.visKey = key;
+  for (const mesh of PROP.meshes) {
+    const g = mesh.userData.lg;
+    if (g < 0) continue;
+    let vis;
+    if (walking) {
+      // your own floor near you; the floors above and below only where you could see them (stairs, voids, glazing)
+      const bs = mesh.geometry.boundingSphere, d = Math.hypot(bs.center.x - walk.x, bs.center.z - walk.z) - bs.radius;
+      vis = mesh.userData.small ? g === lv && d < 14 : g === lv ? d < 40 : Math.abs(g - lv) === 1 && d < 9;
+    } else vis = !mesh.userData.small && g <= cut;
+    mesh.visible = vis;
+  }
+  if (castChanged) requestShadowUpdate();
+}
