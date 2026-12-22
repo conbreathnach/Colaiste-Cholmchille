@@ -46,3 +46,16 @@ sheet: a wall face is the CENTRE of its line. The survey sheet of the 1995/2013 
 
 ## For others
 - The approved facade of this wing (windows, panels, doors) is on drawing 2402, page 6 of `2361125_plans_sections_elev_a.pdf`.
+
+## Special-needs wing, ground floor: inner lines measured on fp-2 (about ±0.05 m)
+- ER.025 (55.6 m² printed): x 71.80..78.02, z -45.50..-36.42; door in the road-side wall x 75.55..76.50 (hinge at x 75.55, opens into the room), side light to x 76.90; wall z -36.42..-36.15. Party wall x 78.02..78.22 ends at z -37.45; the room has a second door in that line, z -37.45..-36.50 (hinge at z -36.50, opens into ER.025).
+- ER.S08 (46 m²): x 78.22..84.86, z -45.50..-38.47, door x 78.35..79.30 (hinge x 78.35, opens into the room). ER.S07 (9.8 m²): x 79.75..84.86, z -38.33..-36.42, door z -37.45..-36.50 (hinge z -36.50, opens into the room). Lobby in front of them x 78.25..79.62 from z -38.35 on.
+- ER.026 plant (24.8 m²): x 80.00..84.82, z -36.06..-30.87; walls x 79.62..80.00 and z -30.87..-30.42; outside door west z -35.90..-35.10.
+- ER.023: x 75.10..78.07 for z -36.15..-34.00 and x 75.10..77.11 for z -34.00..-30.75; new glazed screens x 78.07..78.25 (z -36.15..-34.00) and x 77.11..77.28 (z -32.90..-30.90); door in the x 77.17 line z -33.85..-32.90 (hinge z -33.85, opens to the west). Behind the screens a waiting space x 77.28..79.62, z -33.80..-30.90, joined to the lobby above.
+- Lift: outside x 76.53..78.59, z -30.85..-28.25; inside x 76.85..78.28, z -30.57..-28.60; door x 76.95..77.75 in the road-side wall, both floors.
+- Corridor door ER.023/ER.022 at z -30.70, x 75.20..76.10. ER.022: x 75.10..76.53 beside the lift, x 75.10..78.42 for z -28.25..-26.45, partition x 78.42..78.57; wall z -26.45..-26.20 for x 77.67..78.58; wall x 77.67..77.97 from z -26.45 to -11.40. Cross screen at z -25.68: door x 75.85..76.90 (hinge x 76.88, opens towards the road), side lights on both sides.
+- ER.021 (corridor with ramps, code printed on the sheet, not in the model yet): x 75.10..77.67; flat to z -20.95; ramp 1:14 of 4000 mm, rise 286 mm, z -20.95..-16.95; landing to z -15.45; second ramp z -15.45..-11.45 (end about y 0.57), then the link ER.020.
+- ER.S06 lobby: x 78.57..80.03, z -30.42..-26.47, wider to x 81.57 for z -28.50..-26.47; x 77.97..80.03 for z -26.20..-23.95; door from the waiting space at z -30.60, x 78.60..79.60.
+- ER.S05 (7.8 m²): x 80.39..84.85, z -30.42..-28.65, door z -28.60, x 80.50..81.45 (hinge x 80.50). ER.S04 (6.4 m²): x 81.72..84.85, z -28.53..-26.47, door x 81.65, z -27.50..-26.55 (hinge z -26.55, opens into the lobby).
+- ER.S03 (15.2 m²): x 80.18..85.10, z -26.20..-23.06, door x 80.10, z -26.05..-25.10 (hinge z -26.05, opens into the room).
+- ER.S02 (80 m²): x 77.97..85.05, z -23.90..-11.85 (z from -22.92 for x > 80.18); entrance screen z -23.95 with a door x 78.10..79.05 (hinge x 78.10) and a side light to x 80.00. Low curved wall of the safe space, 0.13 thick: along x 80.12 from z -22.95 to -20.70, arc of radius 1.0 to (81.10, -19.70), straight to x 82.80, arc of radius 1.0 up to (83.80, -20.70).
