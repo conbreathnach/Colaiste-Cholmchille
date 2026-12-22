@@ -52,6 +52,14 @@ const html = process.argv[2] || 'out/test.html', secs = +(process.argv[3] || 90)
         if (why) bad.push([+x.toFixed(1), +z.toFixed(1), why]); }
       if (bad.length) out.tracks.push([p.i, p.indoor ? 'in' : 'out', bad.length + ' of ' + T.m, bad.filter((q, i) => !i || Math.hypot(q[0] - bad[i - 1][0], q[1] - bad[i - 1][1]) > 0.5 || q[2].split('@')[0] !== bad[i - 1][2].split('@')[0])]);
     }
+    // a track must not go through a door leaf (doors open for the visitor only)
+    out.doors = [];
+    for (const T of seen) for (const d of D.SCHOOL.doors) if (!d.d.screen) for (let i = 1; i <= T.m; i++) {
+      const s0 = (T.X[i - 1] - d.center.x) * d.nrm.x + (T.Z[i - 1] - d.center.z) * d.nrm.z, s1 = (T.X[i] - d.center.x) * d.nrm.x + (T.Z[i] - d.center.z) * d.nrm.z, al = (T.X[i] - d.center.x) * d.u.x + (T.Z[i] - d.center.z) * d.u.z;
+      if (s0 * s1 <= 0 && Math.abs(al) < d.w / 2 + 0.25 && Math.abs(T.Y[i] - d.d.base) < 1.2) out.doors.push([+T.X[i].toFixed(1), +T.Z[i].toFixed(1), d.d.base]);
+    }
+    // seats: is there something to sit on under every sitter?
+    out.offSeat = PEOPLE.filter((p) => p.kind === 'sit' && p.indoor).filter((p) => { const t = propTop(p.x, p.z, p.y + 0.25, p.y + 0.75), f = bakeFigure(p, 2); let lo = 9; for (let i = 0; i < f.n; i++) if (Math.hypot(f.pos[i * 3] - p.x, f.pos[i * 3 + 2] - p.z) < 0.13) lo = Math.min(lo, f.pos[i * 3 + 1]); return t === null || Math.abs(lo - t) > 0.07; }).map((p) => [(D.roomAt(p.x, p.z, p.y + 0.6) || {}).code, p.i, +p.x.toFixed(1), +p.z.toFixed(1)]);
     // time passes
     const M = PEOPLE.filter((p) => p.kind !== 'sit'), pairs = new Map(); let still = {}, t = 10;
     for (let f = 0; f < secs * 30; f++) {
@@ -64,6 +72,6 @@ const html = process.argv[2] || 'out/test.html', secs = +(process.argv[3] || 90)
   }, secs);
   console.log(JSON.stringify(res.counts)); console.log('IN FURNITURE'); for (const l of res.inProps.slice(0, 40)) console.log(' ', l);
   console.log('IN WALLS', JSON.stringify(res.inWalls)); console.log('TRACKS'); for (const l of res.tracks) console.log(' ', JSON.stringify(l));
-  console.log('CLOSE PAIRS', res.nClose); for (const l of res.close) console.log(' ', JSON.stringify(l)); console.log('WAITED LONG', JSON.stringify(res.waited));
+  console.log('THROUGH DOORS', JSON.stringify(res.doors)); console.log('NOT ON A SEAT', JSON.stringify(res.offSeat)); console.log('CLOSE PAIRS', res.nClose); for (const l of res.close) console.log(' ', JSON.stringify(l)); console.log('WAITED LONG', JSON.stringify(res.waited));
   await b.close();
 })();

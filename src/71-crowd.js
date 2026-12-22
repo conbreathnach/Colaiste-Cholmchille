@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const PEOPLE = [];
 const PM = {}; // the figure meshes: near, mid, far and their shade on the ground
-const WARDEN = { x: 72.75, z: 12.35, h: 0.1, height: 1.76 }; // where the crossing warden stands
+const WARDEN = { x: 72.75, z: 12.58, h: 0.1, height: 1.76 }; // where the crossing warden stands
 const BIBS = ['#e8c13c', '#e06a2c'];
 
 // ---- tracks: smooth lines with a point every 0.2 m, its height and heading ------------------------------------------------
@@ -218,7 +218,7 @@ function group(x, z, n, o = {}) { // people standing together, turned to each ot
   });
 }
 // off the school bus and in by the main door
-const BUS_WALK = [[66.2, 10.55], [65.0, 10.2], [62.3, 10.05], [60.2, 8.6], [52, 8.25], [40, 7.7], [36.6, 6.2], [36.3, 2], [36.3, -5], [37.6, -8.6]];
+const BUS_WALK = [[66.1, 13.2], [66.6, 11.9], [67.9, 10.3], [67.9, 8.6], [66.2, 7.5], [62.2, 7.5], [60, 8.3], [52, 8.25], [40, 7.7], [36.6, 6.2], [36.3, 2], [36.3, -6.4], [37.2, -8.8]];
 function unloadBus() {
   let k = 0;
   for (const p of PEOPLE) if (p.kind === 'bus') { p.state = 'walk'; p.visible = true; p.d = -k * 1.05 - 0.2; p.v = 0; p.lat = 0; k++; }
@@ -227,9 +227,9 @@ function buildCrowd() {
   const few = (n) => (LOW_POWER ? Math.ceil(n * 0.6) : n), P = PEOPLE;
   makeFigures(LOW_POWER ? 400 : 560); makeClips();
   // out of doors, those who stay put first: the walkers go round them
-  for (const [x, z, n] of [[22, -3.5, 4], [29.4, 4.6, 3], [50, 5.4, 3], [58.2, -15.4, 3], [70.6, 9.5, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.6, -49.8, 2]]) group(x, z, n);
-  for (const [x, z, h] of [[64.0, 9.5, 0.2], [65.0, 9.35, -0.3], [66.3, 9.55, 0.1], [67.5, 9.3, 0.5]]) addPerson({ kind: 'idle', x, z, h, student: true, style: pick(['phone', 'pockets', 'straps', 'relaxed', 'phone2']) }); // waiting for the bus
-  for (const x of [64.5, 67.0]) addPerson({ kind: 'sit', seat: { h: 0, top: 0.4, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z: 8.74, h: 0, y: Y_PAVE, student: true, noBag: true });
+  for (const [x, z, n] of [[22, -3.5, 4], [29.4, 4.6, 3], [50, 5.4, 3], [58.2, -15.4, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.6, -49.8, 2]]) group(x, z, n);
+  for (const [x, z, h] of [[63.0, 9.55, 0.2], [64.1, 9.4, -0.3], [65.3, 9.6, 0.1], [66.5, 9.35, 0.5]]) addPerson({ kind: 'idle', x, z, h, student: true, style: pick(['phone', 'pockets', 'straps', 'relaxed', 'phone2']) }); // waiting for the bus
+  for (const x of [63.5, 65.7]) addPerson({ kind: 'sit', seat: { h: 0, top: 0.4, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z: 8.74, h: 0, y: Y_PAVE, student: true, noBag: true });
   addPerson(Object.assign({ kind: 'idle', style: 'warden', kit: 'warden', student: false }, WARDEN)); // at the crossing to the old gate
   const spread = (tracks, n, o) => { for (let i = 0; i < n; i++) { const T = tracks[i % tracks.length], k = Math.ceil(n / tracks.length); addPerson(Object.assign({ kind: 'path', track: T, d: ((Math.floor(i / tracks.length) + rr(0.1, 0.8)) / k) * T.L, speed: rr(1.08, 1.45) }, o)); } };
   const there = (pts, off, y) => [makeTrack(pts, { off, back: true, y })], round = (pts, off, y) => [makeTrack(pts, { off, loop: true, y }), makeTrack([...pts].reverse(), { off, loop: true, y })];
@@ -257,6 +257,8 @@ function buildCrowd() {
     p.ey0 = p.o.R.ey; taught.add(s.room);
   }
   for (const s of STANDS) if (taught.has(s.room)) { const at = freeSpot(s.x, s.z, s.y, (x, z) => (roomAt(x, z, s.y + 0.6) || {}).code === s.room) || [s.x, s.z], q = rnd(), p = addPerson({ kind: 'idle', style: q < 0.3 ? 'talk' : q < 0.5 ? 'point' : q < 0.68 ? 'behind' : q < 0.86 ? 'tablet' : 'relaxed', x: at[0], z: at[1], h: s.h + Math.PI / 2, y: s.y, student: false }); p.with = [-38, 12, 34, -16, 4]; }
+  for (const [x, z, h, o] of [[21.6, -33.2, 1.2, { style: 'talk' }], [22.9, -32.4, -1.9, { style: 'crossed', student: false }], [26.4, -34.4, 0.4, { style: 'relaxed' }], [29.4, -31.4, 2.6, { style: 'phone' }]]) { // fitness suite
+    const at = freeSpot(x, z, 3.825, (a, b) => (roomAt(a, b, 4.4) || {}).code === 'R.122'); if (at) addPerson(Object.assign({ kind: 'idle', x: at[0], z: at[1], h, y: 3.825, student: true, noBag: true }, o, o.student === false ? null : { kit: 'pe' })); }
   for (const [tr, n] of CROWD_IN(there, round)) spread(tr, LOW_POWER ? Math.ceil(n / 2) : n, { speed: rr(1.0, 1.25) });
   side(LOW_POWER ? 8 : 12, [15.4, 37.4, -27.2, -15.2], { floor: 0, y: 0, speed: 2.6, kit: 'pe' });
   const bm = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 9), MAT.white); bm.castShadow = false; bm.name = 'Football'; G.actors.add(bm); PEOPLE.ballMesh = bm;
@@ -264,10 +266,10 @@ function buildCrowd() {
 }
 // tracks for walkers: [tracks, how many people]
 const CROWD_OUT = (there, round) => [
-  [there([[12.2, 8.15], [47, 8.3], [60.6, 8.3], [63.2, 7.4], [69, 7.4], [71.6, 8.3], [84, 8.3], [89, 7.6], [92.4, 4.2], [93.2, -1], [93.2, -9]], 0.42), 14], // footpath, and round to the car park
+  [there([[12.2, 8.15], [47, 8.3], [60, 8.3], [62.4, 7.45], [66.4, 7.45], [67.6, 8.5], [68.8, 10.4], [70.4, 11.24], [75.4, 11.24], [77.1, 9.95], [78.6, 8.3], [84, 8.2], [89, 7.6], [92.4, 4.2], [93.2, -1], [93.2, -9]], 0.42), 14], // footpath, and round to the car park
   [there([[13, 6.9], [18.6, 3.4], [20.6, 1.2], [24.6, -1.6], [30, -5], [37.6, -8.4]], 0.45), 5], // gate to main door
   [there([[16.4, -10.4], [22, -9.6], [30, -10.2], [37.6, -9.6]], 0.45), 4], // along the hall windows
-  [there([[36.3, -8.6], [36.35, 0.6], [34, 3.2], [33.5, 5.2]], 0.4), 4],
+  [there([[36.0, -6.6], [36.35, 0.6], [34, 3.2], [33.5, 5.2]], 0.4), 4],
   [round(arcPts(61.5, -18.4, 7.4, 0, 360, 20).slice(0, 20), 0.5), 8], // the ring in the courtyard
   [there([[48.5, -12.6], [48.6, -21], [51, -26.4], [56, -27.6], [64, -27.6]], 0.42), 5],
   [there([[40.4, -50.4], [46, -49.25], [66, -49.25], [69.6, -51.2], [84, -51.3]], 0.36), 7], // behind the school
@@ -276,8 +278,8 @@ const CROWD_OUT = (there, round) => [
   [there([[-2.4, -46], [-2.5, -20], [-2.4, 0.2], [1.6, 5.0]], 0.42), 4],
 ];
 const CROWD_IN = (there) => [
-  [there([[40.5, -38.45], [66.4, -38.45]], 0.45, 0), 4], [there([[15.0, -39.1], [38.6, -39.1]], 0.45, 0), 3], [there([[9.2, -44.0], [9.2, -6.0]], 0.42, 0), 3],
-  [there([[42.0, -8.2], [42.0, -13.4], [42.3, -15.2], [43.35, -17.2], [43.35, -30.4]], 0.36, 0), 5], // main door, between the lunch tables, to the servery
+  [there([[40.5, -38.45], [66.4, -38.45]], 0.45, 0), 4], [there([[15.0, -39.1], [38.6, -39.1]], 0.45, 0), 3], [there([[9.2, -43.0], [9.2, -6.0]], 0.42, 0), 3],
+  [there([[41.7, -15.5], [41.66, -29.8]], 0.33, 0), 4], [there([[42.0, -8.2], [42.0, -13.0]], 0.4, 0), 1], // past the lunch tables to the servery; the lobby
   [there([[11.0, -39.1], [38.8, -39.1]], 0.45, 3.825), 3], [there([[40.5, -38.45], [66.2, -38.45]], 0.45, 3.825), 3],
   [there([[9.2, -46.0], [9.2, -6.0]], 0.42, 3.825), 2], [there([[44.3, -40.05], [66.6, -40.05]], 0.42, 7.65), 2], [there([[76.5, -27.0], [76.5, -17.0]], 0.36, 0), 1], [there([[46.0, 1.95], [74.0, 1.95]], 0.4, 0.6), 2],
 ];
