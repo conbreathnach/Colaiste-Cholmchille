@@ -135,8 +135,8 @@ casement('E', 'E', EB, -27.55, -26.36, 2.94, 5.1, 'q', kind='screen')
 # --- north: one window on the ground floor; the door above it is built up
 casement('G', 'N', NB, 83.5, 84.55, 1.0, 2.6, 'a', xW=85.6)
 # --- link to the school house (new)
-door('G', 'E', EB, -11.11, -8.86, 0.5, 2.71, 'ext2', look='sen')
-door('G', 'W', (80.4, 82.0), -10.85, -9.04, 0.5, 2.71, 'ext2', look='sen')
+door('G', 'E', EB, -11.11, -8.86, None, 2.71, 'ext2', look='sen')
+door('G', 'W', (79.4, 81.0), -10.85, -9.04, None, 2.71, 'ext2', look='sen')
 win('G', 'E', (72.4, 75.4), -8.0, -7.1, 1.46, 2.58, 1, 0, SASH2)           # small window in the stone just north of it
 
 # ---------------------------------------------------------------- placing them on the traced plan

@@ -95,31 +95,34 @@ E_FOOT = [
 ]
 E_FOOT_CIRC = [(70.55, -32.10, 1.60, 5.46, 0.35)]     # its round end, as on the ground floor
 E_SPACES = [
-    ('ER.111', 'General classroom', 'classroom', 71.80, 77.90, -45.60, -36.70, 0),
-    ('ER.112', 'General classroom', 'classroom', 78.20, 84.85, -45.60, -36.70, 0),
-    ('ER.110', 'Corridor', 'corridor', 75.10, 84.85, -36.50, -34.60, 0),
+    ('ER.111', 'General classroom', 'classroom', 71.80, 77.95, -45.65, -36.35, 0),
+    ('ER.112', 'General classroom', 'classroom', 78.20, 84.90, -45.65, -36.35, 0),
+    ('ER.110', 'Corridor', 'corridor', 75.10, 84.90, -36.05, -34.35, 0),
     ('ER.107', 'Stair landing', 'corridor', 73.35, 74.85, -33.35, -30.85, 0),
     ('ER.107v', 'Stairwell', 'stair', 70.55, 73.35, -33.35, -30.85, 0),
     ('R.133s', 'Steps to new first floor', 'ramp', 67.35, 71.00, -37.10, -35.65, 0),     # steps and, beside them, the platform lift
     ('R.133l', 'Landing', 'corridor', 67.30, 71.00, -35.45, -34.05, 0),
     ('R.133c', 'Passage', 'corridor', 71.00, 74.75, -35.60, -34.05, 0),
-    ('ER.108', 'Office (HSCL)', 'office', 77.00, 79.60, -34.40, -31.20, 0),
-    ('ER.109', 'Resource room', 'office', 79.80, 84.85, -34.40, -31.20, 0),
-    ('ER.104', 'Lobby', 'corridor', 75.10, 76.20, -34.40, -26.70, 0),
-    ('ER.104b', 'Lobby', 'corridor', 76.20, 79.70, -27.90, -26.70, 0),
-    ('ERLIFT', 'Lift', 'lift', 76.40, 77.75, -30.90, -28.10, 0),
-    ('ER.105', 'Store', 'store', 77.95, 79.70, -30.90, -28.10, 0),
-    ('ER.106', 'Guidance office', 'office', 79.90, 84.85, -30.90, -26.90, 0),
-    ('ER.103', 'Corridor', 'corridor', 75.10, 77.60, -26.70, -20.90, 0),
-    ('ER.102', 'Small classroom', 'classroom', 77.80, 84.85, -26.50, -21.10, 0),
-    ('ER.101', 'Multimedia room', 'media', 75.10, 84.85, -20.70, -11.60, 0),
+    ('ER.108', 'Office (HSCL)', 'office', 77.10, 79.85, -34.20, -30.90, 0),
+    ('ER.109', 'Resource room', 'office', 80.10, 84.90, -34.05, -30.90, 0),
+    ('ER.104', 'Lobby', 'corridor', 75.10, 80.00, -28.25, -26.45, 0),
+    ('ER.104b', 'Passage', 'corridor', 75.10, 76.95, -34.35, -30.90, 0),
+    ('ER.104c', 'Passage', 'corridor', 75.10, 76.50, -30.90, -28.25, 0),
+    ('ERLIFT', 'Lift', 'lift', 76.85, 78.30, -30.55, -28.60, 0),
+    ('ER.105', 'Store', 'store', 78.55, 80.00, -30.40, -28.40, 0),
+    ('ER.106', 'Guidance office', 'office', 80.25, 84.90, -30.40, -26.45, 0),
+    ('ER.103', 'Corridor', 'corridor', 75.05, 76.85, -26.15, -20.40, 0),
+    ('ER.102', 'Small classroom', 'classroom', 77.10, 85.05, -26.15, -20.40, 0),
+    ('ER.101', 'Multimedia room', 'media', 75.05, 85.05, -20.15, -11.85, 0),
 ]
 E_SPACE_CIRC = [('ER.107v', 70.55, -32.10, 1.25)]
 E_DOORS = [
-    (76.6, -36.6, 1.0, 'x', 'single'), (79.4, -36.6, 1.0, 'x', 'single'), (78.3, -34.5, 0.9, 'x', 'single'),
-    (81.0, -34.5, 0.9, 'x', 'single'), (75.5, -34.5, 1.3, 'x', 'open'),
-    (80.5, -26.7, 0.9, 'x', 'single'), (78.8, -28.0, 0.8, 'x', 'single'), (77.7, -22.0, 1.0, 'z', 'single'),
-    (76.2, -20.8, 1.0, 'x', 'single'), (76.3, -29.5, 1.0, 'z', 'lift'),
+    (75.97, -36.20, 0.8, 'x', 'single', None, {'sw': -1}), (79.08, -36.20, 0.8, 'x', 'single', None, {'sw': -1}),                # ER.111, ER.112
+    (78.88, -34.27, 0.75, 'x', 'single', None, {'hi': 1, 'sw': 1}), (80.50, -34.20, 0.8, 'x', 'single', None, {'sw': 1}),         # ER.108, ER.109
+    (76.02, -33.60, 1.75, 'x', 'double', None, {'sw': 1}), (77.35, -28.42, 0.85, 'x', 'lift'),                                    # corridor, held open; lift
+    (79.57, -28.33, 0.75, 'x', 'single', None, {'hi': 1, 'sw': -1}), (80.12, -26.95, 0.9, 'z', 'single', None, {'hi': 1, 'sw': 1}),   # ER.105, ER.106
+    (76.40, -26.30, 0.88, 'x', 'single', None, {'sw': -1}), (76.97, -22.25, 0.9, 'z', 'single', None, {'hi': 1, 'sw': 1}),        # ER.103, ER.102
+    (76.08, -20.28, 0.85, 'x', 'single', None, {'sw': 1}),                                                                        # ER.101
     (68.20, -35.55, 1.70, 'x', 'open', None, {'head': 5.05}), (70.20, -35.55, 1.60, 'x', 'open', None, {'head': 5.05}),     # foot of the steps, platform lift
     (74.9, -34.83, 1.5, 'z', 'open', None, {'head': 5.05}), (75.0, -31.85, 0.8, 'z', 'single', None, {'sw': -1}),     # through the old outside wall; stair tower
 ]
@@ -128,7 +131,11 @@ E_VIEWS = [
     (68.35, -33.88, 2.1, 'x', 0.0, 2.15, {'kind': 'screen', 'style': 'render'}),      # glazed end of the link
     (73.975, -30.68, 1.25, 'x', 0.9, 2.05, {'kind': 'screen', 'style': 'sen'}),        # stair tower, over the outside door
     (75.0, -31.17, 0.55, 'z', 0.0, 2.2),                                              # beside its door to the corridor
+    (76.62, -36.20, 0.45, 'x', 0.0, 2.2), (79.76, -36.20, 0.5, 'x', 0.0, 2.2),        # beside the doors of ER.111 and ER.112
+    (78.27, -34.27, 0.5, 'x', 0.0, 2.2), (81.17, -34.20, 0.5, 'x', 0.0, 2.2),         # beside the doors of ER.108 and ER.109
+    (77.02, -31.95, 1.95, 'z', 0.0, 2.2),                                             # ER.108 to the corridor
 ]
+E_INNER = [(80.10, 81.65, -31.80, -30.90)]      # chimney of the boiler room in ER.109
 # walls that stop below the ceiling: (thickness, foot, top, line of points)
 E_LOW = [(0.35, 2.91, 4.93, [(69.225, -37.10), (69.225, -35.65)])]      # between the steps and the platform lift
 # outside walls that are blank on the plan: (x0, x1, z0, z1)
@@ -183,10 +190,10 @@ STAIRS = [
        landings=[(67.35, 69.05, -37.10, -37.00, 3.825), (67.35, 69.05, -35.70, -35.65, 2.91), (69.05, 71.00, -37.10, -35.65, 2.91)],
        guards=[(69.40, -37.06, 71.00, -37.06, 3.825)]),
   dict(id='OLD', name='Steps to old school', flights=[(39.30, 43.80, -6.88, -5.97, 'z', 1, 0.0, 0.6, 4)], landings=[]),
-  dict(id='RMP', name='Ramp 1:14', ramp=True, flights=[(75.25, 77.70, -16.00, -7.40, 'z', 1, 0.0, 0.6, 0), (74.85, 80.75, -11.50, -7.40, 'z', 1, 0.3, 0.6, 0)], landings=[]),
+  dict(id='RMP', name='Ramp 1:14', ramp=True, flights=[(75.10, 77.65, -20.95, -16.95, 'z', 1, 0.0, 0.286, 0), (75.10, 77.65, -15.40, -11.35, 'z', 1, 0.286, 0.572, 0), (75.65, 77.00, -8.65, -6.85, 'z', 1, 0.572, 0.6, 0)], landings=[]),
 ]
 LIFTS = [
   dict(id='L1', x0=45.35, x1=47.00, z0=-45.00, z1=-42.65, door=(46.2, -42.65, 'x', 1), levels=[0.0, 3.825, 7.65], names=['Ground', 'First', 'Second']),
-  dict(id='L2', x0=76.40, x1=77.75, z0=-30.90, z1=-28.10, door=(76.40, -29.5, 'z', -1), levels=[0.0, 2.91], names=['Ground', 'First']),
+  dict(id='L2', x0=76.85, x1=78.30, z0=-30.55, z1=-28.60, door=(77.35, -28.60, 'x', 1), levels=[0.0, 2.91], names=['Ground', 'First']),
   dict(id='L3', x0=69.40, x1=70.80, z0=-37.05, z1=-35.65, levels=[2.91, 3.825], platform=True),      # beside the steps of the link
 ]

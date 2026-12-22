@@ -16,12 +16,14 @@ FOOT = [
     (71.35, 85.30, -45.95, -36.00, 2.91, 'none'),    # SEN wing (existing): classrooms, then the long body
     (74.60, 85.50, -36.20, -11.35, 2.91, 'none'),
     (70.55, 75.10, -33.70, -30.50, 2.91, 'none'),    # stair tower (existing), its round end is in FOOT_CIRC
-    (74.30, 81.20, -11.60, -7.10, 3.40, 'flat'),     # link ER.020
+    (74.95, 80.25, -11.60, -8.45, 3.40, 'flat'),     # link ER.020
     (37.30, 45.20, -6.85, 4.50, 4.60, 'old55'),      # 1955 east cross wing
     (45.20, 75.00, -6.85, 1.06, 4.20, 'old55'),      # 1955 main range
     (45.20, 73.00, 1.00, 3.46, 3.45, 'flat'),        # 1955 north lean-to corridor
-    (73.00, 82.30, -8.30, 2.90, 3.60, 'flat'),       # west wing (SEN office, parents)
-    (73.00, 84.00, 2.45, 6.90, 3.55, 'flat'),        # visitor WCs block (z0 2.70 left the corridor ER.018 open to the outside past x 82.3)
+    (74.95, 81.75, -8.70, 2.55, 3.60, 'flat'),       # west wing (SEN office, parents)
+    (72.95, 75.50, 1.00, 3.46, 3.55, 'flat'),        # west end of the corridor
+    (72.30, 75.50, 3.40, 6.55, 3.55, 'flat'),        # porch
+    (75.45, 83.95, 2.50, 6.90, 3.55, 'flat'), (81.70, 83.95, 1.85, 2.55, 3.55, 'flat'),      # visitor WCs block
 ]
 
 SPACES = [
@@ -80,22 +82,34 @@ SPACES = [
     ('R.038b', 'Lobby', 'corridor', 67.30, 71.00, -37.00, -34.05),     # lower ceiling: the link of the first floor is above it
     ('R.038c', 'Passage', 'corridor', 71.00, 74.75, -35.60, -34.05),
     # ---------- SEN wing (existing, refurbished) ----------
-    ('ER.025', 'General learning difficulties', 'sen', 71.80, 77.90, -45.60, -36.40),
-    ('ER.S08', 'Practical activities room', 'sen', 78.20, 84.85, -45.60, -38.45),
-    ('ER.S07', 'SEN storage / sluice', 'store', 78.20, 84.85, -38.25, -36.40),
-    ('ER.023', 'Stair hall', 'corridor', 75.10, 79.50, -36.10, -31.60),
-    ('ER.026', 'Plant room', 'plant', 79.75, 84.85, -36.10, -31.20),
+    ('ER.025', 'General learning difficulties', 'sen', 71.80, 78.00, -45.50, -36.40),
+    ('ER.S08', 'Practical activities room', 'sen', 78.20, 84.85, -45.50, -38.45),
+    ('ER.S07', 'SEN storage / sluice', 'store', 79.75, 84.85, -38.35, -36.40),
+    ('ER.026', 'Plant room', 'plant', 80.00, 84.85, -36.05, -30.85),
     ('ER.024', 'Stairs', 'stair', 70.55, 74.90, -33.35, -30.85),
-    ('ER.022', 'Corridor', 'corridor', 75.10, 77.75, -27.90, -16.00),
-    ('ER.022r', 'Ramp', 'ramp', 75.10, 77.75, -16.00, -11.50),
-    ('ER.022b', 'Corridor', 'corridor', 75.10, 76.20, -31.40, -27.90),
-    ('ERLIFT', 'Lift', 'lift', 76.40, 77.75, -30.90, -28.10),
-    ('ER.S06', 'Lobby', 'corridor', 77.95, 79.75, -31.00, -23.30),
-    ('ER.S05', 'SEN accessible WC', 'wc', 79.95, 84.85, -31.00, -29.30),
-    ('ER.S04', 'SEN assisted shower', 'wc', 79.95, 84.85, -29.10, -26.50),
-    ('ER.S03', 'SEN multi-sensory room', 'sensory', 79.95, 84.85, -26.30, -23.10),
-    ('ER.S02', 'SEN base class & safe space', 'sen', 77.95, 84.85, -22.90, -11.90),
-    ('ER.020', 'Link corridor', 'ramp', 74.80, 80.80, -11.50, -7.40),
+    ('ER.023', 'Stair hall', 'corridor', 75.10, 77.10, -36.15, -30.75),
+    ('ER.023b', 'Passage', 'corridor', 78.25, 79.60, -38.35, -30.90),        # to the practical rooms, behind the glazed screens
+    ('ER.023c', 'Passage', 'corridor', 77.10, 78.05, -36.15, -34.00),
+    ('ER.023d', 'Passage', 'corridor', 77.30, 78.25, -33.85, -30.90),
+    ('ERLIFT', 'Lift', 'lift', 76.85, 78.30, -30.55, -28.60),
+    ('ER.022', 'Corridor', 'corridor', 75.10, 77.65, -28.25, -25.70),
+    ('ER.022b', 'Corridor', 'corridor', 75.10, 76.55, -30.65, -28.25),
+    ('ER.022c', 'Passage', 'corridor', 77.65, 78.40, -28.25, -26.45),        # in front of the lift
+    ('ER.021', 'Corridor', 'corridor', 75.10, 77.65, -25.60, -20.95),
+    ('ER.021r', 'Ramp', 'ramp', 75.10, 77.65, -20.95, -16.95),               # two ramps 1:14 of 4 m, 286 mm each
+    ('ER.021m', 'Corridor', 'corridor', 75.10, 77.65, -16.95, -15.40, 0.286),
+    ('ER.021s', 'Ramp', 'ramp', 75.10, 77.65, -15.40, -11.85),
+    ('ER.S06', 'Lobby', 'corridor', 78.60, 80.05, -30.40, -26.20),
+    ('ER.S06a', 'Passage', 'corridor', 78.60, 79.60, -30.80, -30.40),
+    ('ER.S06b', 'Passage', 'corridor', 80.05, 81.55, -28.50, -26.45),
+    ('ER.S06c', 'Passage', 'corridor', 78.00, 80.05, -26.20, -24.00),
+    ('ER.S05', 'SEN accessible WC', 'wc', 80.40, 84.85, -30.40, -28.65),
+    ('ER.S04', 'SEN assisted shower', 'wc', 81.70, 84.85, -28.50, -26.45),
+    ('ER.S03', 'SEN multi-sensory room', 'sensory', 80.20, 85.10, -26.20, -23.05),
+    ('ER.S02', 'SEN base class & safe space', 'sen', 78.00, 85.05, -22.90, -11.85),
+    ('ER.S02e', 'SEN base class & safe space', 'alcove', 78.00, 80.05, -23.90, -22.90),      # the part of the room behind its door
+    ('ER.020', 'Link corridor', 'corridor', 75.25, 79.90, -11.35, -8.65, 0.572),
+    ('ER.020r', 'Ramp', 'ramp', 75.65, 77.10, -8.65, -6.85),                 # up to the corridor of the 1955 school
     # ---------- 1955 school (floor +0.70) ----------
     ('ER.014', 'Entrance lobby', 'lobby', 37.80, 40.70, -6.00, 3.90, 0.6),
     ('ER.014s', 'Entrance lobby', 'lobby', 40.70, 44.60, -6.00, -4.45, 0.6),
@@ -112,15 +126,18 @@ SPACES = [
     ('ER.005', 'Cloak room', 'store', 62.30, 64.60, -6.00, -2.20, 0.6),
     ('ER.004', 'Kitchenette', 'kitchen', 62.30, 64.60, -2.00, 0.45, 0.6),
     ('ER.003', 'Staff room', 'staff', 65.10, 73.30, -6.00, 0.45, 0.6),
-    ('ER.002', 'Corridor', 'corridor', 45.00, 73.60, 1.06, 2.83, 0.6),
-    ('ER.002b', 'Corridor', 'corridor', 73.60, 77.10, -6.80, 3.00, 0.6),
-    ('ER.S01', 'SEN office', 'office', 77.30, 81.50, -7.10, -1.40, 0.6),
-    ('ER.019', 'Parents room', 'office', 77.30, 81.50, -1.20, 2.50, 0.6),
-    ('ER.018', 'Corridor', 'corridor', 75.60, 83.50, 2.70, 4.30, 0.6),
-    ('ER.001', 'Staff & SEN entrance', 'lobby', 73.20, 75.40, 3.00, 6.30, 0.6),
-    ('ER.015', 'Visitors WC', 'wc', 75.60, 78.60, 4.50, 6.30, 0.6),
-    ('ER.016', 'Visitors WC', 'wc', 78.80, 81.40, 4.50, 6.30, 0.6),
-    ('ER.017', 'Visitors WC', 'wc', 81.60, 83.50, 4.50, 6.30, 0.6),
+    ('ER.002', 'Corridor', 'corridor', 45.00, 73.50, 1.06, 2.80, 0.6),
+    ('ER.002b', 'Corridor', 'corridor', 73.50, 77.10, -5.30, 4.00, 0.6),
+    ('ER.002c', 'Corridor', 'corridor', 73.50, 75.00, -6.00, -5.30, 0.6),
+    ('ER.002d', 'Corridor', 'corridor', 73.00, 73.50, 2.80, 4.00, 0.6),
+    ('ER.002e', 'Passage', 'corridor', 75.65, 77.10, -6.85, -5.40, 0.6),     # end of the ramp from the link
+    ('ER.S01', 'SEN office', 'office', 77.45, 81.00, -8.00, -1.10, 0.6),
+    ('ER.019', 'Parents room', 'office', 77.45, 81.00, -0.80, 2.20, 0.6),
+    ('ER.018', 'Corridor', 'corridor', 77.45, 81.35, 2.50, 4.05, 0.6),
+    ('ER.001', 'Staff & SEN entrance', 'lobby', 73.00, 75.35, 4.30, 6.05, 0.6),
+    ('ER.015', 'Visitors WC', 'wc', 75.95, 78.65, 4.30, 6.10, 0.6),
+    ('ER.016', 'Visitors WC', 'wc', 78.80, 81.35, 4.20, 6.10, 0.6),
+    ('ER.017', 'Visitors WC', 'wc', 81.50, 83.25, 2.55, 6.10, 0.6),
 ]
 
 # DOORS: (x, z, width, axis, kind[, floor level or None[, 'hi']])  axis 'x' = wall runs along X (you pass in Z);
@@ -166,30 +183,42 @@ DOORS = [
     # stair tower
     (75.0, -32.95, 0.8, 'z', 'single', None, {'sw': -1}), (74.0, -30.68, 1.3, 'x', 'ext', None, {'hi': 1, 'thick': 0.35}),
     # SEN wing
-    (76.6, -36.25, 1.0, 'x', 'single'), (79.9, -36.32, 0.9, 'x', 'single'),
-    (78.05, -40.6, 1.0, 'z', 'single'), (78.0, -38.35, 0.9, 'z', 'single'),
-    (76.5, -31.5, 1.3, 'x', 'open'), (77.85, -26.0, 1.0, 'z', 'single'), (76.3, -29.5, 1.0, 'z', 'lift'),
-    (80.8, -31.1, 0.9, 'x', 'single'), (79.8, -27.8, 0.9, 'z', 'single'), (80.6, -26.4, 0.9, 'x', 'single'),
-    (77.85, -24.5, 1.0, 'z', 'single'), (77.85, -19.0, 1.0, 'z', 'single'), (74.55, -9.7, 1.0, 'z', 'ext', 0.45),
-    (74.55, -25.0, 1.8, 'z', 'ext2'), (85.6, -19.0, 1.8, 'z', 'ext2'), (76.5, -11.6, 1.6, 'x', 'double'),
+    (76.02, -36.28, 0.95, 'x', 'single', None, {'sw': -1}), (78.12, -36.98, 0.95, 'z', 'single', None, {'hi': 1, 'sw': -1}),      # ER.025
+    (78.82, -38.40, 0.95, 'x', 'single', None, {'sw': -1}), (79.68, -36.98, 0.95, 'z', 'single', None, {'hi': 1, 'sw': 1}),       # ER.S08, ER.S07
+    (77.20, -33.35, 0.95, 'z', 'single', None, {'sw': 1, 'thick': 0.3}), (79.10, -30.85, 1.0, 'x', 'single', None, {'sw': 1}),                  # ER.023 to the practical rooms and on
+    (75.65, -30.70, 0.95, 'x', 'single', None, {'sw': 1}), (77.35, -28.42, 0.85, 'x', 'lift'), (76.38, -25.65, 1.05, 'x', 'single', None, {'hi': 1, 'sw': 1}),
+    (80.98, -28.58, 0.95, 'x', 'single', None, {'sw': -1}), (81.62, -27.02, 0.95, 'z', 'single', None, {'hi': 1, 'sw': -1}),      # ER.S05, ER.S04
+    (80.12, -25.58, 0.95, 'z', 'single', None, {'sw': 1}), (78.58, -23.95, 0.95, 'x', 'single', None, {'sw': 1}),                 # ER.S03, ER.S02
+    (76.40, -11.60, 2.3, 'x', 'open', 0.5, {'head': 2.58}),        # to the link
     # 1955 school
     (37.55, -4.85, 1.6, 'z', 'ext2'), (40.8, -2.6, 0.9, 'z', 'single'), (40.8, 2.2, 0.9, 'z', 'single'),
     (44.8, 2.0, 1.6, 'z', 'double'), (46.0, -1.45, 0.9, 'x', 'single'), (47.5, 0.75, 0.9, 'x', 'single'),
     (49.7, 3.15, 1.6, 'x', 'ext2'), (48.0, 1.95, 1.6, 'z', 'double'), (52.6, 0.75, 1.0, 'x', 'single'),
     (55.6, 0.75, 1.0, 'x', 'single'), (59.0, 0.75, 0.9, 'x', 'single'), (63.5, 0.75, 0.9, 'x', 'single'),
     (63.5, -2.1, 0.8, 'x', 'single'), (60.2, -2.85, 0.8, 'x', 'single'), (68.9, 0.0, 1.0, 'x', 'single'),
-    (73.45, -3.2, 1.0, 'z', 'single'), (69.9, -6.4, 2.0, 'x', 'ext2'), (70.0, 1.95, 1.6, 'z', 'double'),
-    (74.25, 4.6, 1.0, 'z', 'single'), (74.3, 6.6, 1.0, 'x', 'ext'), (77.2, -4.5, 1.0, 'z', 'single'),
-    (77.2, 1.0, 0.9, 'z', 'single'), (77.1, 4.4, 0.9, 'x', 'single'), (79.7, 4.4, 0.9, 'x', 'single'),
-    (82.6, 4.4, 0.9, 'x', 'single'), (76.0, -7.1, 1.7, 'x', 'open'),
+    (73.42, -4.73, 0.95, 'z', 'single', None, {'sw': -1}), (69.9, -6.4, 2.0, 'x', 'ext2'), (70.0, 1.95, 1.6, 'z', 'double'),
+    (74.44, 4.15, 1.1, 'x', 'single', None, {'hi': 1, 'sw': 1}), (76.63, -5.35, 0.9, 'x', 'single', None, {'hi': 1, 'sw': 1}),    # porch; passage from the link
+    (77.27, -2.00, 0.9, 'z', 'single', None, {'hi': 1, 'sw': 1}), (77.27, 1.74, 0.92, 'z', 'single', None, {'sw': 1}),           # ER.S01, ER.019
+    (77.27, 3.12, 0.92, 'z', 'single', None, {'sw': 1}), (81.43, 3.13, 0.9, 'z', 'single', None, {'sw': 1}),                     # ER.018, ER.017
+    (79.42, 4.12, 0.9, 'x', 'single', None, {'sw': -1}), (76.46, 4.15, 0.88, 'x', 'single', None, {'sw': 1}),                    # ER.016, ER.015
 ]
 
 # glazed viewing panels in internal walls: (x, z, width, axis, sill, head), heights above the floor
 VIEWS = [
     (2.72, -27.8, 2.45, 'x', 1.1, 2.1), (2.72, -19.85, 2.45, 'x', 1.1, 2.1),   # technology prep to Engineering and to Construction
     (75.0, -32.25, 0.6, 'z', 0.0, 2.2),          # beside the door of the stair tower
+    (76.72, -36.28, 0.35, 'x', 0.0, 2.2),        # beside the door of ER.025
+    (78.15, -35.10, 1.95, 'z', 0.0, 2.2), (77.20, -31.90, 1.95, 'z', 0.0, 2.2), (77.72, -33.92, 0.9, 'x', 0.0, 2.2),        # screens of ER.023
+    (75.47, -25.65, 0.7, 'x', 0.0, 2.2), (77.28, -25.65, 0.7, 'x', 0.0, 2.2),      # both sides of the corridor door ER.022 / ER.021
+    (79.55, -23.95, 0.9, 'x', 0.0, 2.2),         # beside the door of ER.S02
+    (73.42, -2.28, 3.85, 'z', 0.0, 2.2), (77.27, -3.53, 1.3, 'z', 1.0, 2.2),        # staff room and SEN office to the corridor of the 1955 school
+    (75.92, -5.35, 0.5, 'x', 0.0, 2.2), (73.60, 4.15, 0.6, 'x', 0.0, 2.2),          # beside the doors of the passage and of the porch
 ]
 
+# wall pieces inside rooms: (x0, x1, z0, z1)
+INNER = [(75.15, 75.55, -2.85, -2.45), (75.00, 75.65, -0.05, 1.05)]       # pillars in ER.002b
+# walls that stop below the ceiling: (thickness, foot, top, line of points or ('arc', cx, cz, r, angle, angle))
+LOW = [(0.13, 0.0, 1.40, [(80.12, -22.92), (80.12, -20.70), ('arc', 81.12, -20.70, 1.0, 180, 90), ('arc', 82.80, -20.70, 1.0, 90, 0)])]      # safe space in ER.S02
 # outside walls that are blank on the plan: (x0, x1, z0, z1)
 BLANK = [
     (67.0, 67.4, -37.2, -28.5),                          # end wall of the three storey wing
