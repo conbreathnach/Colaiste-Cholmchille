@@ -38,7 +38,7 @@ function siteHeightF(x, z) {
 // the designed surface of the site: levels plus the stream channel (not inside the culvert under the road)
 function siteDesignY(x, z) {
   let h = siteHeightF(x, z);
-  if (x > 95 && Math.abs(z - 24.4) > 5) {
+  if (x > 95 && Math.abs(z - 24.4) > 4.7) {
     const d = distToPolyline(x, z, STREAM), w = 9 - 2.5 * smoothstep(-20, -6, z); // steeper banks beside the west turning head
     if (d < w) h -= 1.1 * (1 - smoothstep(1.2, w, d));
   }
@@ -77,7 +77,7 @@ function buildTerrain() {
   // vertices), so the levels join without cracks. The land beyond is drawn by 59-land.js.
   const LV = [
     { x: [[-70, 170, 8]], z: [[-140, 100, 8]], rect: SITE_GRID },
-    { x: [[-52, 148, 4], [106, 138, 4]], z: [[-124, -64, 2], [-64, 36, 4]], rect: [-52, 148, -124, 36] },
+    { x: [[-52, 148, 4], [106, 138, 4]], z: [[-124, -64, 2], [-64, 36, 4], [19.65, 19.8, 0.15], [29, 29.15, 0.15]], rect: [-52, 148, -124, 36] }, // the lines at 19.7 and 29.1: the walls at the ends of the culvert
     { x: [[-8, 96, 1]], z: [[-66, 12, 1]], rect: [-8, 96, -66, 12] },
   ];
   // under the building the ground drops away: just inside the walls to below the ground floor, and well inside

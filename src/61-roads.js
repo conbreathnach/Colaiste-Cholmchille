@@ -237,7 +237,7 @@ function settleLand(mb) {
 NEAR_JOBS.push(buildRoads);
 
 // ---- beside the roads: grass verges, culverts, name plates (in the tiles near the viewer) -------------------------
-const CROSSINGS = [];                                  // where a stream passes under a road: { x, z, k, st, i }
+const CROSSINGS = [], CROSSG = new Map();              // where a stream passes under a road: { x, z, k, st, ... }; by 32 m cells
 function findCrossings() {
   const { X, Z, C } = ROADS;
   for (const st of STREAMS) { let last = -9; for (let i = 0; i < st.pts.length - 1; i++) {
@@ -245,12 +245,13 @@ function findCrossings() {
     const k = r.k, cx = X[k], cz = Z[k], dx = X[k + 1] - cx, dz = Z[k + 1] - cz, ex = bx - ax, ez = bz - az, den = ex * dz - ez * dx; if (Math.abs(den) < 1e-6) continue;
     const t = ((cx - ax) * dz - (cz - az) * dx) / den, u = ((cx - ax) * ez - (cz - az) * ex) / den; if (t < 0 || t > 1 || u < -0.05 || u > 1.05 || i - last < 3) continue; last = i;
     const x = ax + ex * t, z = az + ez * t; if (x > SITE_RECT[0] && x < SITE_RECT[1] && z > SITE_RECT[2] && z < SITE_RECT[3]) continue;
-    CROSSINGS.push({ x, z, k, st, u, sx: ex, sz: ez });
+    const c = { x, z, k, st, u, sx: ex, sz: ez, r: st.big ? 11 : 6 }; CROSSINGS.push(c); for (const a of [-12, 12]) for (const b of [-12, 12]) { const q = Math.floor((z + b) / 32) * 1000 + Math.floor((x + a) / 32); if (!CROSSG.has(q)) CROSSG.set(q, new Set()); CROSSG.get(q).add(c); }
   } }
 }
+function crossingAt(x, z, m = 0) { const l = CROSSG.get(Math.floor(z / 32) * 1000 + Math.floor(x / 32)); if (l) for (const c of l) if ((x - c.x) ** 2 + (z - c.z) ** 2 < (c.r + m) ** 2) return c; return null; }
 const roadTiles = { seg: null, cross: null, signs: null };
 function* prepRoadTiles() {
-  const { X, Z, C, chains, n } = ROADS; findCrossings(); yield;
+  const { X, Z, C, chains, n } = ROADS;
   roadTiles.seg = binTiles(n - 1, (k) => (C[k] === C[k + 1] ? [(X[k] + X[k + 1]) / 2, (Z[k] + Z[k + 1]) / 2] : null));
   roadTiles.cross = binTiles(CROSSINGS.length, (i) => [CROSSINGS[i].x, CROSSINGS[i].z]);
   // a name plate where a named road leaves a more important one
@@ -267,12 +268,18 @@ function vergeStrip(mb, k) {
   for (const sg of [1, -1]) {
     const p = [k, k + 1].map((q) => { const [dx, dz] = roadDir(q), nx = -dz * sg, nz = dx * sg, w = W[q]; return { q, nx, nz, at: (o) => [X[q] + nx * (w + o), Z[q] + nz * (w + o)] }; });
     let bad = false; for (const e of p) { const [x, z] = e.at(0.7), r = roadNear(x, z, 12, 9, C[k]); if (r && r.d < r.hw + 0.4) bad = true; e.o = r && r.d < r.hw + 5 && r.c < 5 ? clamp((r.d - r.hw) * 0.3, 0.1, 1) : 1; } if (bad) continue; // another road joins here
-    const row = p.map((e) => { const [ax, az] = e.at(-0.06), [bx, bz] = e.at(wide * 0.45 * e.o), [cx, cz] = e.at(wide * e.o), y = Y[e.q]; return [[ax, y - 0.004, az], [bx, Math.max(landY(bx, bz) + 0.02, y - 0.05), bz], [cx, landY(cx, cz) - 0.04, cz]]; });
+    const cr = crossingAt(X[k] + p[0].nx * p[0].o, Z[k] + p[0].nz * p[0].o, 1) || crossingAt(X[k + 1], Z[k + 1], 1);
+    const row = p.map((e) => { const [ax, az] = e.at(-0.06), [bx, bz] = e.at(wide * 0.45 * e.o), [cx, cz] = e.at(wide * e.o), y = Y[e.q]; return [[ax, y - 0.004, az], [bx, cr ? y - 0.05 : Math.max(landY(bx, bz) + 0.02, y - 0.05), bz], [cx, landY(cx, cz) - 0.04, cz]]; });
     const t = groundTint(X[k] + p[0].nx * 9, Z[k] + p[0].nz * 9), g = [lerp(t[0], 104, 0.45), lerp(t[1], 132, 0.45), lerp(t[2], 68, 0.45)], o = p[0].q % 97; let v;
     mb.set(ch.c === 0 ? '#7d786b' : g.map((q) => q * 0.86), ch.c === 0 ? NL.gravel : NL.grass, 1); v = []; for (const r of row) v.push(mb.v(...r[0], 0, 1, 0, r[0][0] / 2.4, r[0][2] / 2.4));
     mb.set(g, NL.grass, 1); for (const r of row) v.push(mb.v(...r[1], 0, 1, 0, r[1][0] / 2.4, r[1][2] / 2.4)); mb.set(g.map((q) => q * 0.97), NL.grass, 1); for (const r of row) v.push(mb.v(...r[2], 0, 1, 0, r[2][0] / 2.4, r[2][2] / 2.4));
-    for (const j of [0, 2]) { const [a, b, c, d] = [v[j], v[j + 1], v[j + 2], v[j + 3]]; if (sg > 0) { mb.tri(a, b, c); mb.tri(b, d, c); } else { mb.tri(a, c, b); mb.tri(b, c, d); } }
+    for (const j of cr ? [0] : [0, 2]) { const [a, b, c, d] = [v[j], v[j + 1], v[j + 2], v[j + 3]]; if (sg > 0) { mb.tri(a, b, c); mb.tri(b, d, c); } else { mb.tri(a, c, b); mb.tri(b, c, d); } }
   }
+}
+// the opening of a culvert: a dark arch on the outer face of its wall, (nx, nz) pointing out of the wall
+function arch(mb, x, z, nx, nz, r, by, top) {
+  const dx = nz, dz = -nx, cy = by + 0.35, h = Math.min(r, top - cy), P = [[x - dx * r, by - 0.4, z - dz * r], [x + dx * r, by - 0.4, z + dz * r]]; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; P.push([x + dx * Math.cos(a) * r, cy + Math.sin(a) * h, z + dz * Math.cos(a) * r]); }
+  mb.set('#141617', NL.plain, 4).face(P, 2);
 }
 function culvert(mb, c) {
   const { W, Y } = ROADS, [dx, dz] = roadDir(c.k), hw = W[c.k], big = c.st.big, [bw, dep] = channel(c.st, c.x, c.z), y = lerp(Y[c.k], Y[c.k + 1], c.u), sin = Math.abs(c.sx * -dz + c.sz * dx) / (Math.hypot(c.sx, c.sz) || 1), half = Math.min(bw / Math.max(sin, 0.4) + 0.4, 9);
@@ -280,9 +287,7 @@ function culvert(mb, c) {
     const nx = -dz * sg, nz = dx * sg, off = hw + 0.75, t = off / Math.max(0.35, sin), l = Math.hypot(c.sx, c.sz) || 1, dir = (c.sx * nx + c.sz * nz) > 0 ? 1 : -1, x = c.x + c.sx / l * dir * t, z = c.z + c.sz / l * dir * t, o = roadNear(x, z, 9, 9, ROADS.C[c.k]); if (o && o.d < o.hw + 0.5) continue;
     const top = y + (big ? 0.85 : 0.4), low = landY(x + nx * 2, z + nz * 2) - 0.5;
     mb.set('#a3a097', NL.dry).box(x, z, dx, dz, half, 0.22, Math.min(low, y - dep - 0.4), top, 2); mb.set('#b9b6ab', NL.conc).box(x, z, dx, dz, half + 0.05, 0.27, top, top + 0.09, 2);
-    // the opening: a dark arch on the outer face
-    const r = big ? 1.5 : 0.42, f = 0.24, by = y - dep - 0.1, cy = big ? by + 0.35 : by + 0.35, P = []; for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8, u = Math.cos(a) * r * sg; P.push([x + nx * f + dx * u, cy + Math.sin(a) * Math.min(r, y - 0.35 - cy), z + nz * f + dz * u]); }
-    P.push([x + nx * f - dx * r * sg, by - 0.4, z + nz * f - dz * r * sg], [x + nx * f + dx * r * sg, by - 0.4, z + nz * f + dz * r * sg]); mb.set('#17191a', NL.plain, 4); const a = P[0], b = P[4], q = P[8], up = ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0])) * nz - ((b[2] - a[2]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[2] - a[2])) * nx; mb.face(up > 0 ? P : P.reverse(), 2);
+    arch(mb, x + nx * 0.24, z + nz * 0.24, nx, nz, big ? 1.5 : 0.42, y - dep - 0.1, y - 0.35);
   }
 }
 function namePlate(mb, id, w) {
@@ -294,4 +299,4 @@ function namePlate(mb, id, w) {
   const [ly, u0, v0, uw, vh] = cell, a = [p[0] - sx * 0.62, p[1] - sz * 0.62], b = [p[0] + sx * 0.62, p[1] + sz * 0.62]; mb.set('#f4f4ef', NL.plain).box(p[0], p[1], px, pz, 0.62, 0.02, y + 0.78, y + 1.0, 1);
   mb.set('#ffffff', ly, 3); mb.wall(...a, ...b, y + 0.785, y + 0.995, 1, [u0, v0 + vh * 0.92, u0 + uw, v0 + 0.005], 0.024);
 }
-TILE_PARTS.push((mb, t) => { for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });
+TILE_PARTS.push((mb, t) => { for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); if (t.id === tileOf(127, 24)) { arch(mb, 127.1, 29.22, 0, 1, 1.05, -1.15, -0.2); arch(mb, 127.6, 19.58, 0, -1, 1.05, -1.15, -0.2); } for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });
