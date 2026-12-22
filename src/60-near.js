@@ -80,7 +80,7 @@ function* nearTextures() {
   const strip = (base, wear, mid, rag, pale) => (g) => {
     g.drawImage(base.image, 0, 0, 512, 512); g.fillStyle = pale; g.fillRect(0, 0, 512, 512);
     for (const t of wear) { const q = g.createLinearGradient(0, (t - 0.09) * 512, 0, (t + 0.09) * 512); q.addColorStop(0, 'rgba(150,150,146,0)'); q.addColorStop(0.5, 'rgba(150,150,146,0.3)'); q.addColorStop(1, 'rgba(150,150,146,0)'); g.fillStyle = q; g.fillRect(0, (t - 0.09) * 512, 512, 0.18 * 512); }
-    const tuft = (n, at, sp, r0, r1) => { for (let i = 0; i < n; i++) { const px = R() * 512, py = (at + (R() + R() - 1) * sp) * 512, r = r0 + R() * r1, v = R(); g.fillStyle = `rgba(${88 + v * 40},${112 + v * 40},${54 + v * 26},0.9)`; for (const ox of [0, px < r * 2 ? 512 : px > 512 - r * 2 ? -512 : 0]) { g.beginPath(); g.ellipse(px + ox, py, r * 1.7, r, 0, 0, 7); g.fill(); } } };
+    const tuft = (n, at, sp, r0, r1) => { for (let i = 0; i < n; i++) { const px = R() * 512, py = (at + (R() + R() - 1) * sp) * 512, r = r0 + R() * r1, v = R(); g.fillStyle = `rgba(${84 + v * 34},${104 + v * 30},${58 + v * 22},0.9)`; for (const ox of [0, px < r * 2 ? 512 : px > 512 - r * 2 ? -512 : 0]) { g.beginPath(); g.ellipse(px + ox, py, r * 1.7, r, 0, 0, 7); g.fill(); } } };
     if (mid) { tuft(620, 0.5, mid, 3, 9); }
     for (const e of [0, 1]) tuft(420, e, rag, 4, 11);
   };
@@ -159,7 +159,7 @@ function followViewer(force) {
   for (let id = 0; id < TILES * TILES; id++) { const d = tileDist(id, p.x, p.z), t = TILEMAP.get(id); if (d < NEAR_R) { if (!t) TILEMAP.set(id, { id, x0: LAND.X0 + (id % TILES) * TILE, z0: LAND.Z0 + Math.floor(id / TILES) * TILE, mb: null, part: 0, mesh: null, ready: false }); } else if (t && d > NEAR_R + 90) { if (t.mesh) { G.context.remove(t.mesh); t.mesh.geometry.dispose(); } TILEMAP.delete(id); } }
   for (const t of TILEMAP.values()) if (!t.ready) want.push(t);
   want.sort((a, b) => tileDist(a.id, p.x, p.z) - tileDist(b.id, p.x, p.z)); TILEQ.list = want;
-  drawLand(p.x, p.z, (bi, bj) => TILEMAP.has((bj >> 1) * TILES + (bi >> 1)));
+  drawLand(p.x, p.z, (bi, bj) => TILEMAP.has((bj >> 1) * TILES + (bi >> 1))); houseLod();
 }
 function buildTiles(dt) { // a few milliseconds of building per frame, more when frames are slow anyway
   const end = performance.now() + clamp(dt * 1000 * 0.3, 4, 120);

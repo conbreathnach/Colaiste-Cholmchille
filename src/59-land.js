@@ -22,6 +22,7 @@ async function loadNear() {
     landuse: list('landuse').map((l) => ({ ...l, p: vecPts(l.p) })), parking: list('parking').map((l) => vecPts(l.p)), lines: list('lines').map((l) => ({ k: l.k, p: vecPts(l.p) })),
     trees: list('trees'), gates: list('gates'), poles: list('poles'), places: list('places'),
   };
+  NV.builds.forEach((b, i) => { if (NV.school.has(i)) return; const X = b.p.map((q) => q[0]), Z = b.p.map((q) => q[1]), f = [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)]; if (f[1] > -150 && f[0] < 260 && f[3] > -230 && f[2] < 160) HOUSE_FOOT.push(f); }); // no tree of the grounds stands in a neighbour's house
   const px = tintPixels(tint);
   buildLand(dem, water, px);
   paintLand(water, px);
