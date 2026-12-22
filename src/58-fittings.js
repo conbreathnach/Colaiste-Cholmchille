@@ -146,7 +146,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // drinking-water points with bottle filling, spread around the school, the PE foyer and changing rooms (SDG 02-03 9.7 g, 10.6 b)
-  for (const code of ['R.033', 'R.130', 'R.208', 'R.026', 'R.035h', 'ER.022', 'R.001']) {
+  for (const code of ['R.033', 'R.130', 'R.208', 'R.026n', 'R.035h', 'ER.022', 'R.001']) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     CUR_FY = r.y;
     for (const s of ['z0', 'z1', 'x0', 'x1']) {

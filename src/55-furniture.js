@@ -828,30 +828,17 @@ function furnishAssisted(r) {
   if (run2) atWall(r, s2, run2[1] - 0.6, 'levelShower', r.y, null, 1, 0.6);
   put('hoistTrack', F.cx, ceilOf(r), F.cz, F.rot(0), null, [Math.min(1, (F.L - 0.4) / 2.6), 1, Math.min(1, (F.W - 0.3) / 2.4)]);
 }
-function furnishChanging(r) { // 4 showers with dividers and doors, a WC off the room, benches and hooks for 30 (SDG 02-03 10.5)
-  const F = roomFrame(r), doors = doorPts(r);
-  let far = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; far = a > 0 ? -1 : 1; }
-  const n = 4, w = Math.min(0.9, (F.W - 0.05) / n);
-  for (let k = 0; k < n; k++) {
-    const b = -F.W / 2 + w / 2 + k * w;
-    const [x, z] = F.toW(far * (F.L / 2 - 0.6), b);
-    put('showerKit', x, F.y, z, F.rot(far > 0 ? Math.PI : 0), null, [1, 1, w / 0.9]);
+function furnishChanging(r) { // plan: seats with hooks for 40 along both long walls, six showers behind the two wall ends at x 31 (R.031l: entrance part of suite 2)
+  const [, x1, z0, z1] = r.rect, y = r.y, xs = 31.3, w = (x1 - xs) / 3, su1 = r.code === 'R.030';
+  const benches = su1 ? [['z0', 25.6, 31.0], ['z1', 26.4, 31.0]] : r.code === 'R.031' ? [['z0', 26.4, 31.0], ['z1', 26.4, 31.0]] : [['z1', 24.35, 26.35]];
+  for (const [s, a0, a1] of benches) {
+    const n = Math.max(1, Math.round((a1 - a0) / 1.8)), l = (a1 - a0) / n;
+    for (let k = 0; k < n; k++) atWall(r, s, a0 + (k + 0.5) * l, 'changingBench', y, null, [1, 1, (l - 0.02) / 1.8], 0.2);
   }
-  // WC cubicle beside the showers
-  const ceil = Math.min(ceilOf(r), r.y + 2.7);
-  const wa = far * (F.L / 2 - 1.2 - 0.75);
-  { const [x, z] = F.toW(wa - far * 0.75, F.W / 2 - 0.75); put('cubWall', x, F.y, z, 0, '#8fb3c9', F.alongX ? [0.05, ceil - F.y, 1.5] : [1.5, ceil - F.y, 0.05]); }
-  { const [x, z] = F.toW(wa, F.W / 2 - 1.5); put('cubWall', x, F.y, z, 0, '#8fb3c9', F.alongX ? [1.5, ceil - F.y, 0.05] : [0.05, ceil - F.y, 1.5]); }
-  { const [x, z] = F.toW(wa, F.W / 2); put('wcUA', x, F.y, z, F.rot(Math.PI / 2)); } // back to the wall, facing into the cubicle
-  // benches with coat hooks along both long walls
-  for (const s of (F.alongX ? ['z0', 'z1'] : ['x0', 'x1'])) {
-    const D = s === (F.alongX ? 'z1' : 'x1') ? 2.78 : 1.3, c = F.alongX ? F.cx : F.cz;
-    const lo = far > 0 ? -Infinity : c - F.L / 2 + D, hi = far > 0 ? c + F.L / 2 - D : Infinity;
-    const runs = freeRuns(r, s, { top: 1.8, min: 1.8 }).map(([a0, a1]) => [Math.max(a0, lo), Math.min(a1, hi)]).filter(([a0, a1]) => a1 - a0 >= 1.8);
-    for (const a of slots(runs, 1.8, 0.02)) atWall(r, s, a, 'changingBench', F.y, null, 1, 0.2);
-  }
-  // basin and mirror by the door (mirrors placed so they don't look into the showers)
-  if (doors.length) { const ds = doorSide(r); const sl = slots(freeRuns(r, ds, { top: 1.9, min: 0.6 }), 0.6, 0.1, 1); if (sl.length) { const p = atWall(r, ds, sl[0], 'basin', F.y); put('unitMirror', p.x, F.y + 1.45, p.z, p.rot, null, [1, 0.6, 0.55]); put('towelDisp', ...P2(lp(p.x, p.z, p.rot, 0, 0.55), F.y + 1.2), p.rot); } }
+  if (r.code !== 'R.031l') for (let k = 0; k < 3; k++) for (const [z, rot] of [[z0 + 0.48, -Math.PI / 2], [z1 - 0.48, Math.PI / 2]]) put('showerKit', xs + (k + 0.5) * w, y, z, rot, null, [0.8, 1, w / 0.94]);
+  // basin and mirror beside the entrance (the mirror does not look into the showers)
+  const at = su1 ? ['x0', -34.9] : r.code === 'R.031l' ? ['z0', 25.0] : null;
+  if (at) { const p = atWall(r, at[0], at[1], 'basin', y); put('unitMirror', p.x, y + 1.45, p.z, p.rot, null, [1, 0.6, 0.55]); put('towelDisp', ...P2(lp(p.x, p.z, p.rot, 0, 0.55), y + 1.2), p.rot); }
 }
 function furnishWC(r) {
   const name = r.name || '';
