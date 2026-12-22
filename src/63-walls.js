@@ -108,7 +108,7 @@ function carPark(mb, ring, i) {
   for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, z)), [])) up3(mb, v0 + a, v0 + b, v0 + d, [ring[a], ring[b], ring[d]]);
   const f = fitFootprint(ring), r = f.rects[0], H = { U: f.U, rects: f.rects }, F = frameOf(H, { ...r, along: r.u1 - r.u0 >= r.v1 - r.v0 ? 0 : 1 }); if (F.b < 2.2) return; const rows = F.b * 2 > 13 ? [1, -1] : [1], y = landY(c[0], c[1]), n = Math.floor((F.a * 2 - 1) / 2.5);
   for (const t of rows) for (let k = 0; k <= n; k++) { const s = -n * 1.25 + k * 2.5, a = at2(F, s, F.b * t - 0.2 * t), b = at2(F, s, (F.b - Math.min(5, F.b * 2 - 0.4)) * t); if (!inPoly(a[0], a[1], ring) || !inPoly(b[0], b[1], ring)) continue; const w = 0.05, q = [[a[0] - F.ax * w, a[1] - F.az * w], [a[0] + F.ax * w, a[1] + F.az * w], [b[0] + F.ax * w, b[1] + F.az * w], [b[0] - F.ax * w, b[1] - F.az * w]]; mb.set('#d9d9d3', NL.plain, 3); const v = q.map(([x, z]) => mb.v(x, landY(x, z) + 0.056, z, 0, 1, 0, 0, 0)); up3(mb, v[0], v[1], v[2], q); up3(mb, v[0], v[2], v[3], [q[0], q[2], q[3]]);
-    if (k < n && R() < 0.42) { const [x, z] = at2(F, s + 1.25, (F.b - 2.6) * t), g = R() < 0.6 ? 1 : -1; if (inPoly(x, z, ring) && !houseAt(x, z, 1.2)) standCar(mb, x, z, F.bx * g, F.bz * g, pickOf(R, CARC)); } }
+    if (k < n && R() < 0.42) { const [x, z] = at2(F, s + 1.25, (F.b - 2.6) * t), g = R() < 0.6 ? 1 : -1; if (inPoly(x, z, ring) && !houseAt(x, z, 1.2)) { mb.casts = 1; standCar(mb, x, z, F.bx * g, F.bz * g, pickOf(R, CARC)); mb.casts = 0; } } }
 }
 
 // ---- tiles ----------------------------------------------------------------------------
@@ -132,9 +132,9 @@ function farThings(mb, inside) {
 TILE_PARTS.push((mb, t) => { const T = plantTiles; for (const i of T.wall[t.id]) wallPiece(mb, i); for (const i of T.pier[t.id]) { const [x, z, st] = WALLS.piers[i], [dx, dz] = wallDir(WALLS.piers[i][3]), y = landY(x, z); if (st === 2) continue; mb.set(st ? '#eceae3' : '#a4a198', st ? NL.render : NL.dry).box(x, z, dx, dz, 0.24, 0.24, y - 0.3, y + 1.3, 2); mb.set('#b9b7ae', NL.conc).box(x, z, dx, dz, 0.29, 0.29, y + 1.3, y + 1.38, 2); } for (const i of T.gate[t.id]) fieldGate(mb, ...WALLS.gates[i]); });
 TILE_PARTS.push((mb, t) => {
   const T = plantTiles, R = mulberry32(t.id * 31 + 5), free = (x, z, m) => !inPlot(x, z) && !nearRoad(x, z, m) && !houseAt(x, z, m + 0.3) && !driveAt(x, z, m) && !yardAt(x, z, m), k = IS_TOUCH ? 0.5 : 1;
-  for (const i of T.tree[t.id]) plantTree(mb, TREES[i], false); for (const i of T.pole[t.id]) poleShape(mb, POLES[i]); for (const i of T.span[t.id]) wires(mb, SPANS[i]); for (const i of T.park[t.id]) carPark(mb, NV.parking[i], i);
+  for (const i of T.tree[t.id]) plantTree(mb, TREES[i], false); for (const i of T.pole[t.id]) poleShape(mb, POLES[i]); mb.casts = 0; for (const i of T.span[t.id]) wires(mb, SPANS[i]); for (const i of T.park[t.id]) carPark(mb, NV.parking[i], i); mb.casts = 1;
   for (const i of T.wall[t.id]) if (WALLS.S[i] === 0 && ((i * 2654435761) >>> 0) / 4294967296 < 0.042 * k) { const [dx, dz] = wallDir(i), s = 0.6 + R() * 0.75, o = (0.55 + s * 0.4) * (R() < 0.5 ? 1 : -1), x = WALLS.X[i] - dz * o, z = WALLS.Z[i] + dx * o; if (free(x, z, s * 0.9) && fineCell(x, z) < 0) bush(mb, x, z, s, i); } // bushes and gorse in the shelter of the walls
-  for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes
+  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes
     const S = STREAMS[s], a = S.pts[i - 1], b = S.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, own = b[0] > 95 && b[0] < 150 && b[1] < 42 && b[1] > -126, m = Math.max(1, Math.round(l / 2)); if (landY(b[0], b[1]) < SEA_Y + 0.5) continue;
     for (const sg of [1, -1]) {
       mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
@@ -145,4 +145,5 @@ TILE_PARTS.push((mb, t) => {
   const w = WGRID.near_water; for (let q = 0; q < 90 * k; q++) { // stones on the shore, a few in the rough ground
     const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, d = w ? w.at(x, z) : 99, c = groundTint(x, z), rough = c[0] > c[1] * 0.98; if (!(d > -9 && d < 13 && landY(x, z) < SEA_Y + 4) && !(rough && R() < 0.12 && d > 20)) continue; if (!free(x, z, 0.8)) continue; const s = 0.3 + R() * R() * 1.3; lump(mb, x, landY(x, z) + 0.12 * s, z, s * (0.8 + R() * 0.5), s * 0.5, s, R() < 0.5 ? '#a39f94' : '#8d8a82', NL.conc, q * 3 + t.id, s > 0.7 ? 1 : 0, 0.35, null, -0.3);
   }
+  mb.casts = 1;
 });
