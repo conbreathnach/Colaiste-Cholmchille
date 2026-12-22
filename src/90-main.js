@@ -88,6 +88,7 @@ function frame() {
   // the sky reflection map is rebuilt at most ~3 times a second while the time slider moves
   if (envDirty && elapsed - lastEnvT > 0.3) { updateEnv(SKY); lastEnvT = elapsed; }
   for (const f of HOOK.frame) f(dt, elapsed);
+  stepViewShift(dt);
   updateLabels();
   updateRoomTags();
   updateCompass();
@@ -156,13 +157,12 @@ function governResolution(dt) {
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
-  camera.fov = w < h ? 62 : 50;
-  camera.updateProjectionMatrix();
+  setLens();
   renderer.setSize(w, h, false);
 }
 window.addEventListener('resize', onResize);
 onResize();
-camera.position.set(...fitCam(PLACES[0].cam, PLACES[0].tgt));
+{ const s = shotOf(PLACES[0]); camera.position.set(...s.cam); controls.target.set(...s.tgt); }
 init();
 for (const [id, m] of [['qSmooth', 'smooth'], ['qAuto', 'auto'], ['qSharp', 'sharp']]) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setQuality(m)); }
 { let q = null; try { q = localStorage.getItem('cc-quality'); } catch (e) { /* storage unavailable */ } setQuality(q === 'smooth' || q === 'sharp' ? q : 'auto', false); }
