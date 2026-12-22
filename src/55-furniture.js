@@ -211,7 +211,7 @@ function screenOn(x, y, z, rot, w, h, cell) { const [fx, fz] = facing(rot); sign
 function pcAt(x, y, z, rot, content = 'desktop') {
   put('monitor', x, y, z, rot + Math.PI);
   const [fx, fz] = facing(rot + Math.PI);
-  signQuad(screenCell(content), x + fx * 0.006, y + 0.26, z + fz * 0.006, rot + Math.PI, 0.56, 0.27, 'lit');
+  signQuad(screenCell(content), x + fx * 0.006, y + 0.285, z + fz * 0.006, rot + Math.PI, 0.515, 0.29, 'lit');
 }
 // things on a student desk and a bag by the chair (walk-only detail)
 function deskLife(R, x, y, z, rot, chairX, chairZ) {
@@ -285,14 +285,14 @@ function furnishClassroom(r) {
     }
   } else {
     const nb = F.W > 6 ? 3 : 2;
-    for (let a = aFront; a >= aBack + 0.4; a -= 1.25) for (let k = 0; k < nb; k++) {
+    for (let a = aFront; a >= aBack + 0.4; a -= 1.3) for (let k = 0; k < nb; k++) {
       const b = (k - (nb - 1) / 2) * (F.W > 6 ? 2.05 : 2.0);
       const [dx, dz] = F.toW(front * a, b);
       if (nearDoor(doors, dx, dz, 1.4)) continue;
       const rot = F.rot(front > 0 ? 0 : Math.PI);
       put('desk2', dx, F.y, dz, rot);
       for (const sb of [-0.3, 0.3]) {
-        const [cx2, cz2] = F.toW(front * (a - 0.47), b + sb);
+        const [cx2, cz2] = F.toW(front * (a - 0.52), b + sb);
         chair(cx2, F.y, cz2, rot, col, true, r.code);
         deskLife(R, ...P2(F.toW(front * a, b + sb), F.y), rot, cx2, cz2);
       }
@@ -949,7 +949,7 @@ function furnishHall(r) {
   for (let x = x0 + 4; x < x1 - 4; x += 4.2) put('benchPE', x, y, z0 + 0.35, Math.PI / 2);
   for (let x = x0 + 6; x < x0 + 14; x += 1.0) fb(x, y + 1.25, z1 - 0.1, 0.9, 2.5, 0.08, 0, C.oak);
   // wire-guarded clock, speakers
-  put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.3);
+  put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.5);
 }
 function furnishPEStore(r) { // PE equipment store: shelving, mat trolley, ball cages, hurley rack (SDG 02-03 10.2)
   const F = roomFrame(r), occ = [], sides = ['x0', 'x1', 'z0', 'z1'];

@@ -170,7 +170,7 @@ function fenceLine(part, pts, h = 1.2, spacing = 3, followGround = true, key = '
   }
 }
 function lampPost(part, x, z, h = 6, y0 = 0, dir = 0) {
-  part.g('steel').cyl(x, z, 0.07, y0, y0 + h, 8);
+  part.g('steel').cyl(x, z, 0.07, y0, y0 + 1.2, 8); part.g('steel').cyl(x, z, 0.042, y0 + 1.2, y0 + h, 8); // 140 mm base with its door, 84 mm shaft
   const hx = x + Math.cos(dir) * 0.45, hz = z + Math.sin(dir) * 0.45;
   part.g('steel').box(Math.min(x, hx) - 0.05, Math.max(x, hx) + 0.05, y0 + h - 0.05, y0 + h + 0.04, Math.min(z, hz) - 0.05, Math.max(z, hz) + 0.05);
   part.g('lamp').box(hx - 0.28, hx + 0.28, y0 + h - 0.16, y0 + h - 0.02, hz - 0.14, hz + 0.14);
