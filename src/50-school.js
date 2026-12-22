@@ -1091,7 +1091,7 @@ function buildNewBuild() {
 }
 function buildExisting() {
   retainedDoors();
-  retainedFittings();
+  retainedFittings(); cornerBeads();
   retainedBeds();
   for (const key of Object.keys(SPARTS)) SPARTS[key].build();
 }

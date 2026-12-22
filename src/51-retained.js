@@ -65,7 +65,7 @@ function stoneFace(P, L, dir, line, a0, a1, y0, y1) {
   const o0 = lean(B, y0), o1 = lean(B, t), g = P.g('x:stone'), ins = F.p(m, -1, (y0 + t) / 2);
   const A = (y) => a0 - (e0 > 0 ? lean(B, y) : 0), Z = (y) => a1 + (e1 > 0 ? lean(B, y) : 0);
   const piece = (gb, ya, yb) => { if (yb > ya + 0.01) gb.face([F.p(A(ya), lean(B, ya), ya), F.p(Z(ya), lean(B, ya), ya), F.p(Z(yb), lean(B, yb), yb), F.p(A(yb), lean(B, yb), yb)], undefined, ins); };
-  const yp = dir === 'W' && line > 80 ? 0.5 : -9;      // the west faces stand on a smooth base course
+  const yp = (dir === 'W' && line > 80) || (dir === 'N' && line > 6 && a0 > 76.9) ? 0.5 : -9;      // the west faces stand on a smooth base course, which turns the corner of the toilets and runs to the steps
   piece(P.g('x:plinth'), Math.max(y0, 0), Math.min(t, yp)); piece(g, Math.max(y0, 0, yp), t); if (y0 < 0) piece(g, y0, 0);
   if (y1 > t + 0.01) addFace(g, dir, line, a0, a1, t, y1);
   for (const [a, e] of [[a0, e0], [a1, e1]]) if (e < 0) g.face([F.p(a, 0, y0), F.p(a, o0, y0), F.p(a, o1, t), F.p(a, 0, t)], undefined, F.p(m, 0, (y0 + t) / 2));
@@ -172,6 +172,20 @@ function retainedSeams(L) {
     const g = spart(L.id, (a[1] + a[2]) / 2, (a[3] + a[4]) / 2, 'Roof').g('flatRoof');
     if (Math.abs(a[2] - b[1]) < 0.01 && z1 > z0 + 0.05) g.box(a[2] - 0.05, a[2] + 0.05, y - 0.01, y, z0, z1, undefined, { sides: false });
     if (Math.abs(a[4] - b[3]) < 0.01 && x1 > x0 + 0.05) g.box(x0, x1, y - 0.01, y, a[4] - 0.05, a[4] + 0.05, undefined, { sides: false });
+  }
+}
+// the wall pieces of two floors end at different heights along an inner corner, and a hairline there would let the dark inside
+// show: a bead of the same render, 1 to 2 cm wide, closes the corner
+function cornerBeads() {
+  const N = { N: 1, S: -1, W: 1, E: -1 }, fs = [];
+  for (const L of BLD.levels) if (L.id === 'G' || L.id === 'E') for (const f of L.faces) if (BLD.mats[f[5]] === 'ext:sen') fs.push(f);
+  for (const f of fs) if (f[0] === 'N' || f[0] === 'S') for (const g of fs) if (g[0] === 'W' || g[0] === 'E') {
+    const nf = N[f[0]], ng = N[g[0]];
+    if (Math.abs((ng > 0 ? f[2] : f[3]) - g[1]) > 0.01 || Math.abs((nf > 0 ? g[2] : g[3]) - f[1]) > 0.01) continue;
+    for (const [p0, p1] of f[4]) for (const [q0, q1] of g[4]) {
+      const y0 = Math.max(p0, q0, 0), y1 = Math.min(p1, q1), x = g[1] + ng * 0.005, z = f[1] + nf * 0.005, tx = ng * 0.012, tz = -nf * 0.012;
+      if (y1 > y0 + 0.05) spart('G', g[1], f[1]).g('x:sen').face([V3(x - tx, y0, z - tz), V3(x + tx, y0, z + tz), V3(x + tx, y1, z + tz), V3(x - tx, y1, z - tz)], undefined, V3(x - ng, y0, z - nf));
+    }
   }
 }
 // ceiling over a door in the kept buildings (the light over a corridor door stops there)
