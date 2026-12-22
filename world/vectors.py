@@ -67,6 +67,11 @@ def nm(r, ga=True):
         for k, v in (n.get('common') or []):
             if k == 'ga': return v
     return n.get('primary') or ''
+def dec_pts(p):
+    o = []; x = z = 0
+    for i in range(0, len(p), 2):
+        x = p[i] if i == 0 else x + p[i]; z = p[i + 1] if i == 0 else z + p[i + 1]; o.append((x / 10, z / 10))
+    return o
 def enc(pts):
     """pts: iterable of (x, z) metres -> flat delta list in dm"""
     o = []; px = pz = 0
