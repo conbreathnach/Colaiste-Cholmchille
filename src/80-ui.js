@@ -501,10 +501,14 @@ function updateWalkHud() {
     const lvl = r.type === 'stair' ? (walk.y > 6 ? 'S' : walk.y > 2.5 ? 'F' : 'G') : r.level;
     sub = LEVEL_LABEL[lvl] + code;
   } else if (inside) { name = 'Inside the school'; sub = walk.y > 6 ? 'Second floor' : walk.y > 2.5 ? 'First floor' : 'Ground floor'; }
-  else if (walk.z > 20.6 && walk.z < 28.2) name = 'On the R336';
-  if (!inside && !r) { // out in the country: where, and how far from the school
-    const d = fromSchool(walk.x, walk.z);
-    if (d.d > 250) { const np = nearestNamed(walk.x, walk.z); name = np ? placeLine(np) : 'Open country'; sub = `${fmtDist(d.d)} ${d.name} of the school`; }
+  else if (walk.z > 20.6 && walk.z < 28.2 && walk.x > -62 && walk.x < 162) name = 'On the R336';
+  if (!inside && !r) { // off the grounds: the road you stand on or the nearest place, and how far from the school
+    const d = fromSchool(walk.x, walk.z), grounds = walk.x > -62 && walk.x < 128 && walk.z > -128 && walk.z < 20.6;
+    if (!grounds && (REGION || d.d > 250)) {
+      const np = nearestNamed(walk.x, walk.z), rd = typeof roadNear === 'function' ? roadNear(walk.x, walk.z, 12) : null, on = rd && rd.d < rd.hw + 0.4 ? ROADS.chains[ROADS.C[rd.k]] : null;
+      if (name === 'Outside') name = on && on.name ? on.name : on && on.c === RCLASS.regional ? 'On the R336' : np ? placeLine(np) : 'Open country';
+      sub = `${fmtDist(d.d)} ${d.name} of the school`;
+    }
   }
   const lv = $('btnLeave'); if (lv) lv.setAttribute('aria-label', Math.hypot(walk.x - 50, walk.z + 20) > 250 ? 'Back to the school plaza' : 'Go outside');
   $('hudRoom').textContent = name; $('hudFloor').textContent = sub;

@@ -121,7 +121,7 @@ HOOK.world.unshift(async () => {
     try { const b = await worldBlob(name, true); if (b) addWorldPlaces(JSON.parse(new TextDecoder().decode(b)).places); } catch (e) { console.error(e); }
   }
 });
-function placeLine(p) { return p.ga && p.en && p.ga !== p.en ? `${p.ga} (${p.en})` : p.ga || p.en; }
+function placeLine(p) { return p.ga && p.en && p.ga.toLowerCase() !== p.en.toLowerCase() ? `${p.ga} (${p.en})` : p.ga || p.en; }
 let _nearT = 0, _nearP = null;
 function nearestNamed(x, z) { // the closest named place of some size, for the readouts
   let best = null, bd = 1e18;
