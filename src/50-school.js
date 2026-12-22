@@ -25,7 +25,15 @@ function spart(lv, x, z, tag = '') {
   return SPARTS[key];
 }
 const quadUp = (gb, x0, x1, z0, z1, y) => gb.face([V3(x0, y, z1), V3(x1, y, z1), V3(x1, y, z0), V3(x0, y, z0)], undefined, V3((x0 + x1) / 2, y - 1, (z0 + z1) / 2));
-const quadDown = (gb, x0, x1, z0, z1, y) => gb.face([V3(x0, y, z0), V3(x1, y, z0), V3(x1, y, z1), V3(x0, y, z1)], undefined, V3((x0 + x1) / 2, y + 1, (z0 + z1) / 2));
+const quadDown = (gb, x0, x1, z0, z1, y, uvOff = null) => gb.face([V3(x0, y, z0), V3(x1, y, z0), V3(x1, y, z1), V3(x0, y, z1)], undefined, V3((x0 + x1) / 2, y + 1, (z0 + z1) / 2), uvOff);
+// setting out of a 600 mm ceiling grid in a room, as a ceiling fixer does: a bar or a tile on the centre line, whichever
+// leaves the wider cut tile at the walls (in a corridor always a tile, so the lights run down the middle)
+const TILE_C = 0.6;
+function gridLine(a0, a1) {
+  const h = (a1 - a0) / 2, c = (a0 + a1) / 2;
+  return h < 1.6 || (h + TILE_C / 2) % TILE_C > (h % TILE_C) + 0.01 ? c + TILE_C / 2 : c;
+}
+const onTile = (a, line) => line + TILE_C * (Math.floor((a - line) / TILE_C) + 0.5);
 function addFace(gb, dir, line, a0, a1, y0, y1) {
   if (dir === 'N' || dir === 'S') {
     const zi = line + (dir === 'N' ? -0.4 : 0.4);
@@ -365,30 +373,46 @@ function buildFloorsCeilings() {
       // thresholds of free-standing (screen) doors lie on a corridor floor: lift them clear of it
       const lift = f.room === 'door' && L.floors.some((q) => q.room !== 'door' && Math.abs(q.y - f.y) < 0.01 && q.rect[0] < x1 && q.rect[1] > x0 && q.rect[2] < z1 && q.rect[3] > z0) ? 0.004 : 0;
       quadUp(P.g(fin[1]), x0, x1, z0, z1, f.y + lift);
-      P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
+      const e = f.room === 'door' ? 0.006 : 0;   // the slab under a threshold stays behind the wall faces over the door below
+      P.g('f:slab').box(x0 + e, x1 - e, f.y - 0.3, f.y - 0.005, z0 + e, z1 - e, undefined, { top: false, bottom: f.y > 1.0 });
     }
     for (const c of L.ceils) {
       const fin = finishOf(c.type);
       const [x0, x1, z0, z1] = c.rect, P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
       if (c.type === 'stair' || ceilCuts(L, c).length) cutCeiling(L, P, fin, c);
-      else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y); addLights(c, x0, x1, z0, z1); }
+      else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y, fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null); addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile'); }
     }
   }
   // light fittings: one instanced mesh
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.lightPanel, LIGHTS.length);
   im.name = 'Light_Fittings'; im.layers.set(INTERIOR_LAYER);
-  LIGHTS.forEach((l, i) => { _dm.compose(_dv.set(l[0], l[1], l[2]), _dq.identity(), _ds.set(l[3], 0.04, l[4])); im.setMatrixAt(i, _dm); });
+  LIGHTS.forEach((l, i) => { _dm.compose(_dv.set(l[0], l[1], l[2]), _dq.identity(), _ds.set(l[3], 0.02, l[4])); im.setMatrixAt(i, _dm); });
   G.newBuild.add(im);
   SCHOOL.lightCount = LIGHTS.length;
 }
-function addLights(c, x0, x1, z0, z1) {
-  const w = x1 - x0, d = z1 - z0, y = c.y - 0.025;
+// light fittings: 600 x 600 panels that fill a tile of the grid, 1200 x 300 panels in slatted and plaster ceilings
+function addLights(c, x0, x1, z0, z1, tiled = false) {
+  const w = x1 - x0, d = z1 - z0, y = c.y - 0.012;
+  if (tiled) {
+    const gx = gridLine(x0, x1), gz = gridLine(z0, z1), put = (x, z) => LIGHTS.push([onTile(x, gx), y, onTile(z, gz), 0.57, 0.57]);
+    if (Math.min(w, d) < 3.2) { // corridors: one line, every 3 m
+      const alongX = w >= d, len = alongX ? w : d, n = Math.max(1, Math.round(len / 3.0));
+      for (let k = 0; k < n; k++) { const t = (k - (n - 1) / 2) * 3.0 + 1e-4; put((x0 + x1) / 2 + (alongX ? t : 1e-4), (z0 + z1) / 2 + (alongX ? 1e-4 : t)); }
+      return;
+    }
+    const nx = Math.max(1, Math.round(w / 2.4)), nz = Math.max(1, Math.round(d / 2.4));
+    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+      const a = (i + 0.5) / nx - 0.5, b = (k + 0.5) / nz - 0.5, eps = 1e-4;     // the same rounding on both sides of the centre lines
+      put((x0 + x1) / 2 + a * w - Math.sign(a) * eps, (z0 + z1) / 2 + b * d - Math.sign(b) * eps);
+    }
+    return;
+  }
   if (['store', 'plant', 'lift', 'stair'].includes(c.type)) { LIGHTS.push([(x0 + x1) / 2, y, (z0 + z1) / 2, 0.6, 0.6]); return; }
-  if (Math.min(w, d) < 3.2) { // corridors: a line of fittings
+  if (Math.min(w, d) < 3.2) { // narrow rooms: a line of fittings
     const alongX = w >= d, len = alongX ? w : d, n = Math.max(1, Math.round(len / 3.0));
     for (let k = 0; k < n; k++) {
       const t = (k + 0.5) / n;
-      LIGHTS.push(alongX ? [x0 + w * t, y, (z0 + z1) / 2, 1.2, 0.2] : [(x0 + x1) / 2, y, z0 + d * t, 0.2, 1.2]);
+      LIGHTS.push(alongX ? [x0 + w * t, y, (z0 + z1) / 2, 1.2, 0.3] : [(x0 + x1) / 2, y, z0 + d * t, 0.3, 1.2]);
     }
     return;
   }
@@ -397,7 +421,7 @@ function addLights(c, x0, x1, z0, z1) {
   const nx = Math.max(1, Math.round(w / sp)), nz = Math.max(1, Math.round(d / sp));
   for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
     const px = x0 + (w * (i + 0.5)) / nx, pz = z0 + (d * (k + 0.5)) / nz;
-    LIGHTS.push(big ? [px, y, pz, 1.4, 0.25] : [px, y, pz, 0.6, 0.6]);
+    LIGHTS.push(big ? [px, y, pz, 1.2, 0.3] : [px, y, pz, 0.6, 0.6]);
   }
 }
 
@@ -964,9 +988,10 @@ function buildRoofExtras() {
     }
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     if (t.L !== L) continue; // rooms lower down share the extract of the room above
-    P.g('rail').cyl(cx, cz, 0.15, y - 0.02, y + 0.42, 10);
-    P.g('rail').cyl(cx, cz, 0.3, y + 0.42, y + 0.5, 10);
-    P.g('rail').cyl(cx, cz, 0.22, y + 0.5, y + 0.6, 10);
+    const old = existingAt(L.id, cx, cz), k = old ? 0.55 : 1, g = P.g(old ? 'fascia' : 'rail');  // small dark ones on the kept toilets
+    g.cyl(cx, cz, 0.15 * k, y - 0.02, y + 0.42 * k, 10);
+    g.cyl(cx, cz, 0.3 * k, y + 0.42 * k, y + 0.5 * k, 10);
+    g.cyl(cx, cz, 0.22 * k, y + 0.5 * k, y + 0.6 * k, 10);
   }
   // roof access hatches with a fold-up guardrail over the stair cores that reach a flat roof
   for (const L of BLD.levels) for (const r of L.rooms) {
@@ -1090,7 +1115,7 @@ function buildNewBuild() {
 }
 function buildExisting() {
   retainedDoors();
-  retainedFittings();
+  retainedFittings(); cornerBeads();
   retainedBeds();
   for (const key of Object.keys(SPARTS)) SPARTS[key].build();
 }

@@ -57,17 +57,17 @@ def casement(lv, dir, band, a0, a1, sill, head, code, ws=None, kind='sen', **kw)
     win(lv, dir, band, a0, a1, sill, head, len(code), 0, 'sen:' + code, ws=ws, kind=kind, **kw)
 def panel(lv, dir, band, a0, a1, y0, y1, mat, **kw):
     PANELS.append(dict(lv=lv, dir=dir, band=band, a0=a0, a1=a1, y0=y0, y1=y1, mat=mat, **kw))
-def group(lv, dir, band, a0, a1, sill, head, n, m, pat, doors=()):
+def group(lv, dir, band, a0, a1, sill, head, n, m, pat, doors=(), **kw):
     """n lights of equal width between stone mullions m wide; `doors` = (first light, last light, base, door head, kind):
     under those lights the wall is open to the floor and the lights carry on above the door as a fanlight"""
     w = (a1 - a0 - (n - 1) * m) / n
     at = lambda k: a0 + k * (w + m)
     k = 0
     for (d0, d1, base, dh, kind) in sorted(doors):
-        if d0 > k: win(lv, dir, band, at(k), at(d0 - 1) + w, sill, head, d0 - k, m, pat)
+        if d0 > k: win(lv, dir, band, at(k), at(d0 - 1) + w, sill, head, d0 - k, m, pat, **kw)
         door(lv, dir, band, at(d0), at(d1) + w, base, dh, kind, top=head, over=[d1 - d0 + 1, pat], look='sash')
         k = d1 + 1
-    if k < n: win(lv, dir, band, at(k), a1, sill, head, n - k, m, pat)
+    if k < n: win(lv, dir, band, at(k), a1, sill, head, n - k, m, pat, **kw)
 
 MULL = 0.23                     # dressed stone mullion between two lights
 # --- north, corridor: double door and three pairs
@@ -93,7 +93,7 @@ B = (36.6, 38.4)
 door('G', 'E', B, -5.76, -4.03, None, 2.78, 'ext2', look='white')
 group('G', 'E', B, -2.13, 2.57, 1.96, 4.1, 4, MULL, SASH3)
 # --- west, visitor toilets and west wing
-group('G', 'W', (83.2, 84.8), 2.33, 5.94, 1.62, 2.79, 4, MULL, SASH2)
+group('G', 'W', (83.2, 84.8), 2.33, 5.94, 1.62, 2.79, 4, MULL, SASH2, jamb=0.35)
 B = (81.0, 83.0)
 win('G', 'W', B, -0.26, 0.61, 1.19, 2.84, 1, 0, SASH2)
 group('G', 'W', B, -6.54, -1.28, 1.52, 2.71, 6, MULL, SASH2)
@@ -173,6 +173,14 @@ def _locate(L, wall, grid, dir, band, a0, a1, over=None):
     d = int(np.median(depths)); r = max(set(rooms), key=rooms.count)
     return i0, i1, line, d, r, s, behind
 
+def _fit(L, grid, W):
+    """a group that would run round the corner of the traced wall is narrowed until a jamb is left there"""
+    m = (W['a0'] + W['a1']) / 2; q = _locate(L, L['wall'], grid, W['dir'], W['band'], m - 0.2, m + 0.2)
+    if q is None: return W['a0'], W['a1']
+    X0, Z0, R = grid; ns = W['dir'] in 'NS'; A0 = X0 if ns else Z0; row = L['foot'][q[2], :] if ns else L['foot'][:, q[2]]; lo = hi = q[0]
+    while lo > 0 and row[lo - 1]: lo -= 1
+    while hi < len(row) - 1 and row[hi + 1]: hi += 1
+    return max(W['a0'], A0 + lo * R + W['jamb']), min(W['a1'], A0 + (hi + 1) * R - W['jamb'])
 def _west(L, grid, W):
     """some facades are measured from the west corner: how far the traced corner is from the one assumed (xW)"""
     if 'xW' not in W: return 0.0
@@ -201,6 +209,7 @@ def windows(L, wall, doorid, winid, wins, panels, grid):
     for W in WINDOWS:
         if W['lv'] != L['id']: continue
         W = dict(W); sh = _west(L, grid, W); W['a0'] += sh; W['a1'] += sh
+        if 'jamb' in W: W['a0'], W['a1'] = _fit(L, grid, W)
         free = wall & ((doorid < 0) | (heads[doorid] < W['sill'] - 0.1)) if W.get('over') else solidwall   # high windows may stand over a room's door
         q = _locate(L, free, grid, W['dir'], W['band'], W['a0'], W['a1'], W['sill'] if W.get('over') else None)
         if q is None: print('NO WALL for window', W); continue

@@ -2,7 +2,7 @@
 // Places, labels, camera modes, settings, export
 // ---------------------------------------------------------------------------
 const PLACES = [
-  { id: 'overview', name: 'Overview', ga: 'Radharc ón aer', cam: [-18, 70, 66], tgt: [44, 0, -27],
+  { id: 'overview', name: 'Overview', ga: 'Radharc ón aer', cam: [-14, 30, 58], tgt: [45, 4, -20], tall: { cam: [-34, 40, 52], tgt: [38, -4, -22] },
     walk: { x: 27.5, z: 7.0, y: 0.1, yaw: 0 },
     text: 'The finished campus from above the R336, looking south towards Galway Bay. The new building sits behind the 1955 school house and wraps around the hall and a courtyard.',
     facts: ['4,368 m² extension over 3 levels', '1,184 m² of older buildings refurbished', 'Room for 250 students'] },
@@ -99,6 +99,12 @@ function fitCam(cam, tgt) {
   const c = V3(...cam), t = V3(...tgt);
   return t.clone().add(c.sub(t).multiplyScalar(k)).toArray();
 }
+// camera and target of a place on this screen; a place can have a shot of its own for tall screens, where pulling back would make the school tiny
+function shotOf(pl) {
+  if (camera.aspect < 0.95 && pl.tall) return pl.tall;
+  return { cam: pl.id === 'bay' ? pl.cam : fitCam(pl.cam, pl.tgt), tgt: pl.tgt };
+}
+function flyToPlace(pl, dur) { const s = shotOf(pl); flyTo(s.cam, s.tgt, dur); }
 function flyTo(cam, tgt, dur = 1.8) {
   const p1 = V3(...cam), far = camera.position.distanceTo(p1);
   if (far > 800) dur = Math.max(dur, clamp(2.4 + Math.log2(far / 800) * 0.55, 3, 6)); // long trips: rise, cross, descend
@@ -143,6 +149,17 @@ function buildLabels() {
 }
 const _proj = new THREE.Vector3();
 const CTRL_RECTS = { t: 0, rects: [] };
+// labels keep clear of the on-screen controls (measured a few times a second, not every frame)
+function controlRects() {
+  if (performance.now() - CTRL_RECTS.t > 400) {
+    CTRL_RECTS.t = performance.now(); CTRL_RECTS.rects = [];
+    for (const el of document.querySelectorAll('#floorBar, #compass, .brand, .icon-btn, .dock, #placeCard, #tourCaption')) {
+      if (el.hidden || !el.getClientRects().length) continue;
+      const r = el.getBoundingClientRect(); CTRL_RECTS.rects.push([r.left, r.right, r.top, r.bottom]);
+    }
+  }
+  return CTRL_RECTS.rects.slice();
+}
 function updateLabels() {
   const show = LABELS_ON && MODE === 'orbit' && CUT.level === 'all';
   if (!show) { for (const L of labelEls) if (L.vis) { L.el.hidden = true; L.vis = false; } return; }
@@ -159,18 +176,11 @@ function updateLabels() {
     L.ok = true; L.x = x; L.y = y; L.dist = dist; cand.push(L);
   }
   cand.sort((a, b) => a.dist - b.dist);
-  // keep labels clear of on-screen controls (measured a few times a second, not every frame)
-  if (performance.now() - CTRL_RECTS.t > 400) {
-    CTRL_RECTS.t = performance.now(); CTRL_RECTS.rects = [];
-    for (const id of ['floorBar', 'compass']) {
-      const el = $(id); if (!el || el.hidden || el.offsetParent === null) continue;
-      const r = el.getBoundingClientRect(); CTRL_RECTS.rects.push([r.left, r.right, r.top, r.bottom]);
-    }
-  }
-  const placed = CTRL_RECTS.rects.slice();
+  const placed = controlRects();
   for (const L of cand) {
     const lw = L.w || 150, lh = L.h || 40;
     const r = [L.x - lw / 2, L.x + lw / 2, L.y - lh, L.y];
+    if (r[0] < -lw * 0.12 || r[1] > w + lw * 0.12) { L.ok = false; continue; } // mostly off the screen
     if (placed.some((p) => r[0] < p[1] + 6 && r[1] > p[0] - 6 && r[2] < p[3] + 3 && r[3] > p[2] - 3)) { L.ok = false; continue; }
     placed.push(r);
   }
@@ -181,6 +191,24 @@ function updateLabels() {
       if (!L.vis) { L.el.hidden = false; L.vis = true; if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; } }
     } else if (L.vis) { L.el.hidden = true; L.vis = false; }
   }
+}
+
+// On a phone the card about a place covers the lower half of the screen: slide the picture up so that the place itself stays in sight above it.
+const SHIFT = { y: 0, t: -1e9, want: 0, w: 0, h: 0 };
+function stepViewShift(dt) {
+  const w = window.innerWidth, h = window.innerHeight, now = performance.now();
+  if (now - SHIFT.t > 200) {
+    SHIFT.t = now; SHIFT.want = 0;
+    if (w <= 720 && MODE !== 'walk') for (const el of [$('placeCard'), $('tourCaption')]) {
+      if (el.hidden) continue;
+      const r = el.getBoundingClientRect(); if (r.height && r.top > h * 0.2) SHIFT.want = Math.max(SHIFT.want, (h - r.top) / 2 - 30);
+    }
+  }
+  if (Math.abs(SHIFT.want - SHIFT.y) < 0.5 && SHIFT.w === w && SHIFT.h === h) return;
+  SHIFT.y = REDUCED_MOTION ? SHIFT.want : SHIFT.y + (SHIFT.want - SHIFT.y) * Math.min(1, dt * 5);
+  if (Math.abs(SHIFT.want - SHIFT.y) < 0.5) SHIFT.y = SHIFT.want;
+  SHIFT.w = w; SHIFT.h = h;
+  if (SHIFT.y > 0) camera.setViewOffset(w, h, 0, SHIFT.y, w, h); else camera.clearViewOffset();
 }
 
 // ---- places list & card ----
@@ -203,7 +231,7 @@ function selectPlace(i, fly = true) {
   const pl = PLACES[i]; currentPlace = i;
   if (MODE !== 'orbit') setMode('orbit', false);
   setCut(pl.cut || 'all');
-  if (fly) flyTo(pl.id === 'bay' ? pl.cam : fitCam(pl.cam, pl.tgt), pl.tgt, 2.0);
+  if (fly) flyToPlace(pl, 2.0);
   $('pcEyebrow').textContent = i === 0 ? 'Site overview' : `Place ${i} of ${PLACES.length - 1}` + (pl.cut ? ' · floor plan' : pl.isNew === undefined ? '' : pl.isNew ? ' · new build' : ' · existing, refurbished');
   $('pcWalk').textContent = pl.walk && (pl.walk.y > 1 || ['entrance', 'hall', 'atrium', 'old', 'sen', 'east', 'south', 'labs', 'library', 'bay'].includes(pl.id)) ? 'Walk inside' : 'Walk here';
   $('pcWalk').hidden = !!pl.cut;
@@ -296,12 +324,20 @@ function setHighlight(on) {
 $('tglHighlight').addEventListener('change', (e) => setHighlight(e.target.checked));
 
 // ---- modes ----
-const walk = { x: 25, z: 9, y: 0, eyeY: 1.62, yaw: Math.PI, pitch: -0.05, keys: {}, jx: 0, jy: 0, hudT: 0, room: null, boost: false, wet: 99, edgeT: -1e9, edgeMsgT: -1e9, stuckT: 0 };
+const EYE = 1.56; // you see the school with the eyes of a student 1.67 m tall
+const walk = { x: 25, z: 9, y: 0, eyeY: EYE, yaw: Math.PI, pitch: -0.05, keys: {}, jx: 0, jy: 0, hudT: 0, room: null, boost: false, wet: 99, edgeT: -1e9, edgeMsgT: -1e9, stuckT: 0 };
+// The lens. On foot it is wide, about what you take in standing there: through a long lens you see one wall at a time and every room feels like a box.
+// From the air a longer lens keeps the buildings in proportion.
+function setLens() {
+  const tall = window.innerWidth < window.innerHeight;
+  camera.fov = MODE === 'walk' ? (tall ? 76 : 66) : MODE === 'fly' ? (tall ? 66 : 56) : tall ? 62 : 50;
+  camera.updateProjectionMatrix();
+}
 function setMode(m, announce = true) {
   const prev = MODE;
   if (MODE === 'tour' && m !== 'tour') stopTour();
   if (prev === 'fly' && m !== 'fly') leaveFlyState(m);
-  MODE = m;
+  MODE = m; setLens();
   for (const [id, mode] of [['modeOrbit', 'orbit'], ['modeWalk', 'walk'], ['modeFly', 'fly'], ['modeTour', 'tour']]) $(id).setAttribute('aria-pressed', String(m === mode));
   controls.enabled = m === 'orbit';
   document.body.classList.toggle('walking', m === 'walk');
@@ -334,7 +370,7 @@ function setMode(m, announce = true) {
     const p = camera.position.clone();
     if (prev === 'fly' || (prev === 'walk' && Math.hypot(p.x - 50, p.z + 20) > 250)) {
       // from the drone, or from far out in the country: back to where you were if close to land, else to the school
-      if (prev === 'fly') { const o = PLACES[0]; flyTo(fitCam(o.cam, o.tgt), o.tgt, 2.0); setCut('all'); }
+      if (prev === 'fly') { flyToPlace(PLACES[0], 2.0); setCut('all'); }
       else { const g = terrH(p.x, p.z); flyTo([p.x - 40, g + 45, p.z + 55], [p.x, g, p.z], 1.4); }
     } else {
       const tgt = V3(clamp(p.x, -60, 150), 0, clamp(p.z, -110, 40));
@@ -354,7 +390,7 @@ function startWalk(x, z, yaw = Math.PI, y = null) {
       if (hh !== null && canStand(nx, nz, hh)) { x = nx; z = nz; yy = hh; break outer; }
     }
   }
-  walk.x = x; walk.z = z; walk.y = yy; walk.yaw = yaw; walk.pitch = -0.04; walk.eyeY = yy + 1.62; walk.wet = waterAt(x, z); walk.stuckT = 0;
+  walk.x = x; walk.z = z; walk.y = yy; walk.yaw = yaw; walk.pitch = -0.04; walk.eyeY = yy + EYE; walk.wet = waterAt(x, z); walk.stuckT = 0;
   cancelFlight(); setCut('all');
   setMode('walk');
   camera.position.set(x, walk.eyeY, z);
@@ -435,7 +471,7 @@ function stepWalk(dt) {
   const mag = Math.hypot(f, s); if (mag > 1) { f /= mag; s /= mag; }
   const run = k.ShiftLeft || k.ShiftRight || walk.boost || Math.hypot(walk.jx, walk.jy) > 0.95;
   const open = !inSiteBox(walk.x, walk.z);
-  const speed = run ? (open ? 7.5 : 4.2) : (open ? 2.1 : 1.7);
+  const speed = run ? (open ? 7.5 : 3.9) : (open ? 2.1 : 1.5);
   const fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
   let dx = (fx * f + rx * s) * speed * dt, dz = (fz * f + rz * s) * speed * dt;
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
@@ -463,7 +499,7 @@ function stepWalk(dt) {
     toast(REGION ? `This is the edge of the walkable map, ${(NEAR.h / 1000).toFixed(1)} km from the school. Switch to Drone to see further.` : 'This is the edge of the walkable map.', 4200);
   }
   const hh = heightAt(walk.x, walk.z, walk.y); if (hh !== null) walk.y = hh;   // lifts carry you
-  walk.eyeY += (Math.min(walk.y + 1.62, headroomAt(walk.x, walk.z, walk.y)) - walk.eyeY) * Math.min(1, dt * 12);
+  walk.eyeY += (Math.min(walk.y + EYE, headroomAt(walk.x, walk.z, walk.y)) - walk.eyeY) * Math.min(1, dt * 12);
   const bob = mag > 0.1 ? Math.sin(performance.now() / (run ? 110 : 170)) * 0.022 : 0;
   camera.position.set(walk.x, walk.eyeY + bob, walk.z);
   camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
@@ -492,14 +528,20 @@ function headroomAt(x, z, y) {
   for (const q of LOW_CEIL) if (q[4] > y + 0.8 && q[4] < y + 1.9 && x > q[0] - 0.3 && x < q[1] + 0.3 && z > q[2] - 0.3 && z < q[3] + 0.3) lim = Math.min(lim, q[4] - 0.16);
   return lim;
 }
+// floor area of a room; a room drawn as several rectangles (R.001a, R.001b...) counts as one
+const _areas = new Map();
+function roomArea(r) {
+  if (!_areas.size) for (const q of SCHOOL.rooms) { const k = q.level + q.code.replace(/[a-z]$/, ''); _areas.set(k, (_areas.get(k) || 0) + q.area); }
+  return _areas.get(r.level + r.code.replace(/[a-z]$/, '')) || r.area;
+}
 function updateWalkHud() {
   const r = roomAt(walk.x, walk.z, walk.y);
   const inside = insideFoot(walk.x, walk.z);
-  let name = 'Outside', sub = 'Coláiste Cholmcille grounds';
+  let name = 'Outside', sub = 'Coláiste Cholmcille grounds', more = '';
   if (r) {
     name = r.name; const code = /^[A-Z]+\./.test(r.code) && !r.code.endsWith('b') ? ' · ' + r.code.replace(/[a-z]$/, '') : '';
     const lvl = r.type === 'stair' ? (walk.y > 6 ? 'S' : walk.y > 2.5 ? 'F' : 'G') : r.level;
-    sub = LEVEL_LABEL[lvl] + code;
+    sub = LEVEL_LABEL[lvl]; more = code + (r.type === 'stair' || r.type === 'lift' ? '' : ` · ${Math.round(roomArea(r))} m²`);
   } else if (inside) { name = 'Inside the school'; sub = walk.y > 6 ? 'Second floor' : walk.y > 2.5 ? 'First floor' : 'Ground floor'; }
   else if (walk.z > 20.6 && walk.z < 28.2 && walk.x > -62 && walk.x < 162) name = 'On the R336';
   if (!inside && !r) { // off the grounds: the road you stand on or the nearest place, and how far from the school
@@ -511,7 +553,9 @@ function updateWalkHud() {
     }
   }
   const lv = $('btnLeave'); if (lv) lv.setAttribute('aria-label', Math.hypot(walk.x - 50, walk.z + 20) > 250 ? 'Back to the school plaza' : 'Go outside');
-  $('hudRoom').textContent = name; $('hudFloor').textContent = sub;
+  $('hudRoom').textContent = name;
+  // on a phone there is no room for the floor's name: the G 1 2 buttons beside it show the floor
+  $('hudFloor').textContent = more && window.innerWidth < 560 ? more.slice(3) : sub + more;
   const lvlNow = walk.y > 6 ? 'S' : walk.y > 2.5 ? 'F' : 'G';
   document.querySelectorAll('#walkHud [data-go]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === lvlNow && inside)));
   // lift controls when standing in a lift car
@@ -557,7 +601,7 @@ document.querySelectorAll('#floorBar [data-floor]').forEach((b) => b.addEventLis
   if (MODE !== 'orbit') setMode('orbit', false);
   setCut(lv);
   const pl = PLACES.find((p) => p.cut === lv);
-  if (pl) { flyTo(fitCam(pl.cam, pl.tgt), pl.tgt, 1.6); toast(lv === 'G' ? 'Ground floor: tap a room name to walk into it.' : lv === 'F' ? 'First floor: tap a room name to walk into it.' : 'Second floor: tap a room name to walk into it.'); }
+  if (pl) { flyToPlace(pl, 1.6); toast(lv === 'G' ? 'Ground floor: tap a room name to walk into it.' : lv === 'F' ? 'First floor: tap a room name to walk into it.' : 'Second floor: tap a room name to walk into it.'); }
 }));
 // room name tags for the floor being shown
 const roomTags = [];
@@ -580,7 +624,7 @@ function buildRoomTags() {
 function walkYawInto(r) { const w = r.rect[1] - r.rect[0], d = r.rect[3] - r.rect[2]; return w >= d ? -Math.PI / 2 : 0; }
 function updateRoomTags() {
   if (CUT.level === 'all' || MODE !== 'orbit' || !LABELS_ON) { for (const T of roomTags) if (T.vis) { T.el.hidden = true; T.vis = false; } return; }
-  const w = window.innerWidth, h = window.innerHeight, placed = [];
+  const w = window.innerWidth, h = window.innerHeight, placed = controlRects();
   const cand = [];
   for (const T of roomTags) {
     T.ok = false;
@@ -615,7 +659,7 @@ function stopTour() { tour.on = false; $('tourCaption').hidden = true; setCut('a
 function showTourShot(i) {
   const pl = PLACES[i];
   setCut(pl.cut || 'all');
-  flyTo(pl.id === 'bay' ? pl.cam : fitCam(pl.cam, pl.tgt), pl.tgt, i === 0 ? 1.6 : 2.6);
+  flyToPlace(pl, i === 0 ? 1.6 : 2.6);
   $('tourTitle').textContent = `${i === 0 ? '' : i + ' · '}${pl.name}`;
   $('tourText').textContent = pl.text;
   $('tourCaption').hidden = false;
@@ -756,6 +800,7 @@ async function exportGLB(onStep = () => {}) {
     root.add(copy);
   }
   const around = new THREE.Group(); around.name = 'Surroundings'; for (const m of surroundingsForFile()) around.add(m); if (around.children.length) root.add(around);
+  for (const m of peopleForFile()) root.add(m);
   // parked cars as part of the scene
   if (CARM) { const parked = bakeInstanced(CARM); if (parked) { parked.name = 'Cars'; root.add(parked); } }
   // centre the school near the origin (metres, Y up)

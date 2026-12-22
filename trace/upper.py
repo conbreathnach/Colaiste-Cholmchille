@@ -20,12 +20,12 @@ F_SPACES = [
     ('R.111', 'Art room', 'art', 0.05, 7.65, -44.35, -31.85, 0),
     ('R.112', 'Home economics', 'homeec', 0.05, 7.65, -31.50, -15.95, 0),
     ('R.113', 'General classroom', 'classroom', 0.05, 7.65, -15.65, -8.05, 0),
-    ('R.114', 'General classroom', 'classroom', 0.05, 7.65, -7.70, -0.12, 0),
+    ('R.114', 'General classroom', 'classroom', 0.05, 7.65, -7.70, -0.10, 0),
     ('R.132', 'Corridor', 'corridor', 7.95, 10.25, -47.90, -4.60, 0),
     ('R.110', 'Fire stairs 2', 'stair', 10.55, 14.20, -47.70, -39.85, 0),
-    ('R.131', 'Corridor', 'corridor', 14.55, 38.20, -41.00, -37.17, 0),
-    ('R.131e', 'Corridor', 'corridor', 10.25, 14.55, -39.55, -37.17, 0),     # past the end wall of the fire stairs
-    ('R.131w', 'Corridor', 'corridor', 38.20, 39.60, -39.55, -37.17, 0),     # past the hoist cupboard
+    ('R.131', 'Corridor', 'corridor', 14.55, 38.20, -41.00, -37.15, 0),
+    ('R.131e', 'Corridor', 'corridor', 10.25, 14.55, -39.55, -37.15, 0),     # past the end wall of the fire stairs
+    ('R.131w', 'Corridor', 'corridor', 38.20, 39.60, -39.55, -37.15, 0),     # past the hoist cupboard
     ('R.131h', 'Hoist cupboard', 'store', 38.45, 39.25, -41.10, -39.80, 0),
     ('R.109', 'Textiles', 'textiles', 14.55, 26.10, -49.10, -41.35, 0),
     ('R.108', 'General classroom', 'classroom', 26.40, 33.95, -49.10, -41.35, 0),
@@ -33,7 +33,7 @@ F_SPACES = [
     ('R.119', 'Girls toilets', 'wc', 10.55, 13.15, -36.85, -29.20, 0),
     ('R.119b', 'Girls toilets', 'wc', 13.15, 14.30, -32.70, -29.20, 0),     # behind the accessible WC
     ('R.120', 'Accessible WC', 'wc', 13.45, 15.30, -35.85, -33.30, 0),
-    ('R.120l', 'Lobby', 'corridor', 13.45, 15.30, -37.17, -36.15, 0),        # recess in front of its door
+    ('R.120l', 'Lobby', 'corridor', 13.45, 15.30, -37.15, -36.15, 0),        # recess in front of its door
     ('R.121', 'Boys toilets', 'wc', 15.60, 18.20, -36.85, -29.20, 0),        # then a double wall with a duct up to x 19.10
     ('R.121b', 'Boys toilets', 'wc', 14.50, 15.60, -32.70, -29.20, 0),
     ('R.122', 'Fitness suite', 'fitness', 19.10, 32.05, -36.85, -29.20, 0),
@@ -43,7 +43,7 @@ F_SPACES = [
     ('R.124w', 'Staff WC cubicle', 'wc', 32.85, 35.20, -30.30, -29.20, 0),
     ('R.125', 'Staff WC', 'wc', 35.45, 37.90, -32.40, -30.45, 0),
     ('R.125w', 'Staff WC cubicle', 'wc', 35.45, 37.90, -30.30, -29.20, 0),
-    ('R.125l', 'Lobby', 'corridor', 36.15, 37.90, -37.17, -32.65, 0),        # recess off the corridor: staff WCs and science prep
+    ('R.125l', 'Lobby', 'corridor', 36.15, 37.90, -37.15, -32.65, 0),        # recess off the corridor: staff WCs and science prep
     ('R.126', 'Science prep', 'prep', 38.15, 43.20, -34.10, -29.20, 0),
     ('R.126b', 'Science prep', 'prep', 39.90, 43.20, -36.85, -34.10, 0),
     ('R.127', 'Science lab', 'lab', 43.45, 54.95, -36.85, -29.20, 0),
