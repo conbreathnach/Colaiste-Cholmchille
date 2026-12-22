@@ -4,7 +4,7 @@ import sys, os, json, math
 from PIL import Image, ImageDraw
 from geo import model_to_itm
 HERE = os.path.dirname(os.path.abspath(__file__))
-SCAN = os.environ.get('LOCDIR', '/tmp/claude-0/-home-user/ae3e0fdd-511c-5c73-8434-9c0aa4f806f2/scratchpad/world/geo/')
+SCAN = os.environ.get('LOCDIR', 'geo/')
 Image.MAX_IMAGE_PIXELS = None
 q = json.load(open(SCAN + 'loc_fit.json'))
 def itm_px(E, N):

@@ -41,7 +41,7 @@ from shapely.geometry import Point, LineString, Polygon, MultiPolygon, MultiLine
 from shapely.ops import unary_union, linemerge, substring, split
 from shapely.strtree import STRtree
 from geo import ll_to_model, model_to_ll, NEAR
-DATA = os.environ.get('OVDATA', '/tmp/claude-0/-home-user/ae3e0fdd-511c-5c73-8434-9c0aa4f806f2/scratchpad/world/')
+DATA = os.environ.get('OVDATA', 'cache/')
 OUT = os.path.join(HERE, '..', 'out'); DST = os.path.join(HERE, 'data')
 NX0, NX1, NZ0, NZ1 = NEAR[0] - 200, NEAR[1] + 200, NEAR[2] - 200, NEAR[3] + 200
 SCHOOL = box(-30, -110, 125, 20)          # school grounds (model metres)
