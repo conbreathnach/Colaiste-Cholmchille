@@ -7,9 +7,8 @@
 # re-traced without touching this file. gen.py prints a line for every opening it cannot place.
 import numpy as np
 
-def drawn(style, x, z):         # are the windows of this piece of facade given here (or left out on purpose)?
-    if style == 'sen': return not (x < 74.95 and -39.85 < z < -30.0)     # not yet: the stair tower and the links beside it
-    return style == 'stone'
+def drawn(style):               # are the windows of this piece of facade given here (or left out on purpose)?
+    return style in ('sen', 'stone')
 def retained(lv, x, z):         # outside doors here replace those of gf.py
     return lv == 'G' and (x > 36.9 and z > -7.3 or x > 74.0 and z < -7.05)
 def stone(x, z):                # the west wing's stone walls run on south of the main range

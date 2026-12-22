@@ -2,7 +2,8 @@
 // Walking inside and around the school: floors, stairs, ramps, lifts, doors
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
-const LEVEL_SPAN = { low: [-1.45, 1.5], G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
+const LEVEL_SPAN = { low: [-1.45, 1.5], G: [-1.45, 3.2],   // G: up to the knees of someone on the old building's first floor (2.91): its walls and doors stand elsewhere
+  E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
   const fill = (g, r, v = 1) => {
@@ -14,6 +15,14 @@ function buildWalkData() {
     const g = new Uint8Array(nx * nz);
     for (const r of L.coll) fill(g, r);
     WK.grids[L.id] = g;
+  }
+  for (const st of BLD.stairs) for (const [ax, az, bx, bz, y] of st.guards || []) { // balustrades round stair wells
+    const L = BLD.levels.find((q) => Math.abs(q.y - y) < 0.02) || [...BLD.levels].filter((q) => q.id !== 'E' && q.y <= y + 0.01).sort((p, q) => q.y - p.y)[0];
+    fill(WK.grids[L.id], [Math.min(ax, bx) - 0.04, Math.max(ax, bx) + 0.04, Math.min(az, bz) - 0.04, Math.max(az, bz) + 0.04]);
+  }
+  for (const L of BLD.levels) for (const [t, , , pts] of L.low || []) for (let k = 0; k < pts.length - 1; k++) { // low walls
+    const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05)), h = Math.max(0.03, t / 2 - 0.05);
+    for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; fill(WK.grids[L.id], [x - h, x + h, z - h, z + h]); }
   }
   { const g = WK.grids.low = new Uint8Array(nx * nz); for (const r of LOW_COLL) fill(g, r); } // under stairs: only in the way of people at the bottom
   const f = new Uint8Array(nx * nz);
@@ -55,7 +64,7 @@ function siteBlocked(x, z) {
   if (BEFORE) for (const b of BUILD_COLLIDERS.before) if (x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) return true;
   return false;
 }
-const inSurf = (s, x, z) => (s.circle ? (x - s.circle[0]) ** 2 + (z - s.circle[1]) ** 2 <= s.circle[2] * s.circle[2] && !(s.hole && x > s.hole[0] && x < s.hole[1] && z > s.hole[2] && z < s.hole[3]) : x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1);
+const inSurf = (s, x, z) => (s.circle ? x <= s.circle[0] && (x - s.circle[0]) ** 2 + (z - s.circle[1]) ** 2 <= s.circle[2] * s.circle[2] : x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1);
 function surfH(s, x, z) {
   if (s.liftRef) return s.liftRef.y;
   if (s.ramp) {
@@ -156,13 +165,13 @@ function prepDoors() {
 function updateDoors(dt, px, pz, py, active) {
   for (const d of SCHOOL.doors) {
     let want = d.d.screen ? Math.PI * 0.5 : 0;
-    if (d.d.screen && d.angle === 0) d.swing = 1;
+    if (d.d.screen && d.angle === 0) d.swing = d.d.sw || 1;
     if (active && !d.d.screen) {
       const dx = px - d.center.x, dz = pz - d.center.z;
       const along = dx * d.u.x + dz * d.u.z, perp = dx * d.nrm.x + dz * d.nrm.z;
-      if (Math.abs(along) < d.w / 2 + 0.7 && Math.abs(perp) < 2.0 && py > d.d.base - 1.2 && py < d.d.base + 1.2) {
+      if (Math.abs(along) < d.w / 2 + 0.7 && Math.abs(perp) < (perp * (d.d.sw || 0) > 0 ? 2.6 : 2.0) && py > d.d.base - 1.2 && py < d.d.base + 1.2) {
         want = Math.PI * 0.5;
-        if (d.angle < 0.02 && !d.lift) { d.swing = perp >= 0 ? -1 : 1; }
+        if (d.angle < 0.02 && !d.lift) { d.swing = d.d.sw || (perp >= 0 ? -1 : 1); } // as drawn on the plan, else away from the walker
       }
     }
     if (d.lift) {

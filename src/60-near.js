@@ -12,10 +12,12 @@ function nearMaterial() {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aC, aX; uniform vec3 uGain[ ${NLN} ]; varying vec3 vTint, vUvL; varying float vGlow;`).replace('#include <begin_vertex>', `#include <begin_vertex>
-      vTint = pow( aC.rgb, vec3( 2.2 ) ) * uGain[ int( aX.x + 0.5 ) ]; vUvL = vec3( uv, aX.x ); vGlow = aX.z / 255.0;`).replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z -= aX.y * 1.0e-6 * gl_Position.w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uArr; uniform float uLit; uniform vec3 uSkyC; varying vec3 vTint, vUvL; varying float vGlow;').replace('#include <map_fragment>', `
-      vec4 tx = texture( uArr, vec3( vUvL.xy, floor( vUvL.z + 0.5 ) ) );
+      attribute vec4 aC, aX; uniform vec3 uGain[ ${NLN} ]; varying vec3 vTint, vUvL, vLp, vLn; varying float vGlow;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vTint = pow( aC.rgb, vec3( 2.2 ) ) * uGain[ int( aX.x + 0.5 ) ]; vUvL = vec3( uv, aX.x ); vGlow = aX.z / 255.0; vLp = position / 1.5; vLn = normal;`).replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z -= aX.y * 1.0e-6 * gl_Position.w;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uArr; uniform float uLit; uniform vec3 uSkyC; varying vec3 vTint, vUvL, vLp, vLn; varying float vGlow;').replace('#include <map_fragment>', `
+      vec3 an = abs( vLn ), px = dFdx( vLp ), py = dFdy( vLp ); vec2 qx = dFdx( vUvL.xy ), qy = dFdy( vUvL.xy ), quv = vUvL.xy;
+      if ( abs( vUvL.z - ${NL.leaf}.0 ) < 0.5 ) { if ( an.y > an.x && an.y > an.z ) { quv = vLp.xz; qx = px.xz; qy = py.xz; } else if ( an.x > an.z ) { quv = vLp.zy; qx = px.zy; qy = py.zy; } else { quv = vLp.xy; qx = px.xy; qy = py.xy; } } // leaves: laid on along the axis they face
+      vec4 tx = textureGrad( uArr, vec3( quv, floor( vUvL.z + 0.5 ) ), qx, qy );
       diffuseColor.rgb = vTint * tx.rgb;
       float pane = vUvL.z > 10.5 && vUvL.z < 12.5 ? 1.0 - tx.a : 0.0;
       if ( pane > 0.0 ) { // glass: dark inside by day with some sky on it, warm light in some rooms after dusk
@@ -119,7 +121,7 @@ class MB {
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   // flat polygon from points [x, y, z] in order (seen from the front counter-clockwise); s: metres per texture tile
   face(pts, s = 2) {
-    const [a, b, c] = pts, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    let nx = 0, ny = 0, nz = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[j], b = pts[i]; nx += (a[1] - b[1]) * (a[2] + b[2] - 2 * pts[0][2]); ny += (a[2] - b[2]) * (a[0] + b[0] - 2 * pts[0][0]); nz += (a[0] - b[0]) * (a[1] + b[1] - 2 * pts[0][1]); } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; // over all edges: two points of a hip can fall together
     // texture axes: level along the face and up it
     const h = Math.hypot(nx, nz), tx = h > 0.05 ? nz / h : 1, tz = h > 0.05 ? -nx / h : 0, bx = ny * tz, by = nz * tx - nx * tz, bz = -ny * tx, v0 = this.nv;
     for (const p of pts) this.v(p[0], p[1], p[2], nx, ny, nz, (p[0] * tx + p[2] * tz) / s, (p[0] * bx + p[1] * by + p[2] * bz) / s);

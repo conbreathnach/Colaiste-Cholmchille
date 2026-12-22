@@ -65,7 +65,8 @@ const LANE_ENDS = (() => {
   L.hard = [L.eRoad, L.wRoad, rectP(6.5, 92, Z0, Z1), L.ePave, L.wPave];
   return L;
 })();
-const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave];
+const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave,
+  [[67.2, -28.6], [74.7, -28.6], [74.7, -30.6], ...arcXZ(70.55, -32.1, 1.5, 1.5, 90, 270, 12), [70.55, -33.8], [67.2, -33.8]]];   // the yard round the stair tower, up to the link
 const onHard = (x, z, m = 0) => LANE_ENDS.hard.some((p) => inPoly(x, z, p) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inPoly(x + a, z + b, p))));
 function surf(part, key, poly, y) { part.g(key).prism(poly, y - 0.05, y, undefined, { sides: false }); }
 function slab(part, key, poly, y0, y1) { part.g(key).prism(poly, y0, y1); }
@@ -210,11 +211,9 @@ function buildCommon() {
   for (let x = -60; x < 160; x += 9) lineMark(P, 'markings', x, 24.4, x + 3, 24.4, 0.12, Y_ROAD + 0.012);
   lineMark(P, 'yellowPaint', -60, 21.0, 160, 21.0, 0.12, Y_ROAD + 0.012);
   lineMark(P, 'yellowPaint', -60, 27.8, 160, 27.8, 0.12, Y_ROAD + 0.012);
-  // grass verges each side
-  surf(P, 'grass', rectP(...OWN_ROAD, 28.2, 30.2), 0.02);
-  // stream culvert parapets
-  P.g('concrete').box(124.0, 131.5, 0, 0.9, 19.6, 20.2);
-  P.g('concrete').box(124.0, 131.5, 0, 0.9, 28.6, 29.2);
+  // stream culvert parapets, down to the bed of the stream (its openings: 61-roads.js)
+  P.g('concrete').box(124.0, 131.5, -1.6, 0.9, 19.6, 20.2);
+  P.g('concrete').box(124.0, 131.5, -1.6, 0.9, 28.6, 29.2);
   P.build();
 
   // Grass playing pitch (retained) + goals
@@ -252,7 +251,7 @@ function buildCommon() {
     for (let k = 0; k < n; k++) sp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
   }
   sp.push(STREAM[STREAM.length - 1]);
-  const north = sp.filter((p) => p[1] > 30), south = sp.filter((p) => p[1] < 19);
+  const north = [...sp.filter((p) => p[1] > 30), [127.1, 29.22]], south = [[127.6, 19.58], ...sp.filter((p) => p[1] < 19)]; // up to the culvert's walls
   for (const seg of [north, south]) strip(st, 'water', seg, 2.6, (x, z) => Math.max(groundHeight(x, z) + 0.45, SEA_LEVEL + 0.05));
   strip(st, 'water', [[-33.8, 19.2], [-22.3, -8.9], [-10.3, -43.1], [-6.9, -54.6], [-4.3, -70], [0.4, -104], [2, -140]], 1.0, (x, z) => groundHeight(x, z) + 0.06); // boundary ditch
   st.g('concrete').box(-34.6, -33.0, -0.35, 0.45, 19.25, 19.6); // its headwall where it goes under the R336
@@ -272,7 +271,7 @@ function buildSiteWorks() {
   const S = new Part('Landscape_Hard', G.site);
   // Front plaza & paths (buff block paving)
   for (const r of PAVE_RECTS) surf(S, 'paving', rectP(...r), Y_PAVE);
-  for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners and the shared path round the east turning head
+  for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners, the shared path round the east turning head, the yard by the stair tower
   groundStrip(S, 'paving', SOUTH_TERRACE, 3.0, 0.05); // south terrace, on the falling ground (was flat 20 m panels the ground poked through)
   // west service yard: drawn from PAVE_RECTS, which stops it at the car-park kerb
   surf(S, 'pathConcrete', rectP(-4.4, -0.5, -45.5, 1.6), 0.06);       // east footpath (brushed concrete), up to the path round the turning head
