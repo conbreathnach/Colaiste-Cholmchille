@@ -127,7 +127,7 @@ body {
 }
 
 /* Brand card */
-body.walking .brand { opacity: 0; pointer-events: none; }
+body.walking .brand, body.flying .brand { opacity: 0; pointer-events: none; }
 .brand {
   transition: opacity 0.3s ease;
   grid-area: brand;
@@ -621,10 +621,10 @@ body.panel-open .floors { display: none; }
   z-index: 3;
 }
 .walk-hud .where { display: grid; min-width: 0; }
-.walk-hud #hudRoom { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.walk-hud #hudFloor { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.walk-hud #hudRoom, .walk-hud #flyMain { font-weight: 600; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.walk-hud #hudFloor, .walk-hud #flySub { font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .walk-hud .jump { display: flex; gap: 3px; padding: 3px; border-radius: 10px; background: var(--chip); }
-.walk-hud .jump button, .walk-hud .leave {
+.walk-hud .jump button, .walk-hud .leave, .walk-hud #btnFlyLeave {
   appearance: none; border: 0; min-width: 34px; height: 32px; padding: 0 9px; border-radius: 8px;
   background: transparent; color: var(--ink-2); font: 600 13px/1 var(--font-ui); cursor: pointer; white-space: nowrap;
 }
@@ -709,6 +709,67 @@ body.panel-open .floors { display: none; }
 .compass svg { width: 34px; height: 34px; transition: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* Travel: touch buttons for running and flying, place names in the landscape */
+/* while moving, the title card is hidden: the readout takes its corner and leaves the buttons on the right clear */
+.walk-hud { left: max(16px, env(safe-area-inset-left, 0px)); transform: none; max-width: calc(100% - 32px - 480px); }
+body.walking .walk-hint, body.flying .walk-hint { top: calc(96px + env(safe-area-inset-top, 0px)); }
+body.walking .toast, body.flying .toast { top: calc(140px + env(safe-area-inset-top, 0px)); }
+.walk-hud > * { flex: none; }
+.walk-hud > .where { flex: 1 1 auto; }
+.walk-hud #flySub { white-space: normal; }
+.actions { justify-self: end; }
+.touch-pad {
+  position: fixed;
+  right: calc(22px + env(safe-area-inset-right, 0px));
+  bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  justify-items: end;
+  gap: 10px;
+  z-index: 3;
+  pointer-events: auto;
+}
+.pad-ud { display: grid; gap: 10px; }
+.pad-btn {
+  appearance: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(20, 27, 25, 0.28);
+  color: #fff;
+  font: 600 12px/1 var(--font-ui);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.pad-btn svg { width: 24px; height: 24px; }
+.pad-btn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
+.geo-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  white-space: nowrap;
+  text-align: center;
+  color: #fff;
+  font: 600 12px/1.15 var(--font-ui);
+  text-shadow: 0 0 3px rgba(10, 16, 14, 0.9), 0 1px 2px rgba(10, 16, 14, 0.9);
+  transition: opacity 0.25s ease;
+  will-change: transform;
+}
+.geo-label i { display: block; font: italic 400 10.5px/1.1 var(--font-ui); opacity: 0.88; }
+.geo-label.is-peak::after, .geo-label.is-island::after { content: ""; display: block; width: 5px; height: 5px; margin: 2px auto 0; border-radius: 50%; background: #fff; box-shadow: 0 0 3px rgba(10, 16, 14, 0.9); }
+@media (pointer: coarse) {
+  .mode-btn, .icon-btn { min-height: 44px; min-width: 44px; }
+  .mode-btn { justify-content: center; }
+  .walk-hud .leave, .walk-hud #btnFlyLeave { min-width: 44px; }
+  .walk-hud .leave, .walk-hud #btnFlyLeave { min-height: 44px; }
+}
+
 /* Phone layout: panels become bottom sheets above the dock */
 @media (max-width: 720px) {
   #ui {
@@ -745,20 +806,27 @@ body.panel-open .floors { display: none; }
   .mode-btn .txt-long { display: none; }
   .compass { display: none; }
   .tour-caption { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
-  .floors { top: calc(166px + env(safe-area-inset-top, 0px)); transform: none; padding: 4px; }
+  .floors { top: calc(214px + env(safe-area-inset-top, 0px)); transform: none; padding: 4px; }
   .floors .cap { display: none; }
   .floors button { width: 42px; height: 34px; }
   .walk-hud { left: max(16px, env(safe-area-inset-left, 0px)); transform: none; top: calc(14px + env(safe-area-inset-top, 0px)); gap: 8px; padding: 6px 6px 6px 11px; width: calc(100% - 32px - 54px); max-width: none; }
   .walk-hud .jump button { min-width: 30px; padding: 0 6px; }
+  .walk-hint { left: 16px; transform: none; max-width: calc(100% - 32px - 54px); white-space: normal; border-radius: 12px; }
   body.sheet-open .floors { display: none; }
   .walk-hud .leave .txt { display: none; }
+  .walk-hud #flyMain, .walk-hud #flySub { max-width: 100%; }
   .lift-panel { top: auto; bottom: calc(200px + env(safe-area-inset-bottom, 0px)); transform: none; }
 }
-@media (max-width: 380px) {
+@media (max-height: 500px) and (min-width: 721px) { /* a phone on its side: a shorter title card leaves room for the panels */
+  .brand .facts, .brand .sub { display: none; }
+}
+@media (max-width: 430px) {
   .mode-btn svg { display: none; }
+  .mode-btn { padding: 9px 10px; }
+  #btnHome svg { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #loader, .bar i, .switch span, .switch span::after { transition: none; }
+  #loader, .bar i, .switch span, .switch span::after, .geo-label { transition: none; }
 }
 </style>
 
@@ -781,6 +849,10 @@ body.panel-open .floors { display: none; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg>
       <span class="txt">Places</span>
     </button>
+    <button class="icon-btn" id="btnTravel" data-region aria-expanded="false" aria-controls="panelTravel">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12.5 21 4l-6.5 16-3.2-6.8Z"/><path d="m11.3 13.2 4-4"/></svg>
+      <span class="txt">Travel</span>
+    </button>
     <button class="icon-btn" id="btnAbout" aria-expanded="false" aria-controls="panelAbout">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>
       <span class="txt">About</span>
@@ -802,6 +874,20 @@ body.panel-open .floors { display: none; }
       </button>
     </div>
     <ul class="place-list" id="placeList"></ul>
+  </aside>
+
+  <aside class="panel glass" id="panelTravel" hidden aria-labelledby="travelTitle">
+    <div class="panel-head">
+      <div>
+        <h2 id="travelTitle">Travel</h2>
+        <p>Fly to real places around Galway Bay. Distances are from the school.</p>
+      </div>
+      <button class="close-btn" data-close aria-label="Close travel">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <ul class="place-list" id="travelList"></ul>
+    <p class="small">Or use Drone in the bar below to fly anywhere you like.</p>
   </aside>
 
   <aside class="panel glass" id="panelAbout" hidden aria-labelledby="aboutTitle">
@@ -836,12 +922,18 @@ body.panel-open .floors { display: none; }
     <h3>Inside the model</h3>
     <dl class="facts-grid">
       <dt>Rooms</dt><dd>every room on all three floors, over 100 spaces</dd>
-      <dt>Doors</dt><dd>162, they open as you walk up</dd>
+      <dt>Doors</dt><dd>164, they open as you walk up</dd>
       <dt>Stairs &amp; lifts</dt><dd>7 staircases, 2 lifts you can ride</dd>
       <dt>Windows</dt><dd>167 openings, placed from the elevations</dd>
     </dl>
+    <div data-region>
+    <h3>The landscape</h3>
+    <p>The school stands in its real surroundings. Out to about 2.4 km each way the land, shore, roads, buildings and streams come from map data, and you can walk all of it. Beyond that the ground, sea and coast continue for about 50 km, from Galway city to the Cliffs of Moher, the Aran Islands, the Burren and the Connemara mountains. Use Drone to fly over all of it, or Travel to be taken to a place. The compass shows true north.</p>
+    <p class="note">Roads, buildings and water: map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> and Microsoft, through the Overture Maps Foundation, under the Open Database License. Land heights: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA. Ground colours: contains modified Copernicus Sentinel data 2025.</p>
+    </div>
     <h3>How this model was made</h3>
     <p>The walls, doors, stairs and rooms of each floor were traced from the floor plans lodged with Galway County Council (ground, first and second floors at 1:200). The site layout comes from the 1:500 site plan, floor levels and roof heights from the sections, and the window pairs, timber panels, portico and clerestory from the elevations. The result was checked against the architects' 3D view and the school's own video.</p>
+    <p class="note" data-no-region>Roads and buildings around the school: map data © OpenStreetMap contributors.</p>
     <h3>Sources</h3>
     <ol class="sources">
       <li><a href="https://apps.galwaycoco.ie/ViewExternalDocuments/?RefNo=22302" target="_blank" rel="noopener">Galway County Council planning file 22/302</a> (drawings, planner's report, grant)</li>
@@ -882,7 +974,7 @@ body.panel-open .floors { display: none; }
       <span class="switch"><input type="checkbox" id="tglTraffic" checked><span></span></span>
     </div>
     <div class="row">
-      <label for="tglLabels">Labels<span class="hint">Names of the buildings and spaces</span></label>
+      <label for="tglLabels">Labels<span class="hint">Names of buildings, places, hills and islands</span></label>
       <span class="switch"><input type="checkbox" id="tglLabels" checked><span></span></span>
     </div>
     <div class="row">
@@ -933,6 +1025,10 @@ body.panel-open .floors { display: none; }
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.5" r="1.8"/><path d="M10 21l2.5-6 2.5 2.5V21M8 12l2.5-4h3l2 4 2.5 1M12.5 8 11 14"/></svg>
       <span>Walk</span>
     </button>
+    <button class="mode-btn" id="modeFly" aria-pressed="false" aria-label="Drone: fly freely">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M9.8 10.2 6.5 6.5M14.2 10.2l3.3-3.7M9.8 13.8l-3.3 3.7M14.2 13.8l3.3 3.7"/><circle cx="5.5" cy="5.5" r="2"/><circle cx="18.5" cy="5.5" r="2"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="18.5" cy="18.5" r="2"/></svg>
+      <span>Drone</span>
+    </button>
     <button class="mode-btn" id="modeTour" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5v14l11-7Z"/></svg>
       <span>Tour</span>
@@ -957,6 +1053,17 @@ body.panel-open .floors { display: none; }
   <button type="button" class="leave" id="btnLeave" aria-label="Go outside"><span class="txt">Outside</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-left:4px"><path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/></svg></button>
 </div>
 <div class="lift-panel glass" id="liftPanel" hidden><span class="cap">Lift</span><div id="liftButtons"></div></div>
+<div class="walk-hud glass fly-hud" id="flyHud" hidden>
+  <div class="where"><span id="flyMain">Drone</span><span id="flySub"></span></div>
+  <button type="button" class="leave" id="btnFlyLeave" aria-label="Back to the school"><span class="txt">School</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-left:4px"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg></button>
+</div>
+<div class="touch-pad" id="touchPad" hidden>
+  <div class="pad-ud" id="padUpDown" hidden>
+    <button type="button" class="pad-btn" id="padUp" aria-label="Fly up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button>
+    <button type="button" class="pad-btn" id="padDown" aria-label="Fly down"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 10 6 6 6-6"/></svg></button>
+  </div>
+  <button type="button" class="pad-btn" id="btnBoost" aria-pressed="false" aria-label="Run"><span>Run</span></button>
+</div>
 <nav class="floors glass" id="floorBar" aria-label="Show one floor">
   <span class="cap">Floor</span>
   <button type="button" data-floor="all" aria-pressed="true" aria-label="All floors">All</button>
@@ -979,6 +1086,13 @@ body.panel-open .floors { display: none; }
   </div>
 </div>
 
+<script>
+window.addEventListener('error', (e) => { // an error before the model is ready: say so instead of loading for ever
+  if (window.__ready || !(e.message || (e.target && e.target.src))) return;
+  window.__bootError = window.__bootError || e.message || 'could not load ' + e.target.src;
+  const el = document.getElementById('loadError'); if (el && el.hidden) { el.hidden = false; el.textContent = 'The model could not be loaded. Check your connection and reload the page.'; }
+}, true);
+</script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",

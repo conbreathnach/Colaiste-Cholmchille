@@ -20,7 +20,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   const t0 = Date.now();
   await page.goto('file://' + path.resolve(html));
-  try { await page.waitForFunction(() => window.__ready === true, null, { timeout: 180000 }); }
+  try { await require('./lib.cjs').ready(page); }
   catch (e) { logs.push('NOT READY: ' + e.message); }
   const tReady = Date.now() - t0;
   await page.waitForTimeout(1500);

@@ -10,11 +10,12 @@ FOOT = [
     (13.10, 39.60, -29.40, -12.85, 3.825, 'none'),   # GP hall
     (39.20, 47.60, -48.00, -14.00, 3.825, 'none'),   # atrium + stairs
     (39.20, 45.20, -14.40, -6.80, 4.60, 'flat'),     # entrance hall R.037
-    (47.00, 71.30, -48.00, -29.00, 3.825, 'none'),   # three storey wing
-    (71.00, 71.85, -39.80, -36.60, 3.825, 'none'),   # link to SEN wing
-    (71.40, 86.00, -46.00, -36.00, 2.91, 'none'),    # SEN wing (existing)
-    (74.30, 86.00, -36.20, -11.40, 2.91, 'none'),
-    (71.40, 74.60, -35.80, -30.10, 2.91, 'none'),    # stair tower
+    (47.00, 67.25, -48.00, -29.00, 3.825, 'none'),   # three storey wing
+    (67.00, 71.35, -48.00, -37.10, 3.825, 'none'),   # its fire stairs 3 and the lobby in front of them
+    (67.00, 74.80, -37.10, -33.70, 2.91, 'none'),    # lobby and passage to the old building
+    (71.35, 85.30, -45.95, -36.00, 2.91, 'none'),    # SEN wing (existing): classrooms, then the long body
+    (74.60, 85.50, -36.20, -11.35, 2.91, 'none'),
+    (70.55, 75.10, -33.70, -30.50, 2.91, 'none'),    # stair tower (existing), its round end is in FOOT_CIRC
     (74.30, 81.20, -11.60, -7.10, 3.40, 'flat'),     # link ER.020
     (37.30, 45.20, -6.85, 4.50, 4.60, 'old55'),      # 1955 east cross wing
     (45.20, 75.00, -6.85, 1.06, 4.20, 'old55'),      # 1955 main range
@@ -79,18 +80,19 @@ SPACES = [
     ('R.005', 'Music room', 'music', 47.40, 58.90, -36.80, -29.20),
     ('R.006', 'General classroom', 'classroom', 59.20, 66.75, -36.80, -29.20),
     ('R.007', 'Fire stairs 3', 'stair', 67.20, 70.85, -47.65, -39.75),
-    ('R.038', 'Lobby', 'corridor', 67.20, 71.40, -39.55, -36.95),     # x1 71.85 left no wall to ER.025
-    ('R.038b', 'Lobby', 'corridor', 67.20, 68.45, -36.95, -29.40),
+    ('R.038', 'Lobby', 'corridor', 67.20, 71.00, -39.45, -37.15),
+    ('R.038b', 'Lobby', 'corridor', 67.30, 71.00, -37.00, -34.05),     # lower ceiling: the link of the first floor is above it
+    ('R.038c', 'Passage', 'corridor', 71.00, 74.75, -35.60, -34.05),
     # ---------- SEN wing (existing, refurbished) ----------
-    ('ER.025', 'General learning difficulties', 'sen', 71.85, 77.90, -45.60, -36.40),
+    ('ER.025', 'General learning difficulties', 'sen', 71.80, 77.90, -45.60, -36.40),
     ('ER.S08', 'Practical activities room', 'sen', 78.20, 84.85, -45.60, -38.45),
     ('ER.S07', 'SEN storage / sluice', 'store', 78.20, 84.85, -38.25, -36.40),
-    ('ER.023', 'Stair hall', 'corridor', 74.80, 79.50, -36.10, -31.60),
+    ('ER.023', 'Stair hall', 'corridor', 75.10, 79.50, -36.10, -31.60),
     ('ER.026', 'Plant room', 'plant', 79.75, 84.85, -36.10, -31.20),
-    ('ER.024', 'Stairs', 'stair', 71.40, 74.40, -35.40, -30.50),
-    ('ER.022', 'Corridor', 'corridor', 75.20, 77.75, -27.90, -16.00),
-    ('ER.022r', 'Ramp', 'ramp', 75.20, 77.75, -16.00, -11.50),
-    ('ER.022b', 'Corridor', 'corridor', 75.20, 76.20, -31.40, -27.90),
+    ('ER.024', 'Stairs', 'stair', 70.55, 74.90, -33.35, -30.85),
+    ('ER.022', 'Corridor', 'corridor', 75.10, 77.75, -27.90, -16.00),
+    ('ER.022r', 'Ramp', 'ramp', 75.10, 77.75, -16.00, -11.50),
+    ('ER.022b', 'Corridor', 'corridor', 75.10, 76.20, -31.40, -27.90),
     ('ERLIFT', 'Lift', 'lift', 76.40, 77.75, -30.90, -28.10),
     ('ER.S06', 'Lobby', 'corridor', 77.95, 79.75, -31.00, -23.30),
     ('ER.S05', 'SEN accessible WC', 'wc', 79.95, 84.85, -31.00, -29.30),
@@ -179,12 +181,16 @@ DOORS = [
     (48.53, -47.75, 1.05, 'x', 'ext', -1.125), (53.87, -39.62, 1.0, 'x', 'single', None, 'hi'), (57.26, -39.62, 1.0, 'x', 'single'),
     (57.37, -36.95, 1.0, 'x', 'single', None, 'hi'), (60.39, -36.95, 1.0, 'x', 'single'),
     (49.6, -29.2, 1.8, 'x', 'ext2'), (54.3, -29.2, 1.8, 'x', 'ext2'), (62.0, -29.2, 1.8, 'x', 'ext2'),
-    (66.05, -38.30, 2.4, 'z', 'double', None, {'sw': 1}), (68.6, -39.65, 0.95, 'x', 'single'), (69.0, -47.85, 1.6, 'x', 'ext2', -1.125),
-    (67.85, -29.2, 1.1, 'x', 'ext'),
+    (66.05, -38.30, 2.4, 'z', 'double', None, {'sw': 1}), (68.10, -39.6, 1.55, 'x', 'double', None, {'split': 0.65, 'sw': -1}), (69.0, -47.85, 1.6, 'x', 'ext2', -1.125),
+    # lobby: under the edge of the first floor, to the yard, and through the old outside wall
+    (69.15, -37.07, 3.7, 'x', 'open', None, {'head': 2.49}), (68.42, -33.88, 2.0, 'x', 'ext2', None, {'head': 2.45, 'split': 0.58, 'sw': -1, 'thick': 0.35}),
+    (74.9, -34.83, 1.5, 'z', 'open', None, {'head': 2.4}),
+    # stair tower
+    (75.0, -32.95, 0.8, 'z', 'single', None, {'sw': -1}), (74.0, -30.68, 1.3, 'x', 'ext', None, {'hi': 1, 'thick': 0.35}),
     # SEN wing
-    (71.85, -38.2, 1.5, 'z', 'open'), (76.6, -36.25, 1.0, 'x', 'single'), (79.9, -36.32, 0.9, 'x', 'single'),
+    (76.6, -36.25, 1.0, 'x', 'single'), (79.9, -36.32, 0.9, 'x', 'single'),
     (78.05, -40.6, 1.0, 'z', 'single'), (78.0, -38.35, 0.9, 'z', 'single'),
-    (76.5, -31.5, 1.3, 'x', 'open'), (74.6, -34.3, 1.4, 'z', 'open'), (77.85, -26.0, 1.0, 'z', 'single'), (76.3, -29.5, 1.0, 'z', 'lift'),
+    (76.5, -31.5, 1.3, 'x', 'open'), (77.85, -26.0, 1.0, 'z', 'single'), (76.3, -29.5, 1.0, 'z', 'lift'),
     (80.8, -31.1, 0.9, 'x', 'single'), (79.8, -27.8, 0.9, 'z', 'single'), (80.6, -26.4, 0.9, 'x', 'single'),
     (77.85, -24.5, 1.0, 'z', 'single'), (77.85, -19.0, 1.0, 'z', 'single'), (74.55, -9.7, 1.0, 'z', 'ext', 0.45),
     (74.55, -25.0, 1.8, 'z', 'ext2'), (85.6, -19.0, 1.8, 'z', 'ext2'), (76.5, -11.6, 1.6, 'x', 'double'),
@@ -207,7 +213,14 @@ VIEWS = [
     (39.42, -32.95, 1.85, 'z', 0.95, 2.25, {'hatch': 1}),                    # servery hatch with a roller shutter
     (40.32, -14.2, 1.42, 'x', 0.05, 3.1), (44.0, -14.2, 1.4, 'x', 0.05, 3.1),     # glazed screen between atrium and entrance hall
     (42.27, -45.95, 2.8, 'x', -1.075, 1.5),                                  # lower screen of the atrium stairs
+    (75.0, -32.25, 0.6, 'z', 0.0, 2.2),          # beside the door of the stair tower
 ]
 
-FOOT_CIRC = [(71.40, -32.95, 2.85, 2.91)]
-SPACE_CIRC = [('ER.024', 71.40, -32.95, 2.45)]
+# outside walls that are blank on the plan: (x0, x1, z0, z1)
+BLANK = [
+    (67.0, 67.4, -37.2, -28.5),                          # end wall of the three storey wing
+    (68.9, 73.3, -33.8, -30.4),                          # stair tower
+]
+# round end of the stair tower: (centre x, centre z, outside radius, top, wall thickness), a half circle towards -x
+FOOT_CIRC = [(70.55, -32.10, 1.60, 2.91, 0.35)]
+SPACE_CIRC = [('ER.024', 70.55, -32.10, 1.25)]

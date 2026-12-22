@@ -9,7 +9,7 @@ const PLACES = [
   { id: 'plaza', name: 'Entrance plaza', ga: 'Plás an phríomhbhealaigh isteach', isNew: true, anchor: [27, 2.6, -2], cam: [14, 6.5, 26], tgt: [30, 3.5, -8],
     walk: { x: 27.5, z: 7.0, y: 0.1, yaw: 0 },
     text: 'A large paved plaza links the 1955 school house to the new building and becomes the school’s new civic front door, behind new railings and gates.',
-    facts: ['Main entrance in the glazed link beside the old school', 'Two rows of trees, new railings and gates (grid 04–06)', 'Sheltered bike parking at each side, 43 spaces in all'] },
+    facts: ['Main entrance in the glazed link beside the old school', 'Two rows of trees, new railings and gates (grid 04–06)', 'Sheltered bike parking at each side (43 spaces required)'] },
   { id: 'entrance', name: 'Main entrance & foyer', ga: 'An príomhbhealach isteach', isNew: true, anchor: [42.1, 5.4, -10.4], cam: [27, 8, 1], tgt: [41, 2, -10.5],
     walk: { x: 35.2, z: -11.0, y: 0.1, yaw: -Math.PI / 2 },
     text: 'The glazed entrance hall (R.037) sits between the hall portico and the 1955 school. Steps and a platform lift lead up into the old building’s reception.',
@@ -61,17 +61,17 @@ const PLACES = [
     facts: ['SEN base class and safe space 80 m², multi-sensory room', 'General learning difficulties 55.6 m², practical activities 46 m²', 'Its own sensory play area and entrance'] },
   { id: 'lane', name: 'Set-down lane & bus stop', ga: 'Lána tuirlingthe', isNew: true, anchor: [40, 3, 14], cam: [28, 19, 50], tgt: [52, 0, 12],
     text: 'A one-way lane inside the site keeps school traffic and buses off the R336. Cars come in at the eastern end, loop round a planted half roundabout and drive west along the kerb; at the western end they loop round a second one and stop at the STOP line before rejoining the road.',
-    facts: ['10 set-down spaces including one accessible', 'Bus set-down inside the site (was on the R336)', '3 m × 160 m sightlines at both junctions', 'Planted islands at both ends, joined to the roadside verge'] },
+    facts: ['10 set-down spaces including one accessible, with a charger at the ninth', 'Footpath crossing at the old pedestrian gate', 'Bus set-down inside the site (was on the R336)', '3 m × 160 m sightlines at both junctions', 'Planted islands at both ends, joined to the roadside verge'] },
   { id: 'car', name: 'Staff car park', ga: 'Carrchlós na foirne', isNew: true, anchor: [106, 3, -18], cam: [134, 22, 8], tgt: [106, 0, -24],
     text: 'Staff parking runs south along the Aille stream on the west side, behind a sliding gate. The old stone wall here is kept.',
-    facts: ['45 spaces on site in total, one EV charging point', 'The right of way to the field to the south is kept', 'Gas compound, ESB kiosk and caretaker’s office nearby'] },
+    facts: ['35 spaces, two of them accessible; 45 on site with the set-down lane', 'The right of way to the field to the south is kept', 'Gas compound, ESB kiosk and caretaker’s office nearby'] },
   { id: 'pitch', name: 'Pitch & ballcourt', ga: 'Páirc imeartha', isNew: false, anchor: [44, 2.6, -82], cam: [30, 30, -142], tgt: [52, -1, -80],
     text: 'The original grass pitch is kept, with a new ballcourt beside it. A new wastewater plant and a willow-planted sand filter sit in the south-west corner.',
     facts: ['New ballcourt about 16 m × 26 m', '150 PE treatment plant with a 360 m² sand polishing filter', 'Wildflower meadow along the western edge'] },
   { id: 'bay', name: 'View to Galway Bay', ga: 'Radharc ar Chuan na Gaillimhe', isNew: true, cam: [56.5, 9.5, -46.4], tgt: [58, 6, -320],
     walk: { x: 56.0, z: -45.6, y: 7.65, yaw: 0 },
-    text: 'Standing at the second-floor windows of the library: the land falls away to the coast about half a kilometre south, with the hills of the Burren across the bay.',
-    facts: ['Floor level 35.850 m OD', 'Galway Bay about 0.5 km south of the site'] },
+    text: 'Standing at the second-floor windows of the library: the land falls away to the coast about a kilometre south, with the hills of the Burren across the bay.',
+    facts: ['Floor level 35.850 m OD', 'Galway Bay about 1 km south of the site'] },
 ];
 const WALK_SPAWN = { G: { x: 42.1, z: -12.2, y: 0, yaw: 0 }, F: { x: 53.0, z: -38.45, y: 3.825, yaw: -Math.PI / 2 }, S: { x: 50.0, z: -40.0, y: 7.65, yaw: -Math.PI / 2 } };
 const BUILD_COLLIDERS = {
@@ -82,7 +82,7 @@ let BEFORE = false, LABELS_ON = true, MODE = 'orbit';
 const $ = (id) => document.getElementById(id);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.minDistance = 5; controls.maxDistance = 900; controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 5; controls.maxDistance = REGION ? 4500 : 900; controls.maxPolarAngle = Math.PI * 0.495;
 controls.rotateSpeed = 0.55; controls.zoomSpeed = 1.1; controls.panSpeed = 0.9;
 controls.screenSpacePanning = false;
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -100,8 +100,10 @@ function fitCam(cam, tgt) {
   return t.clone().add(c.sub(t).multiplyScalar(k)).toArray();
 }
 function flyTo(cam, tgt, dur = 1.8) {
+  const p1 = V3(...cam), far = camera.position.distanceTo(p1);
+  if (far > 800) dur = Math.max(dur, clamp(2.4 + Math.log2(far / 800) * 0.55, 3, 6)); // long trips: rise, cross, descend
   if (REDUCED_MOTION) dur = 0.01;
-  flight = { t: 0, dur, p0: camera.position.clone(), p1: V3(...cam), t0: controls.target.clone(), t1: V3(...tgt) };
+  flight = { t: 0, dur, p0: camera.position.clone(), p1, t0: controls.target.clone(), t1: V3(...tgt), arc: far > 800 ? Math.min(far * 0.22, 2500) : Math.min(40, far * 0.18) };
   controls.autoRotate = false;
 }
 function cancelFlight() { flight = null; }
@@ -110,7 +112,7 @@ function stepFlight(dt) {
   flight.t += dt;
   const k = clamp(flight.t / flight.dur, 0, 1);
   const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-  const lift = Math.sin(Math.PI * k) * Math.min(40, flight.p0.distanceTo(flight.p1) * 0.18);
+  const lift = Math.sin(Math.PI * k) * flight.arc;
   camera.position.lerpVectors(flight.p0, flight.p1, e); camera.position.y += lift;
   controls.target.lerpVectors(flight.t0, flight.t1, e);
   if (k >= 1) flight = null;
@@ -213,11 +215,14 @@ function selectPlace(i, fly = true) {
   if (window.innerWidth <= 720) closePanels();
   $('placeCard').hidden = false;
   PLACES.forEach((p, k) => p.btn && p.btn.setAttribute('aria-current', String(k === i)));
+  $('placeCard').dataset.kind = ''; $('pcTitle').lang = '';
+  TRAVEL.forEach((t) => t.btn && t.btn.removeAttribute('aria-current'));
 }
 $('pcClose').addEventListener('click', () => { $('placeCard').hidden = true; });
-$('pcNext').addEventListener('click', () => selectPlace((currentPlace + 1) % PLACES.length));
-$('pcPrev').addEventListener('click', () => selectPlace((currentPlace - 1 + PLACES.length) % PLACES.length));
+$('pcNext').addEventListener('click', () => { if ($('placeCard').dataset.kind === 'travel') travelStep(1); else selectPlace((currentPlace + 1) % PLACES.length); });
+$('pcPrev').addEventListener('click', () => { if ($('placeCard').dataset.kind === 'travel') travelStep(-1); else selectPlace((currentPlace - 1 + PLACES.length) % PLACES.length); });
 $('pcWalk').addEventListener('click', () => {
+  if ($('placeCard').dataset.kind === 'travel') { travelWalkHere(); return; }
   const pl = PLACES[currentPlace] || PLACES[1];
   if (pl.walk) { startWalk(pl.walk.x, pl.walk.z, pl.walk.yaw, pl.walk.y); return; }
   const a = pl.anchor ? V3(...pl.anchor) : V3(...pl.tgt);
@@ -227,7 +232,7 @@ $('pcWalk').addEventListener('click', () => {
 });
 
 // ---- panels ----
-const panels = { btnPlaces: 'panelPlaces', btnAbout: 'panelAbout', btnSettings: 'panelSettings' };
+const panels = { btnPlaces: 'panelPlaces', btnTravel: 'panelTravel', btnAbout: 'panelAbout', btnSettings: 'panelSettings' };
 function closePanels() { for (const [b, p] of Object.entries(panels)) { $(p).hidden = true; $(b).setAttribute('aria-expanded', 'false'); } }
 for (const [b, p] of Object.entries(panels)) {
   $(b).addEventListener('click', () => {
@@ -291,44 +296,65 @@ function setHighlight(on) {
 $('tglHighlight').addEventListener('change', (e) => setHighlight(e.target.checked));
 
 // ---- modes ----
-const walk = { x: 25, z: 9, y: 0, eyeY: 1.62, yaw: Math.PI, pitch: -0.05, keys: {}, jx: 0, jy: 0, hudT: 0, room: null };
+const walk = { x: 25, z: 9, y: 0, eyeY: 1.62, yaw: Math.PI, pitch: -0.05, keys: {}, jx: 0, jy: 0, hudT: 0, room: null, boost: false, wet: 99, edgeT: -1e9, edgeMsgT: -1e9, stuckT: 0 };
 function setMode(m, announce = true) {
+  const prev = MODE;
   if (MODE === 'tour' && m !== 'tour') stopTour();
+  if (prev === 'fly' && m !== 'fly') leaveFlyState(m);
   MODE = m;
-  for (const [id, mode] of [['modeOrbit', 'orbit'], ['modeWalk', 'walk'], ['modeTour', 'tour']]) $(id).setAttribute('aria-pressed', String(m === mode));
+  for (const [id, mode] of [['modeOrbit', 'orbit'], ['modeWalk', 'walk'], ['modeFly', 'fly'], ['modeTour', 'tour']]) $(id).setAttribute('aria-pressed', String(m === mode));
   controls.enabled = m === 'orbit';
   document.body.classList.toggle('walking', m === 'walk');
-  // a close near plane inside the building so walls never clip when you stand against them
-  camera.near = m === 'walk' ? 0.08 : 0.25; camera.far = m === 'walk' ? 5200 : 9000; camera.updateProjectionMatrix();
-  $('joystick').hidden = !(m === 'walk' && IS_TOUCH);
-  $('walkHint').hidden = m !== 'walk';
+  document.body.classList.toggle('flying', m === 'fly');
+  // a close near plane inside the building so walls never clip when you stand against them; far enough to see the whole region
+  setCameraRange(m);
+  const moving = m === 'walk' || m === 'fly';
+  $('joystick').hidden = !(moving && IS_TOUCH);
+  $('touchPad').hidden = !(moving && IS_TOUCH);
+  $('padUpDown').hidden = m !== 'fly';
+  $('btnBoost').setAttribute('aria-label', m === 'fly' ? 'Fly faster' : 'Run'); $('btnBoost').lastChild.textContent = m === 'fly' ? 'Fast' : 'Run';
+  walk.boost = false; $('btnBoost').setAttribute('aria-pressed', 'false');
+  $('walkHint').hidden = !moving;
   $('walkHud').hidden = m !== 'walk';
-  $('floorBar').hidden = m === 'walk';
+  $('flyHud').hidden = m !== 'fly';
+  $('floorBar').hidden = moving;
   if (m !== 'walk') $('liftPanel').hidden = true;
+  if (moving && document.activeElement && document.activeElement !== document.body) document.activeElement.blur(); // keys now move you, they must not press a button
   if (m === 'walk') {
-    $('walkHint').textContent = IS_TOUCH ? 'Joystick to walk · drag to look around · doors open as you reach them' : 'W A S D or arrows to walk · drag to look · Shift to run · doors open as you reach them';
+    $('walkHint').textContent = IS_TOUCH ? 'Joystick to walk · drag to look around · Run for speed' : 'W A S D or arrows to walk · drag to look · Shift to run · doors open as you reach them';
     clearTimeout(walk.hintTimer); walk.hintTimer = setTimeout(() => { $('walkHint').hidden = true; }, 6000);
     $('placeCard').hidden = true;
   }
+  if (m === 'fly') {
+    $('walkHint').textContent = IS_TOUCH ? 'Joystick to fly · drag to look · ▲ ▼ for height' : 'W A S D to fly · drag to look · Space / E up · C / Q down · Shift faster · wheel sets speed';
+    clearTimeout(walk.hintTimer); walk.hintTimer = setTimeout(() => { $('walkHint').hidden = true; }, 7000);
+    if (prev !== 'fly') enterFlyState(prev);
+  }
   if (m === 'orbit' && announce) {
     const p = camera.position.clone();
-    const tgt = V3(clamp(p.x, -60, 150), 0, clamp(p.z, -110, 40));
-    flyTo([tgt.x - 40, 45, tgt.z + 55], [tgt.x, 0, tgt.z], 1.4);
+    if (prev === 'fly' || (prev === 'walk' && Math.hypot(p.x - 50, p.z + 20) > 250)) {
+      // from the drone, or from far out in the country: back to where you were if close to land, else to the school
+      if (prev === 'fly') { const o = PLACES[0]; flyTo(fitCam(o.cam, o.tgt), o.tgt, 2.0); setCut('all'); }
+      else { const g = terrH(p.x, p.z); flyTo([p.x - 40, g + 45, p.z + 55], [p.x, g, p.z], 1.4); }
+    } else {
+      const tgt = V3(clamp(p.x, -60, 150), 0, clamp(p.z, -110, 40));
+      flyTo([tgt.x - 40, 45, tgt.z + 55], [tgt.x, 0, tgt.z], 1.4);
+    }
   }
 }
 function startWalk(x, z, yaw = Math.PI, y = null) {
   closePanels();
-  let yy = y ?? (insideFoot(x, z) ? 0 : walkY(x, z));
+  let yy = y ?? (insideFoot(x, z) ? 0 : walkGround(x, z));
   const h = heightAt(x, z, yy + 0.3); if (h !== null) yy = h;
   // nudge out of walls if the spawn point is blocked
   if (!canStand(x, z, yy)) {
-    outer: for (let r = 0.3; r < 3; r += 0.3) for (let k = 0; k < 12; k++) {
+    outer: for (let r = 0.3; r < 40; r += r < 3 ? 0.3 : 1.5) for (let k = 0; k < 12; k++) {
       const a = (k / 12) * Math.PI * 2, nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r;
       const hh = heightAt(nx, nz, yy);
       if (hh !== null && canStand(nx, nz, hh)) { x = nx; z = nz; yy = hh; break outer; }
     }
   }
-  walk.x = x; walk.z = z; walk.y = yy; walk.yaw = yaw; walk.pitch = -0.04; walk.eyeY = yy + 1.62;
+  walk.x = x; walk.z = z; walk.y = yy; walk.yaw = yaw; walk.pitch = -0.04; walk.eyeY = yy + 1.62; walk.wet = waterAt(x, z); walk.stuckT = 0;
   cancelFlight(); setCut('all');
   setMode('walk');
   camera.position.set(x, walk.eyeY, z);
@@ -345,9 +371,10 @@ $('btnLeave').addEventListener('click', () => { if (MODE === 'walk') { const s =
 // keyboard
 window.addEventListener('keydown', (e) => {
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+  if (e.target && e.target.closest && e.target.closest('.touch-pad')) return; // its buttons handle their own keys
   walk.keys[e.code] = true;
   if (MODE === 'tour' && e.code !== 'Tab') setMode('orbit', false);
-  if (MODE === 'walk' && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if ((MODE === 'walk' || MODE === 'fly') && ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'Escape') { closePanels(); if (MODE !== 'orbit') setMode('orbit'); }
 });
 window.addEventListener('keyup', (e) => { walk.keys[e.code] = false; });
@@ -356,19 +383,21 @@ window.addEventListener('blur', () => { walk.keys = {}; });
 let look = null;
 canvas.addEventListener('pointerdown', (e) => {
   if (MODE === 'tour') { setMode('orbit', false); return; }
-  if (MODE !== 'walk') return;
+  if (MODE !== 'walk' && MODE !== 'fly') return;
+  if (MODE === 'fly') cancelCine();
   look = { id: e.pointerId, x: e.clientX, y: e.clientY };
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', (e) => {
   if (!look || e.pointerId !== look.id) return;
   const k = IS_TOUCH ? 0.006 : 0.0042;
-  walk.yaw -= (e.clientX - look.x) * k; walk.pitch = clamp(walk.pitch - (e.clientY - look.y) * k, -1.2, 1.1);
+  const V = MODE === 'fly' ? fly : walk, lim = MODE === 'fly' ? 1.5 : 1.1;
+  V.yaw -= (e.clientX - look.x) * k; V.pitch = clamp(V.pitch - (e.clientY - look.y) * k, MODE === 'fly' ? -lim : -1.2, lim);
   look.x = e.clientX; look.y = e.clientY;
 });
 const endLook = (e) => { if (look && e.pointerId === look.id) look = null; };
 canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
-canvas.addEventListener('wheel', () => { if (MODE === 'tour') setMode('orbit', false); }, { passive: true });
+canvas.addEventListener('wheel', (e) => { if (MODE === 'tour') setMode('orbit', false); else if (MODE === 'fly') flySpeedWheel(e.deltaY); }, { passive: true });
 // joystick
 (() => {
   const js = $('joystick'), knob = js.querySelector('.knob');
@@ -384,24 +413,34 @@ canvas.addEventListener('wheel', () => { if (MODE === 'tour') setMode('orbit', f
   js.addEventListener('pointermove', move); js.addEventListener('pointerup', end); js.addEventListener('pointercancel', end);
 })();
 function tryStep(nx, nz) {
-  if (!canStand(nx, nz, walk.y)) return false;
+  if (!walkInBounds(nx, nz)) { walk.edgeT = performance.now(); return false; }
+  if (!canStand(nx, nz, walk.y, false)) return false;
+  const wet = waterAt(nx, nz);
+  if (wet < WALK_WET && wet < walk.wet) return false; // no deeper into the sea or a lake (but you can always wade out)
   const h = heightAt(nx, nz, walk.y);
   if (h === null) return false;
-  if (!canStand(nx, nz, h)) return false;
-  walk.x = nx; walk.z = nz; walk.y = h;
+  if (!canStand(nx, nz, h, false)) return false;
+  if (!inSiteBox(nx, nz)) { // open country: steep cliffs stop you
+    const slope = (h - walk.y) / (Math.hypot(nx - walk.x, nz - walk.z) || 1e-6);
+    if (slope > 1.2 || slope < -2.2) return false;
+  }
+  walk.x = nx; walk.z = nz; walk.y = h; walk.wet = wet;
   return true;
 }
+// where you can walk: the school and its grounds at a stroll or a run, open country faster
 function stepWalk(dt) {
   const k = walk.keys;
   let f = (k.KeyW || k.ArrowUp ? 1 : 0) - (k.KeyS || k.ArrowDown ? 1 : 0) + walk.jy;
   let s = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + walk.jx;
   const mag = Math.hypot(f, s); if (mag > 1) { f /= mag; s /= mag; }
-  const run = k.ShiftLeft || k.ShiftRight || Math.hypot(walk.jx, walk.jy) > 0.95;
-  const speed = run ? 4.2 : 1.7;
+  const run = k.ShiftLeft || k.ShiftRight || walk.boost || Math.hypot(walk.jx, walk.jy) > 0.95;
+  const open = !inSiteBox(walk.x, walk.z);
+  const speed = run ? (open ? 7.5 : 4.2) : (open ? 2.1 : 1.7);
   const fx = -Math.sin(walk.yaw), fz = -Math.cos(walk.yaw), rx = Math.cos(walk.yaw), rz = -Math.sin(walk.yaw);
   let dx = (fx * f + rx * s) * speed * dt, dz = (fz * f + rz * s) * speed * dt;
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
   dx /= n; dz /= n;
+  const x0 = walk.x, z0 = walk.z;
   for (let i = 0; i < n; i++) {
     if (tryStep(walk.x + dx, walk.z + dz)) continue;
     if (Math.abs(dx) > 1e-5 && tryStep(walk.x + dx, walk.z)) continue;
@@ -416,6 +455,13 @@ function stepWalk(dt) {
     }
     if (!ok) break;
   }
+  // never stuck: pushing against something for a while moves you to the nearest free ground
+  if (open && mag > 0.1 && Math.hypot(walk.x - x0, walk.z - z0) < speed * dt * 0.2 && performance.now() - walk.edgeT > 400) walk.stuckT += dt; else walk.stuckT = 0;
+  if (walk.stuckT > 2.5) { walk.stuckT = 0; if (walkShutIn()) walkUnstick(); }
+  if (performance.now() - walk.edgeT < 250 && performance.now() - walk.edgeMsgT > 12000) {
+    walk.edgeMsgT = performance.now();
+    toast(REGION ? `This is the edge of the walkable map, ${(NEAR.h / 1000).toFixed(1)} km from the school. Switch to Drone to see further.` : 'This is the edge of the walkable map.', 4200);
+  }
   const hh = heightAt(walk.x, walk.z, walk.y); if (hh !== null) walk.y = hh;   // lifts carry you
   walk.eyeY += (Math.min(walk.y + 1.62, headroomAt(walk.x, walk.z, walk.y)) - walk.eyeY) * Math.min(1, dt * 12);
   const bob = mag > 0.1 ? Math.sin(performance.now() / (run ? 110 : 170)) * 0.022 : 0;
@@ -423,7 +469,22 @@ function stepWalk(dt) {
   camera.rotation.set(walk.pitch, walk.yaw, 0, 'YXZ');
   callLiftsNear(walk.x, walk.z, walk.y);
   walk.hudT -= dt;
-  if (walk.hudT <= 0) { walk.hudT = 0.2; updateWalkHud(); }
+  if (walk.hudT <= 0) { walk.hudT = 0.2; updateWalkHud(); walkCameraRange(); }
+}
+function walkShutIn() { // no step possible in any direction: not just leaning on a shore or a cliff foot
+  const x = walk.x, z = walk.z, y = walk.y, w = walk.wet;
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2;
+    if (tryStep(x + Math.cos(a) * 0.15, z + Math.sin(a) * 0.15)) { walk.x = x; walk.z = z; walk.y = y; walk.wet = w; return false; }
+  }
+  return true;
+}
+function walkUnstick() { // a spiral search for the nearest spot you can stand on
+  for (let r = 1; r < 80; r += 1.5) for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2, nx = walk.x + Math.cos(a) * r, nz = walk.z + Math.sin(a) * r;
+    const h = heightAt(nx, nz, walk.y);
+    if (h !== null && canStand(nx, nz, h) && (inSiteBox(nx, nz) || Math.abs(h - walk.y) < 6)) { walk.x = nx; walk.z = nz; walk.y = h; walk.wet = waterAt(nx, nz); toast('Moved to the nearest open ground.'); return; }
+  }
 }
 // duck under a low beam or stair ceiling: keep the eye a little below it
 function headroomAt(x, z, y) {
@@ -440,7 +501,16 @@ function updateWalkHud() {
     const lvl = r.type === 'stair' ? (walk.y > 6 ? 'S' : walk.y > 2.5 ? 'F' : 'G') : r.level;
     sub = LEVEL_LABEL[lvl] + code;
   } else if (inside) { name = 'Inside the school'; sub = walk.y > 6 ? 'Second floor' : walk.y > 2.5 ? 'First floor' : 'Ground floor'; }
-  else if (walk.z > 20.6 && walk.z < 28.2) name = 'On the R336';
+  else if (walk.z > 20.6 && walk.z < 28.2 && walk.x > -62 && walk.x < 162) name = 'On the R336';
+  if (!inside && !r) { // off the grounds: the road you stand on or the nearest place, and how far from the school
+    const d = fromSchool(walk.x, walk.z), grounds = walk.x > -62 && walk.x < 128 && walk.z > -128 && walk.z < 20.6;
+    if (!grounds && (REGION || d.d > 250)) {
+      const np = nearestNamed(walk.x, walk.z), rd = typeof roadNear === 'function' ? roadNear(walk.x, walk.z, 12) : null, on = rd && rd.d < rd.hw + 0.4 ? ROADS.chains[ROADS.C[rd.k]] : null;
+      if (name === 'Outside') name = on && on.name ? on.name : on && on.c === RCLASS.regional ? 'On the R336' : np ? placeLine(np) : 'Open country';
+      sub = `${fmtDist(d.d)} ${d.name} of the school`;
+    }
+  }
+  const lv = $('btnLeave'); if (lv) lv.setAttribute('aria-label', Math.hypot(walk.x - 50, walk.z + 20) > 250 ? 'Back to the school plaza' : 'Go outside');
   $('hudRoom').textContent = name; $('hudFloor').textContent = sub;
   const lvlNow = walk.y > 6 ? 'S' : walk.y > 2.5 ? 'F' : 'G';
   document.querySelectorAll('#walkHud [data-go]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === lvlNow && inside)));
@@ -567,7 +637,7 @@ const _dir = new THREE.Vector3();
 let compassDeg = 1e9;
 function updateCompass() {
   camera.getWorldDirection(_dir);
-  const deg = (-Math.atan2(-_dir.x, _dir.z) * 180) / Math.PI; // from north, clockwise to east
+  const deg = (-Math.atan2(-_dir.x, _dir.z) * 180) / Math.PI - GEO.bearingZ; // minus the true bearing you look towards
   if (Math.abs(deg - compassDeg) < 0.25) return; // only touch the DOM when it turns
   compassDeg = deg;
   rose.setAttribute('transform', `rotate(${deg.toFixed(2)} 20 20)`);
@@ -618,9 +688,48 @@ function toPBR(m, cache) {
   cache.set(m, out);
   return out;
 }
+// ---- the surroundings in the download ----
+// The website draws the land, roads, houses, walls and trees round the school with two shaders and only as finely as the viewer
+// needs. The file gets the same shapes as ordinary meshes: only the triangles in use, plain normals and one colour per surface.
+const FLAT_TINT = { 11: [92, 108, 120], 15: [78, 80, 84], 16: [240, 240, 236], 17: [240, 240, 236], 18: [116, 116, 109], 19: [118, 118, 108], 20: [146, 136, 118] }; // layers whose colour is in the texture
+function plainGeometry(g, uvOf) {
+  const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.aC, X = g.attributes.aX, ix = g.index, all = ix ? ix.count : P.count, s = g.drawRange.start, n = Math.min(all - s, g.drawRange.count);
+  if (N instanceof THREE.BufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && !s && n === all && !C) return g;
+  const map = new Int32Array(P.count).fill(-1), idx = new Uint32Array(n), used = [];
+  for (let i = 0; i < n; i++) { const k = ix ? ix.getX(s + i) : s + i; if (map[k] < 0) { map[k] = used.length; used.push(k); } idx[i] = map[k]; }
+  const m = used.length, pos = new Float32Array(m * 3), nor = new Float32Array(m * 3), uv = uvOf || (U && !C) ? new Float32Array(m * 2) : null, col = C ? new Float32Array(m * 3) : null;
+  used.forEach((k, i) => {
+    const x = P.getX(k), z = P.getZ(k), nx = N.getX(k), ny = N.getY(k), nz = N.getZ(k), l = Math.hypot(nx, ny, nz);
+    pos[i * 3] = x; pos[i * 3 + 1] = P.getY(k); pos[i * 3 + 2] = z; nor[i * 3] = l ? nx / l : 0; nor[i * 3 + 1] = l ? ny / l : 1; nor[i * 3 + 2] = l ? nz / l : 0;
+    if (uvOf) { const q = uvOf(x, z); uv[i * 2] = q[0]; uv[i * 2 + 1] = q[1]; } else if (uv) { uv[i * 2] = U.getX(k); uv[i * 2 + 1] = U.getY(k); }
+    if (col) { const t = FLAT_TINT[Math.round(X.getX(k))]; for (let c = 0; c < 3; c++) col[i * 3 + c] = Math.pow(t ? t[c] / 255 : [C.getX(k), C.getY(k), C.getZ(k)][c], 2.2); }
+  });
+  const o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.BufferAttribute(pos, 3)); o.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (uv) o.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); if (col) o.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  o.setIndex(new THREE.BufferAttribute(m < 65536 ? Uint16Array.from(idx) : idx, 1)); return o;
+}
+// land and fine objects as they are drawn for someone standing at the school, wherever the viewer is now
+function surroundingsForFile() {
+  if (typeof LANDMESH === 'undefined' || !LANDMESH.mesh || !window.__worldReady) return [];
+  const out = [], add = (m, mat, uvOf) => { const c = new THREE.Mesh(plainGeometry(m.geometry, uvOf), mat); c.name = m.name; c.applyMatrix4(m.matrixWorld); out.push(c); };
+  const flat = new THREE.MeshStandardMaterial({ name: 'surroundings', vertexColors: true, roughness: 0.95, metalness: 0 }), land = new THREE.MeshStandardMaterial({ name: 'land', map: TEX.land, roughness: 1, metalness: 0 });
+  LANDMESH.lvl.fill(9); drawLand(50, -20, (bi, bj) => Math.hypot(LAND.X0 + bi * 120 + 60 - 50, LAND.Z0 + bj * 120 + 60 + 20) < 420);
+  add(LANDMESH.mesh, land, (x, z) => [(x - LAND.X0) / (NEAR.h * 2), (z - LAND.Z0) / (NEAR.h * 2)]);
+  LANDMESH.lvl.fill(9); followViewer(true);
+  for (let id = 0; id < TILES * TILES; id++) {
+    if (tileDist(id, 50, -20) >= NEAR_R) continue;
+    let m = TILEMAP.get(id) && TILEMAP.get(id).mesh;
+    if (!m) { const mb = new MB(), t = { id, x0: LAND.X0 + (id % TILES) * TILE, z0: LAND.Z0 + Math.floor(id / TILES) * TILE }; for (const f of TILE_PARTS) f(mb, t); m = mb.mesh('Near_' + id); }
+    if (m) add(m, flat);
+  }
+  if (ROADS.mesh) add(ROADS.mesh, flat);
+  for (const c of HOUSES.chunks) { const g = c.m.geometry, n = g.drawRange.count; g.setDrawRange(0, hChunkDist(c.k, 50, -20) < 500 ? c.all : c.ni); add(c.m, flat); g.setDrawRange(0, n); }
+  return out;
+}
 async function exportGLB(onStep = () => {}) {
   const { GLTFExporter } = await import('three/addons/exporters/GLTFExporter.js');
   onStep('Collecting the model…');
+  for (let i = 0; i < 300 && !window.__worldReady; i++) await new Promise((r) => setTimeout(r, 100)); // the surroundings are built during the first seconds
   const root = new THREE.Group(); root.name = 'Colaiste_Cholmcille_Indreabhan';
   const lowCrowns = {};
   for (const [k, blobs] of Object.entries({ broad: [[0, 3.9, 0, 2.0], [0.9, 4.6, 0.4, 1.5], [-0.8, 4.4, -0.5, 1.6]], shrub: [[0, 0.8, 0, 1.1], [0.6, 1.0, 0.3, 0.8]], willow: [[0, 1.6, 0, 1.0], [0.2, 2.4, 0.1, 0.8]] })) {
@@ -629,22 +738,24 @@ async function exportGLB(onStep = () => {}) {
   lowCrowns.Furniture_round = new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
   const groups = [G.terrain, G.common, G.site, G.newBuild, G.existing, G.context, G.trees];
   const prevVis = groups.map((g) => g.visible);
+  const landMesh = typeof LANDMESH === 'undefined' ? null : LANDMESH.mesh;
   for (const src of groups) {
     const copy = new THREE.Group(); copy.name = src.name;
     src.traverse((o) => {
-      if (o === src) return;
+      if (o === src || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
       if (o.isInstancedMesh) {
         const type = Object.keys(lowCrowns).find((t) => o.name.endsWith('_' + t) || o.name === t);
         const baked = bakeInstanced(o, type ? lowCrowns[type] : null);
         if (baked) copy.add(baked);
       } else if (o.isMesh) {
-        const c = new THREE.Mesh(o.geometry, o.userData.origMat || o.material);
+        const c = new THREE.Mesh(plainGeometry(o.geometry), o.userData.origMat || o.material);
         c.name = o.name || o.parent.name; c.applyMatrix4(o.matrixWorld);
         copy.add(c);
       }
     });
     root.add(copy);
   }
+  const around = new THREE.Group(); around.name = 'Surroundings'; for (const m of surroundingsForFile()) around.add(m); if (around.children.length) root.add(around);
   // parked cars as part of the scene
   if (CARM) { const parked = bakeInstanced(CARM); if (parked) { parked.name = 'Cars'; root.add(parked); } }
   // centre the school near the origin (metres, Y up)
@@ -696,10 +807,10 @@ File: colaiste-cholmcille.glb (glTF 2.0 binary). Opens in Blender (File > Import
 macOS Preview/Reality Composer, SketchUp (glTF importer extension), and online viewers such as gltf-viewer.donmccurdy.com.
 
 Units: metres, Y up. Ground floor level (FFL 28.200 m OD) is at Y = 0; first floor 3.825 (32.025 m OD); second floor
-7.65 (35.850 m OD). North is +Z: the R336 runs along the north of the site and Galway Bay lies to the south (-Z).
+7.65 (35.850 m OD). +Z points 10.6 degrees west of true north: the R336 runs along the north of the site and Galway Bay lies to the south (-Z).
 
 The building is modelled inside and out: every room on all three floors with its walls, floors, ceilings and lights,
-door openings with door leaves, windows, stairs, lifts, and about 6,400 pieces of furniture, equipment and fittings laid
+door openings with door leaves, windows, stairs, lifts, and about 7,000 pieces of furniture, equipment and fittings laid
 out to the Department of Education's design guides (SDG 02-03 post-primary, SDG 02-04 special needs, SDG 02-06 and
 TN02 sanitary): desks and chairs, 130 two-compartment lockers, lab benches and fume cupboards, workshop machines,
 toilets with full-height cubicles, accessible WCs with rails and pull cords, fire and first-aid equipment, and
@@ -709,11 +820,14 @@ Main nodes: New_Build (New_Building_* shell and finishes, Fittings_G/F/S_* furni
 Signs_G/F/S_* signs, notices and screens, Doors_*, Light_Fittings, Lift_*_car), Existing_Buildings_Refurbished (the
 1955 school house and the 1995/2013 wing), New_Site_Works (Landscape_Hard_* paving, paths and kerbs, Site_Fittings_*
 benches, bins, bollards, flagpoles, bike racks and garden, Site_Signs_*, Trees_New_Landscaping_*), Common_Site (R336,
-pitch, stream), Surroundings (neighbouring houses, Inver Med, field walls), Trees, Terrain, Cars.
+pitch, stream), Surroundings (land, roads and buildings within 2.4 km), Trees, Terrain, Cars.
 
 Built from Galway County Council planning file 22/302 (Healy Partners Architects drawings: floor plans at 1:200, site plan
 at 1:500, elevations, sections and landscape plan 1020), the eTenders notice for contract 20-043, the school's video
 "An scoil nua", and the Department of Education's School Design Guides SDG 02-03, 02-04, 02-06 and Technical Note TN02.
+The surroundings use map data (c) OpenStreetMap contributors (openstreetmap.org/copyright) and Microsoft, through the
+Overture Maps Foundation, under the Open Database License; the Copernicus DEM (c) DLR/Airbus, provided under COPERNICUS by
+the European Union and ESA; and modified Copernicus Sentinel data 2025.
 This is an interpretation for visualisation, not a construction drawing: furniture, colours and landscaping are illustrative.
 `;
 let DL = null;

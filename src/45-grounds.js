@@ -75,28 +75,13 @@ function buildSiteDetail() {
   const S = new Part('Landscape_Detail', G.site);
   const yR = Y_ROAD + 0.013;
 
-  // ---- zebra crossing at the pedestrian gate: stripes, zig-zags, Belisha beacons and tactile paving ----
-  const zx0 = 54.4, zx1 = 57.6;
-  for (let z = 11.0; z < 17.0; z += 1.0) lineMark(S, 'markings', zx0, z + 0.25, zx1, z + 0.25, 0.5, yR);
-  for (const zl of [11.0, 16.9]) for (const [a, b] of [[44.5, zx0 - 1], [zx1 + 1, 59.4]]) for (let x = a; x < b - 0.5; x += 1.0) lineMark(S, 'markings', x, zl, x + 0.5, zl + (Math.round((x - a) / 1.0) % 2 ? -0.22 : 0.22), 0.1, yR);
-  for (const [x, z] of [[zx0 - 0.4, 10.15], [zx1 + 0.4, 10.15], [zx0 - 0.4, 17.65], [zx1 + 0.4, 17.65]]) { putX('belisha', x, Y_PAVE, z, 0); putX('belishaGlobe', x, Y_PAVE, z, 0); }
-  surf(S, 'tactile', rectP(zx0 - 0.2, zx1 + 0.2, 9.2, 10.43), Y_PAVE + 0.012);
-  surf(S, 'tactile', rectP(zx0 - 0.2, zx1 + 0.2, 17.42, 18.3), 0.07); // behind the dropped kerb, not over it
-  // kerb along the verge side of the lane, dropped at the crossing
-  S.g('kerb').box(LANE_ENDS.eX, zx0 - 0.2, 0, 0.14, 17.2, 17.42); S.g('kerb').box(zx1 + 0.2, LANE_ENDS.wX, 0, 0.14, 17.2, 17.42);
-  S.g('kerb').box(zx0 - 0.2, zx1 + 0.2, 0, 0.06, 17.2, 17.42); // dropped kerb: 2 cm proud of the verge so the two never share a plane
+  // ---- kerb along the verge side of the lane, dropped at the crossing to the pedestrian gate ----
+  const [zx0, zx1] = CROSS_X;
+  surf(S, 'tactile', rectP(zx0, zx1, 17.42, 18.3), 0.112); // behind the dropped kerb, on top of the path
+  S.g('kerb').box(LANE_ENDS.eX, zx0, 0, 0.14, 17.2, 17.42); S.g('kerb').box(zx1, LANE_ENDS.wX, 0, 0.14, 17.2, 17.42);
+  S.g('kerb').box(zx0, zx1, 0, 0.11, 17.2, 17.42);
 
-  // ---- accessible and EV bays (SDG 02-03 11.5: at least two accessible bays; dual EV charger serving an accessible bay) ----
-  flatDecal(baySymbolCell('wc'), 98.6, yR + 0.002, -3.25, Math.PI / 2, 1.3, 1.3);
-  flatDecal(baySymbolCell('ev'), 98.6, yR + 0.002, -5.75, Math.PI / 2, 1.3, 1.3);
-  flatDecal(baySymbolCell('wc'), 98.6, yR + 0.002, -8.25, Math.PI / 2, 1.3, 1.3);
-  for (const z of [-2.0, -4.5, -7.0, -9.5]) lineMark(S, 'yellowPaint', 96.6, z, 100.8, z, 0.12, yR + 0.001);
-  // accessible set-down bay on the lane by the staff and SEN entrance
-  lineMark(S, 'markings', 75.5, 11.0, 81.5, 11.0, 0.1, yR); lineMark(S, 'markings', 75.5, 13.3, 81.5, 13.3, 0.1, yR);
-  for (const x of [75.5, 81.5]) lineMark(S, 'markings', x, 11.0, x, 13.3, 0.1, yR);
-  flatDecal(baySymbolCell('wc'), 78.5, yR + 0.002, 12.15, -Math.PI / 2, 1.3, 1.3);
-  // car park kerbs and a speed ramp on the aisle; wheel stops
-  S.g('kerb').box(96.25, 96.5, 0, 0.14, -27.3, -1.7); S.g('kerb').box(112.9, 113.15, 0, 0.14, -26.4, -3.1);
+  // speed ramps on the car park road and the lane
   putX('speedRamp', 104.4, Y_ROAD, -1.0, Math.PI / 2, null, [1, 1, 1.15]); // across the car park road (traffic runs along z)
   putX('speedRamp', 4.5, Y_ROAD, 13.95, 0, null, [1, 1, 1.05]);           // across the set-down lane (traffic runs along x)
 
@@ -121,20 +106,23 @@ function buildSiteDetail() {
 
   // ---- street furniture: benches, picnic tables, bins, bollards ----
   for (const [x, z, rot] of [[22.7, 2.3, Math.PI / 2], [22.7, 3.1, -Math.PI / 2], [31.4, 2.3, Math.PI / 2], [31.4, 3.1, -Math.PI / 2], [15.0, terraceZ(15) - 0.9, Math.PI / 2], [30.0, terraceZ(30) - 0.9, Math.PI / 2], [62.0, terraceZ(62) - 0.9, Math.PI / 2], [79.0, terraceZ(79) - 0.9, Math.PI / 2]]) putX('parkBench', x, siteY(x, z), z, rot);
+  // benches beside the car park paths (site layout plan)
+  for (const [x, z, rot] of [[95.3, -31.8, -0.37], [92.2, -25.6, -0.56], [119.3, -21, Math.PI], [117.3, -10.6, Math.PI - 0.25]]) putX('parkBench', x, standY(x, z), z, rot);
   // courtyard benches facing the sculpture garden (outdoor learning)
   for (const [x, z] of [[50.6, -9.4], [72.6, -15.2], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
   for (const [x, z] of [[66.2, -9.6], [70.4, -13.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
-  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [60.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
+  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
-  for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2], [99.2, -28.2]]) { const yb = x < -3 ? 0.06 : Y_PAVE; putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
+  for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2]]) { const yb = x < -3 ? 0.06 : Y_PAVE; putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
   putX('scooterRack', 7.0, Y_PAVE, 1.6, 0);
 
   // ---- flags at the entrance plaza: the national flag, the Green-Schools flag and the school flag ----
   [[38.3, 'ireland'], [40.1, 'green'], [41.9, 'school']].forEach(([x, k]) => { putX('flagpole', x, Y_PAVE, 9.35, 0); flagAt(x, 9.35, Y_PAVE + 8.0, flagCell(k), Math.PI + 0.35, R); });
 
   // ---- signs: school name at the road, assembly points, notice board, fingerpost, Slí na Sláinte, orienteering ----
-  for (const x of [50.6, 93.2]) { putX('postSign', x, 0.04, 19.15, -Math.PI / 2, null, [1, 1, 2.67]); signQuad(schoolSignCell(), x, 1.65, 19.15 + 0.002, -Math.PI / 2, 2.36, 0.84, 'sign', 0, true); }
+  signQuad(schoolSignCell(), 50.6, 0.46, 19.41, -Math.PI / 2, 2.1, 0.75, 'sign', 0, true); // on the road face of the boundary wall
+  for (const x of [93.2]) { putX('postSign', x, 0.04, 19.15, -Math.PI / 2, null, [1, 1, 2.67]); signQuad(schoolSignCell(), x, 1.65, 19.15 + 0.002, -Math.PI / 2, 2.36, 0.84, 'sign', 0, true); }
   for (const [x, y, z, rot] of [[26.8, Y_PAVE, 8.9, -Math.PI / 2], [40.0, Y_PITCH + 0.03, -62.3, -Math.PI / 2]]) { putX('postSign', x, y, z, rot); signQuad(assemblyCell(), x, y + 1.65, z + 0.002, rot, 0.76, 0.87, 'sign', 0, true); }
   putX('noticeBoardX', 49.6, Y_PAVE, 9.7, -Math.PI / 2); signQuad(noticeCell(), 49.6, Y_PAVE + 1.5, 9.72, -Math.PI / 2, 1.14, 0.88, 'sign', 0, true);
   { // fingerpost pointing at the real destinations
@@ -149,10 +137,10 @@ function buildSiteDetail() {
     });
   }
   for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -42, 0], [20, terraceZ(20) - 1.2, Math.PI / 2], [60, terraceZ(60) - 1.2, Math.PI / 2], [96.0, -52.0, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
-  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [95.6, -12.0], [45.0, -52.4], [76.6, -66.5], [84.3, -6.4]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE + 0.03 : siteY(x, z)), z, R() * 3);
+  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -52.4], [76.6, -66.5], [93.2, -5.6]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z)), z, R() * 3);
 
   // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----
-  const yG = Y_PITCH + 0.07;
+  const yG = Y_PITCH + 0.03;
   putX('polytunnel', 110.8, yG, -71.0, 0);
   for (const x of [100.0, 102.6, 105.2]) putX('raisedBed', x, yG, -70.4, 0);
   for (const x of [100.0, 102.6, 105.2]) putX('raisedBed', x, yG, -74.0, 0);
@@ -174,12 +162,12 @@ function buildSiteDetail() {
   }
 
   // ---- walled and covered bin store (SDG 02-03 11.6 c) with Eurobins ----
-  { const g = S.g('render'), x0 = 96.6, x1 = 99.4, z0 = -44.3, z1 = -40.5, h = 1.9;
+  { const g = S.g('render'), x0 = 96.4, x1 = 98.1, z0 = -44.3, z1 = -40.5, h = 1.9;
     g.box(x0, x1, Y_PAVE, Y_PAVE + h, z0, z0 + 0.2); g.box(x0, x1, Y_PAVE, Y_PAVE + h, z1 - 0.2, z1); g.box(x0, x0 + 0.2, Y_PAVE, Y_PAVE + h, z0, z1);
     S.g('steel').box(x0 - 0.1, x1 + 0.3, Y_PAVE + h + 0.25, Y_PAVE + h + 0.32, z0 - 0.1, z1 + 0.1);
     for (const z of [z0 + 0.1, z1 - 0.1]) S.g('steel').box(x1 + 0.1, x1 + 0.2, Y_PAVE, Y_PAVE + h + 0.3, z - 0.05, z + 0.05);
     S.g('timber').box(x1, x1 + 0.1, Y_PAVE + 0.1, Y_PAVE + 1.7, z0 + 0.15, z0 + 1.6); // hung on the post, open
-    [['#2e7d32', -43.6], ['#1565c0', -42.4], ['#6d4c41', -41.2]].forEach(([col, z]) => putX('eurobin', 97.6, Y_PAVE, z, 0, col)); }
+    [['#2e7d32', -43.6], ['#1565c0', -42.4], ['#6d4c41', -41.2]].forEach(([col, z]) => putX('eurobin', 97.15, Y_PAVE, z, 0, col)); }
 
   // ---- construction studies yard (SDG 02-03 11.6): concrete bays, covered area, student block panels, mesh fence ----
   { const x0 = -4.3, x1 = -0.7, z0 = -19.5, z1 = -5.5;
@@ -205,37 +193,22 @@ function buildSiteDetail() {
     const c = door.center, n = door.nrm, y = door.d.base;
     const inside = roomAt(c.x + n.x * 0.8, c.z + n.z * 0.8, y + 0.2);
     const s = inside ? -1 : 1, fx = n.x * s, fz = n.z * s, rot = Math.atan2(-fz, fx);
-    const yl = door.d.head + 0.35, ox = c.x + fx * 0.12, oz = c.z + fz * 0.12; // 0.12: the drawn face of the wall
-    if (insideFoot(ox, oz)) continue;
+    const [ox, yl, oz] = retainedDoorLight(door, fx, fz) || [c.x + fx * 0.12, door.d.head + 0.35, c.z + fz * 0.12]; // 0.12: the drawn face of the wall
+    if (yl === null || insideFoot(ox, oz)) continue;
     putX('wallLight', ox, yl, oz, rot); putX('wallLightLens', ox, yl, oz, rot);
   }
   for (const [x, y, z] of [[-0.6, 3.6, -0.6], [-0.6, 3.6, -47.8], [86.15, 2.7, -45.4], [86.15, 2.7, -12.0], [37.1, 3.4, -0.2]]) { // each on a wall face near a corner
     const wf = wallFaceNear(x, y, z, 3.0, 0, 0, 0.5); if (wf) putX('cctvCam', wf.x, y, wf.z, Math.atan2(-wf.nz, wf.nx));
   }
 
-  // ---- specimen trees on timber stakes (landscape plan), grilles for trees in paving ----
+  // ---- planting to the landscape plan (44-planting.js), then timber stakes, or grilles for the trees in paving ----
+  plantSite(S, R);
   for (const t of TREE_SITE) {
-    if (t.type !== 'broad' || t.s < 0.75) continue;
+    if (!t.spec) continue;
     const paved = PAVE_RECTS.some((r) => t.x > r[0] && t.x < r[1] && t.z > r[2] && t.z < r[3]) || PAVE_POLYS.some((p) => inPoly(t.x, t.z, p));
-    if (paved) putX('treeGrate', t.x, Y_PAVE + 0.002, t.z, 0);
-    else if (t.z > -66 && t.x < 116) putX('treeStake', t.x, standY(t.x, t.z), t.z, t.r);
-  }
-  // more varied native planting: birch and rowan in the plaza and courtyard, Scots pine and alder along the boundaries
-  for (const [x, z, s, type] of [[12.0, -2.0, 0.8, 'birch'], [11.0, 6.5, 0.85, 'rowan'], [47.5, 0.5, 0.8, 'rowan'], [70.0, 0.8, 0.75, 'birch'], [92.0, 7.0, 0.9, 'birch'],
-    [58.5, -8.6, 0.7, 'rowan'], [73.0, -22.0, 0.75, 'birch'], [49.0, -20.5, 0.7, 'rowan'], [-9.5, -55, 1.0, 'pine'], [-7.2, -78, 1.1, 'pine'], [-5.5, -92, 1.05, 'pine'],
-    [117.5, -30, 0.9, 'alder'], [118.5, -45, 1.0, 'alder'], [118.0, -10, 0.95, 'alder'], [99.0, -60.5, 0.8, 'rowan'], [121.0, -57.5, 0.85, 'birch'], [-12.2, 18.9, 0.6, 'rowan'], [104.0, 18.6, 0.6, 'rowan']]) {
-    if (!tree(TREE_SITE, x, z, s, type)) continue;
-    if (z > -66 && x < 116 && type !== 'pine' && type !== 'alder') putX('treeStake', x, standY(x, z), z, R() * 3);
-  }
-  // shrub beds in bark mulch along the plaza edges and the courtyard (landscape plan: shrub planting in 100 mm bark mulch)
-  for (const [x0, x1, z0, z1] of [[14.9, 37.2, 9.0, 9.9], [45.3, 52.0, 3.6, 4.4], [48.0, 52.4, -28.4, -26.4], [70.2, 74.2, -8.6, -6.9]]) {
-    surf(S, 'bark', rectP(x0, x1, z0, z1), Y_PAVE + 0.03);
-    for (let x = x0 + 0.5; x < x1 - 0.3; x += 1.1) {
-      const px = x + R() * 0.4, pz = (z0 + z1) / 2 + (R() - 0.5) * (z1 - z0) * 0.5, sc = 0.32 + R() * 0.12;
-      // nothing grows under a concrete landing, step or ramp
-      if (SCHOOL.surfaces.some((f) => f.x0 !== undefined && f.y > 0.12 && f.y < 1.5 && px > f.x0 - 0.7 && px < f.x1 + 0.7 && pz > f.z0 - 0.7 && pz < f.z1 + 0.7)) continue;
-      tree(TREE_SITE, px, pz, sc, 'shrub');
-    }
+    const court = t.x > 46 && t.x < 74 && t.z < -7 && t.z > -28;
+    if (paved && !court) putX('treeGrate', t.x, Y_PAVE + 0.002, t.z, 0);
+    else putX('treeStake', t.x, (court ? Y_PAVE : standY(t.x, t.z)) - 0.025, t.z, t.r);
   }
   foldInto(S.build({ cast: false }), [G.site, G.common]);
 }

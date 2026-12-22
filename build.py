@@ -2,13 +2,14 @@
 
   python3 build.py [out.html]     development build (default out/test.html)
   python3 build.py --release      index.html (the live page) and out/artifact.html
+  --no-world                      with either: leave the map data out (a page of the school alone, about 0.9 MB)
 
 src/*.js are concatenated in name order into one module, building.json (made by trace/gen.py) is put in place of
 /*__BLD__*/null, and every file in world/data is embedded as a base64 block the page decodes at run time (see
 src/05-world-data.js): *.bin is raw-deflated, images are embedded as they are. Files named near*.bin go before the app
 script, because the first frame needs them; everything else goes after it, so the school shows while the rest arrives.
 """
-import base64, glob, os, sys, zlib
+import base64, glob, os, shutil, subprocess, sys, zlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 MIME = {'.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.bin': 'application/octet-stream', '.json': 'application/json'}
 
@@ -27,8 +28,11 @@ def page():
     assert '/*__BLD__*/null' in src
     src = src.replace('/*__BLD__*/null', open(os.path.join(HERE, 'building.json'), encoding='utf-8').read())
     assert '</script' not in src
+    if shutil.which('node'): # two files using one name, or a typing error, stop the build here
+        r = subprocess.run(['node', '--input-type=module', '--check'], input=src, text=True, capture_output=True)
+        if r.returncode: sys.exit('the joined script has an error:\n' + '\n'.join(l[:300] for l in r.stderr.split('\n')[:6]))
     t = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
-    data = [f for f in sorted(glob.glob(os.path.join(HERE, 'world', 'data', '*'))) if os.path.splitext(f)[1] in MIME]
+    data = [f for f in sorted(glob.glob(os.path.join(HERE, 'world', 'data', '*'))) if os.path.splitext(f)[1] in MIME and '--no-world' not in sys.argv]
     near = [f for f in data if os.path.basename(f).startswith('near')]
     for tag in ('/*__APP__*/', '<!--__WORLD_NEAR__-->', '<!--__WORLD_FAR__-->'):
         assert t.count(tag) == 1, tag
@@ -38,17 +42,19 @@ def page():
 def main():
     p, src = page()
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
-    if '--release' not in sys.argv:
-        out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, 'out', 'test.html')
-        open(out, 'w', encoding='utf-8').write(p); print(out, len(p.encode()), 'bytes'); return
-    # the page content (a host that wraps pages in its own skeleton takes this one) ...
-    open(os.path.join(HERE, 'out', 'artifact.html'), 'w', encoding='utf-8').write(p)
-    # ... and the same page as a complete document, for GitHub Pages or opening from disk
+    # the frame of a complete document: test pages and index.html have it, a host with its own skeleton adds the same
     head = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
             '<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
             'body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style></head><body>\n')
-    open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(head + p + '\n</body></html>\n')
+    doc = head + p + '\n</body></html>\n'
+    if '--release' not in sys.argv:
+        names = [a for a in sys.argv[1:] if not a.startswith('--')]; out = names[0] if names else os.path.join(HERE, 'out', 'test.html')
+        open(out, 'w', encoding='utf-8').write(doc); print(out, len(doc.encode()), 'bytes'); return
+    # the page content (a host that wraps pages in its own skeleton takes this one) ...
+    open(os.path.join(HERE, 'out', 'artifact.html'), 'w', encoding='utf-8').write(p)
+    # ... and the same page as a complete document, for GitHub Pages or opening from disk
+    open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(doc)
     print('index.html and out/artifact.html written,', len(p.encode()), 'bytes,', src.count('\n'), 'lines of JS')
 
 main()
