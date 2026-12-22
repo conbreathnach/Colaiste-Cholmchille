@@ -25,11 +25,11 @@ FOOT = [
 
 SPACES = [
     # ---------- east wing ----------
-    ('R.017', 'Engineering', 'workshop', 0.05, 7.65, -47.90, -28.00),
+    ('R.017', 'Engineering', 'workshop', 0.05, 7.65, -47.90, -27.90),
     ('R.018', 'Technology prep', 'prep', 0.05, 7.65, -27.60, -20.00),
     ('R.019', 'Construction studies', 'workshop', 0.05, 7.65, -19.70, -0.12),
     ('R.035', 'Corridor', 'corridor', 7.95, 10.25, -44.00, -4.60),
-    ('R.035p', 'Porch', 'porch', 8.10, 10.25, -47.05, -44.20),     # lobby between two pairs of doors; open recess beyond (plan: PITCH ACCESS)
+    ('R.035p', 'Porch', 'porch', 8.00, 10.25, -47.05, -44.20),     # lobby between two pairs of doors; open recess beyond (plan: PITCH ACCESS)
     # ---------- core column ----------
     ('R.016', 'Fire stairs 2', 'stair', 10.55, 14.20, -47.70, -39.85),
     ('R.034', 'Corridor', 'corridor', 10.25, 14.55, -39.55, -37.15),
@@ -39,13 +39,13 @@ SPACES = [
     ('R.023', 'First aid office', 'office', 10.55, 13.00, -26.95, -23.35),
     ('R.022', 'PE equipment store 1', 'store', 10.55, 13.00, -23.05, -18.35),   # both stores open to the hall only
     ('R.021', 'PE equipment store 2', 'store', 10.55, 13.00, -18.10, -13.30),
-    ('R.036', 'Stair lobby', 'corridor', 10.25, 14.30, -12.90, -10.70),
+    ('R.036', 'Stair lobby', 'corridor', 10.25, 14.30, -13.00, -10.70),
     ('R.020', 'Fire stairs 1', 'stair', 10.55, 14.30, -10.70, -4.60),
     # ---------- south wing ----------
     ('R.034b', 'Corridor', 'corridor', 14.55, 33.95, -41.05, -37.15),
     ('R.034c', 'Corridor', 'corridor', 33.95, 39.60, -39.50, -37.15),
     ('R.015', 'Technology room', 'workshop', 14.50, 33.95, -49.20, -41.40),
-    ('R.014', 'Boiler room', 'plant', 34.25, 39.25, -49.20, -44.70),
+    ('R.014', 'Boiler room', 'plant', 34.35, 39.15, -49.20, -44.70),
     ('R.013', 'GP room store', 'store', 34.25, 39.25, -44.30, -39.80),
     ('R.013h', 'Hoist cupboard', 'store', 38.45, 39.25, -41.10, -39.80),
     ('R.026', 'Changing lobby', 'corridor', 15.88, 18.17, -37.17, -29.20),     # open to the corridor
@@ -61,7 +61,7 @@ SPACES = [
     ('R.004', 'WC / changing', 'wc', 36.70, 39.25, -36.85, -34.50),
     ('R.002', 'Servery / kitchenette', 'kitchen', 34.25, 39.25, -34.40, -29.20),
     # ---------- hall ----------
-    ('R.032', 'GP hall', 'hall', 13.30, 39.25, -28.90, -13.20),
+    ('R.032', 'GP hall', 'hall', 13.30, 39.25, -28.90, -13.30),
     # ---------- atrium & entrance ----------
     ('R.001a', 'Dining & servery counter', 'atrium', 39.60, 47.15, -37.10, -28.90),
     ('R.001', 'Atrium & student social space', 'atrium', 39.60, 47.15, -28.90, -14.40),
@@ -73,11 +73,11 @@ SPACES = [
     ('R.033l', 'Lift lobby', 'corridor', 45.00, 47.15, -42.65, -39.50),
     ('R.010', 'Switch room', 'plant', 47.40, 49.70, -47.55, -39.75, -1.125),   # plan: entered from the lower yard only, so at the lower level
     ('R.009', 'Classroom', 'classroom', 50.00, 54.95, -47.55, -39.75),
-    ('R.008', 'Technical graphics', 'graphics', 55.30, 66.80, -47.55, -39.75),
+    ('R.008', 'Technical graphics', 'graphics', 55.30, 66.75, -47.55, -39.75),
     ('R.033', 'Corridor', 'corridor', 45.00, 67.20, -39.50, -37.10),
     ('R.033e', 'Corridor', 'corridor', 39.60, 45.00, -40.00, -37.10),
     ('R.005', 'Music room', 'music', 47.40, 58.90, -36.80, -29.20),
-    ('R.006', 'General classroom', 'classroom', 59.20, 66.80, -36.80, -29.20),
+    ('R.006', 'General classroom', 'classroom', 59.20, 66.75, -36.80, -29.20),
     ('R.007', 'Fire stairs 3', 'stair', 67.20, 70.85, -47.65, -39.75),
     ('R.038', 'Lobby', 'corridor', 67.20, 71.40, -39.55, -36.95),     # x1 71.85 left no wall to ER.025
     ('R.038b', 'Lobby', 'corridor', 67.20, 68.45, -36.95, -29.40),
@@ -129,12 +129,14 @@ SPACES = [
 # 'hi' = hinged at the end with the higher coordinate, as drawn on the plan (otherwise at the lower one)
 # pieces of wall that stand inside a room: (x0, x1, z0, z1[, height of the top[, 'panels': parked panels of a movable wall]])
 INNER = [
+    (6.75, 7.65, -16.30, -16.10), (58.25, 58.90, -33.65, -33.45),         # end walls of the timber racks (Construction Studies) and of the tall units (music)
     (14.00, 14.95, -34.27, -31.93), (14.95, 15.60, -34.27, -34.00), (14.95, 15.60, -32.15, -31.93),     # duct and niche between the toilets
     (17.95, 18.17, -37.17, -35.42),                                       # nib at the changing lobby
     (24.32, 26.05, -33.45, -33.20), (26.05, 26.35, -34.52, -33.20),       # suite 1: entrance wall and privacy wall
     (24.05, 24.32, -29.80, -29.20),                                       # suite 2: nib beside the hall door
     (31.00, 31.30, -36.90, -35.65), (31.00, 31.30, -34.45, -33.20), (31.00, 31.30, -32.90, -31.65), (31.00, 31.30, -30.33, -29.20),     # in front of the showers
     (38.25, 39.25, -41.35, -41.10), (38.25, 38.45, -41.10, -39.80),       # hoist cupboard in the hall store
+    (39.55, 39.70, -14.00, -12.80),                                       # entrance hall: thick end of the wall to the hall
     (45.00, 45.30, -42.65, -42.10),                                       # atrium stairs, end of the wall to the lift
     (39.60, 45.00, -46.00, -45.90, 1.80),                                 # atrium stairs: glazed screen with two doors under the half landing
     (39.60, 40.85, -25.00, -24.70, 3.00), (40.60, 40.85, -24.70, -24.10, 3.00),     # movable wall between hall and atrium: bays for the parked panels
@@ -144,8 +146,8 @@ INNER = [
 DOORS = [
     # east wing
     (3.0, -47.95, 1.8, 'x', 'ext2'), (-0.2, -29.0, 1.0, 'z', 'ext'), (-0.2, -13.7, 1.8, 'z', 'ext2'),
-    (7.80, -43.41, 1.0, 'z', 'single'), (7.87, -32.6, 1.0, 'z', 'single', None, 'hi'), (5.55, -27.8, 1.7, 'x', 'double'),   # Engineering to its prep room
-    (5.5, -19.85, 1.6, 'x', 'double'), (7.80, -14.97, 1.0, 'z', 'single'),
+    (7.80, -43.41, 1.0, 'z', 'single'), (7.87, -32.6, 1.0, 'z', 'single', None, 'hi'), (5.6, -27.8, 1.75, 'x', 'double', None, {'sw': -1}),   # Engineering to its prep room
+    (5.6, -19.85, 1.75, 'x', 'double', None, {'sw': 1}), (7.80, -14.97, 1.0, 'z', 'single'),
     (9.17, -44.10, 1.75, 'x', 'double', None, {'split': 0.58, 'sw': -1}), (9.17, -47.18, 1.65, 'x', 'ext2'), (9.10, -35.95, 2.3, 'x', 'double'), (9.10, -14.10, 2.3, 'x', 'double'),     # held open
     (9.17, -4.4, 1.8, 'x', 'ext2'),
     # core column
