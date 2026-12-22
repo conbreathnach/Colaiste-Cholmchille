@@ -339,22 +339,26 @@ function buildSiteWorks() {
     S.g('door').box(x0 + 0.3, x1 - 0.3, 0.45, 0.5, z0 + 0.1, z0 + 0.5);
     for (const x of [x0 + 0.7, (x0 + x1) / 2, x1 - 0.7]) g.box(x - 0.03, x + 0.03, Y_PAVE, 0.48, z0 + 0.2, z0 + 0.4); // bench legs
   }
-  // sheltered bike parking: NE (diagonal) and W
-  function bikeShelter(ax, az, bx, bz) {
+  // the two sheltered bike parks (site layout plan 1010): two rows of nine hoop stands each side of a central spine;
+  // 36 stands hold 72 bikes, more than the 43 spaces the planning report asks for
+  function bikeShelter(ax, az, bx, bz, seed) {
     const U = V3(bx - ax, 0, bz - az); const L = U.length(); U.normalize(); const N = V3(-U.z, 0, U.x);
-    const g = S.g('steel');
-    for (let t = 0; t <= L + 0.01; t += L / 4) for (const off of [-1.1, 1.1]) {
-      const p = V3(ax, 0, az).addScaledVector(U, t).addScaledVector(N, off);
-      g.box(p.x - 0.05, p.x + 0.05, Y_PAVE, 2.3, p.z - 0.05, p.z + 0.05);
+    const g = S.g('steel'), R = mulberry32(seed), at = (t, o) => V3(ax, 0, az).addScaledVector(U, t).addScaledVector(N, o);
+    for (const t of [0.02, 3, 6, L - 0.02]) { // posts on the spine, with the cantilever arm under the roof
+      const p = at(t, 0); g.box(p.x - 0.05, p.x + 0.05, Y_PAVE, 2.32, p.z - 0.05, p.z + 0.05);
+      g.obox(p.clone().setY(2.28), N, U, 1.5, 0.035, 0.035);
     }
-    S.g('shelterGlass').obox(V3((ax + bx) / 2, 2.35, (az + bz) / 2), U, N, L / 2 + 0.3, 0.04, 1.4);
-    for (let t = 0.6; t < L; t += 0.9) { // sheffield stands
-      const p = V3(ax, 0, az).addScaledVector(U, t);
-      g.obox(p.clone().setY(0.45), N, U, 0.35, 0.35, 0.025);
+    S.g('shelterGlass').obox(at(L / 2, 0).setY(2.35), U, N, L / 2 + 0.25, 0.035, 1.72);
+    g.obox(at(L / 2, 0).setY(Y_PAVE + 0.03), U, N, L / 2, 0.03, 0.02); // ground rail
+    for (let k = 0; k < 9; k++) for (const side of [-1, 1]) {
+      const t = 0.5 + (k * (L - 1)) / 8, o = side * 0.83;
+      for (const e of [-0.32, 0.32]) { const p = at(t, o + e); g.box(p.x - 0.022, p.x + 0.022, Y_PAVE, Y_PAVE + 0.75, p.z - 0.022, p.z + 0.022); }
+      g.obox(at(t, o).setY(Y_PAVE + 0.75), N, U, 0.342, 0.022, 0.022);
+      for (const b of [-0.24, 0.24]) if (R() < 0.3) { const p = at(t + b, o + (R() - 0.5) * 0.06); putX('bicycle', p.x, Y_PAVE, p.z, Math.atan2(-N.z * side, N.x * side), pick2(R, BIKE_COLS)); }
     }
   }
-  bikeShelter(4.84, 9.34, 12.04, 2.14); // kept on the plaza, clear of the lane and the S-bend kerb
-  bikeShelter(86, -8, 86, 1);
+  bikeShelter(5.86, 9.17, 12.86, 3.46, 71); // by the main entrance, along the kerb of the turning head
+  bikeShelter(83.9, -8.0, 83.9, 1.05, 72);  // by the staff and SEN entrance
 
   // lighting columns
   for (const x of [12.8, 37.4, 62.3, 87]) lampPost(S, x, 10.25, 6, Y_PAVE, Math.PI / 2);
@@ -434,6 +438,8 @@ function buildSiteWorks() {
   S.build();
 }
 const CAR_PARK_BAYS = [];
+const BIKE_COLS = ['#c8332c', '#2a62b8', '#2f8a4a', '#d9a21b', '#d8d8d8', '#7a3fa0', '#10a0a8'];
+const pick2 = (R, a) => a[(R() * a.length) | 0];
 
 // ---- set-down lane (site layout plan 1010): 10 spaces along the school side, one accessible, one with a charger ----
 const SET_DOWN = [10.25, 16.1, 21.9, 27.7, 33.5, 39.3, 45.1, 50.9, 56.7, 62.5]; // bay lines of the nine ordinary spaces (the last has the charger)
