@@ -42,6 +42,87 @@ class PGeo {
   }
   sph(x, y, z, r, col, sx = 1, sy = 1, sz = 1, w = 8, h = 6) { const g = new THREE.SphereGeometry(r, w, h); g.scale(sx, sy, sz); g.translate(x, y, z); return this._add(g, col); }
   torus(x, y, z, r, t, col, seg = 14, rx = Math.PI / 2, ry = 0) { const g = new THREE.TorusGeometry(r, t, 4, seg); g.rotateX(rx); if (ry) g.rotateY(ry); g.translate(x, y, z); return this._add(g, col); }
+  // indexed triangles with their own normals; a closed solid that came out inside out is turned
+  _tri(pos, idx, col) {
+    let v = 0;
+    for (let i = 0; i < idx.length; i += 3) {
+      const [a, b, c] = [idx[i] * 3, idx[i + 1] * 3, idx[i + 2] * 3];
+      v += pos[a] * (pos[b + 1] * pos[c + 2] - pos[b + 2] * pos[c + 1]) - pos[a + 1] * (pos[b] * pos[c + 2] - pos[b + 2] * pos[c]) + pos[a + 2] * (pos[b] * pos[c + 1] - pos[b + 1] * pos[c]);
+    }
+    if (v < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]; idx[i + 1] = idx[i + 2]; idx[i + 2] = t; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return this._add(g, col);
+  }
+  // solid through a row of four-cornered cross-sections [[x,y,z] x4]: curved seats, shells, tapered and bent parts.
+  // Smooth along the row, crisp along its four edges; 8(n-1)+4 triangles
+  loft(S, col) {
+    const pos = [], idx = [], n = S.length;
+    const push = (p) => { pos.push(p[0], p[1], p[2]); return pos.length / 3 - 1; };
+    for (let e = 0; e < 4; e++) {
+      let a, b;
+      for (let k = 0; k < n; k++) {
+        const c = push(S[k][e]), d = push(S[k][(e + 1) % 4]);
+        if (k) idx.push(a, b, d, a, d, c);
+        a = c; b = d;
+      }
+    }
+    for (const [k, flip] of [[0, true], [n - 1, false]]) {
+      const [a, b, c, d] = S[k].map(push);
+      if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d);
+    }
+    return this._tri(pos, idx, col);
+  }
+  // convex outline [[u,v]...] pushed from a0 to a1 along an axis: 'y' outline is [x,z], 'x' is [z,y], 'z' is [x,y]
+  prism(pts, a0, a1, col, axis = 'y') {
+    const at = (p, a) => (axis === 'y' ? [p[0], a, p[1]] : axis === 'x' ? [a, p[1], p[0]] : [p[0], p[1], a]);
+    const pos = [], idx = [], n = pts.length;
+    const push = (p) => { pos.push(...p); return pos.length / 3 - 1; };
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], q = pts[(i + 1) % n];
+      const a = push(at(p, a0)), b = push(at(q, a0)), c = push(at(q, a1)), d = push(at(p, a1));
+      idx.push(a, b, c, a, c, d);
+    }
+    for (const [a, flip] of [[a0, true], [a1, false]]) {
+      const base = pos.length / 3;
+      for (const p of pts) push(at(p, a));
+      for (let i = 1; i < n - 1; i++) if (flip) idx.push(base, base + i + 1, base + i); else idx.push(base, base + i, base + i + 1);
+    }
+    return this._tri(pos, idx, col);
+  }
+  // box with rounded corners seen along an axis (r = corner radius; seg 1 = chamfer, 28 triangles; seg 2 = 44)
+  slab(x0, x1, y0, y1, z0, z1, r, col, axis = 'y', seg = 1) {
+    const [u0, u1, v0, v1, a0, a1] = axis === 'y' ? [x0, x1, z0, z1, y0, y1] : axis === 'x' ? [z0, z1, y0, y1, x0, x1] : [x0, x1, y0, y1, z0, z1];
+    const pts = [];
+    for (const [cu, cv, a] of [[u1 - r, v1 - r, 0], [u0 + r, v1 - r, 1], [u0 + r, v0 + r, 2], [u1 - r, v0 + r, 3]])
+      for (let k = 0; k <= seg; k++) { const t = (a + k / seg) * Math.PI / 2; pts.push([cu + Math.cos(t) * r, cv + Math.sin(t) * r]); }
+    return this.prism(pts, a0, a1, col, axis);
+  }
+  // turned shape about a vertical axis through (x, z): profile [[r, y]...] from the bottom up; sx, sz squash it to an oval
+  lathe(x, z, prof, col, seg = 10, sx = 1, sz = 1) {
+    const pos = [], idx = [];
+    for (let j = 0; j < prof.length - 1; j++) {
+      const base = pos.length / 3;
+      for (let i = 0; i <= seg; i++) {
+        const a = (i / seg) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+        for (const [r, y] of [prof[j], prof[j + 1]]) pos.push(x + c * r * sx, y, z + s * r * sz);
+      }
+      for (let i = 0; i < seg; i++) {
+        const a = base + i * 2;
+        if (prof[j][0] > 0) idx.push(a, a + 1, a + 2);
+        if (prof[j + 1][0] > 0) idx.push(a + 2, a + 1, a + 3);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx); g.computeVertexNormals();
+    return this._add(g, col);
+  }
+  // run of thin rods through the points [[x,y,z]...] (8 triangles each)
+  pipe(pts, r, col) { for (let i = 1; i < pts.length; i++) this.rod(...pts[i - 1], ...pts[i], r, col); return this; }
+  // flat disc facing +x (8 to 20 triangles less than a cylinder seen only from the front)
+  disc(x, y, z, r, col, seg = 10) { const g = new THREE.CircleGeometry(r, seg); g.rotateY(Math.PI / 2); g.translate(x, y, z); return this._add(g, col); }
   build() { const g = mergeGeometries(this.geos); g.computeBoundingSphere(); return g; }
 }
 // kind: 'prop' (lit, casts), 'small' (walk-only detail), 'glow' (self-lit screens and signs), 'mirror'
