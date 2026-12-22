@@ -210,7 +210,7 @@ function houseTop(x, z) {
   return top;
 }
 function* buildHouses() {
-  let n = 0; const n2 = HOUSES.gn, c = HOUSES.cell; HOUSES.grid = new Map();
+  let n = 0; const n2 = HOUSES.gn, c = HOUSES.cell; HOUSES.grid = new Map(); WALK_BLOCK.push((x, z) => houseAt(x, z, 0.3) !== null);
   for (const [i, b] of NV.builds.entries()) {
     if (NV.school.has(i) || isSkipped(b.p) || b.p.some(([x, z]) => !inNear(x, z))) continue; const H = planHouse(b, i); HOUSES.list.push(H);
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const r of H.rects) for (const [u, v] of [[r.u0, r.v0], [r.u1, r.v0], [r.u1, r.v1], [r.u0, r.v1]]) { const [x, z] = toWorld(H, u, v); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); } H.box = [x0, x1, z0, z1];
