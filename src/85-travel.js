@@ -136,10 +136,17 @@ function nearestNamed(x, z) { // the closest named place of some size, for the r
 // ---- drone ----
 const fly = { x: 0, y: 100, z: 0, yaw: 0, pitch: -0.2, vx: 0, vy: 0, vz: 0, mul: 1, pad: 0, cine: null, hudT: 0, hudKey: '' };
 const minClear = (x, z) => (inNear(x, z) ? 2 : 25);
+// the drone cannot enter the school: it slides along the walls and stays above the roofs
+const ROOF_RISE = { old55: 3.8, mono_east: 2.8, mono_south: 2.4, sen: 2.8 }; // ridge above the eaves, by roof type (m)
+const DRONE_BOX = BLD.levels.flatMap((L) => L.foot.map((f) => [f[0] - 1.2, f[1] + 1.2, f[2] - 1.2, f[3] + 1.2, f[4] + (ROOF_RISE[f[5]] ?? 0.6) + 1]));
+function roofOver(x, z) { let t = -1e9; for (const b of DRONE_BOX) if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && b[4] > t) t = b[4]; return t; }
 function flySpeed(h) { return 8 + 1492 * Math.pow(clamp(h / 3000, 0, 1), 1.5); } // m/s: 8 near the ground, 1500 at 3000 m
 function enterFlyState(prev) {
   const p = camera.position; fly.x = p.x; fly.y = p.y; fly.z = p.z; fly.vx = fly.vy = fly.vz = 0; fly.pad = 0; fly.mul = 1;
-  if (prev === 'walk') { fly.yaw = walk.yaw; fly.pitch = walk.pitch; fly.y += 3; } else {
+  if (prev === 'walk') {
+    fly.yaw = walk.yaw; fly.pitch = walk.pitch; fly.y += 3;
+    const roof = roofOver(fly.x, fly.z); if (fly.y < roof) { fly.y = roof + 9; fly.pitch = -0.45; } // from indoors: up above the roof
+  } else {
     camera.getWorldDirection(_dir);
     fly.yaw = Math.atan2(-_dir.x, -_dir.z); fly.pitch = Math.asin(clamp(_dir.y, -1, 1));
   }
@@ -157,7 +164,7 @@ function leaveFlyState(next) { // the camera stays where it is; the orbit target
 }
 function flyClamp() {
   fly.x = clamp(fly.x, TRAVEL_RECT.x0, TRAVEL_RECT.x1); fly.z = clamp(fly.z, TRAVEL_RECT.z0, TRAVEL_RECT.z1);
-  const lo = terrH(fly.x, fly.z) + minClear(fly.x, fly.z);
+  const lo = Math.max(terrH(fly.x, fly.z) + minClear(fly.x, fly.z), roofOver(fly.x, fly.z));
   if (fly.y < lo) { fly.y = lo; if (fly.vy < 0) fly.vy = 0; }
   if (fly.y > FLY_MAX_Y) { fly.y = FLY_MAX_Y; if (fly.vy > 0) fly.vy = 0; }
   if (!(Number.isFinite(fly.x) && Number.isFinite(fly.y) && Number.isFinite(fly.z))) { fly.x = SCHOOL_AT.x; fly.z = SCHOOL_AT.z; fly.y = 80; fly.vx = fly.vy = fly.vz = 0; }
@@ -186,7 +193,12 @@ function stepFly(dt) {
     const a = 1 - Math.exp(-dt * (input ? 2.6 : 4.5));
     fly.vx += (mx * base - fly.vx) * a; fly.vy += (my * base - fly.vy) * a; fly.vz += (mz * base - fly.vz) * a;
     const L = Math.hypot(fly.vx, fly.vy, fly.vz) * dt, n = Math.max(1, Math.ceil(L / 25));
-    for (let i = 0; i < n; i++) { fly.x += fly.vx * dt / n; fly.y += fly.vy * dt / n; fly.z += fly.vz * dt / n; flyClamp(); }
+    for (let i = 0; i < n; i++) {
+      const nx = fly.x + fly.vx * dt / n, nz = fly.z + fly.vz * dt / n;
+      if (fly.y < roofOver(nx, fly.z)) fly.vx = 0; else fly.x = nx;
+      if (fly.y < roofOver(fly.x, nz)) fly.vz = 0; else fly.z = nz;
+      fly.y += fly.vy * dt / n; flyClamp();
+    }
   }
   flyClamp(); applyFlyCamera();
   // the near plane grows with height so distant land does not flicker
@@ -197,8 +209,8 @@ function stepFly(dt) {
 function updateFlyHud() {
   const asl = fly.y - SEA_Y + GEO.drop(fly.x, fly.z), r = fromSchool(fly.x, fly.z);
   const np = nearestNamed(fly.x, fly.z);
-  const main = np && Math.hypot(np.x - fly.x, np.z - fly.z) < 20000 ? 'Near ' + (np.ga || np.en) + (np.ga && np.en && np.ga !== np.en ? ` (${np.en})` : '') : 'Over Galway Bay and Connemara';
-  const sub = `${Math.round(asl)} m above sea level · ${r.d < 60 ? 'at the school' : `${fmtDist(r.d)} ${r.name} of the school`}${fly.mul !== 1 ? ` · speed ×${fly.mul < 1 ? fly.mul.toFixed(2) : fly.mul.toFixed(1)}` : ''}`;
+  const main = r.d < 250 ? 'Above the school' : np && Math.hypot(np.x - fly.x, np.z - fly.z) < 20000 ? 'Near ' + (np.ga || np.en) + (np.ga && np.en && np.ga !== np.en ? ` (${np.en})` : '') : 'Over Galway Bay and Connemara';
+  const sub = `${Math.round(asl)} m above sea level · ${r.d < 250 ? 'Coláiste Cholmcille' : `${fmtDist(r.d)} ${r.name} of the school`}${fly.mul !== 1 ? ` · speed ×${fly.mul < 1 ? fly.mul.toFixed(2) : fly.mul.toFixed(1)}` : ''}`;
   const key = main + '|' + sub;
   if (key !== fly.hudKey) { fly.hudKey = key; $('flyMain').textContent = main; $('flySub').textContent = sub; }
 }
@@ -340,7 +352,9 @@ function labelVisible(cx, cy, cz, x, y, z, d) { // is the point hidden behind th
 }
 function selectGeoLabels() {
   const G = GEO_LABELS, w = window.innerWidth, h = window.innerHeight, cp = camera.position, cand = G.cand; cand.length = 0;
+  const onFoot = MODE === 'walk'; // townland names would lie across the houses and hedges in front of them
   for (const p of NAMED) {
+    if (onFoot && p.rank < 60 || onFoot && p.cls === 'village') continue;
     const dx = p.x - cp.x, dz = p.z - cp.z, d2 = dx * dx + dz * dz;
     if (d2 > p.max * p.max || d2 < 150 * 150) continue;
     const d = Math.sqrt(d2), g = terrH(p.x, p.z);
