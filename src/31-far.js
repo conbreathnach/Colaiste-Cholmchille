@@ -140,9 +140,10 @@ vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) 
   if (seen.z > 0.) sl += (texture(tWave, (w - uT * vec2(6., 0.)) / 1033.).xy - .5) * .15 * seen.z * (.35 + .65 * open);
   if (seen.y > 0.) { wb = (texture(tWave, (w - uT * vec2(3.1, 0.)) / 127.).xy + texture(tWave, (mat2(.97, .24, -.24, .97) * w - uT * vec2(3.9, 0.)) / 211. + .37).xy - 1.) * 4.2 * seen.y; sl += wb * .052 * (.6 + .4 * open) * (.55 + .9 * texture(tDetail, p / 2300.).r); }
   if (seen.x > 0.) sl += (texture(tWave, (mat2(.94, -.34, .34, .94) * w - uT * vec2(1.5, 0.)) / 29.).xy - .5) * .45 * seen.x;
+  float fine = 1. - smoothstep(.01, .35, ft); if (fine > 0.) sl += (texture(tWave, (mat2(.89, .45, -.45, .89) * w - uT * vec2(.8, 0.)) / 6.3).xy - .5) * .42 * fine;   // the small ripples a person sees at the water's edge
   sl = sl.x * WIND + sl.y * vec2(-WIND.y, WIND.x); wb = wb.x * WIND + wb.y * vec2(-WIND.y, WIND.x);
   sl *= calm;
-  float var = calm * calm * (.0012 + dot(vec3(.0056, .0038, .0009), 1. - seen)), sg = sqrt(var);
+  float var = calm * calm * (.0006 + .0034 * (1. - fine) + dot(vec3(.0048, .0038, .0009), 1. - seen)), sg = sqrt(var);
   vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float nv = max(dot(N, V), .012);
   float F = .02 + .98 * pow(1. - nv, 5. * exp(-2.69 * sg)) / (1. + 22.7 * pow(sg, 1.5));
   vec3 R = reflect(-V, N); R.y = abs(R.y) + sg * 1.6 * (1. - abs(R.y)); R = normalize(R);
