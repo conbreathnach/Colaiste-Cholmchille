@@ -1011,8 +1011,7 @@ function buildRoofExtras() {
   // name on the gable of the 1955 school house (north face of the cross wing)
   const signMat = new THREE.MeshStandardMaterial({ map: TEX.sign, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
   MAT.sign = signMat;
-  const sign = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.875), signMat); sign.position.set(41.25, 4.08, 4.53); sign.name = 'Sign_Colaiste_Cholmcille';
-  G.existing.add(sign);
+  retainedLettering();
   // new school sign on the entrance link
   const sg2 = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.65), signMat); sg2.position.set(42.0, 4.05, -14.43); sg2.rotation.y = Math.PI; sg2.name = 'Sign_Entrance';
   G.newBuild.add(sg2);
@@ -1106,5 +1105,6 @@ function buildNewBuild() {
 }
 function buildExisting() {
   retainedDoors();
+  retainedFittings();
   for (const key of Object.keys(SPARTS)) SPARTS[key].build();
 }

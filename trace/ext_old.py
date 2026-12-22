@@ -25,6 +25,8 @@ TOPS = [
     ('G', 'flat', 74, 82, -12, -7, 3.62),         # link between the west wing and the special needs wing
     ('E', 'sen', 71, 87, -47, -11, 5.6),          # special needs wing: eaves board y 5.16-5.5, ridge 7.9
 ]
+# the west wing's roof is higher south of this line: (level, roof type, x0, x1, z0, z1 of the centre, line z, level north of it)
+STEP = [('G', 'flat', 72, 84, -6, 2, -1.0, 3.4)]
 def tops(lv, foot):
     out = []
     for f in foot:
@@ -32,6 +34,9 @@ def tops(lv, foot):
         cx, cz = (x0 + x1) / 2, (z0 + z1) / 2
         for (l, r, a0, a1, b0, b1, y) in TOPS:
             if l == lv and r == rt and a0 < cx < a1 and b0 < cz < b1: tp = y
+        for (l, r, a0, a1, b0, b1, zs, y) in STEP:
+            if l == lv and r == rt and a0 < cx < a1 and b0 < cz < b1 and z0 < zs < z1:
+                out.append((x0, x1, zs, z1, y, rt)); z1 = zs
         out.append((x0, x1, z0, z1, tp, rt))
     return out
 # rooms under the slates: the ceiling hangs from the rafters just above the window heads (3.6 m above the floor on the survey)
@@ -77,7 +82,7 @@ for k in range(9):
 # --- north, visitor toilets
 win('G', 'N', (5.6, 7.6), 77.0, 81.42, 1.58, 2.86, 5, MULL, SASH2)
 # --- north, staff entrance in the porch: door leaf with a glazed side panel
-door('G', 'N', (5.6, 7.6), 73.4, 75.2, None, 2.78, 'ext', look='porch', side=[0.0, 0.62])
+door('G', 'N', (5.6, 7.6), 73.25, 75.05, None, 2.78, 'ext', look='porch', side=[0.62, 0.0])
 # --- south
 B = (-7.7, -5.9)
 door('G', 'S', B, 45.6, 47.4, None, 2.32, 'ext2', top=3.18, over=[2, 'fan33'], look='plant')
