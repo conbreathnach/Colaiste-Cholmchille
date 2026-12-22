@@ -13,10 +13,10 @@
 
 | Strand | State |
 |---|---|
-| imagery, dem, vectors, grounds, travel | merged |
+| imagery, dem, vectors, grounds, travel, parking, props (round 1) | merged |
 | intspecial (plan corrections) | merged; furniture still to do |
-| nearworld, farworld, ext1955, rooms, parking, props, actors | running (22 December, 06:25) |
-| shell, extnew, intspecial, neighbours | wait for a free place; work so far is on their branches |
+| nearworld, farworld, ext1955, rooms, shell, actors | running (22 December, 06:50) |
+| props2 (second round on the small objects), extnew, intspecial, neighbours | next free places |
 | landmarks (after farworld), finishes, intclass, intpublic, intcare (after rooms and shell) | next wave, as fresh helpers |
 | second swarm: independent checks | after the merges |
 
