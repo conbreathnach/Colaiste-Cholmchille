@@ -72,7 +72,7 @@ function stoneFace(P, L, dir, line, a0, a1, y0, y1) {
 }
 // stone returns of an opening, from the leaning wall face in to the frame, and the stone over it
 function stoneReveal(P, F, B, a0, a1, y0, y1, set, bottom) {
-  const g = P.g('x:dress'), e = 0.006, m = F.p((a0 + a1) / 2, -set / 2, (y0 + y1) / 2);
+  const g = P.g('x:dressDark'), e = 0.006, m = F.p((a0 + a1) / 2, -set / 2, (y0 + y1) / 2);
   for (const [a, sg] of [[a0, 1], [a1, -1]]) {
     const f = [F.p(a + sg * e, -set, y0), F.p(a + sg * e, lean(B, y0), y0), F.p(a + sg * e, lean(B, y1), y1), F.p(a + sg * e, -set, y1)];
     g.face(f, undefined, F.p(a - sg, -set / 2, (y0 + y1) / 2));
@@ -105,7 +105,7 @@ function retainedWindow(L, W) {
   const F = wallAxes(W.dir, W.plane), mid = (W.a0 + W.a1) / 2, P = spart(L.id, F.ns ? mid : W.plane, F.ns ? W.plane : mid);
   if (W.pat.startsWith('sen:')) { casementWindow(P, F, W); return; }
   const clere = W.pat === 'clere', B = clere ? [0, 0] : batter(F.ns ? mid : W.plane, F.ns ? W.plane : mid), set = clere ? 0.16 : setBack(W.depth);
-  const [cols, up, low] = SASH[W.pat], d = P.g('x:dress');
+  const [cols, up, low] = SASH[W.pat], d = P.g('x:dressDark');
   stoneReveal(P, F, B, W.a0, W.a1, W.sill, W.head, set);
   for (const [b0, b1] of W.lights) sashLight(P, F, b0, b1, W.sill + 0.04, W.head, set, cols, up, low, clere ? 0.028 : undefined);
   for (let i = 0; i + 1 < W.lights.length; i++) { // dressed mullions, plastered on the room side
@@ -253,30 +253,32 @@ function windowParts(W) {
   if (!W.segs) return [W];
   return W.segs.map(([room, a0, a1]) => ({ ...W, room, a0, a1, lights: W.lights.filter(([b0, b1]) => b0 > a0 - 0.12 && b1 < a1 + 0.12) }));
 }
-// squared granite brought to courses, some stones split into two thin ones; pale lime joints. The picture covers 4 x 4 m
+// squared granite as on the photograph of the west wing: stones 0.25 to 0.6 m long in courses of 0.15 to 0.28 m, some split
+// into two thin ones; mauve grey to brown, narrow joints that read as a shadow line. The picture covers 4 x 4 m
 function texGranite() {
-  const W = 1024, R = mulberry32(47), [c, x] = mkCanvas(W, W), pal = ['#97897a', '#877b6d', '#a39584', '#7b7066', '#ac9e8b', '#8f8071', '#8b8780', '#9c8675', '#74695e', '#a89a86'];
-  x.fillStyle = '#9b907e'; x.fillRect(0, 0, W, W); speckle(x, W, W, 9000, ['rgba(70,62,50,0.25)', 'rgba(255,248,230,0.2)'], 1, 2, 0.9, R);
+  const W = 1024, M = W / 4, R = mulberry32(47), [c, x] = mkCanvas(W, W);
+  const pal = ['#877b74', '#7f746d', '#90847d', '#786d68', '#998d84', '#837368', '#8a7d78', '#7c716b', '#978c84', '#82777a', '#8b766a', '#79736f'];
+  x.fillStyle = '#7d756b'; x.fillRect(0, 0, W, W); speckle(x, W, W, 9000, ['rgba(60,54,46,0.25)', 'rgba(235,226,208,0.18)'], 1, 2, 0.9, R);
   const stone = (x0, y0, w, h) => {
-    const g = 2 + R() * 1.6, j = () => (R() - 0.5) * 3.4, q = [[x0 + g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + h - g + j()], [x0 + g + j(), y0 + h - g + j()]];
-    const col = pal[Math.floor(R() * pal.length)], k = 0.86 + R() * 0.26, blots = Array.from({ length: 5 }, () => [R(), R(), 8 + R() * 30, R() < 0.5 ? '48,42,36' : '255,246,228']);
+    const g = 1.5 + R() * 1.1, j = () => (R() - 0.5) * 2.6, q = [[x0 + g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + h - g + j()], [x0 + g + j(), y0 + h - g + j()]];
+    const col = pal[Math.floor(R() * pal.length)], k = 0.93 + R() * 0.14, blots = Array.from({ length: 4 }, () => [R(), R(), 5 + R() * 18, R() < 0.5 ? '44,36,32' : '255,244,232']);
     for (const dx of x0 + w > W ? [0, -W] : [0]) {
-      const path = (o) => { x.beginPath(); q.forEach(([a, b], i) => { const [a2, b2] = q[(i + 1) % 4], t = 0.12, u = 0.88, p = [a + (a2 - a) * t + dx, b + (b2 - b) * t + o], r = [a + (a2 - a) * u + dx, b + (b2 - b) * u + o]; if (i) x.lineTo(...p); else x.moveTo(...p); x.lineTo(...r); const n = q[(i + 2) % 4], s = [a2 + (n[0] - a2) * 0.12 + dx, b2 + (n[1] - b2) * 0.12 + o]; x.quadraticCurveTo(a2 + dx, b2 + o, ...s); }); x.closePath(); };
-      x.fillStyle = 'rgba(38,32,26,0.55)'; path(2.2); x.fill();                 // shadow in the joint under the stone
+      const path = (o) => { x.beginPath(); q.forEach(([a, b], i) => { const [a2, b2] = q[(i + 1) % 4], t = 0.1, u = 0.9, p = [a + (a2 - a) * t + dx, b + (b2 - b) * t + o], r = [a + (a2 - a) * u + dx, b + (b2 - b) * u + o]; if (i) x.lineTo(...p); else x.moveTo(...p); x.lineTo(...r); const [a3, b3] = q[(i + 2) % 4]; x.quadraticCurveTo(a2 + dx, b2 + o, a2 + (a3 - a2) * t + dx, b2 + (b3 - b2) * t + o); }); x.closePath(); };
+      x.fillStyle = 'rgba(30,25,21,0.6)'; path(1.8); x.fill();                 // shadow in the joint under the stone
       x.fillStyle = hex(col, k); path(0); x.fill(); x.save(); path(0); x.clip();
-      for (const [u, v, r, f] of blots) { const a = x0 + dx + u * w, b = y0 + v * h, gr = x.createRadialGradient(a, b, 0, a, b, r * 1.6); gr.addColorStop(0, `rgba(${f},0.2)`); gr.addColorStop(1, `rgba(${f},0)`); x.fillStyle = gr; x.fillRect(a - r * 1.6, b - r * 1.6, r * 3.2, r * 3.2); }
-      x.strokeStyle = 'rgba(255,250,238,0.2)'; x.lineWidth = 3; path(1.6); x.stroke(); x.strokeStyle = 'rgba(20,16,12,0.22)'; x.lineWidth = 3; path(-1.6); x.stroke(); x.restore();
+      for (const [u, v, r, f] of blots) { const a = x0 + dx + u * w, b = y0 + v * h, gr = x.createRadialGradient(a, b, 0, a, b, r * 1.6); gr.addColorStop(0, `rgba(${f},0.17)`); gr.addColorStop(1, `rgba(${f},0)`); x.fillStyle = gr; x.fillRect(a - r * 1.6, b - r * 1.6, r * 3.2, r * 3.2); }
+      x.strokeStyle = 'rgba(255,250,240,0.17)'; x.lineWidth = 2.4; path(1.3); x.stroke(); x.strokeStyle = 'rgba(20,15,12,0.22)'; x.lineWidth = 2.4; path(-1.3); x.stroke(); x.restore();
     }
   };
-  const rows = []; for (let t = 0; t < W;) { const h = 44 + R() * 42; rows.push(h); t += h; }
+  const rows = []; for (let t = 0; t < W;) { const h = (0.15 + R() * 0.13) * M; rows.push(h); t += h; }
   const f = W / rows.reduce((a, b) => a + b, 0); let y = 0;
   for (const h0 of rows) {
-    const h = h0 * f, ws = []; for (let t = 0; t < W;) { const w = 66 + R() * R() * 190 + R() * 40; ws.push(w); t += w; }
-    const g = W / ws.reduce((a, b) => a + b, 0); let xx = R() * 180;
-    for (const w0 of ws) { const w = w0 * g, at = xx % W; if (h > 60 && R() < 0.24) { const s = h * (0.38 + R() * 0.24); stone(at, y, w, s); stone(at, y + s, w, h - s); } else stone(at, y, w, h); xx += w; }
+    const h = h0 * f, ws = []; for (let t = 0; t < W;) { const w = (0.24 + R() * 0.24 + R() * R() * 0.16) * M; ws.push(w); t += w; }
+    const g = W / ws.reduce((a, b) => a + b, 0); let xx = R() * 120;
+    for (const w0 of ws) { const w = w0 * g, at = xx % W; if (h > 0.22 * M && R() < 0.3) { const s = h * (0.4 + R() * 0.2); stone(at, y, w, s); stone(at, y + s, w, h - s); } else stone(at, y, w, h); xx += w; }
     y += h;
   }
-  speckle(x, W, W, 26000, ['rgba(30,26,22,0.22)', 'rgba(255,255,255,0.16)', 'rgba(120,84,64,0.2)'], 1, 1.8, 0.9, R);
+  speckle(x, W, W, 30000, ['rgba(26,22,20,0.24)', 'rgba(255,255,255,0.16)', 'rgba(150,104,84,0.2)'], 1, 1.6, 0.9, R);
   return toTex(c);
 }
 function retainedMaterials() {
@@ -284,7 +286,7 @@ function retainedMaterials() {
   TEX.dress = texRender(33);
   MAT['x:dress'] = sectionShade(mkMat({ color: 0x8d8577, map: TEX.dress, roughness: 0.95 }));
   MAT['x:clay'] = mkMat({ color: 0xa0674a, roughness: 0.9 }); MAT['x:lead'] = mkMat({ color: 0x7d8489, roughness: 0.75, side: THREE.DoubleSide });
-  UVS['x:dress'] = 2;
+  UVS['x:dress'] = 2; MAT['x:dressDark'] = sectionShade(mkMat({ color: 0x6b6a67, map: TEX.dress, roughness: 0.9 })); UVS['x:dressDark'] = 2;   // surrounds, mullions and sills are painted dark grey (photograph of the west wing)
   // special needs wing: dark painted base, brown fibre cement boards, grey panel at the floor edge
   MAT['x:plinthDark'] = sectionShade(mkMat({ color: 0x46433f, map: TEX.dress, roughness: 0.95 })); UVS['x:plinthDark'] = 2;
   MAT['x:fibre'] = sectionShade(mkMat({ color: 0x8a6448, map: TEX.dress, roughness: 0.85 })); UVS['x:fibre'] = 1.2;
