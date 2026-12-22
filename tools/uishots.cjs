@@ -5,7 +5,13 @@ const fs = require('fs'), path = require('path');
 const [,, html, out, specJson] = process.argv;
 const views = JSON.parse(fs.existsSync(specJson) ? fs.readFileSync(specJson, 'utf8') : specJson);
 const THREE_DIR = path.join(__dirname, '../node_modules/three');
-(async () => {
+// four views or more are shared out over up to three copies of this tool that run side by side
+const PARTS = process.env.UISHOTS_PART ? 1 : Math.min(3, Math.ceil(views.length / 2));
+if (PARTS > 1) {
+  const { spawn } = require('child_process');
+  Promise.all(Array.from({ length: PARTS }, (_, k) => new Promise((done) => spawn(process.execPath, [__filename, html, out, JSON.stringify(views.filter((v, i) => i % PARTS === k))],
+    { stdio: 'inherit', env: { ...process.env, UISHOTS_PART: '1' } }).on('close', done)))).then((c) => process.exit(Math.max(...c)));
+} else (async () => {
   fs.mkdirSync(out, { recursive: true });
   const browser = await require('./lib.cjs').launch(chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const groups = new Map();

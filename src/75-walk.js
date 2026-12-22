@@ -104,7 +104,12 @@ const SITE_BOX = [-40, 140, -130, 60]; // the school grounds: the design surface
 const WALK_EDGE = 25;                   // walking stops this far inside the edge of NEAR
 const WALK_BLOCK = [];                  // more obstacles: functions (x, z) => true where nobody can stand (houses, walls)
 const WALK_WET = -2.5;                  // metres out from the shore: wading depth, no further into sea or lakes
-function walkInBounds(x, z) { return Math.abs(x - NEAR.cx) <= NEAR.h - WALK_EDGE && Math.abs(z - NEAR.cz) <= NEAR.h - WALK_EDGE; }
+// REGION: the real landscape is part of the build. Without it the walk, the drone and the orbit view stay near the school.
+const REGION = typeof worldY === 'function' || typeof farFrame === 'function', SCHOOL_AREA = [-400, 500, -380, 400]; // x0, x1, z0, z1
+function walkInBounds(x, z) {
+  if (!REGION) return x >= SCHOOL_AREA[0] && x <= SCHOOL_AREA[1] && z >= SCHOOL_AREA[2] && z <= SCHOOL_AREA[3];
+  return Math.abs(x - NEAR.cx) <= NEAR.h - WALK_EDGE && Math.abs(z - NEAR.cz) <= NEAR.h - WALK_EDGE;
+}
 const inSiteBox = (x, z) => x > SITE_BOX[0] && x < SITE_BOX[1] && z > SITE_BOX[2] && z < SITE_BOX[3];
 function waterAt(x, z) { // signed distance to the water's edge (negative in water); big on land and where there is no data
   const g = WGRID.near_water;

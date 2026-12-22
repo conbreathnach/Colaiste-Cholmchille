@@ -9,7 +9,7 @@ const PLACES = [
   { id: 'plaza', name: 'Entrance plaza', ga: 'Plás an phríomhbhealaigh isteach', isNew: true, anchor: [27, 2.6, -2], cam: [14, 6.5, 26], tgt: [30, 3.5, -8],
     walk: { x: 27.5, z: 7.0, y: 0.1, yaw: 0 },
     text: 'A large paved plaza links the 1955 school house to the new building and becomes the school’s new civic front door, behind new railings and gates.',
-    facts: ['Main entrance in the glazed link beside the old school', 'Two rows of trees, new railings and gates (grid 04–06)', 'Sheltered bike parking at each side, 43 spaces in all'] },
+    facts: ['Main entrance in the glazed link beside the old school', 'Two rows of trees, new railings and gates (grid 04–06)', 'Sheltered bike parking at each side (43 spaces required)'] },
   { id: 'entrance', name: 'Main entrance & foyer', ga: 'An príomhbhealach isteach', isNew: true, anchor: [42.1, 5.4, -10.4], cam: [27, 8, 1], tgt: [41, 2, -10.5],
     walk: { x: 35.2, z: -11.0, y: 0.1, yaw: -Math.PI / 2 },
     text: 'The glazed entrance hall (R.037) sits between the hall portico and the 1955 school. Steps and a platform lift lead up into the old building’s reception.',
@@ -61,10 +61,10 @@ const PLACES = [
     facts: ['SEN base class and safe space 80 m², multi-sensory room', 'General learning difficulties 55.6 m², practical activities 46 m²', 'Its own sensory play area and entrance'] },
   { id: 'lane', name: 'Set-down lane & bus stop', ga: 'Lána tuirlingthe', isNew: true, anchor: [40, 3, 14], cam: [28, 19, 50], tgt: [52, 0, 12],
     text: 'A one-way lane inside the site keeps school traffic and buses off the R336. Cars come in at the eastern end, loop round a planted half roundabout and drive west along the kerb; at the western end they loop round a second one and stop at the STOP line before rejoining the road.',
-    facts: ['10 set-down spaces including one accessible', 'Bus set-down inside the site (was on the R336)', '3 m × 160 m sightlines at both junctions', 'Planted islands at both ends, joined to the roadside verge'] },
+    facts: ['10 set-down spaces including one accessible, with a charger at the ninth', 'Footpath crossing at the old pedestrian gate', 'Bus set-down inside the site (was on the R336)', '3 m × 160 m sightlines at both junctions', 'Planted islands at both ends, joined to the roadside verge'] },
   { id: 'car', name: 'Staff car park', ga: 'Carrchlós na foirne', isNew: true, anchor: [106, 3, -18], cam: [134, 22, 8], tgt: [106, 0, -24],
     text: 'Staff parking runs south along the Aille stream on the west side, behind a sliding gate. The old stone wall here is kept.',
-    facts: ['45 spaces on site in total, one EV charging point', 'The right of way to the field to the south is kept', 'Gas compound, ESB kiosk and caretaker’s office nearby'] },
+    facts: ['35 spaces, two of them accessible; 45 on site with the set-down lane', 'The right of way to the field to the south is kept', 'Gas compound, ESB kiosk and caretaker’s office nearby'] },
   { id: 'pitch', name: 'Pitch & ballcourt', ga: 'Páirc imeartha', isNew: false, anchor: [44, 2.6, -82], cam: [30, 30, -142], tgt: [52, -1, -80],
     text: 'The original grass pitch is kept, with a new ballcourt beside it. A new wastewater plant and a willow-planted sand filter sit in the south-west corner.',
     facts: ['New ballcourt about 16 m × 26 m', '150 PE treatment plant with a 360 m² sand polishing filter', 'Wildflower meadow along the western edge'] },
@@ -82,7 +82,7 @@ let BEFORE = false, LABELS_ON = true, MODE = 'orbit';
 const $ = (id) => document.getElementById(id);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true; controls.dampingFactor = 0.08;
-controls.minDistance = 5; controls.maxDistance = 4500; controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 5; controls.maxDistance = REGION ? 4500 : 900; controls.maxPolarAngle = Math.PI * 0.495;
 controls.rotateSpeed = 0.55; controls.zoomSpeed = 1.1; controls.panSpeed = 0.9;
 controls.screenSpacePanning = false;
 controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
@@ -460,7 +460,7 @@ function stepWalk(dt) {
   if (walk.stuckT > 2.5) { walk.stuckT = 0; if (walkShutIn()) walkUnstick(); }
   if (performance.now() - walk.edgeT < 250 && performance.now() - walk.edgeMsgT > 12000) {
     walk.edgeMsgT = performance.now();
-    toast(`This is the edge of the walkable map, ${(NEAR.h / 1000).toFixed(1)} km from the school. Switch to Drone to see further.`, 4200);
+    toast(REGION ? `This is the edge of the walkable map, ${(NEAR.h / 1000).toFixed(1)} km from the school. Switch to Drone to see further.` : 'This is the edge of the walkable map.', 4200);
   }
   const hh = heightAt(walk.x, walk.z, walk.y); if (hh !== null) walk.y = hh;   // lifts carry you
   walk.eyeY += (Math.min(walk.y + 1.62, headroomAt(walk.x, walk.z, walk.y)) - walk.eyeY) * Math.min(1, dt * 12);
