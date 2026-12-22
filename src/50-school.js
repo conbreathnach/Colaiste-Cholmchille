@@ -651,6 +651,12 @@ function buildStairs() {
       for (let k = 0; k <= n; k++) { const p = at((len * k) / n, 0); P.g('rail').box(p.x - 0.02, p.x + 0.02, y, y + 1.08, p.z - 0.02, p.z + 0.02); }
       P.g('railGlass').face([at(0, 0.05), at(len, 0.05), at(len, 1.03), at(0, 1.03)], 1, at(len / 2, 0.5).add(Nn.clone().multiplyScalar(5)));
     }
+    for (const [x0, x1, z0, z1, y0, ya, yb] of st.walls || []) { // plastered wall whose top follows the flight above or beside it
+      const az = z1 - z0 > x1 - x0, mid = V3((x0 + x1) / 2, y0 + 0.01, (z0 + z1) / 2), gb = gbFor(P, 'p:stair'), t1 = az ? ya : yb, t2 = az ? yb : ya;
+      const c = [V3(x0, ya, z0), V3(x1, t1, z0), V3(x1, yb, z1), V3(x0, t2, z1)], lo = (v) => v.clone().setY(y0);
+      for (let k = 0; k < 4; k++) { const p = c[k], q = c[(k + 1) % 4]; gb.face([lo(p), lo(q), q, p], undefined, mid.clone().setY((y0 + (p.y + q.y) / 2) / 2)); }
+      gb.face(c, undefined, mid.clone().setY(y0 - 5));
+    }
     if (st.spine) {
       const [x0, x1, z0, z1, y0, y1] = st.spine;
       gbFor(P, 'p:stair').box(x0, x1, y0, y1, z0, z1);
