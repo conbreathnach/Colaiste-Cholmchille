@@ -27,7 +27,7 @@ from scipy import ndimage as ndi
 from scipy.spatial import cKDTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DIR = sys.argv[1] if len(sys.argv) > 1 else '/tmp/claude-0/-home-user/ae3e0fdd-511c-5c73-8434-9c0aa4f806f2/scratchpad/world'
+DIR = sys.argv[1] if len(sys.argv) > 1 else 'cache/world'
 OUT = os.path.join(HERE, 'data'); os.makedirs(OUT, exist_ok=True)
 SEA = -28.2
 DATUM = 0.45         # constant added to the DEM (metres): mean residual -0.53 m (sd 0.34) against 20 spot levels on the council site plan
