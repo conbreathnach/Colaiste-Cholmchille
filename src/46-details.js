@@ -65,7 +65,8 @@ function buildDrainageDetail() {
 
   // ---- road gullies: in the channel beside each kerb, about every 15 m ----
   const gully = (x, z, dx, dz) => flatDecal(gullyCell(), x, yA, z, rotAlong(dx, dz), 0.6, 0.4);
-  for (const x of [10, 24, 38, 50, 58, 82.5, 90]) gully(x, LE.Z0 + 0.32, 1, 0);         // plaza-side kerb of the lane (clear of bay and zig-zag lines)
+  for (const x of [10, 24, 38, 50, 58, 90]) gully(x, LE.Z0 + 0.32, 1, 0);
+  gully(83.2, 10.33, 1, 0);         // plaza-side kerb of the lane (clear of bay and zig-zag lines)
   for (const x of [12, 28, 44, 62, 78, 90]) gully(x, LE.Z1 - 0.32, 1, 0);              // verge-side kerb
   for (const p of along(offsetPts(LE.eOuter, -0.32), 14, 6)) gully(p.x, p.z, p.dx, p.dz); // round the outside of each bulb
   for (const p of along(offsetPts(LE.wRound, -0.32), 14, 6)) gully(p.x, p.z, p.dx, p.dz);

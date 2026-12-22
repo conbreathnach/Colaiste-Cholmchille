@@ -211,15 +211,15 @@ function buildRoutes() {
   // in by the outer leg of the east half roundabout, round its island, along the lane, round the west island and out
   const eh = LANE_ENDS.eHead.c, wh = LANE_ENDS.wHead.c, a1 = 215 * Math.PI / 180, p1 = [wh[0] + Math.cos(a1) * 9.6, wh[1] + Math.sin(a1) * 9.6];
   const pts = [[-560, LANE_W], [-60, LANE_W], [-36, LANE_W], [-29.5, 22.4], [-25.6, 21.4], [-22.4, 19.6], [-20.0, 17.2], [-19.1, 15.2],
-    ...arcPts(eh[0], eh[1], 9.15, 180, 330, 16), [3, 11.5], [8, 12.25], [60, 12.3], [80, 12.6],
-    ...bez3([86, 12.4], [90, 12.4], [p1[0] + 3 * Math.sin(a1), p1[1] - 3 * Math.cos(a1)], p1, 8),
+    ...arcPts(eh[0], eh[1], 9.15, 180, 330, 16), [3, 12.6], [12, 15.1], [60, 15.1], [80, 15.1],
+    ...bez3([86, 15.0], [90, 15.0], [p1[0] + 3 * Math.sin(a1), p1[1] - 3 * Math.cos(a1)], p1, 8),
     ...arcPts(wh[0], wh[1], 9.6, 215, 360, 18).slice(1), [115.6, 17.6], [116.0, 19.4], [116.9, 21.0], [118.6, 22.1], [121.5, 22.55], [126, LANE_W], [560, LANE_W]];
   SCHOOL_ROUTE = new Path(pts);
   const sAtX = (x) => { // distance along route where it passes x inside the lane
-    let best = 0, bd = 1e9; for (let s = 520; s < SCHOOL_ROUTE.length - 400; s += 0.5) { SCHOOL_ROUTE.at(s, _pt); if (Math.abs(_pt.z - 12.3) < 1 && Math.abs(_pt.x - x) < bd) { bd = Math.abs(_pt.x - x); best = s; } } return best;
+    let best = 0, bd = 1e9; for (let s = 520; s < SCHOOL_ROUTE.length - 400; s += 0.5) { SCHOOL_ROUTE.at(s, _pt); if (Math.abs(_pt.z - 15.1) < 1 && Math.abs(_pt.x - x) < bd) { bd = Math.abs(_pt.x - x); best = s; } } return best;
   };
   BUS_STOP_S = sAtX(62.5);
-  SETDOWN_S = [sAtX(12), sAtX(21), sAtX(31), sAtX(41)];
+  SETDOWN_S = [sAtX(13.2), sAtX(36.4)];
 }
 function addVehicle(o) {
   const v = Object.assign({ x: 0, z: 0, h: 0, speed: 0, vmax: 14, len: 4.4, s: 0, wait: 0, i: VEH.length, scale: [1, 1, 1] }, o);
@@ -280,10 +280,12 @@ function updateVehicles(dt) {
       v.s += v.speed * dt;
       if (v.s >= SCHOOL_ROUTE.length) {
         if (v.isBus) { v.hidden = true; BUS_STATE.nextRun = rr(50, 80); v.stopped = false; v.stopAt = BUS_STOP_S; continue; }
-        v.s = 0; v.stopped = false; v.stopAt = rnd() < 0.85 ? pick(SETDOWN_S) : null; v.speed = 12;
+        v.s = 0; v.pullS = null; v.stopped = false; v.stopAt = rnd() < 0.85 ? pick(SETDOWN_S) : null; v.speed = 12;
       }
       SCHOOL_ROUTE.at(v.s, _v);
       v.x = _v.x; v.z = _v.z;
+      if (v.stopAt != null) v.pullS = v.stopAt;
+      if (!v.isBus && v.pullS != null) v.z -= 3.1 * (1 - smoothstep(1.5, 6, Math.abs(v.s - v.pullS))); // in to a set-down space and out again
       const th = Math.atan2(-_v.dz, _v.dx);
       let dh = th - v.h; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
       v.h += dh * Math.min(1, dt * 8);
@@ -399,6 +401,7 @@ function buildActors() {
   }
   for (let i = 0; i < 4; i++) addVehicle({ kind: 'route', s: 130 + i * 160, vmax: 16, speed: 10, stopAt: pick(SETDOWN_S) });
   for (const b of CAR_PARK_BAYS) if (R() < 0.72 && !(b.acc && b.z > -7)) addVehicle({ parked: true, x: b.x, z: b.z, h: b.rot + Math.PI / 2 });
+  for (const x of [24.8, 53.8, 59.6]) addVehicle({ parked: true, x, z: 11.9, h: 0 }); // waiting in set-down spaces no moving car uses
   for (let x = 33; x < 95; x += 2.6) if (R() < 0.6) addVehicle({ parked: true, x: x + 1.3, z: 35.4, h: Math.PI / 2, ctx: true });
   const cars = VEH.filter((v) => !v.isBus);
   cars.forEach((v, k) => { v.ci = k; });

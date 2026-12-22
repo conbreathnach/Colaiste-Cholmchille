@@ -75,22 +75,12 @@ function buildSiteDetail() {
   const S = new Part('Landscape_Detail', G.site);
   const yR = Y_ROAD + 0.013;
 
-  // ---- zebra crossing at the pedestrian gate: stripes, zig-zags, Belisha beacons and tactile paving ----
-  const zx0 = 54.4, zx1 = 57.6;
-  for (let z = 11.0; z < 17.0; z += 1.0) lineMark(S, 'markings', zx0, z + 0.25, zx1, z + 0.25, 0.5, yR);
-  for (const zl of [11.0, 16.9]) for (const [a, b] of [[44.5, zx0 - 1], [zx1 + 1, 59.4]]) for (let x = a; x < b - 0.5; x += 1.0) lineMark(S, 'markings', x, zl, x + 0.5, zl + (Math.round((x - a) / 1.0) % 2 ? -0.22 : 0.22), 0.1, yR);
-  for (const [x, z] of [[zx0 - 0.4, 10.15], [zx1 + 0.4, 10.15], [zx0 - 0.4, 17.65], [zx1 + 0.4, 17.65]]) { putX('belisha', x, Y_PAVE, z, 0); putX('belishaGlobe', x, Y_PAVE, z, 0); }
-  surf(S, 'tactile', rectP(zx0 - 0.2, zx1 + 0.2, 9.2, 10.43), Y_PAVE + 0.012);
-  surf(S, 'tactile', rectP(zx0 - 0.2, zx1 + 0.2, 17.42, 18.3), 0.07); // behind the dropped kerb, not over it
-  // kerb along the verge side of the lane, dropped at the crossing
-  S.g('kerb').box(LANE_ENDS.eX, zx0 - 0.2, 0, 0.14, 17.2, 17.42); S.g('kerb').box(zx1 + 0.2, LANE_ENDS.wX, 0, 0.14, 17.2, 17.42);
-  S.g('kerb').box(zx0 - 0.2, zx1 + 0.2, 0, 0.06, 17.2, 17.42); // dropped kerb: 2 cm proud of the verge so the two never share a plane
+  // ---- kerb along the verge side of the lane, dropped at the crossing to the pedestrian gate ----
+  const [zx0, zx1] = CROSS_X;
+  surf(S, 'tactile', rectP(zx0, zx1, 17.42, 18.3), 0.112); // behind the dropped kerb, on top of the path
+  S.g('kerb').box(LANE_ENDS.eX, zx0, 0, 0.14, 17.2, 17.42); S.g('kerb').box(zx1, LANE_ENDS.wX, 0, 0.14, 17.2, 17.42);
+  S.g('kerb').box(zx0, zx1, 0, 0.11, 17.2, 17.42);
 
-  // ---- accessible set-down bay (car park bays are built with the car park in 40-site.js) ----
-  // accessible set-down bay on the lane by the staff and SEN entrance
-  lineMark(S, 'markings', 75.5, 11.0, 81.5, 11.0, 0.1, yR); lineMark(S, 'markings', 75.5, 13.3, 81.5, 13.3, 0.1, yR);
-  for (const x of [75.5, 81.5]) lineMark(S, 'markings', x, 11.0, x, 13.3, 0.1, yR);
-  flatDecal(baySymbolCell('wc'), 78.5, yR + 0.002, 12.15, -Math.PI / 2, 1.3, 1.3);
   // speed ramps on the car park road and the lane
   putX('speedRamp', 104.4, Y_ROAD, -1.0, Math.PI / 2, null, [1, 1, 1.15]); // across the car park road (traffic runs along z)
   putX('speedRamp', 4.5, Y_ROAD, 13.95, 0, null, [1, 1, 1.05]);           // across the set-down lane (traffic runs along x)
@@ -121,7 +111,7 @@ function buildSiteDetail() {
   // courtyard benches facing the sculpture garden (outdoor learning)
   for (const [x, z] of [[50.6, -9.4], [72.6, -15.2], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
   for (const [x, z] of [[66.2, -9.6], [70.4, -13.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
-  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [60.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
+  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
   for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2]]) { const yb = x < -3 ? 0.06 : Y_PAVE; putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
@@ -131,7 +121,8 @@ function buildSiteDetail() {
   [[38.3, 'ireland'], [40.1, 'green'], [41.9, 'school']].forEach(([x, k]) => { putX('flagpole', x, Y_PAVE, 9.35, 0); flagAt(x, 9.35, Y_PAVE + 8.0, flagCell(k), Math.PI + 0.35, R); });
 
   // ---- signs: school name at the road, assembly points, notice board, fingerpost, Slí na Sláinte, orienteering ----
-  for (const x of [50.6, 93.2]) { putX('postSign', x, 0.04, 19.15, -Math.PI / 2, null, [1, 1, 2.67]); signQuad(schoolSignCell(), x, 1.65, 19.15 + 0.002, -Math.PI / 2, 2.36, 0.84, 'sign', 0, true); }
+  signQuad(schoolSignCell(), 50.6, 0.46, 19.41, -Math.PI / 2, 2.1, 0.75, 'sign', 0, true); // on the road face of the boundary wall
+  for (const x of [93.2]) { putX('postSign', x, 0.04, 19.15, -Math.PI / 2, null, [1, 1, 2.67]); signQuad(schoolSignCell(), x, 1.65, 19.15 + 0.002, -Math.PI / 2, 2.36, 0.84, 'sign', 0, true); }
   for (const [x, y, z, rot] of [[26.8, Y_PAVE, 8.9, -Math.PI / 2], [40.0, Y_PITCH + 0.03, -62.3, -Math.PI / 2]]) { putX('postSign', x, y, z, rot); signQuad(assemblyCell(), x, y + 1.65, z + 0.002, rot, 0.76, 0.87, 'sign', 0, true); }
   putX('noticeBoardX', 49.6, Y_PAVE, 9.7, -Math.PI / 2); signQuad(noticeCell(), 49.6, Y_PAVE + 1.5, 9.72, -Math.PI / 2, 1.14, 0.88, 'sign', 0, true);
   { // fingerpost pointing at the real destinations

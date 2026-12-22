@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const Y_PAVE = 0.1, Y_ROAD = 0.03, Y_PITCH = -1.45;
 const PAVE_RECTS = [[14.75, 37.3, -12.85, 10.45], [37.3, 39.2, -12.85, -6.85], [8.1, 14.75, -4.2, 10.45], [37.3, 45.2, 4.5, 10.45],
-  [45.2, 73.0, 3.46, 10.45], [73.0, 84.0, 6.9, 10.45], [82.3, 95, -9.6, 2.7], [95, 100.8, -2.75, 2.7], [47.9, 74.3, -28.6, -6.7], [86.2, 96.4, -44.5, -35], [96.4, 98.4, -44.6, -40.2], [53.8, 58.2, 17.2, 20.6]];
+  [45.2, 73.0, 3.46, 10.45], [73.0, 75.4, 6.9, 10.45], [75.4, 84.0, 6.9, 9.85], [82.3, 95, -9.6, 2.7], [95, 100.8, -2.75, 2.7], [47.9, 74.3, -28.6, -6.7], [86.2, 96.4, -44.5, -35], [96.4, 98.4, -44.6, -40.2], [73.3, 74.8, 17.2, 20.6]];
 const rectP = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 function polyCircle(cx, cz, r, seg = 40, zMax = Infinity) {
   const pts = [];
@@ -60,7 +60,7 @@ const LANE_ENDS = (() => {
     eIslandPoly: joinPts(eIsland, [[eX, ZR]]), wIslandPoly: joinPts(wIsland, [[wX, ZR]]),
     // paving round the outside of the east bulb (shared path to the R336) joined to the plaza corner
     ePave: joinPts(eOuter, [[8.1, Z0], [8.1, 0.2], [-3.0, 0.2]], arcXZ(-10, 13.3, 14.6, 13.5, 296, 175, 40), bez3([-24.54, 14.48], [-24.3, 16.97], [-27.5, ZR], [-30.5, ZR], 10)),
-    wPave: joinPts([[84, Z0], [84, 2.7], [98, 2.7], [98, -1.8], [100.8, -1.8], [100.8, 2.0]], wBend.slice().reverse()),
+    wPave: joinPts([[85.1, 9.85], [84, 9.85], [84, 2.7], [98, 2.7], [98, -1.8], [100.8, -1.8], [100.8, 2.0]], wBend.slice().reverse(), [[86.5, Z0]]),
   };
   L.hard = [L.eRoad, L.wRoad, rectP(6.5, 92, Z0, Z1), L.ePave, L.wPave];
   return L;
@@ -272,9 +272,7 @@ function buildSiteWorks() {
   groundStrip(S, 'paving', SOUTH_TERRACE, 3.0, 0.05); // south terrace, on the falling ground (was flat 20 m panels the ground poked through)
   // west service yard: drawn from PAVE_RECTS, which stops it at the car-park kerb
   surf(S, 'pathConcrete', rectP(-4.4, -0.5, -45.5, 1.6), 0.06);       // east footpath (brushed concrete), up to the path round the turning head
-  // kerb between plaza and set-down lane
   const LE = LANE_ENDS;
-  S.g('kerb').box(6.5, 92, 0, 0.16, 10.45, 10.7);
   // set-down lane, its half-roundabout ends and the car park (asphalt)
   surf(S, 'asphalt', rectP(6.5, 92, LE.Z0, LE.Z1), Y_ROAD);
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
@@ -289,40 +287,18 @@ function buildSiteWorks() {
   for (const [pts, d] of [[LE.eIsland, -0.1], [LE.wIsland, -0.1], [LE.eOuter, 0.1], [LE.wBend, 0.1], [LE.wRound, 0.1]]) kerbBand(S, offsetPts(pts, d), 0.2, 0.14);
   for (const list of [TREE_SITE, TREE_CTX]) for (let i = list.length - 1; i >= 0; i--) if (onHard(list[i].x, list[i].z, 1.2)) TREE_LOG.push(['drop', list.splice(i, 1)[0]]);
   for (const h of [LE.eHead, LE.wHead]) { tree(TREE_SITE, h.c[0] + 1.0, h.c[1] + 0.8, 1.25); tree(TREE_SITE, h.c[0] - 1.6, h.c[1] - 1.1, 0.9); }
-  // lane markings: set-down bays, bus stop box, give-way and direction arrows
-  for (let x = 6; x < 50; x += 6.5) lineMark(S, 'markings', x, 11.0, x, 13.3, 0.1, Y_ROAD + 0.012);
-  lineMark(S, 'markings', 6, 13.3, 49, 13.3, 0.1, Y_ROAD + 0.012);
-  for (const [a, b] of [[59.5, 74]]) {
-    lineMark(S, 'yellowPaint', a, 11.0, b, 11.0, 0.15, Y_ROAD + 0.012);
-    lineMark(S, 'yellowPaint', a, 13.6, b, 13.6, 0.15, Y_ROAD + 0.012);
-    lineMark(S, 'yellowPaint', a, 11.0, a, 13.6, 0.15, Y_ROAD + 0.012);
-    lineMark(S, 'yellowPaint', b, 11.0, b, 13.6, 0.15, Y_ROAD + 0.012);
-  }
-  for (let x = 2; x < 98; x += 14) { // one-way arrows pointing west (+x)
-    lineMark(S, 'markings', x, 15.3, x + 3, 15.3, 0.18, Y_ROAD + 0.012);
-    lineMark(S, 'markings', x + 3, 15.3, x + 2.2, 14.8, 0.15, Y_ROAD + 0.012);
-    lineMark(S, 'markings', x + 3, 15.3, x + 2.2, 15.8, 0.15, Y_ROAD + 0.012);
+  buildSetDown(S);
+  for (let x = 2; x < 98; x += 14) { // one-way arrows pointing west (+x); one moved clear of the crossing
+    const a = x === 72 ? 66.5 : x;
+    lineMark(S, 'markings', a, 15.3, a + 3, 15.3, 0.18, Y_ROAD + 0.012);
+    lineMark(S, 'markings', a + 3, 15.3, a + 2.2, 14.8, 0.15, Y_ROAD + 0.012);
+    lineMark(S, 'markings', a + 3, 15.3, a + 2.2, 15.8, 0.15, Y_ROAD + 0.012);
   }
   buildCarPark(S);
 
   // verge between lane and R336: grass, hedge, granite boundary wall with the old gate piers
   surf(S, 'grass', rectP(LE.eX, LE.wX, LE.Z1, LE.ZR), 0.04);
-  wallLine(S, 'hedge', [[-5.0, 17.9], [52.5, 17.9]], 1.05, 0.9, 0);
-  wallLine(S, 'hedge', [[59.5, 17.9], [101.5, 17.9]], 1.05, 0.9, 0);
-  wallLine(S, 'granite', [[-8.0, 20.2], [53.6, 20.2]], 0.9, 0.5, 0);
-  wallLine(S, 'granite', [[58.4, 20.2], [104.5, 20.2]], 0.9, 0.5, 0);
-  S.g('granite').box(52.9, 53.8, 0, 1.9, 19.8, 20.6); S.g('granite').box(58.2, 59.1, 0, 1.9, 19.8, 20.6);
-  S.g('granite').box(52.875, 53.825, 1.9, 2.05, 19.775, 20.625); S.g('granite').box(58.175, 59.125, 1.9, 2.05, 19.775, 20.625); // caps overhang the piers by 2.5 cm
-  { // wrought iron arch over the old pedestrian gate
-    const g = S.g('steel');
-    for (let i = 0; i < 14; i++) {
-      const a0 = Math.PI * (i / 14), a1 = Math.PI * ((i + 1) / 14);
-      const x0 = 56 + Math.cos(a0) * 2.4, y0 = 2.06 + Math.sin(a0) * 0.9, x1 = 56 + Math.cos(a1) * 2.4, y1 = 2.06 + Math.sin(a1) * 0.9;
-      g.box(Math.min(x0, x1) - 0.03, Math.max(x0, x1) + 0.03, Math.min(y0, y1) - 0.03, Math.max(y0, y1) + 0.03, 20.16, 20.24);
-    }
-  }
-  surf(S, 'paving', rectP(53.8, 58.2, 17.2, 20.6), Y_PAVE);  // path through verge
-
+  buildRoadWall(S);
   // New entrance railings and gates (grid 04-06)
   for (const [a, b] of [[16.7, 22.4], [26.2, 30.0], [33.9, 37.3]]) {
     fenceLine(S, [[a, 2.9], [b, 2.9]], 1.5, 0.15, false);
@@ -458,6 +434,57 @@ function buildSiteWorks() {
   S.build();
 }
 const CAR_PARK_BAYS = [];
+
+// ---- set-down lane (site layout plan 1010): 10 spaces along the school side, one accessible, one with a charger ----
+const SET_DOWN = [10.25, 16.1, 21.9, 27.7, 33.5, 39.3, 45.1, 50.9, 56.7, 62.5]; // bay lines of the nine ordinary spaces (the last has the charger)
+const CROSS_X = [73.3, 74.8]; // the path across the lane to the old pedestrian gate
+function buildSetDown(S) {
+  const yL = Y_ROAD + 0.012, line = (x0, z0, x1, z1) => lineMark(S, 'markings', x0, z0, x1, z1, 0.1, yL);
+  for (const x of SET_DOWN) line(x, 10.72, x, 13.1);
+  line(SET_DOWN[0], 13.1, SET_DOWN[9], 13.1);
+  // kerb: straight along the bays, out to the lane edge as a build-out at the crossing, back in for the accessible space
+  kerbBand(S, [[6.5, 10.575], [62.8, 10.575], [64.9, 12.975], [CROSS_X[0], 12.975]], 0.25, 0.16, 0);
+  kerbBand(S, [[CROSS_X[0], 12.975], [CROSS_X[1], 12.975]], 0.25, 0.11, 0); // dropped at the crossing
+  kerbBand(S, [[CROSS_X[1], 12.975], [75.4, 12.975], [77.7, 9.975], [85.1, 9.975], [86.5, 10.575], [92, 10.575]], 0.25, 0.16, 0);
+  surf(S, 'paving', [[62.8, 10.45], [64.9, 12.86], [75.4, 12.86], [77.25, 10.45]], Y_PAVE);
+  surf(S, 'asphalt', [[75.4, 10.72], [77.7, 10.05], [85.1, 10.05], [86.5, 10.72]], Y_ROAD);
+  // accessible space with tactile kerb ramps at both ends
+  line(78.1, 10.12, 78.1, 13.1); line(85.05, 10.12, 85.05, 13.1); line(78.1, 13.1, 85.05, 13.1);
+  surf(S, 'tactile', [[75.6, 12.6], [77.55, 10.15], [78.0, 10.15], [76.3, 12.6]], Y_PAVE + 0.004);
+  surf(S, 'tactile', rectP(85.2, 86.1, 9.0, 9.8), Y_PAVE + 0.012);
+  // crossing: two dashed lines over the lane, blister paving each side
+  for (const x of CROSS_X) for (let z = 13.25; z < 17.0; z += 0.8) line(x, z, x, z + 0.45);
+  surf(S, 'tactile', rectP(CROSS_X[0], CROSS_X[1], 12.2, 12.82), Y_PAVE + 0.012);
+  // symbols, the charger at the last ordinary space, and the signs on the kerb
+  const wc = baySymbolCell('wc'), ev = baySymbolCell('ev');
+  flatDecal(wc, 81.6, yL + 0.002, 11.7, -Math.PI / 2, 1.3, 1.3);
+  flatDecal(ev, 59.6, yL + 0.002, 11.9, -Math.PI / 2, 1.3, 1.3);
+  S.g('white').box(59.45, 59.75, Y_PAVE, 1.5, 9.95, 10.3);
+  S.g('esbGreen').box(59.49, 59.71, 0.95, 1.35, 9.93, 10.32);
+  S.g('steel').box(81.56, 81.64, Y_PAVE, 2.05, 9.5, 9.58);
+  signQuad(wc, 81.6, 1.8, 9.585, -Math.PI / 2, 0.55, 0.55, 'sign', 0, true); signQuad(wc, 81.6, 1.8, 9.495, Math.PI / 2, 0.55, 0.55, 'sign', 0, true);
+}
+// ---- roadside boundary (front elevation 2000): low granite wall, a railed gate at the main entrance, the old pedestrian gate ----
+function buildRoadWall(S) {
+  surf(S, 'grass', rectP(LANE_ENDS.eX, LANE_ENDS.wX, LANE_ENDS.Z1, LANE_ENDS.ZR), 0.04); // verge between lane and R336
+  wallLine(S, 'hedge', [[-5.0, 17.95], [CROSS_X[0] - 0.1, 17.95]], 1.0, 0.75, 0);
+  wallLine(S, 'hedge', [[CROSS_X[1] + 0.1, 17.95], [101.5, 17.95]], 1.0, 0.75, 0);
+  for (const [a, b] of [[21.7, 28.4], [34.2, 72.7], [75.4, 82.2]]) wallLine(S, 'granite', [[a, 19.15], [b, 19.15]], 0.9, 0.5, 0);
+  const pier = (x0, x1, h) => { S.g('granite').box(x0, x1, 0, h, 18.82, 19.48); S.g('granite').box(x0 - 0.025, x1 + 0.025, h, h + 0.15, 18.795, 19.505); };
+  pier(28.0, 28.66, 1.35); pier(33.94, 34.6, 1.35);
+  { const g = S.g('steel'); for (let x = 28.75; x <= 33.9; x += 0.17) g.box(x - 0.015, x + 0.015, 0.1, 1.15, 19.13, 19.17); for (const y of [0.22, 1.05]) g.box(28.66, 33.94, y - 0.03, y + 0.03, 19.12, 19.18); g.box(31.27, 31.33, 0.05, 1.2, 19.11, 19.19); }
+  pier(CROSS_X[0] - 0.66, CROSS_X[0], 1.9); pier(CROSS_X[1], CROSS_X[1] + 0.66, 1.9);
+  { // wrought iron arch over the old pedestrian gate
+    const g = S.g('steel'), xm = (CROSS_X[0] + CROSS_X[1]) / 2, r = (CROSS_X[1] - CROSS_X[0]) / 2 + 0.3;
+    const P = (a, q, z) => V3(xm + Math.cos(a) * q, 2.06 + Math.sin(a) * (q - r + 0.7), z), A = 19.12, B = 19.18;
+    for (let i = 0; i < 18; i++) { // a flat iron band: front, back, top and underside
+      const a = Math.PI * (i / 18), b = Math.PI * ((i + 1) / 18), m = (a + b) / 2, ctr = P(m, r, 19.15);
+      for (const q of [[P(a, r - 0.03, A), P(b, r - 0.03, A), P(b, r + 0.03, A), P(a, r + 0.03, A)], [P(a, r - 0.03, B), P(b, r - 0.03, B), P(b, r + 0.03, B), P(a, r + 0.03, B)],
+        [P(a, r + 0.03, A), P(b, r + 0.03, A), P(b, r + 0.03, B), P(a, r + 0.03, B)], [P(a, r - 0.03, A), P(b, r - 0.03, A), P(b, r - 0.03, B), P(a, r - 0.03, B)]]) g.face(q, undefined, ctr);
+    }
+  }
+  surf(S, 'paving', rectP(CROSS_X[0], CROSS_X[1], 17.2, 20.6), Y_PAVE);  // path through verge
+}
 
 // ---- staff car park (site layout plan 1010, landscape plan 1020): 35 spaces, two of them accessible ----
 // Rows as drawn: `a` = first bay line at the aisle edge, `d` = along the row, `n` = into the bay; bays 4.8 deep.
