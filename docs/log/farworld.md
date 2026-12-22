@@ -23,3 +23,25 @@
 - What should show from the roof (from the land model, eye 14 m above the floor): Burren 0.4-0.96° high at 123-165° (12-30 km), Cliffs of Moher 0.08-0.22° at
   177-186°, Inis Oírr at 204°, Inis Meáin 216-219°, Inis Mór 225-249°. To the north the local bog hills (70-145 m, 2-8 km off) hide nearly everything: only the
   tops of the Bens (318°, 0.69°) and the Maumturks (330°, 0.96°, 31 km) rise above them.
+
+## What was built
+
+- `src/25-haze.js`: one haze for near and far (`VISIBILITY` 95 km, thinning upwards); replaces three's fog. `src/30-world.js`: sky, sun and time of day by true
+  north. `src/31-far.js`: land, sea and lakes outside the detailed square, the two passes, `farY`, `farTint`. `src/32-far-villages.js`: roads, houses, night lights.
+- Drawing: inside the square the school uses 90 % of the depth range and the far scene the rest, drawn between the solid and the see-through things of the
+  school, so windows and glass show the far land. Outside the square both share one depth range. Beyond 24 km (12 km on touch) the school is left out.
+- Land: one instanced draw call, 640 triangles per patch, at most 240 patches (110 on touch), sliding into the coarser level, so nothing pops.
+- Coast: the shore line comes from the distance map per pixel; patches move their vertices onto it. The 80 m height map smears cliffs over 150 m, so where the
+  open Atlantic reaches the shore (exposure 0.2-0.45 and more) and the ground is high right behind it, the cliff top is carried out to the shore line and stands
+  upright. Exposure at real cliffs 0.62-1.0 (Moher, Aran, Cleggan Head), at sheltered steep shores 0-0.13 (Leitir Fraic, Killary, Kylemore, Ros an Mhíl).
+- Colours: the satellite pictures get the same brightening as the detailed square (`grade`, copied from paintLand in 59-land.js: change both together). In the
+  first 420 m outside the square my land takes over the painted colours along its edge (`TEX.land`), if that texture exists.
+- Without 59-land.js the old 3.1 km ground stays, my land runs on up to its edge, and the old sea plane is trimmed to it.
+- Houses: 60,000 from the map as small gabled boxes within about 6 km (3,000 at most, 1,200 on touch), as dots beyond, as lights at night. Position, size and
+  direction are from the map; eaves height, colours and which windows are lit are made up.
+
+## Checked
+
+- Sun against the NOAA formulas for 15 September: height within 0.5°, direction within 0.4° at 8, 13, 15 and 20 h. Compass shows the true bearing (277, 280, 120
+  and 20° looked at, same shown).
+- Same tone in the three pictures: near_tint and img_mid differ by 1-6 of 255 on average round the edge; the step seen before came from the brightening alone.

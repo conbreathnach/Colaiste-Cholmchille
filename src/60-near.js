@@ -12,10 +12,12 @@ function nearMaterial() {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
-      attribute vec4 aC, aX; uniform vec3 uGain[ ${NLN} ]; varying vec3 vTint, vUvL; varying float vGlow;`).replace('#include <begin_vertex>', `#include <begin_vertex>
-      vTint = pow( aC.rgb, vec3( 2.2 ) ) * uGain[ int( aX.x + 0.5 ) ]; vUvL = vec3( uv, aX.x ); vGlow = aX.z / 255.0;`).replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z -= aX.y * 1.0e-6 * gl_Position.w;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uArr; uniform float uLit; uniform vec3 uSkyC; varying vec3 vTint, vUvL; varying float vGlow;').replace('#include <map_fragment>', `
-      vec4 tx = texture( uArr, vec3( vUvL.xy, floor( vUvL.z + 0.5 ) ) );
+      attribute vec4 aC, aX; uniform vec3 uGain[ ${NLN} ]; varying vec3 vTint, vUvL, vLp, vLn; varying float vGlow;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      vTint = pow( aC.rgb, vec3( 2.2 ) ) * uGain[ int( aX.x + 0.5 ) ]; vUvL = vec3( uv, aX.x ); vGlow = aX.z / 255.0; vLp = position / 1.5; vLn = normal;`).replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z -= aX.y * 1.0e-6 * gl_Position.w;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nprecision highp sampler2DArray; uniform sampler2DArray uArr; uniform float uLit; uniform vec3 uSkyC; varying vec3 vTint, vUvL, vLp, vLn; varying float vGlow;').replace('#include <map_fragment>', `
+      vec3 an = abs( vLn ), px = dFdx( vLp ), py = dFdy( vLp ); vec2 qx = dFdx( vUvL.xy ), qy = dFdy( vUvL.xy ), quv = vUvL.xy;
+      if ( abs( vUvL.z - ${NL.leaf}.0 ) < 0.5 ) { if ( an.y > an.x && an.y > an.z ) { quv = vLp.xz; qx = px.xz; qy = py.xz; } else if ( an.x > an.z ) { quv = vLp.zy; qx = px.zy; qy = py.zy; } else { quv = vLp.xy; qx = px.xy; qy = py.xy; } } // leaves: laid on along the axis they face
+      vec4 tx = textureGrad( uArr, vec3( quv, floor( vUvL.z + 0.5 ) ), qx, qy );
       diffuseColor.rgb = vTint * tx.rgb;
       float pane = vUvL.z > 10.5 && vUvL.z < 12.5 ? 1.0 - tx.a : 0.0;
       if ( pane > 0.0 ) { // glass: dark inside by day with some sky on it, warm light in some rooms after dusk
@@ -104,10 +106,11 @@ function* nearTextures() {
 const _hexC = new Map();
 const rgbOf = (c) => { if (typeof c !== 'string') return c; let v = _hexC.get(c); if (!v) { const n = parseInt(c.slice(1), 16); v = [n >> 16, (n >> 8) & 255, n & 255]; _hexC.set(c, v); } return v; };
 class MB {
-  constructor(cap = 6000) { this.cap = cap; this.nv = 0; this.ni = 0; this.P = new Float32Array(cap * 3); this.N = new Int8Array(cap * 4); this.U = new Float32Array(cap * 2); this.C = new Uint8Array(cap * 4); this.X = new Uint8Array(cap * 4); this.I = new Uint32Array(cap * 2); this.r = this.g = this.b = 255; this.l = 0; this.bias = 0; this.glow = 0; }
+  constructor(cap = 6000) { this.cap = cap; this.nv = 0; this.ni = 0; this.P = new Float32Array(cap * 3); this.N = new Int8Array(cap * 4); this.U = new Float32Array(cap * 2); this.C = new Uint8Array(cap * 4); this.X = new Uint8Array(cap * 4); this.I = new Uint32Array(cap * 2); this.r = this.g = this.b = 255; this.l = 0; this.bias = 0; this.glow = 0; this.casts = 1; this.K = new Uint8Array(cap); } // casts: whether what follows throws a shadow (one flag per triangle in K)
   room(v, i) {
     if (this.nv + v > this.cap) { this.cap = Math.max(this.cap * 2, this.nv + v); for (const [k, s, T] of [['P', 3, Float32Array], ['N', 4, Int8Array], ['U', 2, Float32Array], ['C', 4, Uint8Array], ['X', 4, Uint8Array]]) { const a = new T(this.cap * s); a.set(this[k]); this[k] = a; } }
     if (this.ni + i > this.I.length) { const a = new Uint32Array(Math.max(this.I.length * 2, this.ni + i)); a.set(this.I); this.I = a; }
+    if (this.K.length < this.I.length / 3) { const a = new Uint8Array(Math.ceil(this.I.length / 3)); a.set(this.K); this.K = a; }
   }
   set(col, layer = 0, bias = 0, glow = 0) { const c = rgbOf(col); this.r = c[0]; this.g = c[1]; this.b = c[2]; this.l = layer; this.bias = bias; this.glow = glow; return this; }
   v(x, y, z, nx, ny, nz, u, w) {
@@ -115,11 +118,11 @@ class MB {
     this.P[a] = x; this.P[a + 1] = y; this.P[a + 2] = z; this.N[q] = nx * 127; this.N[q + 1] = ny * 127; this.N[q + 2] = nz * 127; this.U[k * 2] = u; this.U[k * 2 + 1] = w;
     this.C[q] = this.r; this.C[q + 1] = this.g; this.C[q + 2] = this.b; this.C[q + 3] = 255; this.X[q] = this.l; this.X[q + 1] = this.bias; this.X[q + 2] = this.glow; return k;
   }
-  tri(a, b, c) { if (this.ni + 3 > this.I.length) this.room(0, 3000); const I = this.I; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
+  tri(a, b, c) { if (this.ni + 3 > this.I.length) this.room(0, 3000); const I = this.I; this.K[this.ni / 3] = this.casts; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   // flat polygon from points [x, y, z] in order (seen from the front counter-clockwise); s: metres per texture tile
   face(pts, s = 2) {
-    const [a, b, c] = pts, ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; let nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    let nx = 0, ny = 0, nz = 0; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[j], b = pts[i]; nx += (a[1] - b[1]) * (a[2] + b[2] - 2 * pts[0][2]); ny += (a[2] - b[2]) * (a[0] + b[0] - 2 * pts[0][0]); nz += (a[0] - b[0]) * (a[1] + b[1] - 2 * pts[0][1]); } const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; // over all edges: two points of a hip can fall together
     // texture axes: level along the face and up it
     const h = Math.hypot(nx, nz), tx = h > 0.05 ? nz / h : 1, tz = h > 0.05 ? -nx / h : 0, bx = ny * tz, by = nz * tx - nx * tz, bz = -ny * tx, v0 = this.nv;
     for (const p of pts) this.v(p[0], p[1], p[2], nx, ny, nz, (p[0] * tx + p[2] * tz) / s, (p[0] * bx + p[1] * by + p[2] * bz) / s);
@@ -140,8 +143,10 @@ class MB {
   mesh(name, cast = true) {
     if (!this.ni) return null; const g = new THREE.BufferGeometry(), n = this.nv, at = (A, s, norm) => new THREE.BufferAttribute(A.slice(0, n * s), s, norm);
     g.setAttribute('position', at(this.P, 3)); g.setAttribute('normal', at(this.N, 4, true)); g.setAttribute('uv', at(this.U, 2)); g.setAttribute('aC', at(this.C, 4, true)); g.setAttribute('aX', at(this.X, 4));
+    const T = this.ni / 3; let nc = 0, flat = -1; for (let i = 0; i < T; i++) if (this.K[i]) { nc++; if (flat >= 0) flat = -2; } else if (flat === -1) flat = i;
+    if (flat === -2) { const A = this.I.slice(0, this.ni); let a = 0, b = nc * 3; for (let i = 0; i < T; i++) { const o = this.K[i] ? a : b; this.I[o] = A[i * 3]; this.I[o + 1] = A[i * 3 + 1]; this.I[o + 2] = A[i * 3 + 2]; if (this.K[i]) a += 3; else b += 3; } } // what throws shadows comes first
     g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(this.I.subarray(0, this.ni)) : this.I.slice(0, this.ni), 1)); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, MAT.near); m.name = name; m.castShadow = cast; m.receiveShadow = true; return m;
+    const m = new THREE.Mesh(g, MAT.near); m.name = name; m.castShadow = cast && nc > 0; m.receiveShadow = true; if (nc < T) { const d = g.drawRange; let k = 0; m.onBeforeShadow = () => { k = d.count; d.count = Math.min(k, nc * 3); }; m.onAfterShadow = () => { d.count = k; }; } return m; // only the first part is drawn into the shadow map
   }
 }
 // colour of the ground at a place (without roads and walls), for verges and grassy banks

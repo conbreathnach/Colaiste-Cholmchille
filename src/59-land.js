@@ -85,6 +85,7 @@ function buildLand(dem, water, px) {
     }
   };
   for (const [i, b] of NV.builds.entries()) if (!NV.school.has(i)) plot(b.p, null, 3, 11, 0.9);
+  for (const p of NV.parking) if (!inPoly(p[0][0], p[0][1], SCHOOL_PLOT)) plot(p, null, 3, 11, 1);
   for (const f of NEAR_FLATTEN) plot(f.poly, f.y ?? null, 1, f.blend ?? 15, 1);
   // into the school's own levels
   for (let j = Math.floor((SITE_RECT[2] - SITE_BLEND - Z0) / D); j <= Math.ceil((SITE_RECT[3] + SITE_BLEND - Z0) / D); j++) for (let i = Math.floor((SITE_RECT[0] - SITE_BLEND - X0) / D); i <= Math.ceil((SITE_RECT[1] + SITE_BLEND - X0) / D); i++) {
@@ -170,6 +171,7 @@ function prepStreams() {
   });
   LAND.fs = segs; LAND.fh = new Float32Array(LAND.nf * 25).fill(NaN);
   LAND.fc = new Int32Array(LAND.nf); for (let q = 0; q < C * C; q++) if (fine[q] >= 0) LAND.fc[fine[q]] = q;
+  findCrossings();
 }
 function channel(S, x, z) { // [half width at the top of the banks, depth, half width of the bed]
   if (!S.big && x > 95 && x < 170 && z > -170 && z < 130) { const k = 1 - Math.max(smoothstep(44, 105, z), smoothstep(-126, -165, z)); return [lerp(2.9, 9 - 2.5 * smoothstep(-20, -6, z), k), lerp(0.65, 1.1, k), lerp(0.5, 1.2, k)]; }
@@ -189,8 +191,8 @@ function fineHeights(c) { // offset of the 5 x 5 heights of a split cell, worked
       const st = STREAMS[S[k]], [ax, az] = st.pts[S[k + 1]], [bx, bz] = st.pts[S[k + 1] + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t);
       const [w, dp, bw] = channel(st, x, z); if (d < w) dig = Math.max(dig, dp * (1 - smoothstep(bw, w, d)));
     }
-    if (dig && Math.abs(z - 24.4) <= 5 && x > SITE_RECT[0] && x < SITE_RECT[1]) dig = 0; // the culvert in front of the school
-    else if (dig && road) { const r = roadNear(x, z, 12); if (r && !(z > SITE_RECT[2] && z < SITE_RECT[3] && x < SITE_RECT[1] && x > SITE_RECT[0])) dig *= smoothstep(r.hw + 1.0, r.hw + 2.6, r.d); }
+    if (dig && Math.abs(z - 24.4) <= 4.7 && x > SITE_RECT[0] && x < SITE_RECT[1]) dig = 0; // the culvert in front of the school
+    else if (dig && road && !crossingAt(x, z)) { const r = roadNear(x, z, 12); if (r && !(z > SITE_RECT[2] && z < SITE_RECT[3] && x < SITE_RECT[1] && x > SITE_RECT[0])) dig *= smoothstep(r.hw + 1.0, r.hw + 2.6, r.d); }
     f[o + b * 5 + a] = latticeY(x, z) - dig;
   }
   return o;
@@ -419,7 +421,7 @@ function buildNearWater() {
     let prev = -1;
     P.forEach(([x, z], i) => {
       const road = roadNear(x, z, 9), site = x > 95 && x < 150 && z < 42 && z > -126; // the stretch on the site has its own water (40-site.js)
-      if (!inNear(x, z) || site || (road && road.d < road.hw + 0.7) || lake(x, z) || bed[i] < SEA_Y + 0.4) { prev = -1; return; }
+      if (!inNear(x, z) || site || (road && road.d < road.hw + 0.7 && !crossingAt(x, z)) || lake(x, z) || bed[i] < SEA_Y + 0.4) { prev = -1; return; }
       const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, [, dp, bw] = channel(st, x, z), hw = bw * 1.55 + 0.35, y = Math.max(lev[i], bed[i] - 0.1) - dp + (st.big ? 0.4 : dp > 1 ? 0.45 : 0.2);
       const v = vert(x + nx * hw, y, z + nz * hw); vert(x - nx * hw, y, z - nz * hw);
       if (prev >= 0) idx.push(prev, v, prev + 1, prev + 1, v, v + 1);

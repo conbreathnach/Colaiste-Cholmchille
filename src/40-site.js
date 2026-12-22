@@ -211,11 +211,9 @@ function buildCommon() {
   for (let x = -60; x < 160; x += 9) lineMark(P, 'markings', x, 24.4, x + 3, 24.4, 0.12, Y_ROAD + 0.012);
   lineMark(P, 'yellowPaint', -60, 21.0, 160, 21.0, 0.12, Y_ROAD + 0.012);
   lineMark(P, 'yellowPaint', -60, 27.8, 160, 27.8, 0.12, Y_ROAD + 0.012);
-  // grass verges each side
-  surf(P, 'grass', rectP(...OWN_ROAD, 28.2, 30.2), 0.02);
-  // stream culvert parapets
-  P.g('concrete').box(124.0, 131.5, 0, 0.9, 19.6, 20.2);
-  P.g('concrete').box(124.0, 131.5, 0, 0.9, 28.6, 29.2);
+  // stream culvert parapets, down to the bed of the stream (its openings: 61-roads.js)
+  P.g('concrete').box(124.0, 131.5, -1.6, 0.9, 19.6, 20.2);
+  P.g('concrete').box(124.0, 131.5, -1.6, 0.9, 28.6, 29.2);
   P.build();
 
   // Grass playing pitch (retained) + goals
@@ -253,7 +251,7 @@ function buildCommon() {
     for (let k = 0; k < n; k++) sp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
   }
   sp.push(STREAM[STREAM.length - 1]);
-  const north = sp.filter((p) => p[1] > 30), south = sp.filter((p) => p[1] < 19);
+  const north = [...sp.filter((p) => p[1] > 30), [127.1, 29.22]], south = [[127.6, 19.58], ...sp.filter((p) => p[1] < 19)]; // up to the culvert's walls
   for (const seg of [north, south]) strip(st, 'water', seg, 2.6, (x, z) => Math.max(groundHeight(x, z) + 0.45, SEA_LEVEL + 0.05));
   strip(st, 'water', [[-33.8, 19.2], [-22.3, -8.9], [-10.3, -43.1], [-6.9, -54.6], [-4.3, -70], [0.4, -104], [2, -140]], 1.0, (x, z) => groundHeight(x, z) + 0.06); // boundary ditch
   st.g('concrete').box(-34.6, -33.0, -0.35, 0.45, 19.25, 19.6); // its headwall where it goes under the R336
@@ -333,7 +331,7 @@ function buildSiteWorks() {
   }
   // bus shelter
   { // glazed bus shelter at the bus set-down
-    const g = S.g('steel'); const x0 = 63, x1 = 69, z0 = 8.4, z1 = 9.9;
+    const g = S.g('steel'); const x0 = 62.3, x1 = 67.2, z0 = 8.4, z1 = 9.9;   // clear of the tree pit and of the curved steps
     for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.6, z - 0.05, z + 0.05);
     g.box(x0 - 0.2, x1 + 0.2, 2.5, 2.62, z0 - 0.3, z1 + 0.2);
     S.g('shelterGlass').face([V3(x0, 0.2, z0), V3(x1, 0.2, z0), V3(x1, 2.4, z0), V3(x0, 2.4, z0)], 1, V3(66, 1, 12));
@@ -446,6 +444,7 @@ function buildSetDown(S) {
   kerbBand(S, [[CROSS_X[0], 12.975], [CROSS_X[1], 12.975]], 0.25, 0.11, 0); // dropped at the crossing
   kerbBand(S, [[CROSS_X[1], 12.975], [75.4, 12.975], [77.7, 9.975], [85.1, 9.975], [86.5, 10.575], [92, 10.575]], 0.25, 0.16, 0);
   surf(S, 'paving', [[62.8, 10.45], [64.9, 12.86], [75.4, 12.86], [77.25, 10.45]], Y_PAVE);
+  surf(S, 'paving', [[75.4, 9.85], [75.4, 10.45], [77.25, 10.45], [77.7, 9.85]], Y_PAVE);
   surf(S, 'asphalt', [[75.4, 10.72], [77.7, 10.05], [85.1, 10.05], [86.5, 10.72]], Y_ROAD);
   // accessible space with tactile kerb ramps at both ends
   line(78.1, 10.12, 78.1, 13.1); line(85.05, 10.12, 85.05, 13.1); line(78.1, 13.1, 85.05, 13.1);

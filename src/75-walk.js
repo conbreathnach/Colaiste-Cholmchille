@@ -24,7 +24,9 @@ function buildWalkData() {
     const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05)), h = Math.max(0.03, t / 2 - 0.05);
     for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; fill(WK.grids[L.id], [x - h, x + h, z - h, z + h]); }
   }
-  { const g = WK.grids.low = new Uint8Array(nx * nz); for (const r of LOW_COLL) fill(g, r); } // under stairs: only in the way of people at the bottom
+  { const g = WK.grids.low = new Uint8Array(nx * nz); for (const r of [...LOW_COLL, ...LVL.G.collLow || []]) fill(g, r); } // under stairs: only in the way of people at the bottom
+  for (const r of LVL.G.inner || []) if (r[5] === 'panels') fill(WK.grids.G, r); // parked panels of the movable wall
+  for (const st of BLD.stairs) for (const w of st.walls || []) if (w[1] - w[0] < 0.2) fill(WK.grids.G, w); // walls beside the flights
   const f = new Uint8Array(nx * nz);
   for (const p of LVL.G.foot) fill(f, p);
   for (const C of LVL.G.curved) {
@@ -198,6 +200,7 @@ function updateLifts(dt) {
       if (Math.abs(L.target - L.y) <= 0.001) { L.y = L.target; L.moving = false; L.hold = 5; }
     } else L.moving = false;
     L.car.position.y = L.y;
+    if (L.rear) L.rear.visible = Math.abs(L.y - L.def.rear) > 0.04;
   }
 }
 function liftContaining(x, z, y) {

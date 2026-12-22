@@ -114,7 +114,7 @@ function buildSiteDetail() {
   for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
-  for (const [x, z] of [[72.6, 7.4], [76.0, 7.4], [72.6, 9.6], [76.0, 9.6], [-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2]]) { const yb = x < -3 ? 0.06 : Y_PAVE; putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
+  for (const [x, z] of [[-4.15, -3], [-4.15, -22], [-4.15, -30], [-4.15, -38], [100.2, 1.2]]) { const yb = x < -3 ? 0.06 : Y_PAVE; putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
   putX('scooterRack', 7.0, Y_PAVE, 1.6, 0);
 
   // ---- flags at the entrance plaza: the national flag, the Green-Schools flag and the school flag ----
