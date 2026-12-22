@@ -1,10 +1,10 @@
 // ---------------------------------------------------------------------------
 // Terrain, sea, sky, sun
 // ---------------------------------------------------------------------------
-const SEA_LEVEL = -5.5;
-// Aille Stream: runs south along the western boundary to Galway Bay
-const STREAM = [[121, 420], [117, 260], [123, 120], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [123, -80], [119.5, -104],
-  [116, -150], [122, -215], [113, -290], [119, -350], [111, -430], [114, -520]];
+const SEA_LEVEL = SEA_Y;
+// Aille Stream along the western boundary of the school, from just north of the R336 to the south boundary. Its real
+// course beyond that comes with the map data (59-land.js) and joins on at both ends.
+const STREAM = [[126.2, 44], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [123, -80], [119.5, -104], [120.4, -112], [126, -120], [134, -127]];
 function distToPolyline(x, z, pl) {
   let best = 1e9;
   for (let i = 0; i < pl.length - 1; i++) {
@@ -16,12 +16,12 @@ function distToPolyline(x, z, pl) {
   }
   return best;
 }
+// The school site and the road in front of it are drawn exactly as designed; from there the ground runs out into the
+// real land over 80 m
+const SITE_RECT = [-60, 160, -125, 35], SITE_BLEND = 80;
 function siteMaskF(x, z) {
-  const dx = Math.max(-38 - x, 0, x - 132);
-  const dz = Math.max(-110 - z, 0, z - 33);
-  const site = 1 - smoothstep(0, 30, Math.hypot(dx, dz));
-  const road = 1 - smoothstep(8, 26, Math.abs(z - 24.4));
-  return Math.max(site, road);
+  const dx = Math.max(SITE_RECT[0] - x, 0, x - SITE_RECT[1]), dz = Math.max(SITE_RECT[2] - z, 0, z - SITE_RECT[3]);
+  return dx === 0 && dz === 0 ? 1 : 1 - smoothstep(0, SITE_BLEND, Math.hypot(dx, dz));
 }
 function siteHeightF(x, z) {
   let h = 0;
@@ -29,61 +29,55 @@ function siteHeightF(x, z) {
   h -= 1.125 * smoothstep(-46.2, -48.3, z) * southK;
   h -= (1.45 - 1.125 * southK) * smoothstep(-51.5, -55.5, z); // down to the pitch
   if (z < -104) h -= 0.6 * smoothstep(-104, -118, z);
+  if (x > 99.6 && z < -26 && z > -76) { // the access road falls evenly (1 in 19) from the car park to the service road, its banks run out into the ground on both sides
+    const cx = 104.4 - (z + 27.5) * 0.3169, e = Math.max(0, Math.abs(x - cx) * 0.953 - 4), side = x < cx ? clamp(cx - 4.2 - 99.6, 0.1, 6) : 6;
+    if (e < side) { const t = clamp((-27.5 - z) / 28, 0, 1), k = (1 - smoothstep(0, side, e)) * smoothstep(-76, -68, z); h = lerp(h, -1.45 * (t < 0.08 ? t * t * 6.7935 : t > 0.92 ? 1 - (1 - t) * (1 - t) * 6.7935 : (t - 0.04) / 0.92), k); }
+  }
   return h;
 }
-function naturalH(x, z) {
-  let r;
-  if (z >= 0) r = 0.011 * z + 2.2 * (1 - Math.exp(-z / 180));
-  else { const d = -z; r = -1.5 - Math.min(d, 330) * 0.006 - Math.max(0, d - 330) * 0.03; }
-  const nearCoast = smoothstep(-250, -400, z);
-  const amp = 2.3 * (1 - 0.6 * nearCoast);
-  return r + fbm(x * 0.011 + 3.1, z * 0.011 - 1.7, 4) * amp + fbm(x * 0.05, z * 0.05, 2) * 0.4;
-}
-function groundHeight(x, z) {
-  const m = siteMaskF(x, z);
-  let h = m >= 0.999 ? siteHeightF(x, z) : lerp(naturalH(x, z), siteHeightF(x, z), m);
-  // stream channel (not inside the culvert under the road)
+// the designed surface of the site: levels plus the stream channel (not inside the culvert under the road)
+function siteDesignY(x, z) {
+  let h = siteHeightF(x, z);
   if (x > 95 && Math.abs(z - 24.4) > 5) {
     const d = distToPolyline(x, z, STREAM), w = 9 - 2.5 * smoothstep(-20, -6, z); // steeper banks beside the west turning head
     if (d < w) h -= 1.1 * (1 - smoothstep(1.2, w, d));
   }
   return h;
 }
+// ground level: as designed on the site, the drawn land elsewhere in the detailed square, the map beyond it
+function groundHeight(x, z) {
+  if (x >= SITE_RECT[0] && x <= SITE_RECT[1] && z >= SITE_RECT[2] && z <= SITE_RECT[3]) return siteDesignY(x, z);
+  if (inNear(x, z)) return landY(x, z);
+  const y = demY(x, z);
+  return y === y ? y : SEA_Y;
+}
 
-// The terrain mesh is linear between the vertices of its nested grids (1, 2, 4, 8 and 40 m), so on slopes it can sit
-// some centimetres (on the coarse grids, decimetres) off groundHeight. terrainY gives the height of the drawn surface,
-// for things that must stand on it (trees, posts, roads laid on the slope). Filled by buildTerrain.
-const TERRAIN_LV = [];
+// The drawn ground: the site has its own nested grids (8, 4, 2 and 1 m, SITE_GRID), the rest of the detailed square an
+// 8 m lattice (landY in 59-land.js). Both are linear between their vertices, so on slopes the drawn surface can sit some
+// centimetres off groundHeight. terrainY gives the height of the drawn surface, for things that must stand on it.
+const SITE_GRID = [-70, 170, -140, 100];               // two by two blocks of the land's own grid (59-land.js)
+const TERRAIN_LV = [];                                 // { rect, xs, zs, h: Float32Array by row, NaN where a finer grid covers }
 function terrainY(x, z) {
-  const cell = (a, v) => { let lo = 0, hi = a.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= v) lo = m; else hi = m - 1; } return lo; };
   for (let L = TERRAIN_LV.length - 1; L >= 0; L--) {
     const T = TERRAIN_LV[L], R = T.rect;
     if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
-    const i = cell(T.xs, x), j = cell(T.zs, z), x0 = T.xs[i], x1 = T.xs[i + 1], z0 = T.zs[j], z1 = T.zs[j + 1];
-    const ha = T.h.get(x0 + ',' + z0), hb = T.h.get(x1 + ',' + z0), hc = T.h.get(x0 + ',' + z1), hd = T.h.get(x1 + ',' + z1);
-    if (ha === undefined || hb === undefined || hc === undefined || hd === undefined) break;
-    const u = (x - x0) / (x1 - x0), v = (z - z0) / (z1 - z0); // cells are split along the b-c diagonal (u + v = 1)
+    const i = gridCell(T.xs, x), j = gridCell(T.zs, z), k = j * T.xs.length + i, m = k + T.xs.length;
+    const ha = T.h[k], hb = T.h[k + 1], hc = T.h[m], hd = T.h[m + 1];
+    if (ha + hb + hc + hd !== ha + hb + hc + hd) continue;
+    const u = (x - T.xs[i]) / (T.xs[i + 1] - T.xs[i]), v = (z - T.zs[j]) / (T.zs[j + 1] - T.zs[j]); // cells are split along the b-c diagonal (u + v = 1)
     return u + v <= 1 ? ha + u * (hb - ha) + v * (hc - ha) : hd + (1 - u) * (hc - hd) + (1 - v) * (hb - hd);
   }
-  return groundHeight(x, z);
+  return inNear(x, z) ? landY(x, z) : groundHeight(x, z);
 }
-
-function texGroundDetail() {
-  const R = mulberry32(101);
-  const [c, x] = mkCanvas(256, 256);
-  x.fillStyle = '#d9d9d9'; x.fillRect(0, 0, 256, 256);
-  speckle(x, 256, 256, 7000, ['#c4c4c4', '#ececec', '#b8b8b8', '#f4f4f4'], 1, 3, 0.7, R);
-  return toTex(c);
-}
+function gridCell(a, v) { let lo = 0, hi = a.length - 2; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (a[m] <= v) lo = m; else hi = m - 1; } return lo; }
 
 function buildTerrain() {
-  // Nested grids: 1 m around the buildings, 4 m / 2 m over the rest of the site, 8 m out to the fields and 40 m to
-  // the horizon. Each grid's outer edge follows its parent's edge exactly (shared or interpolated vertices), so the
-  // levels join without cracks. About 45k triangles instead of the 108k a single tensor grid needed.
+  // The school's own ground: nested grids, 1 m around the buildings, 2 and 4 m over the rest of the site and the 8 m
+  // lattice of the land round it. Each grid's outer edge follows its parent's edge exactly (shared or interpolated
+  // vertices), so the levels join without cracks. The land beyond is drawn by 59-land.js.
   const LV = [
-    { x: [[-1500, 1600, 40]], z: [[-1500, 1500, 40]], rect: [-1500, 1600, -1500, 1500] },
-    { x: [[-220, 340, 8]], z: [[-500, 220, 8]], rect: [-220, 340, -500, 220] },
-    { x: [[-52, 148, 4]], z: [[-124, -64, 2], [-64, 36, 4]], rect: [-52, 148, -124, 36] },
+    { x: [[-70, 170, 8]], z: [[-140, 100, 8]], rect: SITE_GRID },
+    { x: [[-52, 148, 4], [106, 138, 4]], z: [[-124, -64, 2], [-64, 36, 4]], rect: [-52, 148, -124, 36] },
     { x: [[-8, 96, 1]], z: [[-66, 12, 1]], rect: [-8, 96, -66, 12] },
   ];
   // under the building the ground drops away: just inside the walls to below the ground floor, and well inside
@@ -95,62 +89,43 @@ function buildTerrain() {
     const r = LVL.G.rooms.find((q) => q.rect && q.rect[0] <= l[0] + 0.01 && q.rect[1] >= l[1] - 0.01 && q.rect[2] <= l[2] + 0.01 && q.rect[3] >= l[3] - 0.01);
     SUNK.push(r ? r.rect : l.slice(0, 4));
   }
-  const hAt = (x, z) => {
+  const hAt = (x, z, L) => {
+    if (L === 0) return landY(x, z);
     const h = groundHeight(x, z);
     if (!inBuildingFoot(x, z, 0.0)) return h;
     const deep = DEEP.every(([a, b]) => inBuildingFoot(x + a, z + b, 0.0)) || SUNK.some((r) => x > r[0] - 1.2 && x < r[1] + 1.2 && z > r[2] - 1.2 && z < r[3] + 1.2);
     return Math.min(h, deep ? -1.7 : -0.45);
   };
-  const cLawn = new THREE.Color('#79a653'), cField = new THREE.Color('#7f9a4c'), cField2 = new THREE.Color('#6e8c44');
-  const cBog = new THREE.Color('#8b7f55'), cRock = new THREE.Color('#8f8d86'), cSand = new THREE.Color('#cbb98f'), cWet = new THREE.Color('#5c6f52');
-  const tmp = new THREE.Color();
-  const pos = [], uv = [], col = [], idx = [];
-  const addVert = (x, z, h) => {
-    pos.push(x, h, z); uv.push(x / 6, -z / 6);
-    // colour regions
-    const m = siteMaskF(x, z);
-    const field = fbm(x * 0.02 + 11, z * 0.02 - 4, 3);
-    tmp.copy(field > 0.05 ? cField : cField2);
-    const bog = smoothstep(0.15, 0.45, fbm(x * 0.006 - 7, z * 0.006 + 2, 3));
-    tmp.lerp(cBog, bog * 0.55 * smoothstep(60, 160, Math.abs(z)));
-    const rock = smoothstep(0.42, 0.62, fbm(x * 0.03 + 5, z * 0.03 + 5, 3));
-    tmp.lerp(cRock, rock * 0.75 * (1 - m));
-    tmp.lerp(cLawn, m * smoothstep(-115, -100, z) * (1 - smoothstep(20, 34, z)));
-    if (h < SEA_LEVEL + 1.2) tmp.lerp(cSand, smoothstep(SEA_LEVEL + 1.2, SEA_LEVEL + 0.2, h));
-    if (h < SEA_LEVEL) tmp.lerp(cWet, 0.6);
-    col.push(tmp.r, tmp.g, tmp.b);
-    return pos.length / 3 - 1;
-  };
+  const pos = [], idx = [];
   const lattice = (bands) => { const out = []; for (const [a, b, s] of bands) for (let v = a; v <= b + 1e-6; v += s) out.push(Math.round(v * 1000) / 1000); return out; };
   const uniq = (arr) => [...new Set(arr)].sort((a, b) => a - b);
-  let parent = null; // { xs, zs, rect, vid: Map("x,z" -> vertex), h: Map("x,z" -> height) }
+  const inR = (v, a, b) => v >= a - 1e-6 && v <= b + 1e-6;
+  let parent = null; // { xs, zs, rect, vid: vertex number by grid index, h: height by grid index }
   for (let L = 0; L < LV.length; L++) {
     const D = LV[L], R = D.rect, child = LV[L + 1] ? LV[L + 1].rect : null;
-    const inR = (v, a, b) => v >= a - 1e-6 && v <= b + 1e-6;
     let xs = lattice(D.x), zs = lattice(D.z);
     if (parent) { xs = xs.concat(parent.xs.filter((v) => inR(v, R[0], R[1]))); zs = zs.concat(parent.zs.filter((v) => inR(v, R[2], R[3]))); }
     if (child) { xs.push(child[0], child[1]); zs.push(child[2], child[3]); }
+    if (L === 0) { xs = uniq(xs); zs = uniq(zs); }     // the lattice's own lines plus the edges of the site grid
     xs = uniq(xs.filter((v) => inR(v, R[0], R[1]))); zs = uniq(zs.filter((v) => inR(v, R[2], R[3])));
-    const nx = xs.length, nz = zs.length;
-    const vid = new Map(), hs = new Map();
-    // height on this grid's border: the parent's straight edge, so the two grids meet exactly
-    const edgeH = (x, z) => {
-      const onX = Math.abs(x - R[0]) < 1e-6 || Math.abs(x - R[1]) < 1e-6;
-      if (onX) { const zz = parent.zs; let j = 0; while (j < zz.length - 2 && zz[j + 1] < z) j++; const t = (z - zz[j]) / (zz[j + 1] - zz[j]); return lerp(parent.h.get(x + ',' + zz[j]), parent.h.get(x + ',' + zz[j + 1]), t); }
-      const xx = parent.xs; let i = 0; while (i < xx.length - 2 && xx[i + 1] < x) i++; const t = (x - xx[i]) / (xx[i + 1] - xx[i]); return lerp(parent.h.get(xx[i] + ',' + z), parent.h.get(xx[i + 1] + ',' + z), t);
-    };
+    const nx = xs.length, nz = zs.length, vid = new Int32Array(nx * nz).fill(-1), hs = new Float32Array(nx * nz).fill(NaN);
+    // height on this grid's border: the parent's drawn edge, so the two grids meet exactly
     const V = (i, j) => {
-      const x = xs[i], z = zs[j], key = x + ',' + z;
-      let k = vid.get(key);
-      if (k !== undefined) return k;
-      const border = parent && (i === 0 || j === 0 || i === nx - 1 || j === nz - 1);
-      if (border && parent.vid.has(key)) { k = parent.vid.get(key); hs.set(key, parent.h.get(key)); }
-      else { const h = border ? edgeH(x, z) : hAt(x, z); k = addVert(x, z, h); hs.set(key, h); }
-      vid.set(key, k);
-      return k;
+      const k = j * nx + i;
+      if (vid[k] >= 0) return vid[k];
+      const x = xs[i], z = zs[j], border = parent && (i === 0 || j === 0 || i === nx - 1 || j === nz - 1);
+      if (border) {
+        const pi = gridCell(parent.xs, x), pj = gridCell(parent.zs, z), a = x === parent.xs[pi] ? pi : x === parent.xs[pi + 1] ? pi + 1 : -1, b = z === parent.zs[pj] ? pj : z === parent.zs[pj + 1] ? pj + 1 : -1;
+        const pk = a >= 0 && b >= 0 ? b * parent.xs.length + a : -1;
+        if (pk >= 0 && parent.vid[pk] >= 0) { hs[k] = parent.h[pk]; return (vid[k] = parent.vid[pk]); }
+        hs[k] = L === 1 ? landY(x, z) : terrainY(x, z);
+      } else hs[k] = hAt(x, z, L);
+      pos.push(x, hs[k], z);
+      return (vid[k] = pos.length / 3 - 1);
     };
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
       if (child && xs[i] >= child[0] - 1e-6 && xs[i + 1] <= child[1] + 1e-6 && zs[j] >= child[2] - 1e-6 && zs[j + 1] <= child[3] + 1e-6) continue; // the finer grid covers this cell
+      if (L === 0 && fineCell(xs[i] + 0.01, zs[j] + 0.01) >= 0) { fineCellMesh(pos, idx, xs[i], xs[i + 1], zs[j], zs[j + 1]); V(i, j); V(i + 1, j); V(i, j + 1); V(i + 1, j + 1); continue; } // stream banks
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1);
       idx.push(a, c, b, b, c, d);
     }
@@ -160,30 +135,17 @@ function buildTerrain() {
       if ((x === child[0] || x === child[1]) && z >= child[2] && z <= child[3] || (z === child[2] || z === child[3]) && x >= child[0] && x <= child[1]) V(i, j);
     }
     parent = { xs, zs, rect: R, vid, h: hs };
-    TERRAIN_LV.push({ rect: R, xs, zs, h: hs });
+    if (L) TERRAIN_LV.push({ rect: R, xs, zs, h: hs });
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
-  TEX.ground = texGroundDetail();
-  MAT.terrain = new THREE.MeshLambertMaterial({ map: TEX.ground, vertexColors: true });
+  { const P = g.attributes.position, N = g.attributes.normal, v = V3(0, 0, 0), S = SITE_GRID; for (let k = 0; k < P.count; k++) { const x = P.getX(k), z = P.getZ(k); if (x === S[0] || x === S[1] || z === S[2] || z === S[3]) { landNormal(x, z, v); N.setXYZ(k, v.x, v.y, v.z); } } } // lit like the land it joins
   const mesh = new THREE.Mesh(g, MAT.terrain);
   mesh.name = 'Ground';
   mesh.receiveShadow = true;
   G.terrain.add(mesh);
-
-  // Galway Bay
-  const seaG = new THREE.PlaneGeometry(9000, 5200, 1, 1);
-  seaG.rotateX(-Math.PI / 2);
-  const uvs = seaG.attributes.uv; for (let i = 0; i < uvs.count; i++) uvs.setXY(i, uvs.getX(i) * 300, uvs.getY(i) * 170);
-  const sea = new THREE.Mesh(seaG, MAT.sea);
-  sea.position.set(0, SEA_LEVEL, -2950);
-  sea.name = 'Galway_Bay';
-  sea.receiveShadow = false;
-  G.terrain.add(sea);
 }
 
 // sky dome with sun glow and drifting clouds

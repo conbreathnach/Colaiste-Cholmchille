@@ -9,7 +9,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**', (route) => { const f = path.join(THREE_DIR, route.request().url().split('three@0.170.0/')[1]); route.fulfill({ status: fs.existsSync(f) ? 200 : 404, contentType: 'application/javascript', body: fs.existsSync(f) ? fs.readFileSync(f) : 'nf' }); });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('file://' + path.resolve(html));
-  await page.waitForFunction(() => window.__ready === true, null, { timeout: 240000 });
+  await require('./lib.cjs').ready(page);
   const res = await page.evaluate((mode) => {
     const T = __THREE, MAT = __dbg.MAT;
     const matName = (m) => { for (const [k, q] of Object.entries(MAT)) if (q === m) return k; return m.name || m.type; };
@@ -32,6 +32,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
         for (let k = gr.start; k < gr.start + gr.count; k += 3) {
           const i0 = idx ? idx.getX(k) : k, i1 = idx ? idx.getX(k + 1) : k + 1, i2 = idx ? idx.getX(k + 2) : k + 2;
           va.fromBufferAttribute(pos, i0).applyMatrix4(o.matrixWorld); vb.fromBufferAttribute(pos, i1).applyMatrix4(o.matrixWorld); vc.fromBufferAttribute(pos, i2).applyMatrix4(o.matrixWorld);
+          if (Math.max(va.x, vb.x, vc.x) < -80 || Math.min(va.x, vb.x, vc.x) > 180 || Math.max(va.z, vb.z, vc.z) < -150 || Math.min(va.z, vb.z, vc.z) > 60) continue; // the school and its grounds only
           e1.subVectors(vb, va); e2.subVectors(vc, va); n.crossVectors(e1, e2); const L = n.length(); if (L < 1e-6) continue; n.divideScalar(L);
           tris.push([va.x, va.y, va.z, vb.x, vb.y, vb.z, vc.x, vc.y, vc.z, s, n.x, n.y, n.z, L / 2]);
         }

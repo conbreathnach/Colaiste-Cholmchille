@@ -13,7 +13,7 @@ async function init() {
     definePrefabs(); for (const f of HOOK.prefabs) f();
     TEX.sign = texSign('Coláiste Cholmcille', '400 80px "Uncial Antiqua", "Iowan Old Style", Georgia, serif');
     progress('Shaping the land down to Galway Bay…', 0.14); await nextFrame();
-    buildTerrain(); buildHorizon(); SKY = buildSky();
+    await loadNear(); buildTerrain(); buildLandMesh(); buildNearWater(); nearMaterial(); followViewer(true); buildHorizon(); SKY = buildSky();
     progress('Laying the R336, lane and plaza…', 0.3); await nextFrame();
     buildCommon(); buildSiteWorks(); buildBefore();
     progress('Raising the walls of all three floors…', 0.42); await nextFrame();
@@ -28,7 +28,6 @@ async function init() {
     buildProps();
     prepDoors();
     progress('Building the neighbours and stone walls…', 0.7); await nextFrame();
-    buildContext();
     progress('Planting trees…', 0.8); await nextFrame();
     buildTrees();
     progress('Filling the yard with students…', 0.88); await nextFrame();
@@ -52,7 +51,7 @@ async function init() {
     try { for (const f of HOOK.world) await f(); } catch (e) { console.error(e); } // the school stays usable if the wider world fails
     window.__worldReady = true;
   } catch (err) {
-    console.error(err);
+    console.error(err); window.__bootError = window.__bootError || String((err && err.message) || err);
     const el = document.getElementById('loadError');
     el.hidden = false;
     el.textContent = 'Something went wrong while building the model. Reload the page to try again.';

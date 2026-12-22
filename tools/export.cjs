@@ -14,7 +14,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('file://' + path.resolve(html));
-  await page.waitForFunction(() => window.__ready === true, null, { timeout: 180000 });
+  await require('./lib.cjs').ready(page);
   const t0 = Date.now();
   const b64 = await page.evaluate(async () => {
     const glb = await window.__exportGLB();
