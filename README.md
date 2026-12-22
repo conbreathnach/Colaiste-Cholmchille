@@ -4,12 +4,12 @@
 
 - **`index.html`** is the interactive website: one self-contained page. This repository serves it with GitHub Pages; you can also download it and open it in a browser. It needs an internet connection, because it loads three.js and fonts from public CDNs.
   - The site adjusts its resolution to keep moving smoothly. If it still feels slow, open **View > Graphics** and choose **Smooth**. Choose **Sharp** for full resolution on a fast computer.
-- **The 3D model** (glTF 2.0, for Blender, Windows 3D Viewer, macOS Preview and others) comes from the website's download button, as a zip of about 10 MB.
+- **The 3D model** (glTF 2.0, for Blender, Windows 3D Viewer, macOS Preview and others) comes from the website's download button, as a zip of about 12 MB.
 
 ## What's modelled
 
 - **Every room on all three floors**: walls, door openings, windows, floors, ceilings and lights.
-- **163 doors**, 7 staircases and 2 lifts. Stairwells are open from floor to floor, with plastered soffits and strings under the flights.
+- **164 doors**, 7 staircases and 2 lifts. Stairwells are open from floor to floor, with plastered soffits and strings under the flights.
 - **The outside**, following the elevations: window pairs with timber panels, the hall's colonnade and clerestory, the glazed stair tower, and the metal-clad top floor with its butterfly roof.
 - **The 1955 school house** in stone with a slate roof, and the refurbished 1990s/2013 special-needs wing.
 - **Roofs and rainwater**:
@@ -19,7 +19,7 @@
   - where a stair core rises above a lower roof, its wall comes down to meet that roof, and the south wing's mono-pitch roof stops cleanly against the atrium stair core.
 - **The site**: plaza, set-down lane, car park, ballcourt, pitch, the R336 and the neighbouring houses.
 
-### Fit-out (about 6,400 pieces, laid out to the Department of Education design guides)
+### Fit-out (about 7,000 pieces, laid out to the Department of Education design guides)
 
 - **Classrooms**: desks and chairs in rows or groups, an interactive display and whiteboard, a clock, a bookcase, notice boards, blinds, radiators under the windows, and bags, copies and water bottles on the desks.
 - **Specialist rooms**:
@@ -47,12 +47,19 @@
   - posters, lesson slides on the screens, and a timetable.
 - **Grounds**, following the school's landscape plan (drawing 1020) and SDG 02-03:
   - herringbone block paving, brushed concrete paths with tactile paving, and kerbs;
-  - a zebra crossing with Belisha beacons, accessible and EV-charging bays, speed ramps, and SCOIL / GO MALL road markings;
+  - the car park (35 spaces, two of them accessible), the set-down lane (nine spaces and one accessible, a charger at the ninth), two bike shelters and the footpath crossing at the old pedestrian gate, all measured from the approved site plan;
+  - speed ramps, STOP lines and SCOIL / GO MALL road markings;
   - benches, picnic tables, litter and recycling bins, bollards and bike racks;
   - three flagpoles, the school sign, a notice board, a fingerpost and an assembly point;
   - Slí na Sláinte markers and orienteering posts;
+  - trees, shrub beds, native hedges and a wildflower meadow planted as on the landscape plan;
   - a school garden with a polytunnel, raised beds, a weather station and a sundial;
   - a sensory garden for the special-needs base, a walled bin store, the sliding gate, and staked native trees (birch, rowan, Scots pine, alder).
+
+## Getting around
+
+- **Orbit** the whole site, **Walk** through every room and round the grounds, or fly the **Drone** over the roofs. The drone cannot pass through the school's walls.
+- On a phone, use the on-screen joystick and buttons.
 
 ## About the model
 
@@ -91,6 +98,7 @@ The main parts are named:
   - SDG 02-04 Specialist Accommodation for Pupils with Special Educational Needs: https://assets.gov.ie/133140/317eda8c-abc8-4915-8da1-c9c336be82a9.pdf
   - SDG 02-06 Sanitary Facilities: https://assets.gov.ie/static/documents/sdg-02-06-sanitary-facilities.pdf
   - SDG 02-TN02 Sanitary Facilities: Amendments due to Part M 2022 and Changing Places Toilets: https://assets.gov.ie/270082/e97ffc93-237a-4bb5-a25e-fb433f53c034.pdf
+- Roads and buildings around the school: map data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright).
 - eTenders contract notice 20-043 (GRETB, estimated €12m ex VAT, 22-month contract).
 - The school's video "An scoil nua": https://youtu.be/oQEZoQRiLYI
 - News coverage from the Connacht Tribune, Galway Bay FM and Galway Daily.
