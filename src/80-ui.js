@@ -800,6 +800,7 @@ async function exportGLB(onStep = () => {}) {
     root.add(copy);
   }
   const around = new THREE.Group(); around.name = 'Surroundings'; for (const m of surroundingsForFile()) around.add(m); if (around.children.length) root.add(around);
+  for (const m of peopleForFile()) root.add(m);
   // parked cars as part of the scene
   if (CARM) { const parked = bakeInstanced(CARM); if (parked) { parked.name = 'Cars'; root.add(parked); } }
   // centre the school near the origin (metres, Y up)
