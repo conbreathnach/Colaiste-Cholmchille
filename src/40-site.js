@@ -279,7 +279,7 @@ function buildSiteWorks() {
   surf(S, 'asphalt', rectP(6.5, 92, LE.Z0, LE.Z1), Y_ROAD);
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
   surf(S, 'asphalt', rectP(100.8, 108, -28.5, 2.0), Y_ROAD);
-  groundStrip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, 0.032); // access road down to the service road (was flat at 0.03 and floated 1.5 m over the slope)
+  groundStrip(S, 'asphalt', [[104.4, -27.5], [110.5, -46.75], [116.6, -66]], 6.6, 0.045, 8); // access road down to the service road (was flat at 0.03 and floated 1.5 m over the slope)
   surf(S, 'asphalt', rectP(14, 114, -60, -55.5), Y_PITCH + 0.03);    // service road
   strip(S, 'asphalt', [[112.5, -57.7], [114.5, -57.7]], 4.5, () => Y_PITCH + 0.03);
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
@@ -310,11 +310,11 @@ function buildSiteWorks() {
     const a = V3(104.4, 0, -27.5), b = V3(116.6, 0, -66); const d = b.clone().sub(a).normalize(); const n = V3(d.z, 0, -d.x); // n points west (+x)
     const p0 = a.clone().addScaledVector(n, 3.3), p1 = b.clone().addScaledVector(n, 3.3);
     const q0 = p0.clone().addScaledVector(n, 4.8), q1 = p1.clone().addScaledVector(n, 4.8);
-    S.g('asphalt').face([V3(p0.x, Y_ROAD, p0.z), V3(q0.x, Y_ROAD, q0.z), V3(q1.x, Y_ROAD, q1.z), V3(p1.x, Y_ROAD, p1.z)], undefined, V3(p0.x, -1, p0.z));
+    groundStrip(S, 'asphalt', [[(p0.x + q0.x) / 2, (p0.z + q0.z) / 2], [(p1.x + q1.x) / 2, (p1.z + q1.z) / 2]], 4.9, 0.042, 6); // on the falling ground, like the aisle
     const L = a.distanceTo(b);
     for (let t = 3; t < L - 2; t += 2.5) {
       const s0 = a.clone().addScaledVector(d, t).addScaledVector(n, 3.3), s1 = s0.clone().addScaledVector(n, 4.8);
-      lineMark(S, 'markings', s0.x, s0.z, s1.x, s1.z, 0.1, Y_ROAD + 0.012);
+      groundStrip(S, 'markings', [[s0.x, s0.z], [s1.x, s1.z]], 0.1, 0.058, 1);
       CAR_PARK_BAYS.push({ x: (s0.x + s1.x) / 2 - d.x * 1.25, z: (s0.z + s1.z) / 2 - d.z * 1.25, rot: Math.atan2(n.x, n.z) });
     }
   }
