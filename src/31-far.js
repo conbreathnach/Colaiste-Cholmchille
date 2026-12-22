@@ -82,7 +82,7 @@ float curved(vec2 p) {                                 // the height map through
 }
 void main() {
   vec2 g = position.xy, p = aNode.xy + (g - mod(g, 2.) * aNode.w) * aNode.z;
-  float s = sdf0(p), h = demV(p);
+  float s = sdf0(p), h = demV(p), wall = 0.;
   if (aNode.z < 79. && s > 110.) { float k = smoothstep(110., 190., s) * smoothstep(40., 190., outNear(p)); if (k > 0.) h = mix(h, curved(p), k); }
   if (abs(s) < 185.) {
     // The height map is smooth across a cliff. Where the ground is as high 110 m inland as behind, carry that height out
@@ -90,10 +90,12 @@ void main() {
     vec2 n = inland(p); float a = demV(p + n * (110. - s)), low = demV(p - n * (s + 75.));
     float c = smoothstep(14., 30., a - low) * (1. - smoothstep(1.15, 1.4, (demV(p + n * (190. - s)) - low) / max(a - low, 1.))) * smoothstep(.2, .45, textureLod(tExpo, (p - uGE.xy) * uGE.zw, 0.).r);   // only where the open sea has cut them, not along inlets and lakes
     if (s < 0.) h = min(h, low4(p)); else h = max(mix(h, max(h, a), c * (1. - smoothstep(130., 185., s))), min(s * .05, 1.2));
+    if (c > .02 && s > 0.) wall = h + 4.;
     if (c > 0.) { float r = min(aNode.z * (1. + aNode.w) * 1.42, 185.); p += n * ((s < 0. ? 2.4 : 3.8) - s) * c * (1. - smoothstep(.85 * r, r, abs(s))); }
   }
   vec2 q = p - vec2(50., -20.);
-  vP = p; vH = vec2(h, position.z); vRay = vec3(p.x, ${_f(SEA_Y)} + h - dot(q, q) * uCurv - position.z * (aNode.z * .1 + 3.), p.y) - cameraPosition;
+  float skirt = position.z * max(aNode.z * .1 + 3., wall);   // in a cliff the skirt is rock and reaches the sea: two patches can cut an upright wall in different places
+  vP = p; vH = wall > 0. ? vec2(h - skirt, 0.) : vec2(h, position.z); vRay = vec3(p.x, ${_f(SEA_Y)} + h - dot(q, q) * uCurv - skirt, p.y) - cameraPosition;
   gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * vRay, 1.);
 }
 `;
