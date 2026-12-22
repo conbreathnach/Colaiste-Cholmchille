@@ -15,7 +15,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   });
   await page.route('https://fonts.googleapis.com/**', (r) => r.fulfill({ status: 200, contentType: 'text/css', body: '' }));
   await page.goto('file://' + path.resolve(html));
-  await page.waitForFunction(() => window.__ready === true, null, { timeout: 180000 });
+  await require('./lib.cjs').ready(page);
   const plan = JSON.parse(fs.readFileSync(planFile, 'utf8'));
   let shot = 0;
   for (const step of plan) {

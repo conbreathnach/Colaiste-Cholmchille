@@ -8,7 +8,7 @@ DBG = sys.argv[3] if len(sys.argv) > 3 else None
 
 def load(name):
     s = importlib.util.spec_from_file_location(name, f'{HERE}/{name}.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
-G = load('gf'); U = load('upper')
+G = load('gf'); U = load('upper'); O = load('ext_old')   # ext_old: outside openings and roof levels of the kept buildings
 
 R = 0.05
 X0, X1, Z0, Z1 = -3.0, 90.0, -52.0, 9.0
@@ -21,10 +21,12 @@ def sl(x0, x1, z0, z1):
     i0 = int(math.floor((x0 - X0) / R + 1e-6)); i1 = int(math.ceil((x1 - X0) / R - 1e-6))
     j0 = int(math.floor((z0 - Z0) / R + 1e-6)); j1 = int(math.ceil((z1 - Z0) / R - 1e-6))
     return slice(max(0, j0), max(0, min(NZ, j1))), slice(max(0, i0), max(0, min(NX, i1)))
+def slr(x0, x1, z0, z1):                # to the nearest cell: the slated block must not lap over the corridor beside it
+    return slice(int(round((z0 - Z0) / R)), int(round((z1 - Z0) / R))), slice(int(round((x0 - X0) / R)), int(round((x1 - X0) / R)))
 
 LEVELS = [
-    dict(id='G', y=0.0, foot=G.FOOT, circ=G.FOOT_CIRC, spaces=G.SPACES, scirc=G.SPACE_CIRC, doors=G.DOORS),
-    dict(id='E', y=2.91, foot=U.E_FOOT, circ=U.E_FOOT_CIRC, spaces=U.E_SPACES, scirc=U.E_SPACE_CIRC, doors=U.E_DOORS),
+    dict(id='G', y=0.0, foot=O.tops('G', G.FOOT), circ=G.FOOT_CIRC, spaces=G.SPACES, scirc=G.SPACE_CIRC, doors=G.DOORS),
+    dict(id='E', y=2.91, foot=O.tops('E', U.E_FOOT), circ=U.E_FOOT_CIRC, spaces=U.E_SPACES, scirc=U.E_SPACE_CIRC, doors=U.E_DOORS),
     dict(id='F', y=3.825, foot=U.F_FOOT, circ=[], spaces=U.F_SPACES, scirc=[], doors=U.F_DOORS),
     dict(id='S', y=7.65, foot=U.S_FOOT, circ=[], spaces=U.S_SPACES, scirc=[], doors=U.S_DOORS),
 ]
@@ -45,9 +47,12 @@ LOW = {k: [[t, y0, y1, path(p)] for (t, y0, y1, p) in v] for k, v in dict(G=geta
 # ---------------------------------------------------------------- rasterise
 for L in LEVELS:
     foot = np.zeros((NZ, NX), bool); top = np.zeros((NZ, NX), np.float32); roof = np.zeros((NZ, NX), np.int8)
+    L['footIn'] = L['foot']
     for f in L['foot']:
         x0, x1, z0, z1, tp, rt = f
-        s = sl(x0, x1, z0, z1); foot[s] = True; top[s] = np.maximum(top[s], tp); roof[s] = ROOF_TYPES.index(rt)
+        s = (slr if rt == 'old55' else sl)(x0, x1, z0, z1); foot[s] = True
+        under = (top[s] > tp + 0.05) & (roof[s] == ROOF_TYPES.index('old55'))      # a lower block lapping under the slates leaves the roof as it is
+        top[s] = np.maximum(top[s], tp); roof[s] = np.where(under, roof[s], ROOF_TYPES.index(rt))
     circ = np.zeros((NZ, NX), bool)
     for (cx, cz, r, tp, t) in L['circ']:      # the round end of a block: half a disc towards -x, from the end of a FOOT piece
         m = ((XX - cx) ** 2 + (ZZ - cz) ** 2 <= r * r) & (XX < cx)
@@ -89,7 +94,7 @@ for L in LEVELS:
     wall = L['foot'] & (L['lab'] < 0)
     doorid = np.full((NZ, NX), -1, np.int32)
     doors = []
-    for d in L['doors']:
+    for d in list(L['doors']) + O.doors(L, wall, (X0, Z0, R)):
         x, z, w, ax, kind = d[:5]; yexp = d[5] if len(d) > 5 else None; xt = d[6] if len(d) > 6 else {}
         if xt == 'hi': xt = {'hi': 1}      # hinged at the end with the higher coordinate
         rch = xt['thick'] / 2 - 0.01 if 'thick' in xt else 0.75
@@ -116,13 +121,14 @@ for L in LEVELS:
         ys = [s_['y'] for s_, k in sides if s_ is not None and s_['type'] not in ('void', 'stair', 'ramp')]
         ext = any(k == 'out' for _, k in sides)
         base = yexp if yexp is not None else (max(ys) if ys else L['y'])
+        if ext and 'thick' not in xt and O.retained(L['id'], x, z): continue      # the kept buildings' outside doors come from ext_old
         head = xt.get('head', base + KIND_H.get(kind, 2.2))
         outSide = 0
         if ext: outSide = -1 if sides[0][1] == 'out' else 1
         rec = dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(head, 3), ext=ext, out=outSide,
                    box=[round(bx0, 3), round(bx1, 3), round(bz0, 3), round(bz1, 3)], level=L['id'],
                    rooms=[(s_['code'] if s_ else None) for s_, k in sides])
-        rec.update(xt)
+        rec.update({k: v for k, v in xt.items() if k != 'head'})
         if 'sw' not in rec and not ext and kind in ('single', 'double'):     # a door opens into the room, away from the corridor (sw: 1 = towards +x / +z)
             cor = [s_ is not None and s_['type'] in CIRCULATION for s_, k in sides]
             if cor[0] != cor[1]: rec['sw'] = -1 if cor[1] else 1
@@ -131,13 +137,14 @@ for L in LEVELS:
 
 # ---------------------------------------------------------------- facade style
 def wing(x, z):                         # the kept special needs wing and its stair tower (the link beside them is new)
-    return z < -7.05 and (x > 74.55 or x > 71.3 and z < -35.95 or x > 68.9 and -33.73 < z < -30.45)
+    return z < -7.05 and (x > (74.0 if z > -30.45 else 74.55) or x > 71.3 and z < -35.95 or x > 68.9 and -33.73 < z < -30.45)
 def facade_style(Lid, x, z):
     if Lid == 'S': return 'metal'
     if Lid == 'E': return 'sen' if wing(x, z) else 'render'
     if Lid == 'G':
+        if O.stone(x, z): return 'stone'
         if wing(x, z): return 'sen'
-        if z > -7.3 and x > 36.9: return 'stone'
+        if z > -6.95 and x > 36.9: return 'stone'
     return 'render'
 
 DIRS = {'N': (0, 1), 'S': (0, -1), 'W': (1, 0), 'E': (-1, 0)}   # (di, dj): W=+x, N=+z
@@ -283,6 +290,7 @@ for L in LEVELS:
     winid = np.full((NZ, NX), -1, np.int32)
     wins = []; panels = []
     solidwall = wall & (doorid < 0)
+    O.windows(L, wall, doorid, winid, wins, panels, (X0, Z0, R))
     for dname, (di, dj) in DIRS.items():
         nb_foot = shift(foot, di, dj, False)
         face = solidwall & ~nb_foot & ~L['circm']
@@ -312,7 +320,7 @@ for L in LEVELS:
                     length = b_m - a_m
                     zc = Z0 + j * R + (R if dname == 'N' else 0)
                     style = facade_style(L['id'], (a_m + b_m) / 2, zc)
-                    if blank(L['id'], (a_m + b_m) / 2, zc): continue
+                    if O.drawn(style) or blank(L['id'], (a_m + b_m) / 2, zc): continue
                     lay = window_layout(L, spc, length, style, dname, None)
                     if dname == 'N' and L['id'] in ('G', 'F') and b_m < 8.2 and zc > -0.5: lay = []   # east wing gable: blank
                     for (w0, w1, sill, head, kind) in lay:
@@ -346,7 +354,7 @@ for L in LEVELS:
                     length = b_m - a_m
                     xc = X0 + i * R + (R if dname == 'W' else 0)
                     style = facade_style(L['id'], xc, (a_m + b_m) / 2)
-                    if blank(L['id'], xc, (a_m + b_m) / 2): continue
+                    if O.drawn(style) or blank(L['id'], xc, (a_m + b_m) / 2): continue
                     lay = window_layout(L, spc, length, style, dname, None)
                     for (w0, w1, sill, head, kind) in lay:
                         if w1 - w0 < 0.5: continue
@@ -412,6 +420,7 @@ for L in LEVELS:
         if d >= 0:
             hd = L['doorsOut'][d].get('top', L['doorsOut'][d]['head'])
             t = ((round(hd, 3), tp),) if hd < tp - 0.05 else ()
+            if w >= 0: W = L['winsOut'][w]; t = tuple(q for q in ((round(hd, 3), W['sill']), (W['head'], tp)) if q[1] > q[0] + 0.02)   # a window high above a door
         elif w >= 0:
             W = L['winsOut'][w]
             parts = []
@@ -614,6 +623,7 @@ for L in LEVELS:
             else:
                 cy = float(L['topEff'][j, i]) - 0.45
             if L['roof'][j, i] == ROOF_TYPES.index('edge'): cy += 0.14      # a thin roof
+        if L['cover'][j, i] > 50 and ROOF_TYPES[L['roof'][j, i]] in O.CEIL: cy = O.CEIL[ROOF_TYPES[L['roof'][j, i]]]
         if s['type'] == 'stair':
             cy = float(L['topEff'][j, i]) - 0.35
         ceils.append(dict(room=s['code'], type=s['type'], y=round(cy, 3), rect=s.get('rect'), circle=s.get('circle')))
@@ -687,7 +697,7 @@ for L in LEVELS:
         faces=L['faces'], caps=L['caps'], doors=L['doorsOut'], windows=L['winsOut'], panels=L['panelsOut'], floors=L['floors'], ceils=L['ceils'],
         roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'], inner=[list(q) for q in INNER.get(L['id'], [])], low=LOW.get(L['id'], []),
         foot=[list(f) for f in L['foot_src']] if 'foot_src' in L else None))
-for k, L in enumerate(LEVELS): out['levels'][k]['foot'] = [list(f) for f in (G.FOOT if L['id'] == 'G' else getattr(U, L['id'] + '_FOOT'))]
+for k, L in enumerate(LEVELS): out['levels'][k]['foot'] = [list(f) for f in L['footIn']]
 js = json.dumps(out, separators=(',', ':'))
 open(OUT, 'w').write(js)
 print('json bytes', len(js))

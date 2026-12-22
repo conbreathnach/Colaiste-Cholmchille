@@ -2,7 +2,7 @@
 // Walking inside and around the school: floors, stairs, ramps, lifts, doors
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
-const LEVEL_SPAN = { G: [-1.45, 3.2],   // up to the knees of someone on the old building's first floor (2.91): its walls and doors stand elsewhere
+const LEVEL_SPAN = { low: [-1.45, 1.5], G: [-1.45, 3.2],   // G: up to the knees of someone on the old building's first floor (2.91): its walls and doors stand elsewhere
   E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
@@ -24,6 +24,7 @@ function buildWalkData() {
     const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05)), h = Math.max(0.03, t / 2 - 0.05);
     for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; fill(WK.grids[L.id], [x - h, x + h, z - h, z + h]); }
   }
+  { const g = WK.grids.low = new Uint8Array(nx * nz); for (const r of LOW_COLL) fill(g, r); } // under stairs: only in the way of people at the bottom
   const f = new Uint8Array(nx * nz);
   for (const p of LVL.G.foot) fill(f, p);
   for (const C of LVL.G.curved) {
@@ -113,7 +114,12 @@ const SITE_BOX = [-40, 140, -130, 60]; // the school grounds: the design surface
 const WALK_EDGE = 25;                   // walking stops this far inside the edge of NEAR
 const WALK_BLOCK = [];                  // more obstacles: functions (x, z) => true where nobody can stand (houses, walls)
 const WALK_WET = -2.5;                  // metres out from the shore: wading depth, no further into sea or lakes
-function walkInBounds(x, z) { return Math.abs(x - NEAR.cx) <= NEAR.h - WALK_EDGE && Math.abs(z - NEAR.cz) <= NEAR.h - WALK_EDGE; }
+// REGION: the real landscape is part of the build. Without it the walk, the drone and the orbit view stay near the school.
+const REGION = typeof worldY === 'function' || typeof farFrame === 'function', SCHOOL_AREA = [-400, 500, -380, 400]; // x0, x1, z0, z1
+function walkInBounds(x, z) {
+  if (!REGION) return x >= SCHOOL_AREA[0] && x <= SCHOOL_AREA[1] && z >= SCHOOL_AREA[2] && z <= SCHOOL_AREA[3];
+  return Math.abs(x - NEAR.cx) <= NEAR.h - WALK_EDGE && Math.abs(z - NEAR.cz) <= NEAR.h - WALK_EDGE;
+}
 const inSiteBox = (x, z) => x > SITE_BOX[0] && x < SITE_BOX[1] && z > SITE_BOX[2] && z < SITE_BOX[3];
 function waterAt(x, z) { // signed distance to the water's edge (negative in water); big on land and where there is no data
   const g = WGRID.near_water;

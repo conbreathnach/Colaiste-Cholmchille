@@ -206,13 +206,13 @@ function tree(list, x, z, s = 1, type = 'broad') {
 function buildCommon() {
   const P = new Part('R336_Road', G.common);
   // R336 carriageway, running east-west in front of the school
-  surf(P, 'asphalt', rectP(-1500, 1600, 20.6, 28.2), Y_ROAD);
+  surf(P, 'asphalt', rectP(...OWN_ROAD, 20.6, 28.2), Y_ROAD); // further on: 61-roads.js
   // centre line (broken white), yellow edge lines
-  for (let x = -1500; x < 1600; x += 9) lineMark(P, 'markings', x, 24.4, x + 3, 24.4, 0.12, Y_ROAD + 0.012);
-  lineMark(P, 'yellowPaint', -1500, 21.0, 1600, 21.0, 0.12, Y_ROAD + 0.012);
-  lineMark(P, 'yellowPaint', -1500, 27.8, 1600, 27.8, 0.12, Y_ROAD + 0.012);
+  for (let x = -60; x < 160; x += 9) lineMark(P, 'markings', x, 24.4, x + 3, 24.4, 0.12, Y_ROAD + 0.012);
+  lineMark(P, 'yellowPaint', -60, 21.0, 160, 21.0, 0.12, Y_ROAD + 0.012);
+  lineMark(P, 'yellowPaint', -60, 27.8, 160, 27.8, 0.12, Y_ROAD + 0.012);
   // grass verges each side
-  surf(P, 'grass', rectP(-1500, 1600, 28.2, 30.2), 0.02);
+  surf(P, 'grass', rectP(...OWN_ROAD, 28.2, 30.2), 0.02);
   // stream culvert parapets
   P.g('concrete').box(124.0, 131.5, 0, 0.9, 19.6, 20.2);
   P.g('concrete').box(124.0, 131.5, 0, 0.9, 28.6, 29.2);
