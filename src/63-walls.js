@@ -33,12 +33,17 @@ function* prepWalls() {
   for (let i = mapped, j; i < n; i = j) { for (j = i + 1; j < n && C[j] === C[i] && !!H[j] === !!H[i]; j++); if (H[i] && j - i < 4) H.fill(0, i, j); } // garden fronts: no short bits
   for (let i = 1; i < n - 1; i++) if (H[i]) for (const o of [-1, 1]) if (C[i + o] === C[i] && why[i + o] === 2) WALLS.piers.push([WALLS.X[i], WALLS.Z[i], S[i], i]); // a pier where a drive goes through
   for (const g of gates) if (g[3] !== null) WALLS.gates.push([g[0], g[1], DX[g[3]], DZ[g[3]], 0]);
-  for (let i = 1; i < n - 1; i++) if (why[i] === 3 && C[i - 1] === C[i] && why[i - 1] !== 3 && H[i - 1]) { const r = roadNear(WALLS.X[i], WALLS.Z[i], 9); if (r) { const [dx, dz] = roadDir(r.k); WALLS.gates.push([WALLS.X[i - 1] + DX[i] * 0.3, WALLS.Z[i - 1] + DZ[i] * 0.3, dx, dz, 1]); } } // tracks: the gate stands open beside the way
+  for (let i = 1; i < n - 1; i++) if (why[i] === 3 && C[i - 1] === C[i] && why[i - 1] !== 3 && H[i - 1]) { const r = roadNear(WALLS.X[i], WALLS.Z[i], 9); if (r) { const [dx, dz] = roadDir(r.k), gx = WALLS.X[i - 1] + DX[i] * 0.3, gz = WALLS.Z[i - 1] + DZ[i] * 0.3; if (![0, 1.6, 3.2].some((q) => nearRoad(gx + dx * q, gz + dz * q, 0.1))) WALLS.gates.push([gx, gz, dx, dz, 1]); } } // tracks: the gate stands open beside the way
   // for the walker: which pieces lie in which 8 m cell
   for (let i = 0; i < n - 1; i++) if (H[i] && H[i + 1] && C[i] === C[i + 1]) { const x = WALLS.X, z = WALLS.Z, a = new Set(); for (const t of [0, 0.5, 1]) for (const ox of [-0.7, 0.7]) for (const oz of [-0.7, 0.7]) a.add(Math.floor((lerp(z[i], z[i + 1], t) + oz) / 8) * 4001 + Math.floor((lerp(x[i], x[i + 1], t) + ox) / 8)); for (const k of a) { if (!WALLS.grid.has(k)) WALLS.grid.set(k, []); WALLS.grid.get(k).push(i); } }
-  WALK_BLOCK.push((x, z) => wallAtFoot(x, z, 0.56)); yield;
+  WALK_BLOCK.push((x, z) => wallAtFoot(x, z, 0.56), blockedNear); yield;
 }
 function wallAtFoot(x, z, m) { const l = WALLS.grid.get(Math.floor(z / 8) * 4001 + Math.floor(x / 8)); if (l) for (const i of l) { const ax = WALLS.X[i], az = WALLS.Z[i], dx = WALLS.X[i + 1] - ax, dz = WALLS.Z[i + 1] - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1e-6), 0, 1), ex = x - ax - dx * t, ez = z - az - dz * t; if (ex * ex + ez * ez < m * m) return true; } return false; }
+// more things that stop the walker, in 8 m cells: convex polygons [[x, z], ...] standing on the ground, m metres kept clear of them
+const BLOCKG = new Map(), BLOCKK = new Set();
+function nearBlock(p, m = 0.28) { const k = p[0].map((v) => Math.round(v * 10)).join(); if (BLOCKK.has(k)) return; BLOCKK.add(k); let area = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z], i) => { const [u, w] = p[(i + 1) % p.length]; area += x * w - u * z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); const b = { p: area > 0 ? p : p.slice().reverse(), m }; for (let j = Math.floor((z0 - m) / 8); j <= Math.floor((z1 + m) / 8); j++) for (let i = Math.floor((x0 - m) / 8); i <= Math.floor((x1 + m) / 8); i++) { const c = j * 4001 + i; if (!BLOCKG.has(c)) { BLOCKG.set(c, []); } BLOCKG.get(c).push(b); } }
+const blockBox = (x, z, dx, dz, a, b, m) => nearBlock([[-a, -b], [a, -b], [a, b], [-a, b]].map(([s, t]) => [x + dx * s - dz * t, z + dz * s + dx * t]), m);
+function blockedNear(x, z) { const l = BLOCKG.get(Math.floor(z / 8) * 4001 + Math.floor(x / 8)); if (l) for (const { p, m } of l) { let inside = true; for (let i = 0; inside && i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], dx = b[0] - a[0], dz = b[1] - a[1]; if ((x - a[0]) * dz - (z - a[1]) * dx > m * Math.hypot(dx, dz)) inside = false; } if (inside) return true; } return false; }
 const STONEC = ['#a4a198', '#99978f', '#aca89d', '#93928b', '#a69f93'], HEDGEC = ['#4f6b38', '#5a7440', '#476236'];
 function wallDir(i) { const { X, Z, C, n } = WALLS, a = i && C[i - 1] === C[i] ? i - 1 : i, b = i < n - 1 && C[i + 1] === C[i] ? i + 1 : i, dx = X[b] - X[a], dz = Z[b] - Z[a], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
 const HEDGE = [[-0.4, -0.3, -0.9, 0.1], [-0.52, 0.42, -1, 0.15], [-0.36, 0.86, -0.75, 0.7], [0, 1, 0, 1], [0.36, 0.86, 0.75, 0.7], [0.52, 0.42, 1, 0.15], [0.4, -0.3, 0.9, 0.1]]; // across, height (of 1), normal
@@ -58,6 +63,7 @@ function wallPiece(mb, i) { // from point i to i + 1
   mb.set(col, ly); if (!i || C[i - 1] !== C[i] || !H[i - 1]) mb.face([p.a, p.d, p.c, p.b]); if (i + 2 >= n || C[i + 2] !== C[i] || !H[i + 2]) mb.face([q.d, q.a, q.b, q.c]);
 }
 function fieldGate(mb, x, z, dx, dz, open) { // a galvanised field gate, 3.2 m, standing in its gap or open along the way
+  if (open) blockBox(x + dx * 1.6, z + dz * 1.6, dx, dz, 1.6, 0.05); else blockBox(x, z, dx, dz, 1.6, 0.05);
   const y = landY(x, z), hinge = [x - dx * 1.6, z - dz * 1.6]; if (open) { hinge[0] = x; hinge[1] = z; } const at = (s) => [hinge[0] + dx * s, hinge[1] + dz * s], bar = (s0, s1, h0, h1, t = 0.022) => { const a = at(s0), b = at(s1), g0 = landY(...a), g1 = landY(...b); for (const sg of [1, -1]) { const ox = -dz * t * sg, oz = dx * t * sg, f = [[a[0] + ox, g0 + h0 - t, a[1] + oz], [b[0] + ox, g1 + h1 - t, b[1] + oz], [b[0] + ox, g1 + h1 + t, b[1] + oz], [a[0] + ox, g0 + h0 + t, a[1] + oz]]; mb.face(sg > 0 ? f : f.reverse()); } roofFace(mb, [[a[0] - dz * t, g0 + h0 + t, a[1] + dx * t], [b[0] - dz * t, g1 + h1 + t, b[1] + dx * t], [b[0] + dz * t, g1 + h1 + t, b[1] - dx * t], [a[0] + dz * t, g0 + h0 + t, a[1] - dx * t]]); };
   mb.set('#a9afb1', NL.plain); for (const h of [0.2, 0.4, 0.6, 0.82, 1.08]) bar(0.08, 3.1, h, h); bar(0.1, 3.05, 0.2, 1.08, 0.016); for (const s of [0.1, 3.08]) mb.box(...at(s), dx, dz, 0.025, 0.025, y + 0.15, y + 1.1, 2); mb.set('#6f6a5e', NL.wood); mb.box(...at(-0.08), dx, dz, 0.09, 0.09, y - 0.3, y + 1.3, 1); if (!open) mb.box(...at(3.28), dx, dz, 0.09, 0.09, y - 0.3, y + 1.3, 1);
 }
@@ -108,13 +114,13 @@ function carPark(mb, ring, i) {
   for (const [a, b, d] of THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, z)), [])) up3(mb, v0 + a, v0 + b, v0 + d, [ring[a], ring[b], ring[d]]);
   const f = fitFootprint(ring), r = f.rects[0], H = { U: f.U, rects: f.rects }, F = frameOf(H, { ...r, along: r.u1 - r.u0 >= r.v1 - r.v0 ? 0 : 1 }); if (F.b < 2.2) return; const rows = F.b * 2 > 13 ? [1, -1] : [1], y = landY(c[0], c[1]), n = Math.floor((F.a * 2 - 1) / 2.5);
   for (const t of rows) for (let k = 0; k <= n; k++) { const s = -n * 1.25 + k * 2.5, a = at2(F, s, F.b * t - 0.2 * t), b = at2(F, s, (F.b - Math.min(5, F.b * 2 - 0.4)) * t); if (!inPoly(a[0], a[1], ring) || !inPoly(b[0], b[1], ring)) continue; const w = 0.05, q = [[a[0] - F.ax * w, a[1] - F.az * w], [a[0] + F.ax * w, a[1] + F.az * w], [b[0] + F.ax * w, b[1] + F.az * w], [b[0] - F.ax * w, b[1] - F.az * w]]; mb.set('#d9d9d3', NL.plain, 3); const v = q.map(([x, z]) => mb.v(x, landY(x, z) + 0.056, z, 0, 1, 0, 0, 0)); up3(mb, v[0], v[1], v[2], q); up3(mb, v[0], v[2], v[3], [q[0], q[2], q[3]]);
-    if (k < n && R() < 0.42) { const [x, z] = at2(F, s + 1.25, (F.b - 2.6) * t), g = R() < 0.6 ? 1 : -1; if (inPoly(x, z, ring) && !houseAt(x, z, 1.2)) standCar(mb, x, z, F.bx * g, F.bz * g, pickOf(R, CARC)); } }
+    if (k < n && R() < 0.42) { const [x, z] = at2(F, s + 1.25, (F.b - 2.6) * t), g = R() < 0.6 ? 1 : -1; if (inPoly(x, z, ring) && !houseAt(x, z, 1.2) && !nearRoad(x, z, 1.1)) { mb.casts = 1; standCar(mb, x, z, F.bx * g, F.bz * g, pickOf(R, CARC)); mb.casts = 0; } } }
 }
 
 // ---- tiles ----------------------------------------------------------------------------
 const plantTiles = {};
 function* prepPlants() {
-  placeTrees(); preparePoles(); yield; const T = plantTiles, W = WALLS;
+  placeTrees(); preparePoles(); for (const t of TREES) blockBox(t.x, t.z, 1, 0, 0.14, 0.14); for (const p of POLES) if (inNear(p.x, p.z)) blockBox(p.x, p.z, 1, 0, 0.12, 0.12); for (const [x, z] of WALLS.piers) blockBox(x, z, 1, 0, 0.24, 0.24); yield; const T = plantTiles, W = WALLS;
   T.wall = binTiles(W.n - 1, (i) => (W.C[i] === W.C[i + 1] && W.H[i] && W.H[i + 1] ? [(W.X[i] + W.X[i + 1]) / 2, (W.Z[i] + W.Z[i + 1]) / 2] : null)); T.pier = binTiles(W.piers.length, (i) => W.piers[i]); T.gate = binTiles(W.gates.length, (i) => W.gates[i]); yield;
   T.tree = binTiles(TREES.length, (i) => [TREES[i].x, TREES[i].z]); T.pole = binTiles(POLES.length, (i) => (inNear(POLES[i].x, POLES[i].z) ? [POLES[i].x, POLES[i].z] : null)); T.span = binTiles(SPANS.length, (i) => { const [a, b] = SPANS[i], x = (a.x + b.x) / 2, z = (a.z + b.z) / 2; return inNear(a.x, a.z) && inNear(b.x, b.z) ? [x, z] : null; });
   const P = T.stream = Array.from({ length: TILES * TILES }, () => []); STREAMS.forEach((S, s) => S.pts.forEach(([x, z], i) => { if (i && inNear(x, z)) P[tileOf(x, z)].push([s, i]); })); T.park = binTiles(NV.parking.length, (i) => NV.parking[i][0]); yield;
@@ -132,9 +138,9 @@ function farThings(mb, inside) {
 TILE_PARTS.push((mb, t) => { const T = plantTiles; for (const i of T.wall[t.id]) wallPiece(mb, i); for (const i of T.pier[t.id]) { const [x, z, st] = WALLS.piers[i], [dx, dz] = wallDir(WALLS.piers[i][3]), y = landY(x, z); if (st === 2) continue; mb.set(st ? '#eceae3' : '#a4a198', st ? NL.render : NL.dry).box(x, z, dx, dz, 0.24, 0.24, y - 0.3, y + 1.3, 2); mb.set('#b9b7ae', NL.conc).box(x, z, dx, dz, 0.29, 0.29, y + 1.3, y + 1.38, 2); } for (const i of T.gate[t.id]) fieldGate(mb, ...WALLS.gates[i]); });
 TILE_PARTS.push((mb, t) => {
   const T = plantTiles, R = mulberry32(t.id * 31 + 5), free = (x, z, m) => !inPlot(x, z) && !nearRoad(x, z, m) && !houseAt(x, z, m + 0.3) && !driveAt(x, z, m) && !yardAt(x, z, m), k = IS_TOUCH ? 0.5 : 1;
-  for (const i of T.tree[t.id]) plantTree(mb, TREES[i], false); for (const i of T.pole[t.id]) poleShape(mb, POLES[i]); for (const i of T.span[t.id]) wires(mb, SPANS[i]); for (const i of T.park[t.id]) carPark(mb, NV.parking[i], i);
+  for (const i of T.tree[t.id]) plantTree(mb, TREES[i], false); for (const i of T.pole[t.id]) poleShape(mb, POLES[i]); mb.casts = 0; for (const i of T.span[t.id]) wires(mb, SPANS[i]); for (const i of T.park[t.id]) carPark(mb, NV.parking[i], i); mb.casts = 1;
   for (const i of T.wall[t.id]) if (WALLS.S[i] === 0 && ((i * 2654435761) >>> 0) / 4294967296 < 0.042 * k) { const [dx, dz] = wallDir(i), s = 0.6 + R() * 0.75, o = (0.55 + s * 0.4) * (R() < 0.5 ? 1 : -1), x = WALLS.X[i] - dz * o, z = WALLS.Z[i] + dx * o; if (free(x, z, s * 0.9) && fineCell(x, z) < 0) bush(mb, x, z, s, i); } // bushes and gorse in the shelter of the walls
-  for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes
+  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes
     const S = STREAMS[s], a = S.pts[i - 1], b = S.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, own = b[0] > 95 && b[0] < 150 && b[1] < 42 && b[1] > -126, m = Math.max(1, Math.round(l / 2)); if (landY(b[0], b[1]) < SEA_Y + 0.5) continue;
     for (const sg of [1, -1]) {
       mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
@@ -145,4 +151,5 @@ TILE_PARTS.push((mb, t) => {
   const w = WGRID.near_water; for (let q = 0; q < 90 * k; q++) { // stones on the shore, a few in the rough ground
     const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, d = w ? w.at(x, z) : 99, c = groundTint(x, z), rough = c[0] > c[1] * 0.98; if (!(d > -9 && d < 13 && landY(x, z) < SEA_Y + 4) && !(rough && R() < 0.12 && d > 20)) continue; if (!free(x, z, 0.8)) continue; const s = 0.3 + R() * R() * 1.3; lump(mb, x, landY(x, z) + 0.12 * s, z, s * (0.8 + R() * 0.5), s * 0.5, s, R() < 0.5 ? '#a39f94' : '#8d8a82', NL.conc, q * 3 + t.id, s > 0.7 ? 1 : 0, 0.35, null, -0.3);
   }
+  mb.casts = 1;
 });

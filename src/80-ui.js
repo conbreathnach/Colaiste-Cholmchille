@@ -523,7 +523,7 @@ function updateWalkHud() {
       const box = $('liftButtons'); box.replaceChildren();
       L.def.levels.forEach((lv, i) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'lift-btn';
-        b.textContent = ['G', '1', '2'][i]; b.setAttribute('aria-label', 'Go to ' + L.def.names[i] + ' floor');
+        b.textContent = { 'Lower ground': 'LG', Ground: 'G', First: '1', Second: '2' }[L.def.names[i]]; b.setAttribute('aria-label', 'Go to ' + L.def.names[i] + ' floor');
         b.addEventListener('click', () => { L.target = lv; L.hold = 0; });
         box.appendChild(b);
       });

@@ -38,6 +38,7 @@ async function init() {
     updateEnv(SKY);
     interiorBox();
     progress('Ready', 1);
+    $('nDoors').textContent = SCHOOL.doors.length; $('nWindows').textContent = BLD.levels.reduce((n, L) => n + L.windows.length, 0); // the figures in the About panel
     // compile every shader up front (interiors included) so nothing stalls when it first appears
     camera.layers.enable(INTERIOR_LAYER);
     renderer.compile(scene, camera); renderer.compile(FAR.scene, FAR.camera);

@@ -106,10 +106,11 @@ function* nearTextures() {
 const _hexC = new Map();
 const rgbOf = (c) => { if (typeof c !== 'string') return c; let v = _hexC.get(c); if (!v) { const n = parseInt(c.slice(1), 16); v = [n >> 16, (n >> 8) & 255, n & 255]; _hexC.set(c, v); } return v; };
 class MB {
-  constructor(cap = 6000) { this.cap = cap; this.nv = 0; this.ni = 0; this.P = new Float32Array(cap * 3); this.N = new Int8Array(cap * 4); this.U = new Float32Array(cap * 2); this.C = new Uint8Array(cap * 4); this.X = new Uint8Array(cap * 4); this.I = new Uint32Array(cap * 2); this.r = this.g = this.b = 255; this.l = 0; this.bias = 0; this.glow = 0; }
+  constructor(cap = 6000) { this.cap = cap; this.nv = 0; this.ni = 0; this.P = new Float32Array(cap * 3); this.N = new Int8Array(cap * 4); this.U = new Float32Array(cap * 2); this.C = new Uint8Array(cap * 4); this.X = new Uint8Array(cap * 4); this.I = new Uint32Array(cap * 2); this.r = this.g = this.b = 255; this.l = 0; this.bias = 0; this.glow = 0; this.casts = 1; this.K = new Uint8Array(cap); } // casts: whether what follows throws a shadow (one flag per triangle in K)
   room(v, i) {
     if (this.nv + v > this.cap) { this.cap = Math.max(this.cap * 2, this.nv + v); for (const [k, s, T] of [['P', 3, Float32Array], ['N', 4, Int8Array], ['U', 2, Float32Array], ['C', 4, Uint8Array], ['X', 4, Uint8Array]]) { const a = new T(this.cap * s); a.set(this[k]); this[k] = a; } }
     if (this.ni + i > this.I.length) { const a = new Uint32Array(Math.max(this.I.length * 2, this.ni + i)); a.set(this.I); this.I = a; }
+    if (this.K.length < this.I.length / 3) { const a = new Uint8Array(Math.ceil(this.I.length / 3)); a.set(this.K); this.K = a; }
   }
   set(col, layer = 0, bias = 0, glow = 0) { const c = rgbOf(col); this.r = c[0]; this.g = c[1]; this.b = c[2]; this.l = layer; this.bias = bias; this.glow = glow; return this; }
   v(x, y, z, nx, ny, nz, u, w) {
@@ -117,7 +118,7 @@ class MB {
     this.P[a] = x; this.P[a + 1] = y; this.P[a + 2] = z; this.N[q] = nx * 127; this.N[q + 1] = ny * 127; this.N[q + 2] = nz * 127; this.U[k * 2] = u; this.U[k * 2 + 1] = w;
     this.C[q] = this.r; this.C[q + 1] = this.g; this.C[q + 2] = this.b; this.C[q + 3] = 255; this.X[q] = this.l; this.X[q + 1] = this.bias; this.X[q + 2] = this.glow; return k;
   }
-  tri(a, b, c) { if (this.ni + 3 > this.I.length) this.room(0, 3000); const I = this.I; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
+  tri(a, b, c) { if (this.ni + 3 > this.I.length) this.room(0, 3000); const I = this.I; this.K[this.ni / 3] = this.casts; I[this.ni++] = a; I[this.ni++] = b; I[this.ni++] = c; }
   quad(a, b, c, d) { this.tri(a, b, c); this.tri(a, c, d); }
   // flat polygon from points [x, y, z] in order (seen from the front counter-clockwise); s: metres per texture tile
   face(pts, s = 2) {
@@ -142,8 +143,10 @@ class MB {
   mesh(name, cast = true) {
     if (!this.ni) return null; const g = new THREE.BufferGeometry(), n = this.nv, at = (A, s, norm) => new THREE.BufferAttribute(A.slice(0, n * s), s, norm);
     g.setAttribute('position', at(this.P, 3)); g.setAttribute('normal', at(this.N, 4, true)); g.setAttribute('uv', at(this.U, 2)); g.setAttribute('aC', at(this.C, 4, true)); g.setAttribute('aX', at(this.X, 4));
+    const T = this.ni / 3; let nc = 0, flat = -1; for (let i = 0; i < T; i++) if (this.K[i]) { nc++; if (flat >= 0) flat = -2; } else if (flat === -1) flat = i;
+    if (flat === -2) { const A = this.I.slice(0, this.ni); let a = 0, b = nc * 3; for (let i = 0; i < T; i++) { const o = this.K[i] ? a : b; this.I[o] = A[i * 3]; this.I[o + 1] = A[i * 3 + 1]; this.I[o + 2] = A[i * 3 + 2]; if (this.K[i]) a += 3; else b += 3; } } // what throws shadows comes first
     g.setIndex(new THREE.BufferAttribute(n < 65536 ? Uint16Array.from(this.I.subarray(0, this.ni)) : this.I.slice(0, this.ni), 1)); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, MAT.near); m.name = name; m.castShadow = cast; m.receiveShadow = true; return m;
+    const m = new THREE.Mesh(g, MAT.near); m.name = name; m.castShadow = cast && nc > 0; m.receiveShadow = true; if (nc < T) { const d = g.drawRange; let k = 0; m.onBeforeShadow = () => { k = d.count; d.count = Math.min(k, nc * 3); }; m.onAfterShadow = () => { d.count = k; }; } return m; // only the first part is drawn into the shadow map
   }
 }
 // colour of the ground at a place (without roads and walls), for verges and grassy banks

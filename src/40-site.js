@@ -65,7 +65,8 @@ const LANE_ENDS = (() => {
   L.hard = [L.eRoad, L.wRoad, rectP(6.5, 92, Z0, Z1), L.ePave, L.wPave];
   return L;
 })();
-const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave];
+const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave,
+  [[67.2, -28.6], [74.7, -28.6], [74.7, -30.6], ...arcXZ(70.55, -32.1, 1.5, 1.5, 90, 270, 12), [70.55, -33.8], [67.2, -33.8]]];   // the yard round the stair tower, up to the link
 const onHard = (x, z, m = 0) => LANE_ENDS.hard.some((p) => inPoly(x, z, p) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inPoly(x + a, z + b, p))));
 function surf(part, key, poly, y) { part.g(key).prism(poly, y - 0.05, y, undefined, { sides: false }); }
 function slab(part, key, poly, y0, y1) { part.g(key).prism(poly, y0, y1); }
@@ -270,7 +271,7 @@ function buildSiteWorks() {
   const S = new Part('Landscape_Hard', G.site);
   // Front plaza & paths (buff block paving)
   for (const r of PAVE_RECTS) surf(S, 'paving', rectP(...r), Y_PAVE);
-  for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners and the shared path round the east turning head
+  for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners, the shared path round the east turning head, the yard by the stair tower
   groundStrip(S, 'paving', SOUTH_TERRACE, 3.0, 0.05); // south terrace, on the falling ground (was flat 20 m panels the ground poked through)
   // west service yard: drawn from PAVE_RECTS, which stops it at the car-park kerb
   surf(S, 'pathConcrete', rectP(-4.4, -0.5, -45.5, 1.6), 0.06);       // east footpath (brushed concrete), up to the path round the turning head
@@ -330,7 +331,7 @@ function buildSiteWorks() {
   }
   // bus shelter
   { // glazed bus shelter at the bus set-down
-    const g = S.g('steel'); const x0 = 63, x1 = 69, z0 = 8.4, z1 = 9.9;
+    const g = S.g('steel'); const x0 = 62.3, x1 = 67.2, z0 = 8.4, z1 = 9.9;   // clear of the tree pit and of the curved steps
     for (const x of [x0, x1]) for (const z of [z0, z1]) g.box(x - 0.05, x + 0.05, Y_PAVE, 2.6, z - 0.05, z + 0.05);
     g.box(x0 - 0.2, x1 + 0.2, 2.5, 2.62, z0 - 0.3, z1 + 0.2);
     S.g('shelterGlass').face([V3(x0, 0.2, z0), V3(x1, 0.2, z0), V3(x1, 2.4, z0), V3(x0, 2.4, z0)], 1, V3(66, 1, 12));
@@ -443,6 +444,7 @@ function buildSetDown(S) {
   kerbBand(S, [[CROSS_X[0], 12.975], [CROSS_X[1], 12.975]], 0.25, 0.11, 0); // dropped at the crossing
   kerbBand(S, [[CROSS_X[1], 12.975], [75.4, 12.975], [77.7, 9.975], [85.1, 9.975], [86.5, 10.575], [92, 10.575]], 0.25, 0.16, 0);
   surf(S, 'paving', [[62.8, 10.45], [64.9, 12.86], [75.4, 12.86], [77.25, 10.45]], Y_PAVE);
+  surf(S, 'paving', [[75.4, 9.85], [75.4, 10.45], [77.25, 10.45], [77.7, 9.85]], Y_PAVE);
   surf(S, 'asphalt', [[75.4, 10.72], [77.7, 10.05], [85.1, 10.05], [86.5, 10.72]], Y_ROAD);
   // accessible space with tactile kerb ramps at both ends
   line(78.1, 10.12, 78.1, 13.1); line(85.05, 10.12, 85.05, 13.1); line(78.1, 13.1, 85.05, 13.1);

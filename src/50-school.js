@@ -14,12 +14,9 @@ function inBuildingFoot(x, z, pad = 0) {
   for (const C of LVL.G.curved) if ((x - C.cx) ** 2 + (z - C.cz) ** 2 < (C.r1 - pad) ** 2) return true;
   return false;
 }
-function existingAt(lv, x, z) {
-  if (lv === 'E') return x > 71.35;
-  if (x > 36.9 && z > -7.3) return true;
-  if (x > 71.3 && z < -7.05) return true;
-  return false;
-}
+// the kept special needs wing and its stair tower; the link beside them is new (as wing() in trace/gen.py)
+const oldWing = (x, z) => z < -7.05 && (x > (z > -30.45 ? 74.0 : 74.55) || (x > 71.3 && z < -35.95) || (x > 68.9 && z > -33.73 && z < -30.45));
+const existingAt = (lv, x, z) => (lv === 'G' && x > 36.9 && z > -7.3) || oldWing(x, z);
 const SPARTS = {};
 function spart(lv, x, z, tag = '') {
   const ex = existingAt(lv, x, z);
@@ -38,52 +35,10 @@ function addFace(gb, dir, line, a0, a1, y0, y1) {
     gb.face([V3(line, y0, a0), V3(line, y0, a1), V3(line, y1, a1), V3(line, y1, a0)], undefined, V3(xi, (y0 + y1) / 2, (a0 + a1) / 2));
   }
 }
-function discGeom(gb, cx, cz, r, y, up = true, seg = 32) {
-  for (let i = 0; i < seg; i++) {
-    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
-    gb.face([V3(cx, y, cz), V3(cx + Math.cos(a0) * r, y, cz + Math.sin(a0) * r), V3(cx + Math.cos(a1) * r, y, cz + Math.sin(a1) * r)], undefined, V3(cx, y + (up ? -1 : 1), cz));
-  }
-}
-// circular landings and floors that a flight rises through get an opening over the flight
-let _holes = null;
-function stairHoles() {
-  if (_holes) return _holes;
-  _holes = [];
-  for (const st of BLD.stairs) for (const l of st.landings) {
-    if (l[0] !== 'c') continue;
-    const [, cx, cz, r, y] = l;
-    for (const f of st.flights) {
-      const [x0, x1, z0, z1, ax, dir, y0, y1] = f;
-      if (Math.abs(y1 - y) > 0.02) continue;
-      let h = [x0, x1, z0, z1];
-      // open the hole right up to the curved wall on the far side (no sliver of floor there)
-      if (ax === 'x') { if (Math.abs(z0 - cz) > Math.abs(z1 - cz)) h[2] = cz - r - 0.2; else h[3] = cz + r + 0.2; }
-      else { if (Math.abs(x0 - cx) > Math.abs(x1 - cx)) h[0] = cx - r - 0.2; else h[1] = cx + r + 0.2; }
-      _holes.push({ cx, cz, r, y, hole: h, flight: f });
-    }
-  }
-  return _holes;
-}
-const holeFor = (cx, cz, y) => stairHoles().find((h) => Math.abs(h.cx - cx) < 0.05 && Math.abs(h.cz - cz) < 0.05 && Math.abs(h.y - y) < 0.02) || null;
-function discHoleGeom(gb, cx, cz, r, y, up, hole) {
-  const [hx0, hx1, hz0, hz1] = hole;
-  const zs = new Set([cz - r, cz + r]);
-  for (const z of [hz0, hz1]) if (z > cz - r && z < cz + r) zs.add(z);
-  for (let z = cz - r + 0.1; z < cz + r; z += 0.1) zs.add(z);
-  const Z = [...zs].sort((a, b) => a - b);
-  const half = (z) => Math.sqrt(Math.max(0, r * r - (z - cz) ** 2));
-  const ins = (z) => V3(cx, y + (up ? -1 : 1), z);
-  for (let k = 0; k < Z.length - 1; k++) {
-    const za = Z[k], zb = Z[k + 1];
-    if (zb - za < 1e-4) continue;
-    const wa = half(za), wb = half(zb);
-    const inHole = za >= hz0 - 1e-6 && zb <= hz1 + 1e-6;
-    for (const [s0, s1] of inHole ? [[-1e9, hx0], [hx1, 1e9]] : [[-1e9, 1e9]]) {
-      const xa0 = Math.max(cx - wa, s0), xa1 = Math.min(cx + wa, s1), xb0 = Math.max(cx - wb, s0), xb1 = Math.min(cx + wb, s1);
-      if (xa1 <= xa0 + 1e-4 && xb1 <= xb0 + 1e-4) continue;
-      gb.face([V3(xa0, y, za), V3(Math.max(xa0, xa1), y, za), V3(Math.max(xb0, xb1), y, zb), V3(xb0, y, zb)], undefined, ins((za + zb) / 2));
-    }
-  }
+// half a disc towards -x: floor, half landing and roof in the round end of the stair tower
+function halfDisc(gb, cx, cz, r, y, up = true, seg = 30) {
+  const at = (k) => { const a = Math.PI * (0.5 + k / seg); return V3(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r); };
+  for (let k = 0; k < seg; k++) gb.face([V3(cx, y, cz), at(k), at(k + 1)], undefined, V3(cx, y + (up ? -1 : 1), cz));
 }
 function faceKey(mname) {
   if (mname.startsWith('ext:')) return 'x:' + mname.slice(4);
@@ -129,62 +84,50 @@ function buildWalls() {
       if (kind === 'soffit') quadDown(P.g('x:reveal'), x0, x1, z0, z1, y);
       else quadUp(P.g(kind === 'sill' ? 'x:sill' : 'x:cap'), x0, x1, z0, z1, y);
     }
-    // curved stair tower walls (smooth)
+    // the round end of the stair tower, smooth: a blank wall (plans and survey), at the top its parapet, coping and roof
     for (const C of L.curved) {
-      C.under = BLD.levels.some((M) => M.y > L.y + 0.3 && Math.abs(M.y - C.y1) < 0.02 && M.curved.some((D) => Math.hypot(D.cx - C.cx, D.cz - C.cz) < 0.05));
-      const P = spart(L.id, C.cx - 1, C.cz);
-      const ext = L.id === 'G' ? 'x:sen' : 'x:sen';
-      for (const [s0, s1] of C.segs) {
-        const n = Math.max(2, Math.round((s1 - s0) / 6));
-        for (let k = 0; k < n; k++) {
-          const a0 = ((s0 + ((s1 - s0) * k) / n) * Math.PI) / 180, a1 = ((s0 + ((s1 - s0) * (k + 1)) / n) * Math.PI) / 180;
-          const o0 = V3(C.cx + Math.cos(a0) * C.r1, 0, C.cz + Math.sin(a0) * C.r1), o1 = V3(C.cx + Math.cos(a1) * C.r1, 0, C.cz + Math.sin(a1) * C.r1);
-          const i0 = V3(C.cx + Math.cos(a0) * C.r0, 0, C.cz + Math.sin(a0) * C.r0), i1 = V3(C.cx + Math.cos(a1) * C.r0, 0, C.cz + Math.sin(a1) * C.r0);
-          const ctr = V3(C.cx, 0, C.cz);
-          // outer face, with a tall glazed slot in the middle of the curve
-          const mid = (a0 + a1) / 2;
-          // glazed only where the curve faces outdoors: the new extension now wraps most of the existing tower
-          const blocked = (ang, ya, yb) => { const x = C.cx + Math.cos(ang) * (C.r1 + 0.35), z = C.cz + Math.sin(ang) * (C.r1 + 0.35); return BLD.levels.some((M) => M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && M.y - 0.4 < yb && f[4] > ya)); };
-          const glazed = [a0 + 0.01, mid, a1 - 0.01].every((ang) => !blocked(ang, L.y + 0.9, C.y1 - 0.6));
-          const yy = (v, y) => v.clone().setY(y);
-          const ins = (y) => ctr.clone().setY(y);
-          if (glazed) {
-            const gy0 = L.y + 0.9, gy1 = C.y1 - 0.6;
-            P.g('x:sen').face([yy(o0, C.y0), yy(o1, C.y0), yy(o1, gy0), yy(o0, gy0)], undefined, ins(gy0));
-            P.g('x:sen').face([yy(o0, gy1), yy(o1, gy1), yy(o1, C.y1), yy(o0, C.y1)], undefined, ins(gy1));
-            P.g('winGlass').face([yy(o0, gy0).lerp(yy(i0, gy0), 0.4), yy(o1, gy0).lerp(yy(i1, gy0), 0.4), yy(o1, gy1).lerp(yy(i1, gy1), 0.4), yy(o0, gy1).lerp(yy(i0, gy1), 0.4)], 1, ins(gy0));
-            P.g('frameWhite').face([yy(o0, gy0), yy(o1, gy0), yy(i1, gy0), yy(i0, gy0)], undefined, ins(gy0 - 5)); // sill
-            P.g('x:reveal').face([yy(o0, gy1), yy(i0, gy1), yy(i1, gy1), yy(o1, gy1)], undefined, ins(gy1 + 5));
-          } else {
-            P.g(ext).face([yy(o0, C.y0), yy(o1, C.y0), yy(o1, C.y1), yy(o0, C.y1)], undefined, ins(C.y0));
-          }
-          // inner face
-          const inner = finishOf('stair')[0];
-          if (glazed) {
-            const gy0 = L.y + 0.9, gy1 = C.y1 - 0.6;
-            gbFor(P, inner).face([yy(i0, C.y0), yy(i1, C.y0), yy(i1, gy0), yy(i0, gy0)], undefined, V3(C.cx + Math.cos(mid) * 9, gy0, C.cz + Math.sin(mid) * 9));
-            gbFor(P, inner).face([yy(i0, gy1), yy(i1, gy1), yy(i1, C.y1), yy(i0, C.y1)], undefined, V3(C.cx + Math.cos(mid) * 9, gy1, C.cz + Math.sin(mid) * 9));
-          } else gbFor(P, inner).face([yy(i0, C.y0), yy(i1, C.y0), yy(i1, C.y1), yy(i0, C.y1)], undefined, V3(C.cx + Math.cos(mid) * 9, C.y0, C.cz + Math.sin(mid) * 9));
-          if (!C.under) P.g('x:cap').face([yy(o0, C.y1), yy(o1, C.y1), yy(i1, C.y1), yy(i0, C.y1)], undefined, ins(C.y1 - 5));
+      const P = spart(L.id, C.cx - 1, C.cz), roof = !BLD.levels.some((M) => M.y > L.y + 0.3 && M.curved.length), rim = C.y1 + (roof ? 0.42 : 0);
+      const ring = (g, ra, ya, rb, yb, inR, inY) => {
+        for (const [s0, s1] of C.segs) for (let k = 0, n = Math.max(2, Math.round((s1 - s0) / 6)); k < n; k++) {
+          const at = (q, r, y) => { const a = ((s0 + ((s1 - s0) * q) / n) * Math.PI) / 180; return V3(C.cx + Math.cos(a) * r, y, C.cz + Math.sin(a) * r); };
+          g.face([at(k, ra, ya), at(k + 1, ra, ya), at(k + 1, rb, yb), at(k, rb, yb)], undefined, at(k + 0.5, inR, inY));
         }
-        // end caps of each solid arc
-        for (const a of [s0, s1]) {
-          if (a === 0 && s1 === 360) continue;
-          const r = (a * Math.PI) / 180;
-          const o = V3(C.cx + Math.cos(r) * C.r1, 0, C.cz + Math.sin(r) * C.r1), i = V3(C.cx + Math.cos(r) * C.r0, 0, C.cz + Math.sin(r) * C.r0);
-          const side = (a === s0 ? -1 : 1);
-          const t = V3(-Math.sin(r), 0, Math.cos(r)).multiplyScalar(-side);
-          // where the arc opens into a room of this level the end is plastered like the rest of the stair, not a reveal
-          const past = r + side * 0.08, rm = (C.r0 + C.r1) / 2, px = C.cx + Math.cos(past) * rm, pz = C.cz + Math.sin(past) * rm;
-          const indoor = L.foot.some((f) => px > f[0] && px < f[1] && pz > f[2] && pz < f[3]);
-          (indoor ? gbFor(P, finishOf('stair')[0]) : P.g('x:reveal')).face([o.clone().setY(C.y0), i.clone().setY(C.y0), i.clone().setY(C.y1), o.clone().setY(C.y1)], undefined, o.clone().add(i).multiplyScalar(0.5).add(t).setY(C.y0 + 1));
-        }
-      }
+      };
+      const wall = (g, r, ya, yb, inR) => ring(g, r, ya, r, yb, inR, (ya + yb) / 2), foot = L.id === 'G' ? 0.3 : C.y0;
+      if (foot > C.y0) wall(P.g('x:plinth'), C.r1, C.y0, foot, 0);
+      wall(P.g('x:sen'), C.r1, foot, rim, 0);
+      wall(gbFor(P, finishOf('stair')[0]), C.r0, C.y0, C.y1, 9);
+      if (!roof) continue;
+      const g = P.g('fascia'), a = C.r1 + 0.03, b = C.r1 - 0.35;
+      wall(P.g('x:sen'), C.r1 - 0.32, C.y1, rim, 9);
+      wall(g, a, rim, rim + 0.05, 0); ring(g, a, rim + 0.05, b, rim + 0.05, C.r1, 0); wall(g, b, rim, rim + 0.05, 9); ring(g, a, rim, C.r1, rim, C.r1, 99);
+      halfDisc(P.g('flatRoof'), C.cx, C.cz, C.r1 - 0.32, C.y1 + 0.03); halfDisc(P.g(finishOf('stair')[2]), C.cx, C.cz, C.r0, C.y1 - 0.35, false);
     }
+  }
+}
+// walls that stop below the ceiling, along a line of points: painted sides, a capping on top
+function buildLowWalls() {
+  for (const L of BLD.levels) for (const [t, y0, y1, pts] of L.low || []) {
+    const P = spart(L.id, pts[0][0], pts[0][1]), n = pts.length, dir = (k) => { const d = V3(pts[k + 1][0] - pts[k][0], 0, pts[k + 1][1] - pts[k][1]); return d.normalize(); };
+    const off = (k, w) => { // the point k moved sideways by w, mitred at the corners
+      const a = k > 0 ? dir(k - 1) : dir(k), b = k < n - 1 ? dir(k) : a, m = V3(-(a.z + b.z), 0, a.x + b.x).normalize(), c = m.x * -a.z + m.z * a.x;
+      return V3(pts[k][0] + (m.x * w) / c, 0, pts[k][1] + (m.z * w) / c);
+    };
+    const band = (g, w, ya, yb) => {
+      for (let k = 0; k < n - 1; k++) for (const sd of [-1, 1]) {
+        const A = off(k, (sd * w) / 2), B = off(k + 1, (sd * w) / 2), m = V3((pts[k][0] + pts[k + 1][0]) / 2, (ya + yb) / 2, (pts[k][1] + pts[k + 1][1]) / 2);
+        g.face([A.clone().setY(ya), B.clone().setY(ya), B.clone().setY(yb), A.clone().setY(yb)], undefined, m);
+      }
+      for (const k of [0, n - 1]) { const A = off(k, -w / 2), B = off(k, w / 2), d = dir(Math.min(k, n - 2)); g.face([A.clone().setY(ya), B.clone().setY(ya), B.clone().setY(yb), A.clone().setY(yb)], undefined, V3(pts[k][0], (ya + yb) / 2, pts[k][1]).addScaledVector(d, k ? -1 : 1)); }
+    };
+    const lid = (g, w, y, up) => { for (let k = 0; k < n - 1; k++) g.face([off(k, -w / 2), off(k + 1, -w / 2), off(k + 1, w / 2), off(k, w / 2)].map((q) => q.setY(y)), undefined, V3(pts[k][0], y + (up ? -1 : 1), pts[k][1])); };
+    band(gbFor(P, 'p:white'), t, y0, y1 - 0.03);
+    band(P.g('skirting'), t + 0.03, y1 - 0.03, y1); lid(P.g('skirting'), t + 0.03, y1, true); lid(P.g('skirting'), t + 0.03, y1 - 0.03, false);
   }
 }
 
 // ---------------------------------------------------------------- windows
+const LEAF_RGB = new THREE.Color('#c09468').toArray(); // timber door leaves
 const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 1.6, screen: 1.2, slot: 99, high: 99, old: 0.8, sen: 1.3, std: 0.9 };
 function buildWindows() {
   for (const L of BLD.levels) {
@@ -199,6 +142,26 @@ function buildWindows() {
       const inset = view ? W.depth / 2 : W.style === 'stone' ? Math.min(0.2, W.depth * 0.35) : Math.min(0.14, W.depth * 0.4);
       const len = W.a1 - W.a0, h = W.head - W.sill, mid = (W.a0 + W.a1) / 2, ym = (W.sill + W.head) / 2;
       const pt = (a, y, off) => (ns ? V3(a, y, W.plane - nrm.z * off) : V3(W.plane - nrm.x * off, y, a));
+      if (W.leaf) { // thin fixed panel beside a room door: made like the door leaf, with the same tall vision glass
+        const bx = (key, a, y, hu, hv, hd) => P.g(key).obox(pt(a, y, inset), along, nrm, hu, hv, hd), fw = 0.05, gw = Math.max(0.1, len * 0.1);
+        for (const a of [W.a0 + fw / 2, W.a1 - fw / 2]) bx(fk, a, ym, fw / 2, h / 2, W.depth / 2);
+        bx(fk, mid, W.head - fw / 2, len / 2, fw / 2, W.depth / 2);
+        P.g('p:paint').col = LEAF_RGB;
+        const y0 = W.sill + 0.005, g0 = W.sill + 0.9, g1 = W.head - 0.35, hl = len / 2 - fw;
+        bx('p:paint', mid, (y0 + g0) / 2, hl, (g0 - y0) / 2, 0.022); P.g('p:paint').col = LEAF_RGB;
+        bx('p:paint', mid, (g1 + W.head - fw) / 2, hl, (W.head - fw - g1) / 2, 0.022);
+        for (const sg of [-1, 1]) bx('p:paint', mid + sg * (gw + hl) / 2, (g0 + g1) / 2, (hl - gw) / 2, (g1 - g0) / 2, 0.022);
+        P.g('doorGlass').face([pt(mid - gw, g0, inset), pt(mid + gw, g0, inset), pt(mid + gw, g1, inset), pt(mid - gw, g1, inset)], 1, pt(mid, ym, inset + 1));
+        continue;
+      }
+      if (W.hatch) { // serving hatch: no glass, steel lining and worktop, the shutter rolled up in its box on the kitchen side
+        const bx = (a, y, off, hu, hv, hd) => P.g('rail').obox(pt(a, y, off), along, nrm, hu, hv, hd), D = W.depth;
+        for (const a of [W.a0 + 0.02, W.a1 - 0.02]) bx(a, ym, D / 2, 0.02, h / 2, D / 2 + 0.01);
+        bx(mid, W.head - 0.02, D / 2, len / 2, 0.02, D / 2 + 0.01); bx(mid, W.sill + 0.015, D / 2, len / 2, 0.015, D / 2 + 0.02);
+        bx(mid, W.head + 0.1, D + 0.12, len / 2 + 0.28, 0.13, 0.12);
+        for (const a of [W.a0 - 0.03, W.a1 + 0.03]) bx(a, ym, D + 0.03, 0.03, h / 2, 0.03);
+        continue;
+      }
       P.g('winGlass').face([pt(W.a0, W.sill, inset), pt(W.a1, W.sill, inset), pt(W.a1, W.head, inset), pt(W.a0, W.head, inset)], 1, pt(mid, ym, inset + 1));
       const ft = W.kind === 'curtain' ? 0.07 : 0.06, fd = 0.07;
       const bar = (ac, yc, hu, hv, k = fk) => P.g(k).obox(pt(ac, yc, inset), along, nrm, hu, hv, fd);
@@ -248,6 +211,21 @@ function buildPanels() {
 }
 // ---------------------------------------------------------------- doors
 const DOOR_IM = { leaf: null, glass: null, handle: null };
+// movable wall between the hall and the atrium, parked: stacked panels in their two bays, boxed-in track above, floor strip on the closing line
+function buildMovableWalls() {
+  for (const L of BLD.levels) {
+    const st = (L.inner || []).filter((q) => q[5] === 'panels'); if (!st.length) continue;
+    const P = spart(L.id, st[0][0], st[0][2]), col = new THREE.Color('#d6d2c6').toArray(), top = st[0][4], n = 5;
+    for (const [x0, x1, z0, z1] of st) for (let k = 0; k < n; k++) {
+      const t = (z1 - z0) / n, za = z0 + k * t + 0.006, zb = za + t - 0.012;
+      P.g('p:paint').col = col; P.g('p:paint').box(x0 + 0.02, x1 - 0.02, L.y + 0.02, top, za, zb);
+      for (const xe of [x0, x1 - 0.02]) P.g('rail').box(xe, xe + 0.02, L.y + 0.02, top, za - 0.002, zb + 0.002);
+    }
+    const zs = st.flatMap((q) => [q[2], q[3]]), a = Math.min(...zs), b = Math.max(...zs), xw = st[0][0] - 0.02;
+    P.g('c:plaster').box(xw, xw + 1.25, top, top + 0.4, a - 0.31, b + 0.31);
+    P.g('rail').box(xw + 0.08, xw + 0.16, top - 0.015, top, a + 0.6, b - 0.6); P.g('rail').box(xw + 0.09, xw + 0.15, L.y, L.y + 0.006, a + 0.6, b - 0.6);
+  }
+}
 function buildDoors() {
   const leaves = [];
   for (const L of BLD.levels) {
@@ -278,8 +256,8 @@ function buildDoors() {
       P.g(fk).obox(pos(-w / 2 + fw / 2, d.base + H / 2, fN), u, nrm, fw / 2, H / 2, frameN);
       P.g(fk).obox(pos(w / 2 - fw / 2, d.base + H / 2, fN), u, nrm, fw / 2, H / 2, frameN);
       P.g(fk).obox(pos(0, d.head - fw / 2, fN), u, nrm, w / 2, fw / 2, frameN);
-      if (d.screen) { // glazed fanlight above corridor fire doors
-        const top = Math.min(d.base + 3.1, retainedCeiling(L, d.x, d.z));
+      if (d.screen || (d.top && !ext)) { // glazed fanlight above corridor fire doors and in glazed screens
+        const top = d.top || Math.min(d.base + 3.1, retainedCeiling(L, d.x, d.z));
         P.g('winGlass').face([pos(-w / 2, d.head, 0), pos(w / 2, d.head, 0), pos(w / 2, top, 0), pos(-w / 2, top, 0)], 1, pos(0, d.head + 0.3, 1));
         P.g(fk).obox(pos(0, top, 0), u, nrm, w / 2, 0.04, 0.06);
         P.g(fk).obox(pos(-w / 2 + fw / 2, (d.head + top) / 2, 0), u, nrm, fw / 2, (top - d.head) / 2, 0.06);
@@ -290,8 +268,8 @@ function buildDoors() {
       const nLeaves = (d.kind === 'double' || d.kind === 'ext2' || lift) ? 2 : 1;
       const door = { L: L.id, d, leaves: [], angle: 0, target: 0, sign: 1, center: pos(0, d.base, leafN), u, nrm, lift, w: lw, ext, pinned: false };
       for (let k = 0; k < nLeaves; k++) {
-        const width = lw / nLeaves;
         const lo = (k === 0) !== !!d.hi;
+        const width = nLeaves === 2 && d.split ? lw * (lo ? d.split : 1 - d.split) : lw / nLeaves; // one and a half leaves
         door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
@@ -369,10 +347,11 @@ function buildFloorsCeilings() {
     for (const st of BLD.stairs) for (const l of st.landings) if (l[0] !== 'c' && l[4] < ylow && l[0] < x1 && l[1] > x0 && l[2] < z1 && l[3] > z0) ylow = l[4];
     quadUp(spart('G', (x0 + x1) / 2, (z0 + z1) / 2).g(finishOf(r.type === 'stair' ? 'stair' : 'corridor')[1]), x0, x1, z0, z1, ylow - 0.006);
   }
+  for (const C of LVL.G.curved) halfDisc(spart('G', C.cx - 1, C.cz).g(finishOf('stair')[1]), C.cx, C.cz, C.r0, -0.006);
   for (const L of BLD.levels) {
     for (const f of L.floors) {
       const fin = f.type === 'threshold' ? ROOM_FINISH.threshold : finishOf(f.type);
-      const cx = f.rect ? (f.rect[0] + f.rect[1]) / 2 : f.circle[0], cz = f.rect ? (f.rect[2] + f.rect[3]) / 2 : f.circle[1];
+      const cx = (f.rect[0] + f.rect[1]) / 2, cz = (f.rect[2] + f.rect[3]) / 2;
       const P = spart(L.id, cx, cz);
       if (f.room === 'R.032') { // sports hall floor with court markings
         const [x0, x1, z0, z1] = f.rect;
@@ -382,28 +361,17 @@ function buildFloorsCeilings() {
         P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.01, z0, z1, undefined, { top: false });
         continue;
       }
-      if (f.rect) {
-        const [x0, x1, z0, z1] = f.rect;
-        // thresholds of free-standing (screen) doors lie on a corridor floor: lift them clear of it
-        const lift = f.room === 'door' && L.floors.some((q) => q.room !== 'door' && q.rect && Math.abs(q.y - f.y) < 0.01 && q.rect[0] < x1 && q.rect[1] > x0 && q.rect[2] < z1 && q.rect[3] > z0) ? 0.004 : 0;
-        quadUp(P.g(fin[1]), x0, x1, z0, z1, f.y + lift);
-        P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
-      } else {
-        const [ccx, ccz, r] = f.circle;
-        const H = holeFor(ccx, ccz, f.y);
-        if (H) { discHoleGeom(P.g(fin[1]), ccx, ccz, r, f.y, true, H.hole); if (f.y > 1.0) discHoleGeom(P.g('f:slab'), ccx, ccz, r, f.y - 0.3, false, H.hole); }
-        else { discGeom(P.g(fin[1]), ccx, ccz, r, f.y, true); if (f.y > 1.0) discGeom(P.g('f:slab'), ccx, ccz, r, f.y - 0.3, false); }
-      }
+      const [x0, x1, z0, z1] = f.rect;
+      // thresholds of free-standing (screen) doors lie on a corridor floor: lift them clear of it
+      const lift = f.room === 'door' && L.floors.some((q) => q.room !== 'door' && Math.abs(q.y - f.y) < 0.01 && q.rect[0] < x1 && q.rect[1] > x0 && q.rect[2] < z1 && q.rect[3] > z0) ? 0.004 : 0;
+      quadUp(P.g(fin[1]), x0, x1, z0, z1, f.y + lift);
+      P.g('f:slab').box(x0, x1, f.y - 0.3, f.y - 0.005, z0, z1, undefined, { top: false, bottom: f.y > 1.0 });
     }
     for (const c of L.ceils) {
       const fin = finishOf(c.type);
-      const cx = c.rect ? (c.rect[0] + c.rect[1]) / 2 : c.circle[0], cz = c.rect ? (c.rect[2] + c.rect[3]) / 2 : c.circle[1];
-      const P = spart(L.id, cx, cz);
-      if (c.rect) {
-        const [x0, x1, z0, z1] = c.rect;
-        if (c.type === 'stair' || ceilCuts(L, c).length) cutCeiling(L, P, fin, c);
-        else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y); addLights(c, x0, x1, z0, z1); }
-      } else discGeom(P.g(fin[2]), c.circle[0], c.circle[1], c.circle[2], c.y, false);
+      const [x0, x1, z0, z1] = c.rect, P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
+      if (c.type === 'stair' || ceilCuts(L, c).length) cutCeiling(L, P, fin, c);
+      else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y); addLights(c, x0, x1, z0, z1); }
     }
   }
   // light fittings: one instanced mesh
@@ -528,7 +496,7 @@ function buildStairs() {
     const sx = any[0] === 'c' ? any[1] : (any[0] + any[1]) / 2, sz = any[0] === 'c' ? any[2] : (any[2] + any[3]) / 2;
     const P = spart(st.id === 'TWR' ? 'E' : 'G', sx, sz, '');
     for (const f of st.flights) {
-      const [x0, x1, z0, z1, ax, dir, y0, y1, n] = f;
+      const [x0, x1, z0, z1, ax, dir, y0, y1, n, open] = f; // open: the side with the balustrade (-1 low, 1 high), the other one runs along a wall
       SCHOOL.surfaces.push({ x0, x1, z0, z1, ramp: { ax, dir, y0, y1 }, kind: 'flight', stair: st.id });
       const run = ax === 'z' ? z1 - z0 : x1 - x0;
       const sAt = (s) => (ax === 'z' ? (dir > 0 ? z0 + s : z1 - s) : (dir > 0 ? x0 + s : x1 - s));
@@ -552,13 +520,16 @@ function buildStairs() {
         boxAlong(P.g('nosing'), (k - 1) * tread, (k - 1) * tread + 0.05, yb, yb + 0.006);
       }
       // handrails on both sides
-      const hr = st.glass ? 'rail' : 'rail';
-      for (const wv of [wid[0] + 0.06, wid[1] - 0.06]) {
+      for (const [sd, wv] of [[-1, wid[0] + 0.06], [1, wid[1] - 0.06]]) {
         const pA = ax === 'z' ? V3(wv, y0 + 0.9, sAt(0)) : V3(sAt(0), y0 + 0.9, wv);
         const pB = ax === 'z' ? V3(wv, y1 + 0.9, sAt(run)) : V3(sAt(run), y1 + 0.9, wv);
         const U = pB.clone().sub(pA); const len = U.length(); U.normalize();
         const Nn = ax === 'z' ? V3(1, 0, 0) : V3(0, 0, 1);
-        P.g(hr).obox(pA.clone().add(pB).multiplyScalar(0.5), U, Nn, len / 2, 0.025, 0.025);
+        P.g('rail').obox(pA.clone().add(pB).multiplyScalar(0.5), U, Nn, len / 2, 0.025, 0.025);
+        if (open && sd !== open) {
+          for (let s = 0.3; s < run; s += 0.9) { const y = y0 + 0.86 + (s / run) * (y1 - y0), w0 = Math.min(wv, wv + sd * 0.06), w1 = Math.max(wv, wv + sd * 0.06), a = sAt(s); if (ax === 'z') P.g('rail').box(w0, w1, y - 0.02, y, a - 0.01, a + 0.01); else P.g('rail').box(a - 0.01, a + 0.01, y - 0.02, y, w0, w1); }
+          continue;
+        }
         for (let s = 0.3; s < run; s += 1.1) {
           const y = y0 + (s / run) * (y1 - y0);
           const pp = ax === 'z' ? V3(wv, y + 0.45, sAt(s)) : V3(sAt(s), y + 0.45, wv);
@@ -582,31 +553,10 @@ function buildStairs() {
       }
     }
     for (const l of st.landings) {
-      if (l[0] === 'c') {
+      if (l[0] === 'c') { // half landing in the round end
         const [, cx, cz, r, y] = l;
-        const H = holeFor(cx, cz, y);
-        // a room floor already covers this landing: draw it once (two coplanar discs flicker)
-        const roomFloor = BLD.levels.some((L) => L.floors.some((f) => f.circle && Math.abs(f.circle[0] - cx) < 0.05 && Math.abs(f.circle[1] - cz) < 0.05 && Math.abs(f.y - y) < 0.02));
-        if (!roomFloor) { if (H) discHoleGeom(P.g('tread'), cx, cz, r, y, true, H.hole); else discGeom(P.g('tread'), cx, cz, r, y, true); }
-        if (y > 0.5) { if (H) discHoleGeom(P.g('c:plaster'), cx, cz, r, y - 0.27, false, H.hole); else discGeom(P.g('c:plaster'), cx, cz, r, y - 0.27, false); }
-        if (H) { // guard rail along the open edge of the landing
-          const [hx0, hx1, hz0, hz1] = H.hole, [fx0, fx1, fz0, fz1, ax] = H.flight;
-          const edges = ax === 'x' ? [[hz0, 'z'], [hz1, 'z']] : [[hx0, 'x'], [hx1, 'x']];
-          for (const [e, k] of edges) {
-            const off = k === 'z' ? e - cz : e - cx; if (Math.abs(off) >= r - 0.05) continue;
-            const w = Math.sqrt(r * r - off * off), c0 = k === 'z' ? cx : cz;
-            const a0 = Math.max(c0 - w + 0.05, k === 'z' ? fx0 : fz0), a1 = Math.min(c0 + w - 0.05, k === 'z' ? fx1 : fz1);
-            if (a1 - a0 < 0.3) continue;
-            const q = (a, yy) => (k === 'z' ? V3(a, yy, e) : V3(e, yy, a));
-            const lo = (v) => v - 0.025, hi = (v) => v + 0.025;
-            if (k === 'z') P.g('rail').box(a0, a1, y + 1.0, y + 1.05, lo(e), hi(e)); else P.g('rail').box(lo(e), hi(e), y + 1.0, y + 1.05, a0, a1);
-            P.g('railGlass').face([q(a0, y + 0.06), q(a1, y + 0.06), q(a1, y + 0.98), q(a0, y + 0.98)], 1, k === 'z' ? V3((a0 + a1) / 2, y, e + 5) : V3(e + 5, y, (a0 + a1) / 2));
-            for (let a = a0; a <= a1 + 1e-6; a += Math.max(0.6, (a1 - a0) / Math.ceil((a1 - a0) / 1.2))) {
-              const p = q(Math.min(a, a1), y); P.g('rail').box(p.x - 0.022, p.x + 0.022, y, y + 1.0, p.z - 0.022, p.z + 0.022);
-            }
-          }
-        }
-        SCHOOL.surfaces.push(Object.assign({ circle: [cx, cz, r], y, kind: 'landing' }, H ? { hole: H.hole } : {}));
+        halfDisc(P.g('tread'), cx, cz, r, y); halfDisc(P.g('c:plaster'), cx, cz, r, y - 0.25, false);
+        SCHOOL.surfaces.push({ circle: [cx, cz, r], y, kind: 'landing' });
       } else {
         const [x0, x1, z0, z1, y] = l;
         let pieces = [[x0, x1, z0, z1]];
@@ -636,9 +586,22 @@ function buildStairs() {
           // where a room floor covers part of it, drop the coplanar top there
           P.g('c:plaster').box(x0, x1, y - 0.25, y - 0.006, z0, z1, undefined, { top: false, bottom: true });
           for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y);
-        }
+        } else if (y > 1) P.g('c:plaster').box(x0 - 0.005, x1 + 0.005, y - 0.306, y - 0.007, z0 - 0.005, z1 + 0.005, undefined, { top: false, bottom: true }); // a casing round the room floor's slab
         SCHOOL.surfaces.push({ x0, x1, z0, z1, y, kind: 'landing' });
       }
+    }
+    for (const [x0, z0, x1, z1, y] of st.guards || []) { // balustrade along the open edge of a landing: rail, posts and glass like the flights
+      const A = V3(x0, y, z0), B = V3(x1, y, z1), U = B.clone().sub(A), len = U.length(); U.normalize();
+      const Nn = V3(-U.z, 0, U.x), at = (s, h) => A.clone().addScaledVector(U, s).setY(y + h), n = Math.max(1, Math.round(len / 1.1));
+      P.g('rail').obox(at(len / 2, 1.08), U, Nn, len / 2 + 0.025, 0.025, 0.025);
+      for (let k = 0; k <= n; k++) { const p = at((len * k) / n, 0); P.g('rail').box(p.x - 0.02, p.x + 0.02, y, y + 1.08, p.z - 0.02, p.z + 0.02); }
+      P.g('railGlass').face([at(0, 0.05), at(len, 0.05), at(len, 1.03), at(0, 1.03)], 1, at(len / 2, 0.5).add(Nn.clone().multiplyScalar(5)));
+    }
+    for (const [x0, x1, z0, z1, y0, ya, yb] of st.walls || []) { // plastered wall whose top follows the flight above or beside it
+      const az = z1 - z0 > x1 - x0, mid = V3((x0 + x1) / 2, y0 + 0.01, (z0 + z1) / 2), gb = gbFor(P, 'p:stair'), t1 = az ? ya : yb, t2 = az ? yb : ya;
+      const c = [V3(x0, ya, z0), V3(x1, t1, z0), V3(x1, yb, z1), V3(x0, t2, z1)], lo = (v) => v.clone().setY(y0);
+      for (let k = 0; k < 4; k++) { const p = c[k], q = c[(k + 1) % 4]; gb.face([lo(p), lo(q), q, p], undefined, mid.clone().setY((y0 + (p.y + q.y) / 2) / 2)); }
+      gb.face(c, undefined, mid.clone().setY(y0 - 5));
     }
     if (st.spine) {
       const [x0, x1, z0, z1, y0, y1] = st.spine;
@@ -646,8 +609,25 @@ function buildStairs() {
     }
   }
 }
+// open platform lift between two floors less than a metre apart: platform with a flap, glazed sides, control post (it stands at the lower floor)
+function platformLift({ x0, x1, z0, z1, levels: [lo, hi] }) {
+  const P = spart('E', (x0 + x1) / 2, (z0 + z1) / 2), st = P.g('steel'), y = lo + 0.07;
+  st.box(x0 + 0.06, x1 - 0.06, lo + 0.005, y, z0 + 0.1, z1 - 0.16);
+  quadUp(P.g('f:vinylGrey'), x0 + 0.09, x1 - 0.09, z0 + 0.13, z1 - 0.19, y + 0.002);
+  st.face([V3(x0 + 0.1, y, z1 - 0.16), V3(x1 - 0.1, y, z1 - 0.16), V3(x1 - 0.1, lo + 0.004, z1 + 0.06), V3(x0 + 0.1, lo + 0.004, z1 + 0.06)], undefined, V3((x0 + x1) / 2, lo - 1, z1));
+  for (const x of [x0 + 0.03, x1 - 0.03]) {
+    for (const z of [z0 + 0.12, z1 - 0.18]) P.g('rail').box(x - 0.02, x + 0.02, lo, y + 1.1, z - 0.02, z + 0.02);
+    P.g('rail').box(x - 0.02, x + 0.02, y + 1.06, y + 1.1, z0 + 0.12, z1 - 0.18);
+    P.g('railGlass').face([V3(x, y + 0.08, z0 + 0.15), V3(x, y + 0.08, z1 - 0.21), V3(x, y + 1.03, z1 - 0.21), V3(x, y + 1.03, z0 + 0.15)], 1, V3(x + 5, y, (z0 + z1) / 2));
+  }
+  st.box(x1 - 0.16, x1 - 0.05, lo, y + 1.12, z0 + 0.5, z0 + 0.76);                                                    // control post
+  P.g('fascia').box(x1 - 0.166, x1 - 0.16, y + 0.8, y + 1.06, z0 + 0.54, z0 + 0.72);
+  P.g('fascia').box(x0, x1 + 0.2, lo, hi - 0.01, z0 - 0.045, z0 - 0.03);                                              // panel under the edge of the upper floor
+  SCHOOL.surfaces.push({ x0: x0 + 0.06, x1: x1 - 0.06, z0: z0 + 0.1, z1: z1 - 0.16, y, kind: 'landing' });
+}
 function buildLifts() {
   for (const lf of BLD.lifts) {
+    if (lf.platform) { platformLift(lf); continue; }
     const grp = new THREE.Group(); grp.name = 'Lift_' + lf.id;
     const w = lf.x1 - lf.x0, d = lf.z1 - lf.z0;
     const car = new THREE.Group(); car.name = 'Lift_' + lf.id + '_car';
@@ -659,15 +639,18 @@ function buildLifts() {
     const [dx, dz, dax, dsg] = lf.door;
     const doorOnX = dax === 'x'; // door wall runs along x
     const walls = [];
-    if (doorOnX) { walls.push([0, 1.15, -dsg * (d / 2 - 0.08), w - 0.1, 0.04]); walls.push([-(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); walls.push([(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); }
+    if (doorOnX) { if (lf.rear === undefined) walls.push([0, 1.15, -dsg * (d / 2 - 0.08), w - 0.1, 0.04]); walls.push([-(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); walls.push([(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); }
     else { walls.push([-dsg * (w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); walls.push([0, 1.15, -(d / 2 - 0.08), w - 0.1, 0.04]); walls.push([0, 1.15, d / 2 - 0.08, w - 0.1, 0.04]); }
     for (const [x, y, z, ww, dd] of walls) add(new THREE.BoxGeometry(ww, 2.3, dd), steel, x, y, z);
     add(new THREE.BoxGeometry(doorOnX ? w - 0.3 : 0.03, 0.03, doorOnX ? 0.03 : d - 0.3), MAT.rail, doorOnX ? 0 : -dsg * (w / 2 - 0.12), 0.95, doorOnX ? -dsg * (d / 2 - 0.12) : 0);
-    car.position.set((lf.x0 + lf.x1) / 2, lf.levels[0], (lf.z0 + lf.z1) / 2);
+    const y0 = lf.start ?? lf.levels[0];
+    // through car: steel doors at the back, open only at the level that is entered from behind
+    const rear = lf.rear === undefined ? null : add(new THREE.BoxGeometry(w - 0.1, 2.3, 0.04), steel, 0, 1.15, -dsg * (d / 2 - 0.08));
+    car.position.set((lf.x0 + lf.x1) / 2, y0, (lf.z0 + lf.z1) / 2);
     car.traverse((o) => o.layers.set(INTERIOR_LAYER));
     grp.add(car);
     G.newBuild.add(grp);
-    const L = { def: lf, car, y: lf.levels[0], target: lf.levels[0], doorsOpen: 0, idle: 0 };
+    const L = { def: lf, car, rear, y: y0, target: y0, doorsOpen: 0, idle: 0 };
     SCHOOL.lifts.push(L);
     SCHOOL.surfaces.push({ x0: lf.x0, x1: lf.x1, z0: lf.z0, z1: lf.z1, liftRef: L, kind: 'lift' });
   }
@@ -677,8 +660,8 @@ function buildLifts() {
 // facade finish by level and position (mirrors the plan generator)
 function facadeStyle(lv, x, z) {
   if (lv === 'S') return 'metal';
-  if (lv === 'E') return 'sen';
-  if (lv === 'G') { if (x > 72.5 && x < 83 && z > -8.78) return 'stone'; if (x > 71.0 && z < -7.05) return 'sen'; if (z > -6.95 && x > 36.9) return 'stone'; }
+  if (lv === 'G' && ((x > 72.5 && x < 83 && z > -8.78) || (x > 36.9 && z > -6.95))) return 'stone';
+  if (oldWing(x, z)) return 'sen';
   return 'render';
 }
 // height of a mono-pitch roof's surface over a point, if one covers it
@@ -706,7 +689,7 @@ function buildRoofs() {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
-      const h = rt === 'butterfly' ? 0.7 : rt === 'hall' ? 0.18 : 0.42;
+      const h = rt === 'butterfly' ? 0.7 : rt === 'hall' ? 0.18 : rt === 'edge' ? 0.05 : 0.42;
       const t = rt === 'butterfly' ? 0.35 : 0.32;
       const inward = dir === 'N' || dir === 'W' ? -1 : 1;
       // same finish as the wall below it, starting where that wall stops (no overlapping band)
@@ -987,7 +970,7 @@ function buildRoofExtras() {
   }
   // roof access hatches with a fold-up guardrail over the stair cores that reach a flat roof
   for (const L of BLD.levels) for (const r of L.rooms) {
-    if (r.type !== 'stair' || !r.rect || L.id === 'G') continue;
+    if (r.type !== 'stair' || L.id === 'G' || L.id === 'E') continue;
     const [x0, x1, z0, z1] = r.rect, cx = (x0 + x1) / 2, cz = z0 + 1.0, t = topAt(cx, cz);
     if (!flatTop(t) || t.L !== L || (x1 - x0) < 2.5) continue;
     const y = t.y + 0.03;
@@ -1021,12 +1004,11 @@ function buildRoofExtras() {
 function collectRooms() {
   for (const L of BLD.levels) {
     for (const r of L.rooms) {
-      const area = r.rect ? (r.rect[1] - r.rect[0]) * (r.rect[3] - r.rect[2]) : Math.PI * r.circle[2] * r.circle[2];
+      const area = (r.rect[1] - r.rect[0]) * (r.rect[3] - r.rect[2]);
       SCHOOL.rooms.push(Object.assign({ level: L.id, area }, r));
     }
     for (const f of L.floors) {
-      if (f.rect) SCHOOL.surfaces.push({ x0: f.rect[0], x1: f.rect[1], z0: f.rect[2], z1: f.rect[3], y: f.y, kind: 'floor', room: f.room });
-      else { const H = holeFor(f.circle[0], f.circle[1], f.y); SCHOOL.surfaces.push(Object.assign({ circle: f.circle, y: f.y, kind: 'floor', room: f.room }, H ? { hole: H.hole } : {})); }
+      SCHOOL.surfaces.push({ x0: f.rect[0], x1: f.rect[1], z0: f.rect[2], z1: f.rect[3], y: f.y, kind: 'floor', room: f.room });
     }
   }
 }
@@ -1034,7 +1016,7 @@ function roomAt(x, z, y) {
   let best = null, bd = 1e9;
   for (const r of SCHOOL.rooms) {
     if (r.type === 'void') continue;
-    const inside = r.rect ? x >= r.rect[0] && x <= r.rect[1] && z >= r.rect[2] && z <= r.rect[3] : Math.hypot(x - r.circle[0], z - r.circle[1]) <= r.circle[2];
+    const inside = x >= r.rect[0] && x <= r.rect[1] && z >= r.rect[2] && z <= r.rect[3];
     if (!inside) continue;
     const dy = Math.abs(y - r.y);
     const lvY = LVL[r.level].y;
@@ -1049,6 +1031,7 @@ function buildExternalSteps() {
   const steps = [];
   for (const d of LVL.G.doors) {
     if (!d.ext || !d.out) continue;
+    if (d.look === 'porch') { retainedEntrance(d); continue; }
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);
     const c = alongX ? (bx0 + bx1) / 2 : (bz0 + bz1) / 2, w = (alongX ? bx1 - bx0 : bz1 - bz0) + 0.9;
@@ -1094,10 +1077,12 @@ function buildNewBuild() {
   buildSchoolMaterials();
   collectRooms();
   buildWalls();
+  buildLowWalls();
   buildWindows();
   buildPanels();
   buildFloorsCeilings();
   buildStairs();
+  buildMovableWalls();
   buildLifts();
   buildDoors();
   buildExternalSteps();
@@ -1106,5 +1091,6 @@ function buildNewBuild() {
 function buildExisting() {
   retainedDoors();
   retainedFittings();
+  retainedBeds();
   for (const key of Object.keys(SPARTS)) SPARTS[key].build();
 }

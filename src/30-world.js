@@ -89,6 +89,7 @@ function buildTerrain() {
     const r = LVL.G.rooms.find((q) => q.rect && q.rect[0] <= l[0] + 0.01 && q.rect[1] >= l[1] - 0.01 && q.rect[2] <= l[2] + 0.01 && q.rect[3] >= l[3] - 0.01);
     SUNK.push(r ? r.rect : l.slice(0, 4));
   }
+  for (const q of LVL.G.rooms) if (q.rect && q.y < -0.5) SUNK.push(q.rect); // rooms at the lower level (switch room, lower lift lobby)
   const hAt = (x, z, L) => {
     if (L === 0) return landY(x, z);
     const h = groundHeight(x, z);
