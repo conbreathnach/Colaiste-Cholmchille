@@ -41,7 +41,7 @@ async function init() {
     progress('Ready', 1);
     // compile every shader up front (interiors included) so nothing stalls when it first appears
     camera.layers.enable(INTERIOR_LAYER);
-    renderer.compile(scene, camera);
+    renderer.compile(scene, camera); renderer.compile(FAR.scene, FAR.camera);
     setInteriors(true); updateInteriors();
     await nextFrame();
     document.getElementById('loader').classList.add('done');
@@ -93,7 +93,7 @@ function frame() {
   updateCompass();
   // shadows only move with the sun or when the scene changes, so the shadow map is redrawn on demand
   if (SHADOW_FRAMES > 0) { renderer.shadowMap.needsUpdate = true; SHADOW_FRAMES--; }
-  renderer.render(scene, camera);
+  renderWorld(); // the school and the wider world (31-far.js)
   governResolution(dt0);
 }
 
@@ -169,27 +169,27 @@ for (const [id, m] of [['qSmooth', 'smooth'], ['qAuto', 'auto'], ['qSharp', 'sha
 window.__scene = scene; window.__cam = camera; window.__renderer = renderer; window.__THREE = THREE; window.__PROP = PROP;
 window.__renderInfo = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, dpr: renderer.getPixelRatio() });
 window.__view = (cam, tgt, labels = false) => { setMode('orbit', false); cancelFlight(); controls.autoRotate = false; camera.position.set(...cam); controls.target.set(...tgt); controls.update(); LABELS_ON = labels; };
-window.__dbg = { MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
+window.__dbg = { WGRID, demY, farY, FAR, GEO, groundAt, MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
   fixRatio: (r) => { QUALITY.cap = QUALITY.min = r; RES.stuck = true; setRatio(r); } };
 window.__app = { selectPlace, applyTime, setBefore, startWalk, setMode, closePanels, startTour, setHighlight, setCut, hideCard: () => { document.getElementById('placeCard').hidden = true; },
   walkState: () => ({ x: walk.x, z: walk.z, y: walk.y, room: (roomAt(walk.x, walk.z, walk.y) || {}).name }), press: (code, on) => { walk.keys[code] = on; },
   look: (yaw, pitch) => { walk.yaw = yaw; walk.pitch = pitch; },
+  flyAt: (x, z, h, bearing, pitch) => { const [dx, dz] = GEO.dir(bearing); __app.flyPose({ x, z, y: terrH(x, z) + h, yaw: Math.atan2(-dx, -dz), pitch: pitch * Math.PI / 180 }); }, // true bearing, degrees
+  flyPose: (p) => { setMode('fly', false); Object.assign(fly, p, { vx: 0, vy: 0, vz: 0, cine: null }); applyFlyCamera(); }, travelPose: (i) => __app.flyPose(viewPose(TRAVEL[i])),
   sim: (secs, key = 'KeyW') => { walk.keys[key] = true; const dt = 1 / 30; for (let t = 0; t < secs; t += dt) { stepWalk(dt); updateDoors(dt, walk.x, walk.z, walk.y, true); updateLifts(dt); } walk.keys[key] = false; return { x: walk.x, z: walk.z, y: walk.y }; }, stats: () => ({ doors: SCHOOL.doors.length, rooms: SCHOOL.rooms.length, surfaces: SCHOOL.surfaces.length, seats: SEATS.length, people: PEOPLE.length, props: PROP.items.length, propTris: PROP.tris, lockers: PROP.lockers, signs: SIGN.quads.length, lights: SCHOOL.lightCount }) };
 
 window.__perf = () => {
   const r = renderer;
-  r.info.autoReset = false; r.info.reset();
   r.shadowMap.needsUpdate = true;
   const t0 = performance.now();
   if (typeof updatePeople === 'function') updatePeople(1 / 60, 10);
   const tPeople = performance.now() - t0;
   const t1 = performance.now();
-  r.render(scene, camera);
+  renderWorld();
   const tRender = performance.now() - t1;
   const info = { calls: r.info.render.calls, tris: r.info.render.triangles, programs: r.info.programs.length, geoms: r.info.memory.geometries, tex: r.info.memory.textures, dpr: r.getPixelRatio(), tPeopleMs: +tPeople.toFixed(2), tRenderCpuMs: +tRender.toFixed(1) };
-  r.info.reset(); r.shadowMap.needsUpdate = false; r.render(scene, camera);
-  info.mainCalls = r.info.render.calls; info.mainTris = r.info.render.triangles;
-  r.info.autoReset = true;
+  r.shadowMap.needsUpdate = false; renderWorld();
+  info.mainCalls = r.info.render.calls; info.mainTris = r.info.render.triangles; info.farCalls = FAR.calls; info.farTris = FAR.tris;
   if (window.__perfList) { // which meshes the shadow pass draws
     const L = []; const lt = sun.shadow.camera; const fr = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(lt.projectionMatrix, lt.matrixWorldInverse));
     scene.traverseVisible((o) => { if (o.isMesh && o.castShadow && o.layers.test(camera.layers) && (!o.frustumCulled || fr.intersectsObject(o))) L.push(o.name || (o.parent && o.parent.name) || '?'); });

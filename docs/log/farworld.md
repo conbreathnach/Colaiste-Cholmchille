@@ -20,3 +20,6 @@
 - Land: quadtree of 16 x 16 cell patches in one instanced draw call, each sliding into its parent's shape before it is replaced; skirts hide hairlines.
 - Cliffs: height nodes between the shoreline and the plateau behind it are raised to the plateau when the ground stands at least 9 m high 80 m inland,
   reaches 40 % of the plateau there and levels off within 430 m; the last 110 m are carried out to the shoreline in the shader.
+- What should show from the roof (from the land model, eye 14 m above the floor): Burren 0.4-0.96° high at 123-165° (12-30 km), Cliffs of Moher 0.08-0.22° at
+  177-186°, Inis Oírr at 204°, Inis Meáin 216-219°, Inis Mór 225-249°. To the north the local bog hills (70-145 m, 2-8 km off) hide nearly everything: only the
+  tops of the Bens (318°, 0.69°) and the Maumturks (330°, 0.96°, 31 km) rise above them.
