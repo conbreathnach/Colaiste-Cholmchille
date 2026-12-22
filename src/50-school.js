@@ -154,6 +154,14 @@ function buildWindows() {
         P.g('doorGlass').face([pt(mid - gw, g0, inset), pt(mid + gw, g0, inset), pt(mid + gw, g1, inset), pt(mid - gw, g1, inset)], 1, pt(mid, ym, inset + 1));
         continue;
       }
+      if (W.hatch) { // serving hatch: no glass, steel lining and worktop, the shutter rolled up in its box on the kitchen side
+        const bx = (a, y, off, hu, hv, hd) => P.g('rail').obox(pt(a, y, off), along, nrm, hu, hv, hd), D = W.depth;
+        for (const a of [W.a0 + 0.02, W.a1 - 0.02]) bx(a, ym, D / 2, 0.02, h / 2, D / 2 + 0.01);
+        bx(mid, W.head - 0.02, D / 2, len / 2, 0.02, D / 2 + 0.01); bx(mid, W.sill + 0.015, D / 2, len / 2, 0.015, D / 2 + 0.02);
+        bx(mid, W.head + 0.1, D + 0.12, len / 2 + 0.28, 0.13, 0.12);
+        for (const a of [W.a0 - 0.03, W.a1 + 0.03]) bx(a, ym, D + 0.03, 0.03, h / 2, 0.03);
+        continue;
+      }
       P.g('winGlass').face([pt(W.a0, W.sill, inset), pt(W.a1, W.sill, inset), pt(W.a1, W.head, inset), pt(W.a0, W.head, inset)], 1, pt(mid, ym, inset + 1));
       const ft = W.kind === 'curtain' ? 0.07 : 0.06, fd = 0.07;
       const bar = (ac, yc, hu, hv, k = fk) => P.g(k).obox(pt(ac, yc, inset), along, nrm, hu, hv, fd);
@@ -203,6 +211,21 @@ function buildPanels() {
 }
 // ---------------------------------------------------------------- doors
 const DOOR_IM = { leaf: null, glass: null, handle: null };
+// movable wall between the hall and the atrium, parked: stacked panels in their two bays, boxed-in track above, floor strip on the closing line
+function buildMovableWalls() {
+  for (const L of BLD.levels) {
+    const st = (L.inner || []).filter((q) => q[5] === 'panels'); if (!st.length) continue;
+    const P = spart(L.id, st[0][0], st[0][2]), col = new THREE.Color('#d6d2c6').toArray(), top = st[0][4], n = 5;
+    for (const [x0, x1, z0, z1] of st) for (let k = 0; k < n; k++) {
+      const t = (z1 - z0) / n, za = z0 + k * t + 0.006, zb = za + t - 0.012;
+      P.g('p:paint').col = col; P.g('p:paint').box(x0 + 0.02, x1 - 0.02, L.y + 0.02, top, za, zb);
+      for (const xe of [x0, x1 - 0.02]) P.g('rail').box(xe, xe + 0.02, L.y + 0.02, top, za - 0.002, zb + 0.002);
+    }
+    const zs = st.flatMap((q) => [q[2], q[3]]), a = Math.min(...zs), b = Math.max(...zs), xw = st[0][0] - 0.02;
+    P.g('c:plaster').box(xw, xw + 1.25, top, top + 0.4, a - 0.31, b + 0.31);
+    P.g('rail').box(xw + 0.08, xw + 0.16, top - 0.015, top, a + 0.6, b - 0.6); P.g('rail').box(xw + 0.09, xw + 0.15, L.y, L.y + 0.006, a + 0.6, b - 0.6);
+  }
+}
 function buildDoors() {
   const leaves = [];
   for (const L of BLD.levels) {
@@ -574,6 +597,12 @@ function buildStairs() {
       for (let k = 0; k <= n; k++) { const p = at((len * k) / n, 0); P.g('rail').box(p.x - 0.02, p.x + 0.02, y, y + 1.08, p.z - 0.02, p.z + 0.02); }
       P.g('railGlass').face([at(0, 0.05), at(len, 0.05), at(len, 1.03), at(0, 1.03)], 1, at(len / 2, 0.5).add(Nn.clone().multiplyScalar(5)));
     }
+    for (const [x0, x1, z0, z1, y0, ya, yb] of st.walls || []) { // plastered wall whose top follows the flight above or beside it
+      const az = z1 - z0 > x1 - x0, mid = V3((x0 + x1) / 2, y0 + 0.01, (z0 + z1) / 2), gb = gbFor(P, 'p:stair'), t1 = az ? ya : yb, t2 = az ? yb : ya;
+      const c = [V3(x0, ya, z0), V3(x1, t1, z0), V3(x1, yb, z1), V3(x0, t2, z1)], lo = (v) => v.clone().setY(y0);
+      for (let k = 0; k < 4; k++) { const p = c[k], q = c[(k + 1) % 4]; gb.face([lo(p), lo(q), q, p], undefined, mid.clone().setY((y0 + (p.y + q.y) / 2) / 2)); }
+      gb.face(c, undefined, mid.clone().setY(y0 - 5));
+    }
     if (st.spine) {
       const [x0, x1, z0, z1, y0, y1] = st.spine;
       gbFor(P, 'p:stair').box(x0, x1, y0, y1, z0, z1);
@@ -610,15 +639,18 @@ function buildLifts() {
     const [dx, dz, dax, dsg] = lf.door;
     const doorOnX = dax === 'x'; // door wall runs along x
     const walls = [];
-    if (doorOnX) { walls.push([0, 1.15, -dsg * (d / 2 - 0.08), w - 0.1, 0.04]); walls.push([-(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); walls.push([(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); }
+    if (doorOnX) { if (lf.rear === undefined) walls.push([0, 1.15, -dsg * (d / 2 - 0.08), w - 0.1, 0.04]); walls.push([-(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); walls.push([(w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); }
     else { walls.push([-dsg * (w / 2 - 0.08), 1.15, 0, 0.04, d - 0.1]); walls.push([0, 1.15, -(d / 2 - 0.08), w - 0.1, 0.04]); walls.push([0, 1.15, d / 2 - 0.08, w - 0.1, 0.04]); }
     for (const [x, y, z, ww, dd] of walls) add(new THREE.BoxGeometry(ww, 2.3, dd), steel, x, y, z);
     add(new THREE.BoxGeometry(doorOnX ? w - 0.3 : 0.03, 0.03, doorOnX ? 0.03 : d - 0.3), MAT.rail, doorOnX ? 0 : -dsg * (w / 2 - 0.12), 0.95, doorOnX ? -dsg * (d / 2 - 0.12) : 0);
-    car.position.set((lf.x0 + lf.x1) / 2, lf.levels[0], (lf.z0 + lf.z1) / 2);
+    const y0 = lf.start ?? lf.levels[0];
+    // through car: steel doors at the back, open only at the level that is entered from behind
+    const rear = lf.rear === undefined ? null : add(new THREE.BoxGeometry(w - 0.1, 2.3, 0.04), steel, 0, 1.15, -dsg * (d / 2 - 0.08));
+    car.position.set((lf.x0 + lf.x1) / 2, y0, (lf.z0 + lf.z1) / 2);
     car.traverse((o) => o.layers.set(INTERIOR_LAYER));
     grp.add(car);
     G.newBuild.add(grp);
-    const L = { def: lf, car, y: lf.levels[0], target: lf.levels[0], doorsOpen: 0, idle: 0 };
+    const L = { def: lf, car, rear, y: y0, target: y0, doorsOpen: 0, idle: 0 };
     SCHOOL.lifts.push(L);
     SCHOOL.surfaces.push({ x0: lf.x0, x1: lf.x1, z0: lf.z0, z1: lf.z1, liftRef: L, kind: 'lift' });
   }
@@ -1050,6 +1082,7 @@ function buildNewBuild() {
   buildPanels();
   buildFloorsCeilings();
   buildStairs();
+  buildMovableWalls();
   buildLifts();
   buildDoors();
   buildExternalSteps();
