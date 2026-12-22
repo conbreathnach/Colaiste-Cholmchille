@@ -635,8 +635,9 @@ function furnishOffice(r) {
     cornerPlant(F, occ, doors);
     return;
   }
-  // desk with PC, task chair, visitor chairs; filing and storage kept clear of it
+  // desk with PC, task chair, visitor chairs; filing and storage kept clear of it and of the way to an outside door
   const occ = [frameBox(F, F.L / 2 - 1.07, 0, 2.15, 1.65)];
+  for (const d of SCHOOL.doors) if (d.ext && d.d.rooms.includes(r.code)) { const c = d.center, w = d.w / 2 + 0.1; occ.push(Math.abs(d.nrm.z) > 0.7 ? [c.x - w, c.x + w, c.z - 1.9, c.z + 1.9] : [c.x - 1.9, c.x + 1.9, c.z - w, c.z + w]); }
   if (/Resource|HSCL/i.test(r.name)) { // a small round table for meetings, if it fits clear of the desk
     const ta = -F.L / 2 + 1.15;
     if (ta + 1.1 < F.L / 2 - 2.15 && F.W >= 2.3) { const [x, z] = F.toW(ta, 0); roundTable(x, F.y, z, 0.6, '#e9e4d8'); for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; chair(x + Math.cos(a) * 0.85, F.y, z - Math.sin(a) * 0.85, Math.PI + a, '#3a8f9a', true, r.code); } occ.push(frameBox(F, ta, 0, 2.2, 2.2)); }
