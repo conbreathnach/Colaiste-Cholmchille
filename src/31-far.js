@@ -37,9 +37,9 @@ FAR.U = {
   tDem: { value: _tex1(new Uint16Array([0, THREE.DataUtils.toHalfFloat(14)]), THREE.RedFormat, THREE.HalfFloatType, 2) }, tDemN: { value: null },
   tNrm: { value: _tex1(new Uint8Array([128, 128, 255, 255]), THREE.RGBAFormat, THREE.UnsignedByteType) }, tExpo: { value: _tex1(new Uint8Array(1), THREE.RedFormat, THREE.UnsignedByteType) },
   tFarY: { value: _tex1(new Uint8Array(1), THREE.RedFormat, THREE.UnsignedByteType) }, tFarC: { value: _tex1(new Uint8Array(2), THREE.RGFormat, THREE.UnsignedByteType) }, tMidY: { value: null }, tMidC: { value: null },
-  tWave: { value: null }, tDetail: { value: null },
+  tWave: { value: null }, tDetail: { value: null }, tLand: { value: null }, uEdge: { value: 0 },
 };
-FAR.U.tSdfN.value = FAR.U.tSdf.value; FAR.U.tDemN.value = FAR.U.tDem.value; FAR.U.tMidY.value = FAR.U.tFarY.value; FAR.U.tMidC.value = FAR.U.tFarC.value;
+FAR.U.tLand.value = FAR.U.tNrm.value; FAR.U.tSdfN.value = FAR.U.tSdf.value; FAR.U.tDemN.value = FAR.U.tDem.value; FAR.U.tMidY.value = FAR.U.tFarY.value; FAR.U.tMidC.value = FAR.U.tFarC.value;
 
 const _f = (v) => (Number.isInteger(v) ? v + '.' : String(v));
 const FAR_COMMON = HAZE_GLSL + `
@@ -128,15 +128,19 @@ vec3 picture(vec2 p) {                                 // satellite colour (sRGB
     c += (1. - k) * ycc(texture(tFarY, t, b).r, texture(tFarC, t, b).rg); }
   return c;
 }
+vec3 grade(vec3 c) { c = .935 * pow(c, vec3(.7265)); float l = dot(c, vec3(.3, .59, .11)); return clamp(l + (c - l) * 1.18 + vec3(.0157, 0., -.0118), 0., 1.); }   // satellite colours brought to the light of the model, exactly as paintLand (59-land.js) does for the detailed square
+const vec2 WIND = vec2(${GEO.dir(62).map((v) => _f(+v.toFixed(4))).join(', ')});   // the waves run up Galway Bay from the south-west
 vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) {
   vec3 L = uHaze[3].xyz; float off = max(-s, 0.);
   float open = texture(tExpo, (p - uGE.xy) * uGE.zw).r * (1. - lake);          // how open this water lies to the Atlantic
   float calm = mix(.62 + .38 * open, .28, lake);
   // waves: ripples, wind sea and swell from one tiling map; what a pixel cannot show widens the highlight instead
   vec3 seen = 1. - vec3(smoothstep(.15, 4., ft), smoothstep(.8, 18., ft), smoothstep(5., 100., ft)); vec2 sl = vec2(0.), wb = vec2(0.);
-  if (seen.z > 0.) sl += (texture(tWave, (p + uT * vec2(4.1, 1.9)) / 1033.).xy - .5) * .15 * seen.z * (.35 + .65 * open);
-  if (seen.y > 0.) { wb = (texture(tWave, (p.yx - uT * vec2(1.1, 2.3)) / 127.).yx + texture(tWave, (mat2(.8, .6, -.6, .8) * p + uT * vec2(1.7, .9)) / 211.).xy - 1.) * 4.2 * seen.y; sl += wb * .052 * (.6 + .4 * open) * (.7 + .6 * texture(tDetail, p / 2300.).r); }
-  if (seen.x > 0.) sl += (texture(tWave, (p + uT * vec2(1.3, .7)) / 29.).xy - .5) * .45 * seen.x;
+  vec2 w = vec2(dot(p, WIND), dot(p, vec2(-WIND.y, WIND.x)));                // along and across the wind
+  if (seen.z > 0.) sl += (texture(tWave, (w - uT * vec2(6., 0.)) / 1033.).xy - .5) * .15 * seen.z * (.35 + .65 * open);
+  if (seen.y > 0.) { wb = (texture(tWave, (w - uT * vec2(3.1, 0.)) / 127.).xy + texture(tWave, (mat2(.97, .24, -.24, .97) * w - uT * vec2(3.9, 0.)) / 211. + .37).xy - 1.) * 4.2 * seen.y; sl += wb * .052 * (.6 + .4 * open) * (.55 + .9 * texture(tDetail, p / 2300.).r); }
+  if (seen.x > 0.) sl += (texture(tWave, (mat2(.94, -.34, .34, .94) * w - uT * vec2(1.5, 0.)) / 29.).xy - .5) * .45 * seen.x;
+  sl = sl.x * WIND + sl.y * vec2(-WIND.y, WIND.x); wb = wb.x * WIND + wb.y * vec2(-WIND.y, WIND.x);
   sl *= calm;
   float var = calm * calm * (.0012 + dot(vec3(.0056, .0038, .0009), 1. - seen)), sg = sqrt(var);
   vec3 N = normalize(vec3(-sl.x, 1., -sl.y)); float nv = max(dot(N, V), .012);
@@ -164,7 +168,7 @@ vec3 waterCol(vec2 p, vec3 V, float d, float ft, float s, float fs, float lake) 
 }
 `;
 const FAR_FRAG = FAR_SHADE + `
-uniform sampler2D tNrm; uniform vec4 uGD; uniform float uCut;
+uniform sampler2D tNrm, tLand; uniform vec4 uGD; uniform float uCut, uEdge;
 varying vec2 vH;                                       // height above the sea, 0..1 down a skirt
 vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
   vec4 n2 = texture(tDetail, p / 811.), n1 = vec4(.5), n0 = vec4(.5); float f1 = 1. - smoothstep(9000., 16000., d), f0 = 1. - smoothstep(1500., 2600., d);   // blotches, stones and tussocks: one noise in three sizes
@@ -180,14 +184,20 @@ vec3 landCol(vec2 p, float d, vec3 Ng, float s, float cliff) {
   }
   float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), lum = dot(c, vec3(.3, .59, .11)), sat = (mx - mn) / (mx + .03);
   float green = smoothstep(.0, .07, c.g - c.r);
+  vec3 gc = grade(c);
   // direction the ground faces and how open it lies to the sky
   vec4 t = texture(tNrm, (p - uGD.xy) * uGD.zw); vec2 e = t.rg * 2. - 1.; e *= abs(e);
   vec3 N = vec3(e.x, sqrt(max(1. - dot(e, e), .01)), e.y);
   float rock = max((1. - smoothstep(.14, .34, sat)) * smoothstep(.27, .42, lum), 1. - smoothstep(.62, .80, N.y + (n1.r - .5) * .16));
   float a = mix(mix(.34, .20, green), .5, rock);
   float m = (n2.r - .5) * .55 + (n1.r - .5) * .8 + (n1.b - .5) * .35 + (n0.b - .5) * .7 + (n0.g - .5) * .5 * rock;
-  vec3 alb = lin(c) * (1. + a * m);
-  alb = mix(alb, lin(vec3(lum)) * vec3(1.06, 1.03, .97) * (1. + m * .7), rock * .55);
+  vec3 base = lin(gc); float o = outNear(p);
+  if (uEdge > 0. && o < 420.) { // next to the detailed square: the colours along its edge, ever more blurred outwards
+    vec2 q = (clamp(p, vec2(${_f(NEAR.cx - NEAR.h + 2)}, ${_f(NEAR.cz - NEAR.h + 2)}), vec2(${_f(NEAR.cx + NEAR.h - 2)}, ${_f(NEAR.cz + NEAR.h - 2)})) - vec2(${_f(NEAR.cx - NEAR.h)}, ${_f(NEAR.cz - NEAR.h)})) / ${_f(NEAR.h * 2)};
+    float k = smoothstep(0., 420., o); base = mix(textureLod(tLand, q, log2(1. + max(o, 0.) * .5)).rgb, base, k); rock *= k;
+  }
+  vec3 alb = base * (1. + a * m);
+  alb = mix(alb, vec3(dot(base, vec3(.3, .59, .11))) * vec3(1.06, 1.03, .97) * (1. + m * .7), rock * .55);
   float fw = green * (1. - smoothstep(3500., 8000., d));
   if (fw > 0.) alb = mix(alb, vec3(.20, .195, .175), texture(tDetail, p / 293.).a * .17 * fw);   // field walls: thin pale lines round the small fields
   if (s < 30.) alb = mix(alb, alb * vec3(.62, .60, .56), (1. - smoothstep(2., 13. + 14. * n1.g, s)) * .75);   // wet stones above the tide
@@ -250,10 +260,10 @@ function bakeDetail() { // r: blotches  g: cracks and ridges  b: fine grain  a: 
     gl_FragColor = clamp(vec4(.5 + (r - .5) * 2.1, .5 + (g - .5) * .9, .5 + (b - .5) * 2.2, 1. - smoothstep(.02, .055, f2 - f1)), 0., 1.);
   }`, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
 }
-function bakeWaves() { // slopes of the water along x and z, in standard deviations: 0.5 + slope / 6
+function bakeWaves() { // slopes of the water along and across the wind (x: the way the waves run), in standard deviations: 0.5 + slope / 6
   return bakeTex(256, 256, {}, `void main() {
     vec2 u = gl_FragCoord.xy / 256., s = vec2(0.); float w = 0.;
-    for (int i = 0; i < 44; i++) { float f = float(i), a = .55 + 1.25 * sin(f * 2.399), r = 3. + 25. * fract(f * .6180) * fract(f * .6180), ph = 6.2832 * fract(f * .7548);
+    for (int i = 0; i < 48; i++) { float f = float(i), t = 2. * fract(f * .8191725 + .5) - 1., a = t * (.35 + .9 * t * t), r = fract(f * .6710436 + .3), ph = 6.2832 * fract(f * .5497004); r = 3. + 27. * r * r;
       vec2 k = floor(vec2(cos(a), sin(a)) * r + .5); float l = max(length(k), 1.), am = pow(l, -.35); s += k / l * am * cos(6.2832 * dot(k, u) + ph); w += .5 * am * am; }
     gl_FragColor = vec4(clamp(.5 + s / sqrt(w * .5) / 6., 0., 1.), .5, 1.);
   }`, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping });
@@ -479,6 +489,7 @@ async function loadFarLand() {
     const [Y, C] = packPicture(bmp, IS_TOUCH); U[a].value = Y; U[b].value = C; bmp.close(); await nextFrame();
   }
   if (FAR.tint) { U.uImg.value = 1; if (typeof onFarTint === 'function') onFarTint(); }
+  if (TEX.land) { U.tLand.value = TEX.land; U.uEdge.value = 1; } // the painted colours of the detailed square (59-land.js)
   FAR.ready = !!D; // the haze lifts (farFrame)
 }
 async function clearShore(D, W) { // the two maps can disagree by a cell at the coast: a height standing in the sea goes to sea level
