@@ -15,7 +15,6 @@ const C = {
   sofa: '#566b7c', plant: '#4c7a3f', pot: '#8b5a3c',
 };
 const CHAIR_COLS = ['#2f63a8', '#c0392b', '#2e8b57', '#e0a526', '#3a8f9a', '#7b5ea7'];
-const LOCKER_COLS = ['#2f6aa3', '#c4473a', '#2e8b6a', '#e1a32a', '#5d6d7e'];
 const LEVEL_BY_ID = {};
 const CEIL = new Map(); // level|room -> ceiling height
 const ceilOf = (r) => CEIL.get(r.level + '|' + r.code) ?? (r.y + 2.9);
@@ -211,7 +210,7 @@ function screenOn(x, y, z, rot, w, h, cell) { const [fx, fz] = facing(rot); sign
 function pcAt(x, y, z, rot, content = 'desktop') {
   put('monitor', x, y, z, rot + Math.PI);
   const [fx, fz] = facing(rot + Math.PI);
-  signQuad(screenCell(content), x + fx * 0.006, y + 0.26, z + fz * 0.006, rot + Math.PI, 0.56, 0.27, 'lit');
+  signQuad(screenCell(content), x + fx * 0.006, y + 0.285, z + fz * 0.006, rot + Math.PI, 0.515, 0.29, 'lit');
 }
 // things on a student desk and a bag by the chair (walk-only detail)
 function deskLife(R, x, y, z, rot, chairX, chairZ) {
@@ -236,14 +235,18 @@ function teachingWall(r, s, lesson = 0) {
   atWall(r, s, c, 'clock', r.y + 2.45);
   return { x, z, rot: S.rot, a: c };
 }
-function postersOn(r, s, n, R, kinds = null, y = 1.55) {
+// notice board 1200 x 900, its middle 1.5 m above the floor, with A3 sheets pinned to it (a third one where only two are asked for)
+function noticeBoard(r, s, a, col, kinds) {
+  atWall(r, s, a, 'pinboard', r.y + 1.05, col);
+  const k3 = kinds.length === 2 ? [kinds[0], (kinds[0] * 5 + kinds[1] + 3) % 16, kinds[1]] : kinds;
+  k3.forEach((k, i) => wallSign(r, s, a + (i - (k3.length - 1) / 2) * 0.375, r.y + 1.5 + [0.05, -0.04, 0.02][i % 3], posterCell(k), 0.297, 0.42, 'sign', 0.02));
+}
+function postersOn(r, s, n, R, kinds = null) {
   const runs = freeRuns(r, s, { top: 2.2, min: 0.7 });
   const pos = slots(runs, 1.3, 0.5, n);
   for (const a of pos) {
-    atWall(r, s, a, 'pinboard', r.y + 0.9, ['#2c5e8a', '#8a2c3b', '#2e6b4f', '#6a5a8c', '#a0522d'][Math.floor(R() * 5)]);
-    const cols = kinds || [Math.floor(R() * 16), Math.floor(R() * 16)];
-    wallSign(r, s, a - 0.3, r.y + y, posterCell(cols[0]), 0.42, 0.59, 'sign', 0.03);
-    if (cols.length > 1) wallSign(r, s, a + 0.3, r.y + y - 0.05, posterCell(cols[1]), 0.42, 0.59, 'sign', 0.03);
+    const col = ['#2c5e8a', '#8a2c3b', '#2e6b4f', '#6a5a8c', '#a0522d'][Math.floor(R() * 5)];
+    noticeBoard(r, s, a, col, kinds || [Math.floor(R() * 16), Math.floor(R() * 16)]);
   }
   return pos.length;
 }
@@ -285,14 +288,14 @@ function furnishClassroom(r) {
     }
   } else {
     const nb = F.W > 6 ? 3 : 2;
-    for (let a = aFront; a >= aBack + 0.4; a -= 1.25) for (let k = 0; k < nb; k++) {
+    for (let a = aFront; a >= aBack + 0.4; a -= 1.3) for (let k = 0; k < nb; k++) {
       const b = (k - (nb - 1) / 2) * (F.W > 6 ? 2.05 : 2.0);
       const [dx, dz] = F.toW(front * a, b);
       if (nearDoor(doors, dx, dz, 1.4)) continue;
       const rot = F.rot(front > 0 ? 0 : Math.PI);
       put('desk2', dx, F.y, dz, rot);
       for (const sb of [-0.3, 0.3]) {
-        const [cx2, cz2] = F.toW(front * (a - 0.47), b + sb);
+        const [cx2, cz2] = F.toW(front * (a - 0.52), b + sb);
         chair(cx2, F.y, cz2, rot, col, true, r.code);
         deskLife(R, ...P2(F.toW(front * a, b + sb), F.y), rot, cx2, cz2);
       }
@@ -492,7 +495,11 @@ function furnishArt(r) { // art room: big tables, stools, easels, drying rack, p
     const [x, z] = F.toW(front * a, b);
     if (nearDoor(doors, x, z, 1.9)) continue;
     const rot = F.rot(0);
-    fb(x, F.y + 0.38, z, 2.2, 0.76, 1.1, rot, '#e8e2d4'); fb(x, F.y + 0.78, z, 2.4, 0.04, 1.2, rot, '#f1ece0');
+    fb(x, F.y + 0.78, z, 2.4, 0.04, 1.2, rot, '#f1ece0'); // a top on a frame with six legs: one sees the floor under it
+    for (const s of [-1, 1]) {
+      const [rx, rz] = F.toW(front * a, b + s * 0.53); fb(rx, F.y + 0.72, rz, 2.2, 0.08, 0.04, rot, '#e8e2d4');
+      for (const k of [-1.08, 0, 1.08]) { const [lx, lz] = F.toW(front * a + k, b + s * 0.53); fb(lx, F.y + 0.38, lz, 0.05, 0.76, 0.05, rot, '#e8e2d4'); }
+    }
     for (const k of [-0.7, 0.7]) for (const s of [-1, 1]) { const [sx, sz] = F.toW(front * a + k, b + s * 0.85); stoolSeat(sx, F.y, sz, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), r.code, '#e0a526'); }
     for (let k = 0; k < 3; k++) { const [px, pz] = F.toW(front * a + (k - 1) * 0.7, b + (R() - 0.5) * 0.6); fb(px, F.y + 0.805, pz, 0.42, 0.01, 0.3, rot + R() * 0.4, ['#f8f4e8', '#d9e8f5', '#f5ddd9'][k]); }
   }
@@ -974,7 +981,7 @@ function furnishHall(r) {
   for (let x = x0 + 4; x < x1 - 4; x += 4.2) put('benchPE', x, y, z0 + 0.35, Math.PI / 2);
   for (let x = x0 + 6; x < x0 + 14; x += 1.0) fb(x, y + 1.25, z1 - 0.1, 0.9, 2.5, 0.08, 0, C.oak);
   // wire-guarded clock, speakers
-  put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.3);
+  put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.5);
 }
 function furnishPEStore(r) { // PE equipment store: shelving, mat trolley, ball cages, hurley rack (SDG 02-03 10.2)
   const F = roomFrame(r), occ = [], sides = ['x0', 'x1', 'z0', 'z1'];
@@ -1263,19 +1270,16 @@ function furnishAtrium(r) {
     for (let z = -36.2; z < -31.5; z += 1.4) { fb(41.35, y + 0.95, z, 0.05, 0.05, 1.2, 0, '#c8ced2'); fc(41.35, y + 0.48, z - 0.6, 0.025, 0.96, '#c8ced2'); }
     put('drinksFridgeBody', 39.62, y, -29.3, 0); put('drinksFridge', 39.62, y, -29.3, 0);
     for (const x of [43.13, 45.68]) for (const z of [-36.1, -33.3, -30.35]) {
-      table(x, y, z, 1.9, 0.75, Math.PI / 2, '#f1ece0');
-      for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) { put('stool', x + s * 0.55, y, z + k, 0, '#2e8b57', 0.75); SEATS.push({ x: x + s * 0.55, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, stool: true }); }
+      put('diner', x, y, z);
+      for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) SEATS.push({ x: x + s * 0.6, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, bench: true });
     }
     put('bins3', 47.13, y, -29.6, Math.PI);
     return;
   }
   // dining / social: long tables with benches, social benches, plants, water point, recycling
   for (const x of [43.13, 45.68]) for (const z of [-27.42, -23.82, -21.02, -18.28]) { // table positions of the plan
-    table(x, y, z, 1.9, 0.75, Math.PI / 2, C.white);
-    for (const s of [-1, 1]) {
-      fb(x + s * 0.6, y + 0.45, z, 0.3, 0.04, 1.8, 0, C.teal); fb(x + s * 0.6, y + 0.22, z, 0.06, 0.44, 1.6, 0, C.grey);
-      for (const k of [-0.5, 0.5]) SEATS.push({ x: x + s * 0.6, y, z: z + k, h: s > 0 ? -Math.PI / 2 : Math.PI / 2, room: r.code, bench: true });
-    }
+    put('diner', x, y, z);
+    for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) SEATS.push({ x: x + s * 0.6, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, bench: true });
   }
   for (const [x, z] of [[40.05, z0 + 0.4], [46.6, z1 - 0.6]]) plant(x, y, z, 1.4);
 }
@@ -1319,7 +1323,7 @@ function furnishAll() {
   dropClashingDecor();
 }
 // ---- footprints of placed pieces (for keeping later pieces clear, and for the last tidy-up pass) ----
-const SOLID = new Set(['crossTrainer', 'weightBench', 'kettlebells', 'kitchenUnit', 'cupboard', 'lowCupboard', 'filing', 'locker', 'staffLocker', 'shelving', 'piano', 'couch', 'sofa', 'armchair', 'fridge', 'washer', 'dishwasher', 'kitchenRun', 'kitchenBay', 'labBench', 'labIsland', 'workbench', 'tdesk', 'receptionDesk', 'trophyCab', 'glassCab', 'planChest', 'kiln', 'drinksFridgeBody', 'copier', 'servery', 'serverRack', 'pigeonholes', 'matTrolley', 'ballCage', 'hurleyRack', 'tableTennis', 'extinguishers', 'fountain', 'wc', 'wcUA', 'fumeCupboard', 'lathe', 'metalLathe', 'pillarDrill', 'bandsaw', 'sander', 'dustUnit', 'timberRack', 'treadmill', 'exBike', 'rower', 'displayStand', 'quietDen', 'desk1', 'desk2', 'workstation', 'sanitiser', 'changingBench', 'benchIn', 'drumkit', 'printer', 'eurobin', 'wheelchair', 'ironBoard', 'dressForm', 'easel']);
+const SOLID = new Set(['crossTrainer', 'weightBench', 'kettlebells', 'kitchenUnit', 'cupboard', 'lowCupboard', 'filing', 'locker', 'locker2', 'diner', 'staffLocker', 'shelving', 'piano', 'couch', 'sofa', 'armchair', 'fridge', 'washer', 'dishwasher', 'kitchenRun', 'kitchenBay', 'labBench', 'labIsland', 'workbench', 'tdesk', 'receptionDesk', 'trophyCab', 'glassCab', 'planChest', 'kiln', 'drinksFridgeBody', 'copier', 'servery', 'serverRack', 'pigeonholes', 'matTrolley', 'ballCage', 'hurleyRack', 'tableTennis', 'extinguishers', 'fountain', 'wc', 'wcUA', 'fumeCupboard', 'lathe', 'metalLathe', 'pillarDrill', 'bandsaw', 'sander', 'dustUnit', 'timberRack', 'treadmill', 'exBike', 'rower', 'displayStand', 'quietDen', 'desk1', 'desk2', 'workstation', 'sanitiser', 'changingBench', 'benchIn', 'drumkit', 'printer', 'eurobin', 'wheelchair', 'ironBoard', 'dressForm', 'easel']);
 const DECOR_RANK = { plantPot: 0, globe: 1, beanbag: 2, wasteBin: 3, coffeeTable: 4, bins3: 5 };
 const _obb = new WeakMap();
 // 2D oriented box of a placed piece (centre, unit axes, half sizes) plus its height range
