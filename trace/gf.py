@@ -3,14 +3,17 @@
 # SPACE: [code, name, type, x0, x1, z0, z1, (floor offset)]
 
 FOOT = [
-    (-0.45, 8.10, -48.40, 0.20, 3.825, 'none'),      # east wing (FF above)
-    (8.10, 10.25, -47.30, -4.20, 3.825, 'none'),     # corridor (recessed pitch-access porch at its south end, FF over)
-    (10.25, 14.75, -48.40, -4.20, 3.825, 'none'),    # core column
+    (-0.45, 8.10, -48.00, 0.20, 3.825, 'none'),      # east wing (FF above)
+    (8.10, 10.25, -47.30, -4.20, 3.825, 'none'),     # corridor (its south end stands back between the walls beside it, on both floors)
+    (8.10, 8.20, -48.00, -47.30, 3.825, 'none'), (10.05, 10.25, -48.00, -47.30, 3.825, 'none'),     # the ends of those walls
+    (10.25, 14.75, -48.00, -4.20, 3.825, 'none'),    # core column
     (14.30, 39.60, -49.60, -29.00, 3.825, 'none'),   # south wing + changing block
+    (14.05, 39.80, -49.60, -48.00, 3.825, 'none'),   # its returns, south of the walls beside it
     (13.10, 39.60, -29.40, -12.85, 3.825, 'none'),   # GP hall
     (39.20, 47.60, -48.00, -14.00, 3.825, 'none'),   # atrium + stairs
     (39.20, 45.20, -14.40, -6.80, 4.60, 'flat'),     # entrance hall R.037
-    (47.00, 67.25, -48.00, -29.00, 3.825, 'none'),   # three storey wing
+    (38.95, 39.20, -12.85, -6.80, 4.60, 'flat'),     # its road-side wall, clear of the hall
+    (47.00, 67.25, -48.00, -28.80, 3.825, 'none'),   # three storey wing
     (67.00, 71.35, -48.00, -37.10, 3.825, 'none'),   # its fire stairs 3 and the lobby in front of them
     (67.00, 74.80, -37.10, -33.70, 2.91, 'none'),    # lobby and passage to the old building
     (71.35, 85.30, -45.95, -36.00, 2.91, 'none'),    # SEN wing (existing): classrooms, then the long body
@@ -26,13 +29,13 @@ FOOT = [
 
 SPACES = [
     # ---------- east wing ----------
-    ('R.017', 'Engineering', 'workshop', 0.05, 7.65, -47.90, -27.90),
+    ('R.017', 'Engineering', 'workshop', 0.05, 7.65, -47.45, -27.90),
     ('R.018', 'Technology prep', 'prep', 0.05, 7.65, -27.60, -20.00),
     ('R.019', 'Construction studies', 'workshop', 0.05, 7.65, -19.70, -0.10),
     ('R.035', 'Corridor', 'corridor', 7.95, 10.25, -44.00, -4.60),
     ('R.035p', 'Porch', 'porch', 8.00, 10.25, -47.05, -44.20),     # lobby between two pairs of doors; open recess beyond (plan: PITCH ACCESS)
     # ---------- core column ----------
-    ('R.016', 'Fire stairs 2', 'stair', 10.55, 14.20, -47.70, -39.85),
+    ('R.016', 'Fire stairs 2', 'stair', 10.55, 14.20, -47.40, -39.85),
     ('R.034', 'Corridor', 'corridor', 10.25, 14.55, -39.55, -37.15),
     ('R.025', 'Boys toilets', 'wc', 10.55, 15.60, -36.90, -33.25),     # plan: basins back to back on the partition; the entrances are open, no doors
     ('R.024', 'Girls toilets', 'wc', 10.55, 15.60, -32.95, -29.20),
@@ -220,6 +223,7 @@ VIEWS = [
 BLANK = [
     (67.0, 67.4, -37.2, -28.5),                          # end wall of the three storey wing
     (68.9, 73.3, -33.8, -30.4),                          # stair tower
+    (14.0, 14.1, -49.7, -47.9), (39.7, 39.9, -49.7, -47.9),     # returns of the south wing
 ]
 # round end of the stair tower: (centre x, centre z, outside radius, top, wall thickness), a half circle towards -x
 FOOT_CIRC = [(70.55, -32.10, 1.60, 2.91, 0.35)]

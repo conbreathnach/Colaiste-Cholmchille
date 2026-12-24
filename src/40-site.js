@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const Y_PAVE = 0.1, Y_ROAD = 0.03, Y_PITCH = -1.45;
 const PAVE_RECTS = [[14.75, 37.3, -12.85, 10.45], [37.3, 39.2, -12.85, -6.85], [8.1, 14.75, -4.2, 10.45], [37.3, 45.2, 4.5, 10.45],
-  [45.2, 73.0, 3.46, 10.45], [73.0, 75.4, 6.9, 10.45], [75.4, 84.0, 6.9, 9.85], [82.3, 95, -9.6, 2.7], [95, 100.8, -2.75, 2.7], [47.9, 74.3, -28.6, -6.7], [86.2, 96.4, -44.5, -35], [96.4, 98.4, -44.6, -40.2], [73.3, 74.8, 17.2, 20.6]];
+  [45.2, 73.0, 3.46, 10.45], [73.0, 75.4, 6.9, 10.45], [75.4, 84.0, 6.9, 9.85], [82.3, 95, -9.6, 2.7], [95, 100.8, -2.75, 2.7], [47.55, 74.3, -28.85, -6.7], [86.2, 96.4, -44.5, -35], [96.4, 98.4, -44.6, -40.2], [73.3, 74.8, 17.2, 20.6]];
 const rectP = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 function polyCircle(cx, cz, r, seg = 40, zMax = Infinity) {
   const pts = [];
@@ -66,7 +66,7 @@ const LANE_ENDS = (() => {
   return L;
 })();
 const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave,
-  [[67.2, -28.6], [74.7, -28.6], [74.7, -30.6], ...arcXZ(70.55, -32.1, 1.5, 1.5, 90, 270, 12), [70.55, -33.8], [67.2, -33.8]]];   // the yard round the stair tower, up to the link
+  [[67.2, -28.85], [74.7, -28.85], [74.7, -30.6], ...arcXZ(70.55, -32.1, 1.5, 1.5, 90, 270, 12), [70.55, -33.8], [67.2, -33.8]]];   // the yard round the stair tower, up to the link
 const onHard = (x, z, m = 0) => LANE_ENDS.hard.some((p) => inPoly(x, z, p) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inPoly(x + a, z + b, p))));
 function surf(part, key, poly, y) { part.g(key).prism(poly, y - 0.05, y, undefined, { sides: false }); }
 function slab(part, key, poly, y0, y1) { part.g(key).prism(poly, y0, y1); }
@@ -114,7 +114,7 @@ function groundStrip(part, key, pts, width, dy, bands = 3) {
 // south of the building the outdoor surface falls with the ground: the terrace paving (terrain + 0.05) where it runs,
 // grass elsewhere. siteY: the surface a piece of street furniture stands on (east footpath, south side, else paving)
 const SOUTH_TERRACE = [[-3, -49.9], [20, -50.9], [40, -49.6], [72, -49.4], [85.6, -48.8]];
-function southY(x, z) { return terrainY(x, z) + (distToPolyline(x, z, SOUTH_TERRACE) <= 1.5 || (x > -3 && x < 85.6 && z > -55.5 && z < -50) ? 0.05 : 0); }
+function southY(x, z) { return terrainY(x, z) + (distToPolyline(x, z, SOUTH_TERRACE) <= 1.5 || (x > -3 && x < 85.6 && z > -55.5 && z < -50) || (z < -48 && ((x > 8.1 && x < 14.1) || (x > 39.7 && x < 71.4))) ? 0.05 : 0); }
 function siteY(x, z) {
   if (x > -4.4 && x < -0.5 && z > -45.5 && z < 1.6) return 0.06; // east footpath (brushed concrete)
   if (z < -46.5) return southY(x, z);
@@ -285,6 +285,10 @@ function buildSiteWorks() {
     const g = S.g('paving'), T = SOUTH_TERRACE, edge = (x) => { let i = 0; while (i < T.length - 2 && x > T[i + 1][0]) i++; return T[i][1] + ((T[i + 1][1] - T[i][1]) * (x - T[i][0])) / (T[i + 1][0] - T[i][0]) - 1.45; };
     const P = (x, k) => { const z = -55.5 + ((edge(x) + 55.5) * k) / 10; return V3(x, terrainY(x, z) + 0.05, z); };
     for (let x = -3; x < 85.5; x += 1) { const x1 = Math.min(85.6, x + 1); for (let k = 0; k < 10; k++) g.face([P(x, k), P(x1, k), P(x1, k + 1), P(x, k + 1)], undefined, V3(x, -20, -53)); }
+    for (const [xa, xb, zw] of [[8.1, 10.2, -47.25], [10.2, 14.1, -47.95], [39.75, 71.4, -47.95]]) for (let x = xa; x < xb - 0.01; x += 1) { // and from the terrace up to the walls that stand back from it
+      const x1 = Math.min(xb, x + 1), Q = (u, z) => V3(u, terrainY(u, z) + 0.05, z), za = edge(x) + 2.85, zb = edge(x1) + 2.85;
+      g.face([Q(x, za), Q(x1, zb), Q(x1, zw), Q(x, zw)], undefined, V3(x, -20, -48));
+    }
   }
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
   surf(S, 'grass', LE.eIslandPoly, 0.04); surf(S, 'grass', LE.wIslandPoly, 0.04);
