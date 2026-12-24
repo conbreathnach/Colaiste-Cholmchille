@@ -5,6 +5,19 @@ let SKY = null;
 const clock = new THREE.Clock();
 let elapsed = 0, FRAME_NO = 0, lastEnvT = -1;
 
+// Parts the school can do without: if one of them fails, the console says so and everything else carries on.
+// The checks (tools/smoke.cjs, tools/devices.cjs) fail a build as soon as anything is in this list.
+const BROKEN = window.__broken = [];
+function optional(name, fn, a, b) {
+  if (BROKEN.includes(name)) return;
+  try { fn(a, b); } catch (e) { BROKEN.push(name); console.error('left out:', name, e); if (SCHOOL_PARTS[name]) try { SCHOOL_PARTS[name](); } catch (e2) { console.error(e2); } }
+}
+// what has to disappear when a part fails half-way
+const SCHOOL_PARTS = {
+  people: () => { for (const k in PM) PM[k].visible = false; if (PEOPLE.ballMesh) PEOPLE.ballMesh.visible = false; PEOPLE_ON = false; },
+  traffic: () => { for (const o of [CARM, CARL, BUS]) if (o) o.visible = false; TRAFFIC_ON = false; },
+};
+
 async function init() {
   try {
     progress('Mixing the materials…', 0.05); await nextFrame();
@@ -22,20 +35,20 @@ async function init() {
     buildExisting();
     buildWalkData();
     progress('Fitting out every room: desks, lockers, toilets, labs…', 0.6); await nextFrame();
-    furnishAll();
-    buildSiteDetail();
-    buildDrainageDetail(); for (const f of HOOK.site) f();
+    optional('furniture', furnishAll);
+    optional('site details', buildSiteDetail);
+    optional('drains', buildDrainageDetail); HOOK.site.forEach((f, i) => optional('extra ' + i, f));
     buildProps();
-    prepDoors();
+    optional('doors', prepDoors);
     progress('Building the neighbours and stone walls…', 0.7); await nextFrame();
     progress('Planting trees…', 0.8); await nextFrame();
-    buildTrees();
+    optional('trees', buildTrees);
     progress('Filling the yard with students…', 0.88); await nextFrame();
-    buildActors();
-    applyActorVisibility();
-    buildLabels(); buildPlaceList(); buildRoomTags();
+    optional('people', buildCrowd); optional('traffic', buildTraffic);
+    optional('people switch', applyActorVisibility);
+    optional('labels', buildLabels); optional('place list', buildPlaceList); optional('room names', buildRoomTags);
     applyTime(15);
-    updateEnv(SKY);
+    optional('sky reflections', updateEnv, SKY);
     interiorBox();
     progress('Ready', 1);
     $('nDoors').textContent = SCHOOL.doors.length; $('nWindows').textContent = BLD.levels.reduce((n, L) => n + L.windows.length, 0); // the figures in the About panel
@@ -59,6 +72,8 @@ async function init() {
   }
 }
 
+// a moving part that fails while the model runs is switched off instead of freezing the picture
+function failed(name, e) { if (!BROKEN.includes(name)) { BROKEN.push(name); console.error('switched off:', name, e); if (SCHOOL_PARTS[name]) SCHOOL_PARTS[name](); } }
 let FPSNOW = 0;
 function frame() {
   const dt0 = clock.getDelta(); FPSNOW = FPSNOW * 0.9 + (1 / Math.max(dt0, 1e-3)) * 0.1;
@@ -77,17 +92,16 @@ function frame() {
     camera.lookAt(controls.target);
   }
   updateInteriors(); // before the people update, so indoor people are posed before they are drawn
-  updateDoors(dt, walk.x, walk.z, walk.y, MODE === 'walk');
-  updateLifts(dt);
-  if (PEOPLE_ON && !BEFORE) { updatePeople(dt, elapsed); updateBall(dt); }
-  if (TRAFFIC_ON) updateVehicles(dt);
+  try { updateDoors(dt, walk.x, walk.z, walk.y, MODE === 'walk'); updateLifts(dt); } catch (e) { failed('doors', e); }
+  if (PEOPLE_ON && !BEFORE) try { updatePeople(dt, elapsed); updateBall(dt); } catch (e) { failed('people', e); }
+  if (TRAFFIC_ON) try { updateVehicles(dt); } catch (e) { failed('traffic', e); }
   // water and sky
   TEX.waterN.offset.x = elapsed * 0.004; TEX.waterN.offset.y = elapsed * 0.0025;
   skyUniforms.uTime.value = elapsed;
   SKY.position.copy(camera.position);
   // the sky reflection map is rebuilt at most ~3 times a second while the time slider moves
   if (envDirty && elapsed - lastEnvT > 0.3) { updateEnv(SKY); lastEnvT = elapsed; }
-  for (const f of HOOK.frame) f(dt, elapsed);
+  for (let i = 0; i < HOOK.frame.length; i++) if (HOOK.frame[i]) try { HOOK.frame[i](dt, elapsed); } catch (e) { failed('moving part ' + i, e); HOOK.frame[i] = null; }
   stepViewShift(dt);
   updateLabels();
   updateRoomTags();
