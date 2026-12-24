@@ -495,7 +495,11 @@ function furnishArt(r) { // art room: big tables, stools, easels, drying rack, p
     const [x, z] = F.toW(front * a, b);
     if (nearDoor(doors, x, z, 1.9)) continue;
     const rot = F.rot(0);
-    fb(x, F.y + 0.38, z, 2.2, 0.76, 1.1, rot, '#e8e2d4'); fb(x, F.y + 0.78, z, 2.4, 0.04, 1.2, rot, '#f1ece0');
+    fb(x, F.y + 0.78, z, 2.4, 0.04, 1.2, rot, '#f1ece0'); // a top on a frame with six legs: one sees the floor under it
+    for (const s of [-1, 1]) {
+      const [rx, rz] = F.toW(front * a, b + s * 0.53); fb(rx, F.y + 0.72, rz, 2.2, 0.08, 0.04, rot, '#e8e2d4');
+      for (const k of [-1.08, 0, 1.08]) { const [lx, lz] = F.toW(front * a + k, b + s * 0.53); fb(lx, F.y + 0.38, lz, 0.05, 0.76, 0.05, rot, '#e8e2d4'); }
+    }
     for (const k of [-0.7, 0.7]) for (const s of [-1, 1]) { const [sx, sz] = F.toW(front * a + k, b + s * 0.85); stoolSeat(sx, F.y, sz, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), r.code, '#e0a526'); }
     for (let k = 0; k < 3; k++) { const [px, pz] = F.toW(front * a + (k - 1) * 0.7, b + (R() - 0.5) * 0.6); fb(px, F.y + 0.805, pz, 0.42, 0.01, 0.3, rot + R() * 0.4, ['#f8f4e8', '#d9e8f5', '#f5ddd9'][k]); }
   }

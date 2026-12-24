@@ -82,11 +82,11 @@ function definePrefabs() {
   prefab('diner', 'prop', (P) => { // dining table with a bench on each side, 1900 x 1480 over the benches as drawn on the plan, slim steel frame
     P.slab(-0.375, 0.375, 0.705, 0.73, -0.95, 0.95, 0.04, PC.off);
     for (const s of [-1, 1]) P.slab(s * 0.45, s * 0.74, 0.44, 0.465, -0.95, 0.95, 0.04, '#3f8a8a');
-    for (const z of [-0.62, 0.62]) {
+    for (const z of [-0.8, 0.8]) { // clear of the feet of the people at the ends
       P.rod(-0.68, 0.425, z, 0.68, 0.425, z, 0.02, PC.frame);
       for (const s of [-1, 1]) { P.rod(s * 0.3, 0.705, z, s * 0.24, 0.43, z, 0.018, PC.frame); P.rod(s * 0.62, 0.42, z, s * 0.66, 0, z, 0.018, PC.frame); P.rod(s * 0.24, 0.42, z, s * 0.28, 0, z, 0.018, PC.frame); }
     }
-    P.rod(0, 0.425, -0.62, 0, 0.425, 0.62, 0.016, PC.frame);
+    P.rod(0, 0.425, -0.8, 0, 0.425, 0.8, 0.016, PC.frame);
   });
 
   // ---- tables and desks ----
