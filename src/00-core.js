@@ -54,7 +54,7 @@ function emissiveByColor(m) {
   m.customProgramCacheKey = () => key + '|ecol';
   return m;
 }
-const SMALL_SCREEN = Math.min(window.innerWidth, window.innerHeight) < 600;
+const SMALL_SCREEN = Math.min(window.screen.width || 1920, window.screen.height || 1080) < 600;   // a phone; a small window on a computer is not
 const LOW_POWER = IS_TOUCH || SMALL_SCREEN || (navigator.hardwareConcurrency || 8) <= 4;
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

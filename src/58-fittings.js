@@ -62,11 +62,16 @@ function windowsPass(R) {
     CUR_FY = r.y;
     if (!noBlind.has(r.type) && W.kind !== 'clerestory' && W.head - W.sill < 3.2) {
       const lab = r.type === 'lab' || r.type === 'sensory', calm = r.type === 'meditation';
-      const drop = (W.head - W.sill) * (calm ? 0.85 : lab ? 0.3 + R() * 0.2 : 0.12 + R() * 0.5);
-      for (const [b0, b1] of W.lights || [[W.a0, W.a1]]) {   // one blind to each light of a mullioned group
-        const [bx, bz] = at((b0 + b1) / 2);
-        put('blindBox', bx, W.head, bz, rot, null, [1, 1, b1 - b0 + 0.04]);
-        put('blindFabric', bx, W.head - 0.09, bz, rot, lab ? '#41474e' : calm ? '#cfc6b3' : '#ebe7dc', [1, drop, b1 - b0]);
+      // most blinds are up on a school day, some half down; the fabric is wider than the opening and hangs in front of it, so no light shows beside it
+      const h = W.head - W.sill, k = R(), drop = calm ? h * 0.8 : k < 0.72 ? 0.12 + k * 0.14 : h * (0.25 + (k - 0.72) * 1.1);
+      const col = lab ? '#41474e' : calm ? '#cfc6b3' : { G: '#d3c4a2', E: '#d3c4a2', F: '#9fb3a6', S: '#93a9ba' }[L.id] || '#d3c4a2';
+      const [lo, hi] = r.rect ? (ns ? [r.rect[0], r.rect[1]] : [r.rect[2], r.rect[3]]) : [-1e9, 1e9], top = Math.min(W.head + 0.05, (r.ceil || 1e9) - 0.01);
+      for (const [p0, p1] of W.lights || [[W.a0, W.a1]]) {   // one blind to each light of a mullioned group
+        const e = W.lights ? 0.03 : 0.05, b0 = Math.max(p0 - e, lo + 0.01), b1 = Math.min(p1 + e, hi - 0.01), [bx, bz] = at((b0 + b1) / 2), [cx, cz] = at(b1 - 0.03);
+        put('blindBox', bx, top, bz, rot, null, [1, 1, b1 - b0]);
+        put('blindFabric', bx, top - 0.09, bz, rot, col, [1, drop, b1 - b0 - 0.02]);
+        put('blindBar', bx, top - 0.09 - drop, bz, rot, null, [1, 1, b1 - b0 - 0.02]);
+        put('blindChain', cx, top - 0.09, cz, rot, null, [1, Math.max(0.3, Math.min(1.5, top - r.y - 1.0)), 1]);
       }
     }
     if (!noRad.has(r.type) && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
