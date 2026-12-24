@@ -993,19 +993,6 @@ function buildRoofExtras() {
     g.cyl(cx, cz, 0.3 * k, y + 0.42 * k, y + 0.5 * k, 10);
     g.cyl(cx, cz, 0.22 * k, y + 0.5 * k, y + 0.6 * k, 10);
   }
-  // roof access hatches with a fold-up guardrail over the stair cores that reach a flat roof
-  for (const L of BLD.levels) for (const r of L.rooms) {
-    if (r.type !== 'stair' || L.id === 'G' || L.id === 'E') continue;
-    const [x0, x1, z0, z1] = r.rect, cx = (x0 + x1) / 2, cz = z0 + 1.0, t = topAt(cx, cz);
-    if (!flatTop(t) || t.L !== L || (x1 - x0) < 2.5) continue;
-    const y = t.y + 0.03;
-    P.g('fascia').box(cx - 0.55, cx + 0.55, y, y + 0.32, cz - 0.55, cz + 0.55);
-    P.g('metalLight').box(cx - 0.6, cx + 0.6, y + 0.32, y + 0.4, cz - 0.6, cz + 0.6);
-    for (const [px, pz] of [[-0.62, -0.62], [0.62, -0.62], [-0.62, 0.62], [0.62, 0.62]]) P.g('yellowRail').box(cx + px - 0.02, cx + px + 0.02, y, y + 1.1, cz + pz - 0.02, cz + pz + 0.02);
-    P.g('yellowRail').box(cx - 0.64, cx + 0.64, y + 1.08, y + 1.12, cz - 0.64, cz - 0.6);
-    P.g('yellowRail').box(cx - 0.64, cx + 0.64, y + 1.08, y + 1.12, cz + 0.6, cz + 0.64);
-    P.g('yellowRail').box(cx - 0.64, cx - 0.6, y + 1.08, y + 1.12, cz - 0.6, cz + 0.6);
-  }
   // the portico in front of the hall
   const po = spart('G', 25, -11, 'Portico');
   po.g('x:render').box(12.7, 38.95, 7.05, 7.45, -12.85, -9.24);

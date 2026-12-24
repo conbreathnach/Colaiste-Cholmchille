@@ -10,13 +10,13 @@ F_FOOT = [
     (14.05, 39.80, -49.60, -48.00, 6.90, 'mono_south'), (14.30, 39.60, -48.00, -41.00, 6.90, 'mono_south'),  # south wing classrooms
     (14.30, 39.60, -41.00, -29.20, 7.80, 'flat'),  # corridor + toilets / fitness / DCC
     (13.10, 39.60, -29.20, -12.85, 9.50, 'hall'),  # hall void (hall walls rise to 9.5)
-    (39.35, 43.10, -48.00, -40.00, 8.30, 'flat'),  # atrium stair east half (from the outer face of R.107's wall)
+    (39.35, 43.10, -48.00, -40.00, 8.20, 'flat'),  # atrium stair east half (from the outer face of R.107's wall)
     (39.20, 43.10, -40.00, -14.00, 7.80, 'flat'),  # atrium
     (43.10, 47.60, -48.00, -14.00, 7.80, 'flat'),
     (47.00, 71.35, -48.00, -37.10, 7.80, 'flat'),  # three storey wing (SF above part of it)
-    (67.20, 71.35, -48.00, -39.75, 8.30, 'flat'),  # fire stairs 3 core: raised like the atrium stair for headroom
+    (67.20, 71.35, -48.00, -39.75, 8.20, 'flat'),  # fire stairs 3 core: raised like the atrium stair for headroom
     (47.00, 67.25, -37.10, -28.80, 7.80, 'flat'),
-    (39.35, 71.35, -48.00, -46.45, 8.30, 'flat'), (43.10, 67.25, -30.05, -28.80, 8.30, 'flat'),     # raised terraces in front of the second floor's glass (sections)
+    (39.35, 71.35, -48.00, -46.45, 8.20, 'flat'), (43.10, 67.25, -30.05, -28.80, 8.20, 'flat'),     # raised terraces in front of the second floor's glass (sections)
 ]
 F_SPACES = [
     ('R.111k', 'Ceramics and kiln area', 'art', 0.05, 7.65, -47.45, -44.35, 0),   # open to the art room (plan)
