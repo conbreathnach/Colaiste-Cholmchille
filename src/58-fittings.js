@@ -315,7 +315,7 @@ function ceilingPass() {
       const hang = (name, a, b, h) => { const [x, z] = F.toW(a, b), q = spot(key, x, z, cy, h); if (q && !(name !== 'smoke' && wallAt(q[0], q[1], r.y))) put(name, q[0], cy, q[1], 0); };
       hang('smoke', a, 0, 0.06);
       if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) hang('speaker', a + 1.2, F.W / 4, 0.15);
-      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25)) hang('wifi', a - 1.0, -F.W / 4, 0.12);
+      if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25 && r.type !== 'stair')) hang('wifi', a - 1.0, -F.W / 4, 0.12);
     }
     if (circ && F.L > 12) for (const e of [-1, 1]) { const [x, z] = F.toW(e * (F.L / 2 - 0.6), F.W / 2 - 0.35), q = spot(key, x, z, cy, 0.08); if (q) put('cctvDome', q[0], cy, q[1], 0); }
     CUR_FY = null;

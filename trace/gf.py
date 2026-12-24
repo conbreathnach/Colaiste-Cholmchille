@@ -223,6 +223,7 @@ VIEWS = [
 BLANK = [
     (67.0, 67.4, -37.2, -28.5),                          # end wall of the three storey wing
     (68.9, 73.3, -33.8, -30.4),                          # stair tower
+    (14.0, 14.1, -49.7, -47.9), (39.7, 39.9, -49.7, -47.9),     # returns of the south wing
 ]
 # round end of the stair tower: (centre x, centre z, outside radius, top, wall thickness), a half circle towards -x
 FOOT_CIRC = [(70.55, -32.10, 1.60, 2.91, 0.35)]

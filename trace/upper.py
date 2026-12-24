@@ -2,20 +2,20 @@
 # foot: (x0, x1, z0, z1, top)    spaces: (code, name, type, x0, x1, z0, z1, floor offset)
 F_FOOT = [
     (-0.45, 8.10, -48.00, 0.20, 8.16, 'mono_east'),     # east wing
-    (8.10, 10.25, -47.30, -4.20, 7.80, 'flat'),    # corridor, its south end stands back as on the ground floor
-    (8.10, 8.20, -48.00, -47.30, 7.80, 'flat'), (10.05, 10.25, -48.00, -47.30, 7.80, 'flat'),
-    (10.25, 13.40, -48.00, -4.20, 7.80, 'flat'),   # core column
-    (13.40, 14.75, -48.00, -29.20, 7.80, 'flat'),
-    (13.40, 14.75, -12.85, -4.20, 7.80, 'flat'),
+    (8.10, 10.25, -47.30, -4.20, 7.70, 'edge'),    # corridor, its south end stands back as on the ground floor
+    (8.10, 8.20, -48.00, -47.30, 7.70, 'edge'), (10.05, 10.25, -48.00, -47.30, 7.70, 'edge'),
+    (10.25, 13.40, -48.00, -4.20, 7.70, 'edge'),   # core column
+    (13.40, 14.75, -48.00, -29.20, 7.70, 'edge'),
+    (13.40, 14.75, -12.85, -4.20, 7.70, 'edge'),
     (14.05, 39.80, -49.60, -48.00, 6.90, 'mono_south'), (14.30, 39.60, -48.00, -41.00, 6.90, 'mono_south'),  # south wing classrooms
-    (14.30, 39.60, -41.00, -29.20, 7.80, 'flat'),  # corridor + toilets / fitness / DCC
+    (14.30, 39.60, -41.00, -29.20, 7.70, 'edge'),  # corridor + toilets / fitness / DCC
     (13.10, 39.60, -29.20, -12.85, 9.50, 'hall'),  # hall void (hall walls rise to 9.5)
     (39.35, 43.10, -48.00, -40.00, 8.20, 'flat'),  # atrium stair east half (from the outer face of R.107's wall)
-    (39.20, 43.10, -40.00, -14.00, 7.80, 'flat'),  # atrium
-    (43.10, 47.60, -48.00, -14.00, 7.80, 'flat'),
-    (47.00, 71.35, -48.00, -37.10, 7.80, 'flat'),  # three storey wing (SF above part of it)
+    (39.20, 43.10, -40.00, -14.00, 7.70, 'edge'),  # atrium
+    (43.10, 47.60, -48.00, -14.00, 7.70, 'edge'),
+    (47.00, 71.35, -48.00, -37.10, 7.70, 'edge'),  # three storey wing (SF above part of it)
     (67.20, 71.35, -48.00, -39.75, 8.20, 'flat'),  # fire stairs 3 core: raised like the atrium stair for headroom
-    (47.00, 67.25, -37.10, -28.80, 7.80, 'flat'),
+    (47.00, 67.25, -37.10, -28.80, 7.70, 'edge'),
     (39.35, 71.35, -48.00, -46.45, 8.20, 'flat'), (43.10, 67.25, -30.05, -28.80, 8.20, 'flat'),     # raised terraces in front of the second floor's glass (sections)
 ]
 F_SPACES = [
@@ -137,7 +137,7 @@ E_FOOT = [
     (71.35, 85.30, -45.95, -36.00, 6.00, 'sen'),
     (74.60, 85.50, -36.20, -11.35, 6.00, 'sen'),
     # link from the new first floor: high over the steps and the platform lift, then a low flat roof (edge at 33.70 m) to the old wall
-    (67.25, 71.35, -37.10, -35.55, 7.80, 'flat'),
+    (67.25, 71.35, -37.10, -35.55, 7.70, 'edge'),
     (67.25, 74.60, -35.55, -33.70, 5.40, 'edge'), (71.35, 74.60, -36.00, -35.55, 5.40, 'edge'),
     (70.55, 74.60, -33.70, -30.50, 5.46, 'flat'),     # stair tower, coping at 34.13 m
 ]
@@ -181,7 +181,8 @@ E_VIEWS = [
 E_LOW = [(0.35, 2.91, 4.93, [(69.225, -37.10), (69.225, -35.65)])]      # between the steps and the platform lift
 # outside walls that are blank on the plan: (x0, x1, z0, z1)
 E_BLANK = [(67.0, 71.4, -37.2, -33.6), (68.9, 74.7, -36.0, -30.4)]
-F_BLANK = [(67.0, 67.4, -37.2, -28.5), (71.0, 71.4, -39.8, -37.0)]
+F_BLANK = [(67.0, 67.4, -37.2, -28.5), (71.0, 71.4, -39.8, -37.0),
+           (14.0, 14.1, -49.7, -47.9), (39.7, 39.9, -49.7, -47.9), (8.1, 8.3, -48.1, -44.0)]     # returns of the south wing, recess at the corridor's end
 # SECOND FLOOR
 # sheet fp-4 read with the shift 38 1 px (the lift shaft and the courtyard curve then lie on the ground floor sheet)
 S_FOOT = [
