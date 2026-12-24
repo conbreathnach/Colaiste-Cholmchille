@@ -561,6 +561,7 @@ for L in LEVELS:
     for j, i in zip(jj, ii):
         iv = SIG[sigmap[j, i]]
         for k, (y0, y1) in enumerate(iv):
+            if k > 0 or (y0 > float(L['ybmap'][j, i]) + 0.05): keyed.setdefault(('soffit', y0), []).append((j, i))
             kind = 'top' if k == len(iv) - 1 else 'sill'
             cv = float(L['cover'][j, i])
             if kind == 'top' and cv < 50 and abs(y1 - cv) < 0.01:
@@ -576,7 +577,6 @@ for L in LEVELS:
                         if wi >= 0 and M['winsOut'][wi]['sill'] <= cv + 0.02: kind = 'sill'   # floor-level glazing: a sill, not a dark cap
                         else: continue                                         # under a wall
             keyed.setdefault((kind, y1), []).append((j, i))
-            if k > 0 or (y0 > float(L['ybmap'][j, i]) + 0.05): keyed.setdefault(('soffit', y0), []).append((j, i))
     for (kind, y), cells in keyed.items():
         m = np.zeros((NZ, NX), bool)
         cj, ci = zip(*cells); m[list(cj), list(ci)] = True

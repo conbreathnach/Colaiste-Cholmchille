@@ -71,7 +71,7 @@ function plantSite(S, R) {
       if (!inPoly(x + 0.5, z + 0.5, poly) || insideFoot(x + 0.5, z + 0.5) || q.some(([a, b]) => insideFoot(a, b) || onHard(a, b))) continue;
       if (!court && paved(x + 0.5, z + 0.5)) continue;
       // mixes 2 and 4 are tall flowering swards; 1 and 3 stay plain grass under their tufts (over paving, a grass bed)
-      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.012 : 0.015);
+      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.018 : 0.015);
       else if (court) groundQuad(S, 'grass', q, Y_PAVE + 0.012);
     }
     for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.55) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1.55) {

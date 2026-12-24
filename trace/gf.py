@@ -111,7 +111,7 @@ SPACES = [
     ('ER.S04', 'SEN assisted shower', 'wc', 81.70, 84.85, -28.50, -26.45),
     ('ER.S03', 'SEN multi-sensory room', 'sensory', 80.20, 85.10, -26.20, -23.05),
     ('ER.S02', 'SEN base class & safe space', 'sen', 78.00, 85.05, -22.90, -11.85),
-    ('ER.S02e', 'SEN base class & safe space', 'alcove', 78.00, 80.05, -23.90, -22.90),      # the part of the room behind its door
+    ('ER.S02e', 'SEN base class & safe space', 'sen', 78.00, 80.05, -23.90, -22.90),      # the part of the room behind its door
     ('ER.020', 'Link corridor', 'corridor', 75.25, 79.90, -11.35, -8.65, 0.572),
     ('ER.020r', 'Ramp', 'ramp', 75.65, 77.10, -8.65, -6.85),                 # up to the corridor of the 1955 school
     # ---------- 1955 school (floor +0.70) ----------
