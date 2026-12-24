@@ -769,8 +769,14 @@ function definePrefabs() {
   prefab('litBollard', 'prop', (P) => { P.cyl(0, 0, 0.1, 0, 0.9, '#3a4046', 10); P.cyl(0, 0, 0.105, 0.9, 0.95, '#3a4046', 10); });
   prefab('litBollardLamp', 'glow', (P) => { P.cyl(0, 0, 0.095, 0.72, 0.88, '#fff3d6', 10); });
   prefab('flagpole', 'prop', (P) => { P.cyl(0, 0, 0.055, 0, 8.0, '#f2f2f2', 8, 0.035); P.sph(0, 8.04, 0, 0.06, '#d4af37', 1, 1, 1, 6, 4); P.cyl(0, 0, 0.18, 0, 0.12, '#9aa1a6', 10); });
-  prefab('treeStake', 'prop', (P) => { for (const z of [-0.35, 0.35]) P.cyl(0, z, 0.035, 0, 1.4, '#8b6b43', 6); P.box(-0.025, 0.025, 1.15, 1.2, -0.4, 0.4, '#8b6b43'); P.box(-0.06, 0.06, 1.0, 1.05, -0.06, 0.06, '#2b2b2b'); });
-  prefab('treeGrate', 'prop', (P) => { P.box(-0.75, 0.75, 0, 0.03, -0.75, 0.75, '#3b3f44'); P.cyl(0, 0, 0.3, 0.0, 0.032, '#5b4636', 10); });
+  prefab('treeStake', 'prop', (P) => { // two stakes and a rubber strap that holds the trunk between them
+    for (const z of [-0.32, 0.32]) { P.cyl(0, z, 0.034, 0, 1.22, '#8b6b43', 6); P.cyl(0, z, 0.034, 1.22, 1.228, '#a98c62', 6); for (const s of [-1, 1]) P.rod(0, 1.08, z, s * 0.075, 1.08, 0, 0.011, '#23262a'); }
+  });
+  prefab('treeGrate', 'prop', (P) => { // cast iron grille 1500 x 1500 in square rings, bark mulch in the opening
+    P.box(-0.73, 0.73, 0, 0.004, -0.73, 0.73, '#17191c'); P.cyl(0, 0, 0.27, 0.004, 0.012, '#4f3d2e', 12);
+    for (const r of [0.33, 0.44, 0.55, 0.66, 0.75]) { const w = r > 0.7 ? 0.05 : 0.035; for (const s of [-1, 1]) { P.box(s > 0 ? r - w : -r, s > 0 ? r : w - r, 0.004, 0.02, -r, r, '#454a50'); P.box(w - r, r - w, 0.004, 0.02, s > 0 ? r - w : -r, s > 0 ? r : w - r, '#454a50'); } }
+    for (const s of [-1, 1]) { P.box(s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, 0.004, 0.019, -0.025, 0.025, '#454a50'); P.box(-0.025, 0.025, 0.004, 0.019, s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, '#454a50'); }
+  });
   prefab('planterX', 'prop', (P) => { P.box(-0.5, 0.5, 0, 0.55, -1.0, 1.0, '#a8754a'); P.box(-0.45, 0.45, 0.52, 0.56, -0.95, 0.95, '#4a3527'); for (let k = 0; k < 6; k++) P.sph(-0.2 + (k % 2) * 0.4, 0.75, -0.75 + Math.floor(k / 2) * 0.75, 0.32, ['#4f7f3a', '#6b8f3a', '#7a9e4d'][k % 3], 1, 0.85, 1, 7, 5); });
   prefab('raisedBed', 'prop', (P) => { // school garden raised bed 2.4 x 1.2 with vegetables
     P.box(-0.6, 0.6, 0, 0.5, -1.2, 1.2, '#9a6f45'); P.box(-0.55, 0.55, 0.45, 0.5, -1.15, 1.15, '#4a3527');
@@ -817,7 +823,9 @@ function definePrefabs() {
   });
   prefab('windChime', 'small', (P) => { P.rod(0, 0, 0, 0, -0.12, 0, 0.004, PC.dark); P.cyl(0, 0, 0.08, -0.14, -0.12, PC.oak, 8); for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2; P.cyl(Math.cos(a) * 0.06, Math.sin(a) * 0.06, 0.01, -0.45 + k * 0.03, -0.16, PC.chrome, 5); } });
   prefab('birdTable', 'prop', (P) => { P.cyl(0, 0, 0.04, 0, 1.4, '#8b6b43', 6); P.box(-0.25, 0.25, 1.4, 1.44, -0.25, 0.25, '#8b6b43'); for (const s of [-1, 1]) P.rbox(0, 1.75, s * 0.13, 0.55, 0.03, 0.3, 0, '#5d4630', s * 0.6); });
-  prefab('orienteer', 'prop', (P) => { P.box(-0.04, 0.04, 0, 1.1, -0.04, 0.04, '#8b6b43'); P.rbox(0.0, 1.0, 0, 0.16, 0.16, 0.16, Math.PI / 4, '#f4f4f4'); P.rbox(0.0, 1.0, 0, 0.17, 0.08, 0.17, Math.PI / 4, '#e8512a'); });
+  prefab('orienteer', 'prop', (P) => { // post of the orienteering course: timber, bevelled top; its small white and orange plaque is a sign (45-grounds.js)
+    P.box(-0.045, 0.045, 0, 0.98, -0.045, 0.045, '#8b6b43'); P.box(-0.03, 0.03, 0.98, 1.0, -0.03, 0.03, '#a08055');
+  });
   prefab('waterFeature', 'prop', (P) => { P.cyl(0, 0, 0.6, 0, 0.35, '#8d8a82', 14, 0.55); P.cyl(0, 0, 0.5, 0.3, 0.33, '#4f86a8', 14); P.cyl(0, 0, 0.12, 0.33, 0.75, '#8d8a82', 8); P.sph(0, 0.8, 0, 0.14, '#8d8a82', 1, 0.6, 1, 8, 4); });
   prefab('bicycle', 'prop', (P) => { // along local x, wheels on y 0; the frame takes the tint
     for (const x of [-0.52, 0.52]) { P.torus(x, 0.33, 0, 0.31, 0.022, '#141414', 14, 0); P.cylZ(x, 0.33, 0.025, -0.04, 0.04, '#777d82', 6); }
@@ -825,13 +833,6 @@ function definePrefabs() {
     f(-0.52, 0.33, -0.08, 0.3); f(-0.52, 0.33, -0.2, 0.78); f(-0.08, 0.3, -0.22, 0.82); f(-0.08, 0.3, 0.36, 0.76); f(-0.2, 0.76, 0.34, 0.8); f(0.34, 0.88, 0.52, 0.33);
     P.box(-0.34, -0.12, 0.83, 0.87, -0.05, 0.05, '#101010'); P.box(0.32, 0.36, 0.86, 0.98, -0.018, 0.018, '#101010'); P.box(0.3, 0.38, 0.96, 1.0, -0.27, 0.27, '#101010');
     P.cylZ(-0.08, 0.3, 0.07, -0.05, 0.05, '#2b3036', 8);
-  });
-  prefab('nvTuft', 'prop', (P) => { // a clump of rushes and grasses
-    const cols = ['#4f7a2c', '#678c34', '#3f6a2a', '#7d9a40'];
-    for (let k = 0; k < 5; k++) { const a = k * 2.4, r = 0.05 + (k % 3) * 0.05, h = 0.3 + ((k * 5) % 7) * 0.035; P.rod(Math.cos(a) * r * 0.5, -0.02, Math.sin(a) * r * 0.5, Math.cos(a) * (r + h * 0.35), h, Math.sin(a) * (r + h * 0.35), 0.022, cols[k % 4]); }
-  });
-  prefab('nvBloom', 'prop', (P) => { // three flower heads; the tint sets the colour
-    for (const [x, z, h] of [[0, 0, 0.5], [0.16, 0.1, 0.4]]) { P.rod(x, -0.02, z, x, h, z, 0.006, '#5f7a3a'); P.box(x - 0.045, x + 0.045, h - 0.012, h + 0.03, z - 0.045, z + 0.045, '#ffffff'); }
   });
   prefab('scooterRack', 'prop', (P) => { P.box(-0.05, 0.05, 0, 0.6, -1.0, 1.0, '#2b3036'); for (let k = 0; k < 8; k++) P.box(0.05, 0.3, 0.45, 0.5, -0.9 + k * 0.25, -0.86 + k * 0.25, '#2b3036'); });
   prefab('eurobin', 'prop', (P) => { // 1100 litre wheeled refuse bin

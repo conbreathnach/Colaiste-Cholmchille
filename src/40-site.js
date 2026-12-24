@@ -137,6 +137,7 @@ function wallLine(part, key, pts, h, t, y0 = 0, followGround = false) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
     const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
     if (l < 0.05) continue;
+    if (key === 'hedge') HEDGE_TOPS.push([ax, az, bx, bz, y0, h, t]);
     const U = V3(dx / l, 0, dz / l), N = V3(-dz / l, 0, dx / l);
     const segN = followGround ? Math.max(1, Math.ceil(l / 6)) : 1;
     for (let k = 0; k < segN; k++) {

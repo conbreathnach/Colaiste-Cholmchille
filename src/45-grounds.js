@@ -137,7 +137,10 @@ function buildSiteDetail() {
     });
   }
   for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -42, 0], [20, terraceZ(20) - 1.2, Math.PI / 2], [60, terraceZ(60) - 1.2, Math.PI / 2], [96.0, -52.0, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
-  for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -52.4], [76.6, -66.5], [93.2, -5.6]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z)), z, R() * 3);
+  [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -52.4], [76.6, -66.5], [93.2, -5.6]].forEach(([x, z], i) => { // the orienteering course: six numbered posts
+    const y = Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z), rot = R() * 3;
+    putX('orienteer', x, y, z, rot); signQuad(controlCell(i + 1), x + Math.cos(rot) * 0.048, y + 0.86, z - Math.sin(rot) * 0.048, rot, 0.085, 0.12, 'sign', 0, true);
+  });
 
   // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----
   const yG = Y_PITCH + 0.03;

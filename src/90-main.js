@@ -68,7 +68,7 @@ async function init() {
     console.error(err); window.__bootError = window.__bootError || String((err && err.message) || err);
     const el = document.getElementById('loadError');
     el.hidden = false;
-    el.textContent = 'Something went wrong while building the model. Reload the page to try again.';
+    el.textContent = `Something went wrong while building the model. Reload the page to try again. (${window.__bootError.slice(0, 120)})`; // the cause, so a picture of this page is enough to find it
   }
 }
 

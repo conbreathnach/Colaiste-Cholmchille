@@ -297,6 +297,12 @@ function assemblyCell() {
     c.textAlign = 'center'; fitFont(c, 'Pointe Cruinnithe', w - 16, 20, 700); c.fillText('Pointe Cruinnithe', w / 2, 200); fitFont(c, 'Assembly Point', w - 16, 14, 400); c.fillText('Assembly Point', w / 2, 220); c.textAlign = 'left';
   });
 }
+function controlCell(n) { // control plate of an orienteering post: number above the white and orange square cut from corner to corner
+  return signCell(`orienteer${n}`, 60, 85, (c, w, h) => {
+    c.fillStyle = '#f7f6f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d2329'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 24px ${SANS}`; c.fillText(String(30 + n), w / 2, 16);
+    const x = 8, y = 32, q = w - 16; c.fillStyle = '#e8641c'; c.beginPath(); c.moveTo(x, y + q); c.lineTo(x + q, y + q); c.lineTo(x + q, y); c.closePath(); c.fill(); c.strokeStyle = '#8a8f94'; c.lineWidth = 1; c.strokeRect(x, y, q, q);
+  });
+}
 function sliCell() { // Slí na Sláinte walking route marker (Irish Heart Foundation), suggested in SDG 02-03 11.2(h)
   return signCell('sli', 110, 150, (c, w, h) => {
     c.fillStyle = '#1f5fae'; c.fillRect(0, 0, w, h); c.fillStyle = '#f2c200'; c.fillRect(0, 0, w, 46);
