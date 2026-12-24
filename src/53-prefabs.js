@@ -378,6 +378,8 @@ function definePrefabs() {
   });
   prefab('blindBox', 'prop', (P) => P.box(0, 0.09, -0.09, 0, -0.5, 0.5, PC.off));            // roller blind cassette, 1.0 long (scaled)
   prefab('blindFabric', 'prop', (P) => P.box(0.03, 0.04, -1, 0, -0.5, 0.5, PC.white));       // fabric drop, scaled [1, drop, width]
+  prefab('blindBar', 'prop', (P) => P.box(0.024, 0.046, -0.022, 0.004, -0.5, 0.5, PC.off));            // the weight along its lower edge
+  prefab('blindChain', 'small', (P) => { for (const d of [0, 0.03]) P.rod(0.07, 0, d, 0.07, -1, d, 0.0025, PC.off); });   // bead chain, scaled to its length
   prefab('bins3', 'prop', (P) => { // Green-Schools recycling, compost and general waste bins
     for (const [z, c] of [[-0.34, '#2e7d32'], [0, '#6d4c41'], [0.34, '#263238']]) { P.box(0.01, 0.35, 0, 0.62, z - 0.155, z + 0.155, c); P.box(0, 0.36, 0.62, 0.66, z - 0.165, z + 0.165, c); P.box(0.3, 0.361, 0.4, 0.5, z - 0.08, z + 0.08, '#f2f2f2'); } // back at x = 0, against the wall
   });
