@@ -74,6 +74,15 @@ function makeFigures(max) {
   });
   PM.blob = shadeMesh(max); G.actors.add(PM.blob);
 }
+// makes room for person number i: the pictures that hold everyone's pose and clothes grow with the crowd, so it can never
+// outgrow them (a fixed size once stopped the whole page on every computer that shows the full crowd)
+function roomForPerson(i) {
+  if (i < FIG.max) return;
+  const max = Math.max(i + 1, Math.ceil((FIG.max * 1.4) / 64) * 64);
+  const grow = (t, old, w) => { const data = new Float32Array(max * w * 4); data.set(old); t.dispose(); t.image = { data, width: w, height: max }; t.needsUpdate = true; return data; };
+  FIG.P = grow(FIG.pose, FIG.P, POSE_W); FIG.W = grow(FIG.who, FIG.W, WHO_W); FIG.max = max;
+  for (const g of [...FIG.meshes.map((m) => m.geometry), PM.blob.geometry]) g.setAttribute('aPid', new THREE.InstancedBufferAttribute(new Float32Array(max), 1).setUsage(THREE.DynamicDrawUsage));
+}
 // what people do to the ground: a soft dark patch under the feet, and out of doors a shadow lying away from the sun,
 // left out where the building or a tree already shades the ground
 function shadeMesh(max) {

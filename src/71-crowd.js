@@ -89,7 +89,7 @@ function onTrack(p) { // put a walker where their distance along the track says
 function addPerson(o) {
   const p = Object.assign({ x: 0, z: 0, y: 0, h: 0, kind: 'idle', speed: 1.3, phase: rnd() * 6, visible: true, held: 0, shade: 1, v: 0, turn: 0, lod: 2, due: 0 }, o);
   p.student = o.student ?? rnd() < 0.82;
-  p.i = PEOPLE.length; PEOPLE.push(p);
+  p.i = PEOPLE.length; roomForPerson(p.i); PEOPLE.push(p);
   p.hasBag = p.student && !o.noBag && !o.kit && rnd() < 0.7;
   p.indoor = PEOPLE.firstIndoor !== undefined; p.lv = p.indoor ? LVL_GROUP(p.y) : 0;
   dressPerson(p, Object.assign({ hat: !p.indoor }, o));
