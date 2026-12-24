@@ -23,18 +23,23 @@ function siteMaskF(x, z) {
   const dx = Math.max(SITE_RECT[0] - x, 0, x - SITE_RECT[1]), dz = Math.max(SITE_RECT[2] - z, 0, z - SITE_RECT[3]);
   return dx === 0 && dz === 0 ? 1 : 1 - smoothstep(0, SITE_BLEND, Math.hypot(dx, dz));
 }
-const YARD_LEVEL = [[-29.5, 0], [-34.5, -0.8], [-40, -0.94], [-46.4, -1.33], [-50, -1.45]]; // [z, y] beside the SEN wing, from the west elevation
+const YARD_LEVEL = [[-27.5, 0], [-29.5, 0], [-34.5, -0.8], [-40, -0.94], [-46.4, -1.33], [-50, -1.45]]; // [z, y] beside the SEN wing, from the west elevation
+const roadFall = (z) => { const t = clamp((-27.5 - z) / 28, 0, 1); return -1.45 * (t < 0.08 ? t * t * 6.7935 : t > 0.92 ? 1 - (1 - t) * (1 - t) * 6.7935 : (t - 0.04) / 0.92); }; // the car park road: 1 in 19 down to the service road
 function siteHeightF(x, z) {
   let h = -1.125 * smoothstep(-46.2, -48.3, z) - 0.325 * smoothstep(-51.5, -55.5, z); // behind the new build: down to the lower doors, then to the pitch
-  if (x > 71 && z < -29.5) { // the SEN wing's yard, as far as the car park road, falls to the same level; beyond the road the old ground
-    let y = -1.45 * (x < 104.4 - (z + 27.5) * 0.3169 ? 1 : smoothstep(-51.5, -55.5, z));
-    if (x < 104.4 - (z + 27.5) * 0.3169) for (let i = 1; i < YARD_LEVEL.length; i++) { const [za, ya] = YARD_LEVEL[i - 1], [zb, yb] = YARD_LEVEL[i]; if (z > zb) { y = ya + ((yb - ya) * (z - za)) / (zb - za); break; } }
-    h = lerp(h, y, z < -45 ? smoothstep(71, 73, x) : smoothstep(84.2, 85.4, x));
+  const cx = 104.4 - (z + 27.5) * 0.3169;                     // middle of the car park road
+  if (x > 70 && z < -27.5 && (x > 70.5 || z < -47.5)) { // the SEN wing's yard falls to the same level, the ground between it and the car park road as the road does; beyond the road the old ground
+    let y = -1.45 * smoothstep(-51.5, -55.5, z);
+    if (x < cx) {
+      y = -1.45; for (let i = 1; i < YARD_LEVEL.length; i++) { const [za, ya] = YARD_LEVEL[i - 1], [zb, yb] = YARD_LEVEL[i]; if (z > zb) { y = ya + ((yb - ya) * (z - za)) / (zb - za); break; } }
+      const xe = lerp(92.5, 96, smoothstep(-34, -37, z)); y = lerp(y, roadFall(z), smoothstep(xe, xe + 4, x));
+    }
+    h = lerp(h, y, z > -45 ? smoothstep(84.2, 85.4, x) : z > -47.5 ? 1 : smoothstep(70, 73.4, x));
   }
   if (z < -104) h -= 0.6 * smoothstep(-104, -118, z);
-  if (x > 99.6 && z < -26 && z > -76) { // the access road falls evenly (1 in 19) from the car park to the service road, its banks run out into the ground on both sides
-    const cx = 104.4 - (z + 27.5) * 0.3169, e = Math.max(0, Math.abs(x - cx) * 0.953 - 4), side = x < cx ? clamp(cx - 4.2 - 99.6, 0.1, 6) : 6;
-    if (e < side) { const t = clamp((-27.5 - z) / 28, 0, 1), k = (1 - smoothstep(0, side, e)) * smoothstep(-76, -68, z); h = lerp(h, -1.45 * (t < 0.08 ? t * t * 6.7935 : t > 0.92 ? 1 - (1 - t) * (1 - t) * 6.7935 : (t - 0.04) / 0.92), k); }
+  if (x > 99.6 && z < -26 && z > -76) { // level across the road and the bays on its west side, then the banks run out into the ground
+    const e = Math.max(0, Math.abs(x - cx) * 0.953 - (x < cx ? 4 : 9)), side = x < cx ? clamp(cx - 4.2 - 99.6, 0.1, 6) : 6;
+    if (e < side) h = lerp(h, roadFall(z), (1 - smoothstep(0, side, e)) * smoothstep(-76, -68, z));
   }
   return h;
 }

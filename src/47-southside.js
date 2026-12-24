@@ -9,7 +9,8 @@ const MEADOW_LINE = joinPts([[83.75, -61.2]], arcXZ(88, -57.5, 4.25, 3.7, 180, 9
 const SOUTH_PAVE = joinPts([[-3.7, -60.9]], GRASS_LINE, MEADOW_LINE, [[96.9, -43.1], [85.4, -43.1], [85.4, -45.85], [71.25, -45.85], [71.25, -47.9], [39.7, -47.9],
   [39.7, -49.5], [14.2, -49.5], [14.2, -48.3], [10.5, -48.3], [10.5, -50.2], [-3.7, -50.2]]);
 const YARD_FLOOR = [[85.4, -43.1], [96.9, -43.1], [96.9, -37.6], [90.6, -37.6], [90.6, -34.6], [85.4, -34.6]]; // brushed concrete round the gas compound
-const ROW_FOOTWAY = [[105.75, -54], [109.1, -66.5], [110.6, -69.6], [112, -68.5], [112.1, -67], [109.55, -55.7], [109.3, -54]]; // between the low wall and the car park road
+const FOOTWAY_KERB = [[107.2, -53.9], [108.4, -54.3], [109.2, -55.05], [109.67, -56], [112.2, -67]];
+const ROW_FOOTWAY = joinPts([[105.75, -53.9], [109.1, -66.5], [110.6, -69.6], [112, -68.5]], [...FOOTWAY_KERB].reverse()); // between the low wall and the car park road
 const COURT = { x0: 78.5, x1: 95.5, z0: -91.4, z1: -61.2 };                                                    // tarmac of the ballcourt
 // how far the surface under a foot lies above the ground there
 function groundLift(x, z) {
@@ -65,34 +66,35 @@ function stoneWall(part, pts, { h = 1.05, t = 0.5, cope = true, seed = 5 } = {})
   });
   for (let i = 0; i + 1 < S.length; i++) {
     const p = S[i], q = S[i + 1], m = p.m.clone().add(q.m).multiplyScalar(0.5);
-    g.face([p.a, q.a, q.b, p.b], undefined, m); g.face([p.d, q.d, q.c, p.c], undefined, m); g.face([p.b, q.b, q.c, p.c], undefined, m);
+    g.face([p.a, q.a, q.b, p.b], 1.15, m); g.face([p.d, q.d, q.c, p.c], 1.15, m); g.face([p.b, q.b, q.c, p.c], 1.15, m);
     if (!cope) continue;
     const U = q.t.clone().sub(p.t), L = U.length(); U.multiplyScalar(1 / L);
     for (let s = 0; s < L - 0.08;) {
       const w = Math.min(L - s, 0.2 + R() * 0.26), hh = 0.07 + R() * 0.09, a = (R() - 0.5) * 0.3, c = Math.cos(a), n = Math.sin(a), l = Math.hypot(U.x, U.z), ux = (U.x * c - U.z * n) / l, uz = (U.z * c + U.x * n) / l;
-      g.obox(p.t.clone().addScaledVector(U, s + w / 2).add(V3(0, hh / 2 - 0.03, 0)), V3(ux, 0, uz), V3(-uz, 0, ux), w / 2 - 0.012, hh / 2, t / 2 - 0.06 + R() * 0.06); s += w;
+      g.obox(p.t.clone().addScaledVector(U, s + w / 2).add(V3(0, hh / 2 - 0.03, 0)), V3(ux, 0, uz), V3(-uz, 0, ux), w / 2 - 0.012, hh / 2, t / 2 - 0.06 + R() * 0.06, 1.15); s += w;
     }
   }
-  const e = S[0], f = S[S.length - 1]; g.face([e.a, e.b, e.c, e.d], undefined, S[1].m); g.face([f.a, f.b, f.c, f.d], undefined, S[S.length - 2].m);
+  const e = S[0], f = S[S.length - 1]; g.face([e.a, e.b, e.c, e.d], 1.15, S[1].m); g.face([f.a, f.b, f.c, f.d], 1.15, S[S.length - 2].m);
 }
 // weld-mesh fencing on steel posts, and a leaf of the same mesh as a gate
-function meshFence(part, pts, h = 2.2, block = true) {
-  const g = part.g('steel'), mesh = part.g('netting');
+function meshFence(part, pts, h = 2.2, leaf = false) {
+  const g = part.g('steel'), mesh = part.g('fenceMesh'), foot = leaf ? 0.04 : -0.32; // posts stand in the ground, a leaf hangs clear of it
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 2.5)), U = V3((bx - ax) / l, 0, (bz - az) / l), W = V3(-U.z, 0, U.x);
     const P = Array.from({ length: n + 1 }, (_, k) => { const x = ax + ((bx - ax) * k) / n, z = az + ((bz - az) * k) / n; return V3(x, terrainY(x, z) + 0.05, z); });
-    for (const p of P) g.obox(V3(p.x, p.y + h / 2 - 0.15, p.z), U, W, 0.03, h / 2 + 0.17, 0.03);
+    for (const p of P) g.obox(V3(p.x, p.y + (h + 0.02 + foot) / 2, p.z), U, W, 0.03, (h + 0.02 - foot) / 2, 0.03);
     for (let k = 0; k < n; k++) {
       const a = P[k], b = P[k + 1], up = (v, y) => V3(v.x, v.y + y, v.z), m = a.clone().add(b).multiplyScalar(0.5);
       for (const y of [0.06, h / 2, h - 0.02]) { const D = b.clone().sub(a), len = D.length(); g.obox(up(m, y), D.multiplyScalar(1 / len), W, len / 2, 0.018, 0.018); }
       mesh.face([up(a, 0.06), up(b, 0.06), up(b, h - 0.02), up(a, h - 0.02)], 1);
     }
-    if (block) blockBox((ax + bx) / 2, (az + bz) / 2, U.x, U.z, l / 2, 0.05);
+    blockBox((ax + bx) / 2, (az + bz) / 2, U.x, U.z, l / 2, 0.05);
   }
 }
 function buildSouthSide(S) {
   groundPoly(S, 'paving', SOUTH_PAVE, 0.05);
   groundPoly(S, 'pathConcrete', YARD_FLOOR, 0.05);
+  groundPoly(S, 'meadow', [...MEADOW_LINE, [96.9, -61.2]], 0.03);
   for (const line of [GRASS_LINE, MEADOW_LINE]) groundKerb(S, line, 0.1, 0.075); // flush concrete edging
   // planted beds against the building (planting: 44-planting.js) with a granite seat along the front
   groundKerb(S, [[14.35, -49.65], [14.35, -51.06], [16.3, -51.06]], 0.12, 0.13); groundKerb(S, [[31.8, -51.06], [34, -51.06], [34, -49.65]], 0.12, 0.13); groundKerb(S, [[16.3, -50.88], [31.8, -50.88]], 0.36, 0.45, 'granite');
@@ -117,10 +119,11 @@ function buildSouthSide(S) {
     blockBox(x + U.x * 2.1, z + U.z * 2.1, U.x, U.z, 2, 0.05);
   }
   // footway between the low wall and the car park road
-  groundPoly(S, 'paving', ROW_FOOTWAY, 0.05); groundKerb(S, [[109.38, -54], [109.63, -55.7], [112.2, -67]]);
+  groundPoly(S, 'paving', ROW_FOOTWAY, 0.05); groundKerb(S, FOOTWAY_KERB);
+  groundPoly(S, 'asphalt', [[107.2, -53.9], [109.278, -53.9], [109.6, -55.7], [109.67, -56], [109.2, -55.05], [108.4, -54.3]], 0.044);
   // ESB kiosk on its plinth
   const yE = terrainY(101.4, -55); S.g('concrete').box(100.1, 102.7, yE - 0.3, yE + 0.15, -55.8, -54.1); S.g('esbGreen').box(100.3, 102.5, yE + 0.15, yE + 2.2, -55.65, -54.25);
-  S.g('esbGreen').box(100.24, 102.56, yE + 2.2, yE + 2.27, -55.71, -54.19); S.g('steel').box(101.385, 101.415, yE + 0.25, yE + 2.1, -54.25, -54.235);
+  S.g('esbGreen').box(100.24, 102.56, yE + 2.2, yE + 2.27, -55.71, -54.19); S.g('steel').box(101.385, 101.415, yE + 0.25, yE + 2.1, -54.255, -54.235);
   blockBox(101.4, -54.95, 1, 0, 1.3, 0.85);
 }
 // The corner by the construction workshop: a walk at floor level behind a stone-faced wall, and steps down to the paving.
@@ -131,11 +134,11 @@ function southEastCorner(S) {
   for (let k = 1; k < n; k++) S.g('concrete').box(8.2 - k * 0.3, 8.2 - (k - 1) * 0.3, lo, top - k * rise, -52.1, -50.25);
   S.g('tactile').face([V3(8.3, top + 0.006, -52.05), V3(8.9, top + 0.006, -52.05), V3(8.9, top + 0.006, -50.05), V3(8.3, top + 0.006, -50.05)], 0.5, V3(8.6, -9, -51));
   const wall = (o, i, x0, x1, z0, z1) => { // stone outside, rendered inside, one coping over both
-    S.g('fieldStone').box(...o); S.g('render').box(...i); S.g('kerb').box(x0 - 0.03, x1 + 0.03, 0.92, 0.99, z0 - 0.03, z1 + 0.03, undefined, { bottom: true }); COLLIDERS.push([x0, x1, z0, z1]); };
-  wall([-2.95, -2.8, lo, 0.92, -50, -38.4], [-2.8, -2.7, lo, 0.92, -50, -38.4], -2.95, -2.7, -49.9, -38.4);
-  wall([-2.95, 8.2, lo, 0.92, -50.25, -50.1], [-2.95, 8.2, lo, 0.92, -50.1, -50], -2.95, 8.2, -50.25, -50);
-  wall([5.9, 10.6, lo, 0.92, -52.35, -52.2], [5.9, 10.6, lo, 0.92, -52.2, -52.1], 5.9, 10.6, -52.35, -52.1);
-  wall([10.45, 10.6, lo, 0.92, -52.1, -48.4], [10.35, 10.45, lo, 0.92, -52.1, -48.4], 10.35, 10.6, -52.0, -48.4);
+    S.g('fieldStone').box(...o, 1.4); S.g('render').box(...i); S.g('kerb').box(x0 - 0.03, x1 + 0.03, 0.92, 0.99, z0 - 0.03, z1 + 0.03, undefined, { bottom: true }); COLLIDERS.push([x0, x1, z0, z1]); };
+  wall([-2.95, -2.8, lo, 0.92, -50.1, -38.4], [-2.8, -2.7, lo, 0.92, -50, -38.4], -2.95, -2.7, -49.9, -38.4);
+  wall([-2.95, 8.2, lo, 0.92, -50.25, -50.1], [-2.8, 8.2, lo, 0.92, -50.1, -50], -2.95, 8.2, -50.25, -50);
+  wall([5.9, 10.6, lo, 0.92, -52.35, -52.2], [5.9, 10.45, lo, 0.92, -52.2, -52.1], 5.9, 10.6, -52.35, -52.1);
+  wall([10.45, 10.6, lo, 0.92, -52.2, -48.4], [10.35, 10.45, lo, 0.92, -52.1, -48.4], 10.35, 10.6, -52.0, -48.4);
   for (const z of [-52.02, -50.33]) { // handrails, level over the last step
     const a = V3(8.35, top + 0.88, z), b = V3(6.35, foot + 0.9, z), U = b.clone().sub(a), l = U.length(), g = S.g('steel'); g.obox(a.clone().add(b).multiplyScalar(0.5), U.multiplyScalar(1 / l), V3(0, 0, 1), l / 2, 0.021, 0.021);
     g.box(6.05, 6.36, foot + 0.879, foot + 0.921, z - 0.021, z + 0.021); for (const [x, y] of [[8.3, top], [7.3, top - 3.5 * rise], [6.1, foot]]) g.box(x - 0.015, x + 0.015, y, y + 0.88, z - 0.015, z + 0.015);
@@ -155,7 +158,7 @@ function senTerrace(S) {
 // West of the SEN wing the ground is 0.8 to 1.4 m lower than the floors: bin store, gas compound, caretaker's office.
 function serviceYard(S) {
   const con = S.g('concrete'), st = S.g('steel'), tk = S.g('tank'), yP = -0.84;
-  // three upright-lidded LPG vessels side by side on one plinth
+  // three LPG tanks side by side on one plinth
   con.box(90.5, 96.1, -1.6, yP, -42.15, -38.5);
   for (const x of [91.3, 93.3, 95.3]) {
     const r = 0.55, cy = yP + 0.9, n = 16, z0 = -41.5, z1 = -39.2, P = (i, z) => { const a = (i / n) * Math.PI * 2; return V3(x + Math.cos(a) * r, cy + Math.sin(a) * r, z); }, m = V3(x, cy, -40.35);
@@ -170,8 +173,8 @@ function serviceYard(S) {
   COLLIDERS.push([90.5, 97, -37.7, -34.4]);
   // mesh fencing 2.2 m: round the compound and across the way in from the car park, whose gates stand open
   meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.35, -34.5]]);
-  meshFence(S, [[96.95, -47.05], [96.95, -48.05]], 2.0);
-  for (const p of [[[96.85, -49.4], [94.85, -49.4]], [[96.85, -53.45], [94.85, -53.45]], [[89.55, -43.2], [89.55, -44.15]], [[87.65, -43.2], [87.65, -44.15]]]) meshFence(S, p, 2.0);
+  meshFence(S, [[96.95, -47.055], [96.95, -48.045]], 2.0, true); st.box(96.92, 96.98, -1.75, 0.8, -53.53, -53.47);
+  for (const p of [[[96.9, -49.36], [94.9, -49.36]], [[96.9, -53.41], [94.9, -53.41]], [[89.57, -43.16], [89.57, -44.11]], [[87.63, -43.16], [87.63, -44.11]]]) meshFence(S, p, 2.0, true);
   // walled and covered bin store (SDG 02-03 11.6 c) against the fence, open to the yard
   { const x0 = 92.6, x1 = 96.4, z0 = -45, z1 = -43.3, g = S.g('render'), y = walkY(94.5, z0) + 0.02, h = 1.9;
     con.box(x0, x1, y - 0.5, y, z0 - 0.1, z1); g.box(x0, x0 + 0.2, y, y + h, z0, z1 - 0.2); g.box(x1 - 0.2, x1, y, y + h, z0, z1 - 0.2); g.box(x0, x1, y, y + h, z1 - 0.2, z1);

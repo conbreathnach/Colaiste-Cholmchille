@@ -227,7 +227,7 @@ function buildCrowd() {
   const few = (n) => (LOW_POWER ? Math.ceil(n * 0.6) : n), P = PEOPLE;
   makeFigures(LOW_POWER ? 400 : 560); makeClips();
   // out of doors, those who stay put first: the walkers go round them
-  for (const [x, z, n] of [[22, -3.5, 4], [29.4, 4.6, 3], [50, 5.4, 3], [58.2, -15.4, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.6, -49.8, 2]]) group(x, z, n);
+  for (const [x, z, n] of [[22, -3.5, 4], [29.4, 4.6, 3], [50, 5.4, 3], [58.2, -15.4, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.2, -56.8, 2]]) group(x, z, n);
   for (const [x, z, h] of [[63.0, 9.55, 0.2], [64.1, 9.4, -0.3], [65.3, 9.6, 0.1], [66.5, 9.35, 0.5]]) addPerson({ kind: 'idle', x, z, h, student: true, style: pick(['phone', 'pockets', 'straps', 'relaxed', 'phone2']) }); // waiting for the bus
   for (const x of [63.5, 65.7]) addPerson({ kind: 'sit', seat: { h: 0, top: 0.4, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z: 8.74, h: 0, y: Y_PAVE, student: true, noBag: true });
   addPerson(Object.assign({ kind: 'idle', style: 'warden', kit: 'warden', student: false }, WARDEN)); // at the crossing to the old gate

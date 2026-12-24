@@ -473,7 +473,7 @@ function groundQuad(part, key, p, lift) {
 // a painted line on that surface
 function paintLine(part, key, a, b, w, lift = 0.06) {
   const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz), nx = (-dz / l) * w / 2, nz = (dx / l) * w / 2;
-  groundQuad(part, key, [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], lift);
+  groundPoly(part, key, [[a[0] + nx, a[1] + nz], [b[0] + nx, b[1] + nz], [b[0] - nx, b[1] - nz], [a[0] - nx, a[1] - nz]], lift);
 }
 // kerb that follows the ground along a polyline
 function groundKerb(part, pts, w = 0.15, h = 0.13, key = 'kerb') {
@@ -484,23 +484,19 @@ function groundKerb(part, pts, w = 0.15, h = 0.13, key = 'kerb') {
     for (let k = 0; k < n; k++) { const t = (k + 0.5) / n, x = lerp(ax, bx, t), z = lerp(az, bz, t); g.obox(V3(x, terrainY(x, z) + h / 2 - 0.08, z), U, N, l / n / 2 + 0.01, h / 2 + 0.08, w / 2); }
   }
 }
-const xAtZ = (pts, z) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1]; if (z <= az && z >= bz) return ax + ((bx - ax) * (az - z)) / (az - bz || 1); } return pts[pts.length - 1][0]; };
 function buildCarPark(S) {
   // aisle, from the gate at the west turning head to the service road (6 m wide)
   const E = [[100.8, 2.0], [101.6, -2.75], [102.05, -5], [102.05, -26.7], [103.9, -33.6], [106.6, -43.3], [108.4, -49], [109.6, -55.7], [112.2, -67]];
   const W = [[108.1, 2.0], [108.1, -26.7], [109.05, -29.86], [112.45, -41.8], [113.17, -44.3], [118.2, -66.5], [118.3, -67]];
-  for (let z = 2.15; z > -67; z -= 1) {
-    const z1 = Math.max(-67, z - 1);
-    groundQuad(S, 'asphalt', [[xAtZ(E, z), z], [xAtZ(W, z), z], [xAtZ(W, z1), z1], [xAtZ(E, z1), z1]], 0.045);
-  }
+  groundPoly(S, 'asphalt', E.concat([...W].reverse()), 0.045);
   // the mouth of the service road behind the building (its gates are at x 97)
-  groundQuad(S, 'asphalt', [[96.9, -53.9], [109.4, -53.9], [108.4, -49], [96.9, -49]], 0.044);
+  groundPoly(S, 'asphalt', [[96.9, -53.9], [109.4, -53.9], [108.4, -49], [96.9, -49]], 0.044);
   // the right of way carries on between the old wall and the bank of the stream to the neighbouring field
   groundPoly(S, 'asphalt', [[112.2, -67], [118.3, -67], [119.6, -70], [120.4, -75], [121.3, -80], [121.9, -85], [122.5, -90], [122.9, -95], [123.2, -100], [123.2, -102.6], [118.5, -102.4], [115.45, -88.6], [112.55, -75], [110.9, -69.9], [112, -68.5]], 0.045);
   // bays
   for (const r of CAR_ROWS) {
     const at = (i, dep) => [r.a[0] + r.d[0] * r.w * i + r.n[0] * dep, r.a[1] + r.d[1] * r.w * i + r.n[1] * dep];
-    groundQuad(S, 'asphalt', [at(0, -0.05), at(r.cnt, -0.05), at(r.cnt, 4.8), at(0, 4.8)], 0.043);
+    groundPoly(S, 'asphalt', [at(0, -0.05), at(r.cnt, -0.05), at(r.cnt, 4.8), at(0, 4.8)], 0.043);
     for (let i = 0; i <= r.cnt; i++) paintLine(S, 'markings', at(i, 0), at(i, 4.75), 0.1);
     groundKerb(S, [at(0, 4.875), at(r.cnt, 4.875)]);
     for (let i = 0; i < r.cnt; i++) { const [x, z] = at(i + 0.5, 2.4); CAR_PARK_BAYS.push({ x, z, rot: Math.atan2(-r.n[1], r.n[0]) - Math.PI / 2 }); }

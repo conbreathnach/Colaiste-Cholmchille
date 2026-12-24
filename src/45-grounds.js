@@ -106,7 +106,11 @@ function buildSiteDetail() {
   // ---- street furniture: benches, picnic tables, bins, bollards ----
   for (const [x, z, rot] of [[22.7, 2.3, Math.PI / 2], [22.7, 3.1, -Math.PI / 2], [31.4, 2.3, Math.PI / 2], [31.4, 3.1, -Math.PI / 2], [21.0, terraceZ(21) - 1.0, Math.PI / 2], [30.0, terraceZ(30) - 1.0, Math.PI / 2], [62.0, terraceZ(62) - 1.0, Math.PI / 2], [73.0, terraceZ(73) - 1.0, Math.PI / 2]]) putX('parkBench', x, siteY(x, z), z, rot);
   // benches beside the car park paths (site layout plan)
-  for (const [x, z, rot] of [[95.3, -31.8, -0.37], [92.2, -25.6, -0.56], [119.3, -21, Math.PI], [117.3, -10.6, Math.PI - 0.25]]) putX('parkBench', x, standY(x, z), z, rot);
+  for (const [x, z, rot] of [[95.3, -31.8, -0.37], [92.2, -25.6, -0.56], [119.3, -21, Math.PI], [117.3, -10.6, Math.PI - 0.25]]) {
+    const c = Math.cos(rot), s = Math.sin(rot), Y = [-1, 0, 1].map((k) => standY(x + s * k, z + c * k)), hi = Math.max(...Y), lo = Math.min(...Y), pad = hi - lo > 0.03; // on a slope: a level slab under the bench
+    if (pad) S.g('pathConcrete').obox(V3(x, (hi + lo - 0.1) / 2 + 0.01, z), V3(c, 0, -s), V3(s, 0, c), 0.42, (hi - lo + 0.12) / 2, 1.1);
+    putX('parkBench', x, pad ? hi + 0.02 : Y[1], z, rot);
+  }
   // courtyard benches facing the sculpture garden (outdoor learning)
   for (const [x, z] of [[50.6, -9.4], [72.6, -15.2], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
   for (const [x, z] of [[66.2, -9.6], [70.4, -13.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
@@ -135,7 +139,7 @@ function buildSiteDetail() {
       SIGN.quads.push({ cell: fingerArmCell(ga, en, false), x: px + ux * 0.55 - f[0] * 0.022, y, z: pz + uz * 0.55 - f[1] * 0.022, rot: Math.atan2(f[1], -f[0]), w: 0.95, h: 0.2, kind: 'sign', g: -1, flat: false });
     });
   }
-  for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -37, 0], [20, terraceZ(20) - 1.2, Math.PI / 2], [60, terraceZ(60) - 1.2, Math.PI / 2], [96.4, -54.3, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
+  for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -37, 0], [26, terraceZ(26) - 1.0, Math.PI / 2], [57, terraceZ(57) - 1.0, Math.PI / 2], [96.4, -54.3, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
   for (const [x, z] of [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -54.6], [76.6, -66.5], [93.2, -5.6]]) putX('orienteer', x, (Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z)), z, R() * 3);
 
   // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----

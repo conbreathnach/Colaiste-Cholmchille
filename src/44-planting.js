@@ -71,7 +71,7 @@ function plantSite(S, R) {
       if (!inPoly(x + 0.5, z + 0.5, poly) || insideFoot(x + 0.5, z + 0.5) || q.some(([a, b]) => insideFoot(a, b) || onHard(a, b))) continue;
       if (!court && paved(x + 0.5, z + 0.5)) continue;
       // mixes 2 and 4 are tall flowering swards; 1 and 3 stay plain grass under their tufts (over paving, a grass bed)
-      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.012 : 0.015);
+      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.022 : 0.015);
       else if (court) groundQuad(S, 'grass', q, Y_PAVE + 0.012);
     }
     for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.55) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1.55) {
@@ -85,8 +85,7 @@ function plantSite(S, R) {
   }
   // the wildflower meadow over the sand filter
   groundQuad(S, 'meadow', [[97.5, -96], [114, -96], [108.6, -67], [97.5, -67]], 0.03);
-  const M = [[97.5, -96], [114, -96], [110, -79], [97.5, -79]];
-  for (let x = 98; x < 114; x += 1.8) for (let z = -95.5; z < -79; z += 1.8) {
+  for (const M of [[[97.5, -96], [114, -96], [110, -79], [97.5, -79]], [[84.4, -61], [84.4, -57], [88, -54.5], [96.3, -54.5], [96.3, -61]]]) for (let x = M[0][0] + 0.5; x < M[1][0] + 14; x += 1.8) for (let z = -95.5; z < -54; z += 1.8) {
     const px = x + R(), pz = z + R(); if (!inPoly(px, pz, M)) continue;
     const y = terrainY(px, pz) - 0.004;
     if (R() < 0.5) putX('nvTuft', px, y, pz, R() * 6, '#e6e4b4', [0.6, 0.65, 0.6]);

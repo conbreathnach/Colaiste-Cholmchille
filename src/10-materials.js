@@ -351,6 +351,7 @@ function buildMaterials() {
   MAT.shed = std({ color: 0x8e8c83, map: TEX.seam, roughness: 0.7, metalness: 0.35, side: THREE.DoubleSide });
   MAT.lamp = std({ color: 0xe9eef0, emissive: 0xfff1c9, emissiveIntensity: 0, roughness: 0.4 });
   MAT.rubber = std({ color: 0x1d1f21, roughness: 0.9 });
+  MAT.fenceMesh = std({ color: 0x59605f, roughness: 0.8, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
   MAT.netting = std({ color: 0xf0f0f0, roughness: 0.8, transparent: true, opacity: 0.35, depthWrite: false });
   MAT.tank = std({ color: 0xd7d9d6, roughness: 0.5, metalness: 0.2 });
   MAT.sand = std({ color: 0xcdbb94, roughness: 1 });
