@@ -187,11 +187,8 @@ function writeVehicles() {
 }
 let TRAFFIC_ON = true, PEOPLE_ON = true;
 const STREET_PEOPLE = [];
-function buildActors() {
+function buildTraffic() {
   const R = rnd;
-  buildCrowd();
-
-  // vehicles
   buildRoutes();
   const carG = carGeometry(), lightG = lightsGeometry();
   const carMat = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: 0x444444 });

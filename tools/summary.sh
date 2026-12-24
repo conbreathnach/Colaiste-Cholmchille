@@ -1,6 +1,7 @@
 #!/bin/bash
 # Short summary of the checks in one folder made by verify.sh; accepted leftovers are listed in .10x/handoff.md
 C=$1; grep -v "exit 0" "$C/times.txt" | sed 's/^/FAILED: /'; cat "$C/done.txt" 2>/dev/null || echo "not finished"
+cat "$C/devices.log"
 echo "smoke: $(tail -1 "$C/smoke.log")  qa: $(grep errors "$C/qa.log")  model file: $(cut -c1-40 "$C/validate.log") $(tail -1 "$C/export.log" | grep -o '[0-9]* bytes')"
 echo "facecheck:"; tail -4 "$C/face.log" | grep '^\[' | cut -c1-200
 echo "propwall:"; cut -c1-160 "$C/propwall.log"; echo "propprop:"; cut -c1-160 "$C/propprop.log"

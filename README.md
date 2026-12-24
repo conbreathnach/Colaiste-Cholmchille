@@ -4,7 +4,7 @@
 
 - **`index.html`** is the interactive website: one self-contained page. This repository serves it with GitHub Pages; you can also download it and open it in a browser. It needs an internet connection, because it loads three.js and fonts from public CDNs.
   - The site adjusts its resolution to keep moving smoothly. If it still feels slow, open **View > Graphics** and choose **Smooth**. Choose **Sharp** for full resolution on a fast computer.
-- **The 3D model** (glTF 2.0, for Blender, Windows 3D Viewer, macOS Preview and others) comes from the website's download button, as a zip of about 12 MB.
+- **The 3D model** (glTF 2.0, for Blender, Windows 3D Viewer, macOS Preview and others) comes from the website's download button, as a zip of about 23 MB (80 MB unpacked).
 
 ## What's modelled
 
