@@ -26,33 +26,19 @@ function buildFittings() {
   try { ceilingPass(); } catch (e) { console.warn('ceilings', e); }
 }
 
-// ---- student lockers: one 2000 x 405 x 450 two-compartment unit per two pupils, in banks along the wide
-// corridors and the social area, clear of doors, windows, ramps and pinch points (SDG 02-03 9.5) ----
+// ---- student lockers: the seven rows drawn on the approved plans, all on the south side of the two wide corridors (3.9 m, so 2.4 m
+// stay clear in front of the pupils at their lockers, SDG 02-03 9.5): [first edge x, number of 300 mm units]. No other corridor has any ----
+const LOCKER_ROWS = { 'R.034b': [[14.58, 13], [20.8, 30], [32.14, 6]], 'R.131': [[14.59, 26], [24.72, 22], [33.5, 4], [36.9, 4]] };
 function lockersPass() {
-  const target = 130; // 250 pupils plus spares
-  let n = 0, bank = 0;
-  const order = ['R.001', 'R.033', 'R.034b', 'R.131', 'R.130'];
-  for (const code of order) {
+  let n = 0;
+  for (const [code, rows] of Object.entries(LOCKER_ROWS)) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
-    const F = roomFrame(r);
-    const sides = F.alongX ? ['z0', 'z1'] : ['x0', 'x1'];
-    const oneSide = F.W < 2.6; // a 2.4 m corridor keeps 1.95 m clear with lockers down one side only
-    let used = false;
-    for (const s of sides) {
-      if (n >= target || (oneSide && used)) break;
-      const S = side(r, s);
-      for (const [a0, a1] of freeRuns(r, S, { top: 2.15, min: 1.25, margin: 0.4 })) {
-        // banks of up to ten units with a 0.8 m gap between banks
-        let a = a0;
-        while (a + 0.405 * 3 <= a1 && n < target) {
-          const k = Math.min(10, Math.floor((a1 - a) / 0.405), target - n);
-          const col = LOCKER_COLS[bank++ % LOCKER_COLS.length];
-          for (let i = 0; i < k; i++) atWall(r, s, a + 0.2025 + i * 0.405, 'locker', r.y, col);
-          claim(r, s, a, a + k * 0.405);
-          n += k; a += k * 0.405 + 0.8; used = true;
-        }
-      }
+    CUR_FY = r.y;
+    for (const [a0, k] of rows) {
+      for (let i = 0; i < k; i++) atWall(r, 'z0', a0 + 0.15 + i * 0.3, r.y > 1 ? 'locker2' : 'locker', r.y); // blue on the ground floor, green upstairs
+      claim(r, 'z0', a0, a0 + k * 0.3); n += k;
     }
+    CUR_FY = null;
   }
   PROP.lockers = n;
 }
@@ -212,14 +198,25 @@ function doorSignsPass() {
     const d0 = faceDist(circ, I.c, fx, fz);
     // beside the door on the handle side, clear of the frame
     for (const k of [1, -1]) {
-      const off = k * (I.w / 2 + 0.28);
+      const off = k * (I.w / 2 + 0.22);
       const px = I.c.x + I.u.x * off + fx * d0, pz = I.c.z + I.u.z * off + fz * d0;
       if (!wallAt(px - fx * 0.08, pz - fz * 0.08, circ.y)) continue;
       CUR_FY = circ.y;
-      signQuad(plateCell(nm[0], nm[1], room.code, room.type === 'wc' ? 'wc' : 'room'), px + fx * 0.012, I.y + 1.55, pz + fz * 0.012, rot, 0.3, 0.098);
+      signQuad(plateCell(nm[0], nm[1], room.code, room.type === 'wc' ? 'wc' : 'room'), px + fx * 0.012, I.y + 1.5, pz + fz * 0.012, rot, 0.2, 0.15);
       CUR_FY = null;
       break;
     }
+  }
+  // pupils' toilets have an open entrance without a door: their sign hangs on the wall beside it
+  for (const L of BLD.levels) for (const d of L.doors) {
+    if (d.kind !== 'open' || !d.rooms) continue;
+    const two = d.rooms.map((c) => ROOM_BY.get(L.id + '|' + c)), room = two.find((q) => q && q.type === 'wc'), circ = two.find((q) => q && CIRC.has(q.type));
+    const nm = room && circ && !done.has(room.level + room.code) && gaName(room); if (!nm) continue;
+    const X = d.ax === 'x', [a0, a1, c0, c1] = X ? d.box : [d.box[2], d.box[3], d.box[0], d.box[1]];
+    const s = (X ? circ.rect[2] + circ.rect[3] : circ.rect[0] + circ.rect[1]) > c0 + c1 ? 1 : -1, face = s > 0 ? c1 : c0, at = (a, n) => (X ? [a, face + s * n] : [face + s * n, a]);
+    const a = [a0 - 0.2, a1 + 0.2].find((q) => [-0.12, 0.12].every((e) => wallAt(...at(q + e, -0.06), circ.y))); if (a === undefined) continue;
+    const [x, z] = at(a, 0.012); done.add(room.level + room.code);
+    CUR_FY = circ.y; signQuad(plateCell(nm[0], nm[1], room.code, 'wc'), x, circ.y + 1.5, z, X ? rotFacing(0, s) : rotFacing(s, 0), 0.2, 0.15); CUR_FY = null;
   }
   // floor numbers at every stair and lift lobby
   for (const r of SCHOOL.rooms) {
@@ -256,12 +253,12 @@ function corridorExtras(R) {
     for (const s of sides) {
       // notice boards with posters every few metres
       const boards = slots(runsFree(r, s, { top: 2.2, min: 1.4, margin: 0.3 }), 1.25, 3.2, Math.max(1, Math.floor(F.L / 9)));
-      for (const a of boards) { atWall(r, s, a, 'pinboard', r.y + 0.95, ['#2c5e8a', '#8a2c3b', '#2e6b4f', '#6a5a8c'][Math.floor(R() * 4)]); wallSign(r, s, a - 0.3, r.y + 1.6, posterCell(Math.floor(R() * 16)), 0.42, 0.59, 'sign', 0.03); wallSign(r, s, a + 0.3, r.y + 1.55, posterCell(Math.floor(R() * 16)), 0.42, 0.59, 'sign', 0.03); claim(r, s, a - 0.65, a + 0.65); }
+      for (const a of boards) { noticeBoard(r, s, a, ['#2c5e8a', '#8a2c3b', '#2e6b4f', '#6a5a8c'][Math.floor(R() * 4)], [Math.floor(R() * 16), Math.floor(R() * 16)]); claim(r, s, a - 0.65, a + 0.65); }
       // emergency lighting and alarm sounders high on the wall
       for (let a = side(r, s).a0 + 3; a < side(r, s).a1 - 2; a += 9) { const [x, z] = side(r, s).at(a, 0); if (sideIsWall(r, side(r, s), a)) { put('emLight', x, r.y + 2.45, z, side(r, s).rot); if (((a * 7) | 0) % 2) put('sounder', x, r.y + 2.3, z, side(r, s).rot); } }
     }
-    // benches in the wide corridors and the social area
-    if (F.W >= 3.4) {
+    // benches in the social area (the wide corridors stay free in front of the lockers)
+    if (r.type === 'atrium') {
       const s = sides[1];
       for (const a of slots(runsFree(r, s, { top: 1.0, min: 2.0, margin: 0.4 }), 1.9, 4.0, 3)) { const p = atWall(r, s, a, 'benchIn', r.y, null, 1, 0.22); claim(r, s, a - 0.95, a + 0.95); void p; }
     }

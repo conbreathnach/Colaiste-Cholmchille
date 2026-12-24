@@ -857,7 +857,7 @@ Units: metres, Y up. Ground floor level (FFL 28.200 m OD) is at Y = 0; first flo
 The building is modelled inside and out: every room on all three floors with its walls, floors, ceilings and lights,
 door openings with door leaves, windows, stairs, lifts, and about 7,000 pieces of furniture, equipment and fittings laid
 out to the Department of Education's design guides (SDG 02-03 post-primary, SDG 02-04 special needs, SDG 02-06 and
-TN02 sanitary): desks and chairs, 130 two-compartment lockers, lab benches and fume cupboards, workshop machines,
+TN02 sanitary): desks and chairs, rows of two-compartment lockers, lab benches and fume cupboards, workshop machines,
 toilets with full-height cubicles, accessible WCs with rails and pull cords, fire and first-aid equipment, and
 bilingual Irish/English signage.
 

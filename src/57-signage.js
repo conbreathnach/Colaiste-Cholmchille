@@ -28,16 +28,26 @@ const GA_NAMES = [
 ];
 function gaName(r) { for (const [re, ga, en] of GA_NAMES) if (re.test(r.name)) return [ga, en]; return null; }
 
-function plateCell(ga, en, code, kind = 'room') {
-  return signCell('plate|' + ga + '|' + en + '|' + kind, 256, 84, (c, w, h) => {
-    const toilet = kind === 'wc';
+function plateCell(ga, en, code, kind = 'room') { // room sign 200 x 150: Irish large, over two lines where it is long, English below
+  return signCell('plate|' + ga + '|' + en + '|' + kind, 168, 126, (c, w, h) => {
+    const toilet = kind === 'wc', words = ga.split(' '), lines = [ga];
     roundRect(c, 1, 1, w - 2, h - 2, 8); c.fillStyle = toilet ? '#f4f6f6' : '#17324d'; c.fill();
-    const ink = toilet ? '#17324d' : '#ffffff';
-    let x0 = 14;
-    if (toilet) { pictoPerson(c, 30, 42, 24, '#17324d', /Cail|Girls/.test(ga + en) ? 'f' : /Buach|Boys/.test(ga + en) ? 'm' : /Inrochtana|Cuidithe|Accessible/.test(ga + en) ? 'wc' : 'u'); x0 = 58; }
-    c.fillStyle = ink; c.textBaseline = 'alphabetic';
-    fitFont(c, ga, w - x0 - 12, 26, 600); c.fillText(ga, x0, 40);
-    c.fillStyle = toilet ? '#4d6377' : '#b9cadb'; fitFont(c, en, w - x0 - 12, 16, 400); c.fillText(en, x0, 64);
+    c.textBaseline = 'alphabetic';
+    if (toilet) {
+      pictoPerson(c, w / 2 - 4, 46, 34, '#17324d', /Cail|Girls/.test(ga + en) ? 'f' : /Buach|Boys/.test(ga + en) ? 'm' : /Inrochtana|Cuidithe|Accessible/.test(ga + en) ? 'wc' : 'u');
+      c.textAlign = 'center'; c.fillStyle = '#17324d'; fitFont(c, ga, w - 16, 21, 600); c.fillText(ga, w / 2, 94);
+      c.fillStyle = '#4d6377'; fitFont(c, en, w - 16, 14, 400); c.fillText(en, w / 2, 113); c.textAlign = 'left';
+      return;
+    }
+    c.font = `600 25px ${SANS}`;
+    if (words.length > 1 && c.measureText(ga).width > w - 26) { // break where the two lines come out most even
+      const cuts = words.slice(1).map((q, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+      lines.splice(0, 1, ...cuts.sort((p, q) => Math.max(p[0].length, p[1].length) - Math.max(q[0].length, q[1].length))[0]);
+    }
+    c.fillStyle = '#ffffff';
+    fitFont(c, lines.reduce((p, q) => (q.length > p.length ? q : p)), w - 26, 25, 600);
+    lines.forEach((q, i) => c.fillText(q, 13, (lines.length > 1 ? 38 : 52) + i * 28));
+    c.fillStyle = '#b9cadb'; fitFont(c, en, w - 26, 15, 400); c.fillText(en, 13, lines.length > 1 ? 96 : 84);
   });
 }
 function pictoPerson(c, x, y, s, col, kind) {
