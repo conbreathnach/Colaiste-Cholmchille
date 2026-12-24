@@ -28,7 +28,7 @@ const PLANT = {
     [122.6, -91], [123.4, -86], [122.8, -76]],
   // shrub beds in 100 mm bark mulch [x0, x1, z0, z1]
   beds: [[37.5, 48.0, 4.75, 5.6], [52.3, 59.5, 4.3, 5.6], ...Array.from({ length: 8 }, (_, i) => [36.46, 37.16, -2.7 + i, -1.8 + i]),   // round the school house, kerbed: retainedBeds()
-    [16.6, 33.0, -51.3, -50.4], [49.2, 66.0, -50.6, -49.8], [71.6, 73.4, -50.4, -49.6], [83.4, 85.2, -49.9, -49.1]],
+    [14.42, 33.94, -50.7, -49.62], [49.46, 66.74, -49.64, -48.02]],
   // native vegetation areas: mix number and outline
   nv: [
     [4, [[-17, -13], [-8.5, -13], [-6, -4], [-6.5, 0.5], [-13, 0.5], [-19, -2]]],
@@ -83,8 +83,8 @@ function plantSite(S, R) {
       if (R() < 0.45) putX('nvBloom', px + 0.2, y, pz + 0.1, R() * 6, look.blooms[(R() * look.blooms.length) | 0], [1, k, 1]);
     }
   }
-  // the wildflower meadow over the sand filter, and the low stone wall between it and the right of way
-  groundQuad(S, 'meadow', [[97.5, -96], [114, -96], [109.8, -67], [97.5, -67]], 0.03);
+  // the wildflower meadow over the sand filter
+  groundQuad(S, 'meadow', [[97.5, -96], [114, -96], [108.6, -67], [97.5, -67]], 0.03);
   const M = [[97.5, -96], [114, -96], [110, -79], [97.5, -79]];
   for (let x = 98; x < 114; x += 1.8) for (let z = -95.5; z < -79; z += 1.8) {
     const px = x + R(), pz = z + R(); if (!inPoly(px, pz, M)) continue;
@@ -92,7 +92,6 @@ function plantSite(S, R) {
     if (R() < 0.5) putX('nvTuft', px, y, pz, R() * 6, '#e6e4b4', [0.6, 0.65, 0.6]);
     putX('nvBloom', px + 0.25, y, pz - 0.2, R() * 6, ['#f4f3ea', '#e8c230', '#d8392b', '#8f4fb0', '#5873c8'][(R() * 5) | 0], [1, 0.55, 1]);
   }
-  groundKerb(S, [[110.4, -69.6], [113, -76], [117.3, -97]], 0.4, 0.6, 'fieldStone');
   // the planter in the middle of the stone ring
   for (let k = 0; k < 7; k++) { const a = k * 0.9; putX('nvTuft', 61.5 + Math.cos(a) * 1.3, 0.5, -18.4 + Math.sin(a) * 1.3, a, '#ffffff', [0.9, 0.7, 0.9]); }
 }

@@ -236,7 +236,7 @@ function buildCrowd() {
   for (const [tr, n] of CROWD_OUT(there, round)) spread(tr, few(n));
   // football on the pitch, basketball on the ballcourt
   const ball = PEOPLE.ball = { x: 40, z: -82, tx: 40, tz: -82 }, side = (n, area, o) => { const T = []; for (let i = 0; i < n; i++) { const p = addPerson(Object.assign({ kind: 'play', area, x: rr(area[0] + 1, area[1] - 1), z: rr(area[2] + 1, area[3] - 1), wait: rr(0, 2), team: T, student: true, noBag: true, kit: 'bib', top: BIBS[i % 2] }, o)); p.tx = rr(area[0], area[1]); p.tz = rr(area[2], area[3]); T.push(p); } };
-  side(LOW_POWER ? 10 : 14, [8, 72, -97, -67], { ball, speed: 4 }); side(6, [81, 93.8, -89, -67], { speed: 3.1, kit: 'pe' });
+  side(LOW_POWER ? 10 : 14, [8, 72, -97, -67], { ball, speed: 4 }); side(6, [80.4, 93.7, -89.6, -63.2], { speed: 3.1, kit: 'pe' });
   const lanes = [-0.35, 0.1].map((off) => makeTrack(BUS_WALK, { off }));
   for (let i = 0; i < 12; i++) addPerson({ kind: 'bus', state: 'in', visible: false, track: lanes[i % 2], d: 0, speed: 1.22 + (i % 2) * 0.1, student: true });
   // indoors: classes in session, teachers in front of them, people in the corridors, PE in the hall
@@ -272,10 +272,10 @@ const CROWD_OUT = (there, round) => [
   [there([[36.0, -6.6], [36.35, 0.6], [34, 3.2], [33.5, 5.2]], 0.4), 4],
   [round(arcPts(61.5, -18.4, 7.4, 0, 360, 20).slice(0, 20), 0.5), 8], // the ring in the courtyard
   [there([[48.5, -12.6], [48.6, -21], [51, -26.4], [56, -27.6], [64, -27.6]], 0.42), 5],
-  [there([[40.4, -50.4], [46, -49.25], [66, -49.25], [69.6, -51.2], [84, -51.3]], 0.36), 7], // behind the school
-  [there([[88.2, -43], [88.3, -19.8]], 0.3), 2],
+  [there([[40.4, -50.4], [43, -51.6], [66, -51.7], [82, -51.6]], 0.36), 7], // behind the school
+  [there([[95.8, -51.4], [90, -50.6], [88.4, -45.5]], 0.3), 2], // from the car park to the yard
   [there([[40.6, -51.8], [38, -55], [34, -59.5], [31, -63]], 0.45), 4], // to the pitch
-  [there([[-2.4, -46], [-2.5, -20], [-2.4, 0.2], [1.6, 5.0]], 0.42), 4],
+  [there([[-1.6, -45.2], [-1.6, -36], [-2.5, -20], [-2.4, 0.2], [1.6, 5.0]], 0.42), 4],
 ];
 const CROWD_IN = (there) => [
   [there([[40.5, -38.45], [66.4, -38.45]], 0.45, 0), 4], [there([[15.0, -39.1], [38.6, -39.1]], 0.45, 0), 3], [there([[9.2, -43.0], [9.2, -6.0]], 0.42, 0), 3],

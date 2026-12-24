@@ -4,7 +4,7 @@
 const SEA_LEVEL = SEA_Y;
 // Aille Stream along the western boundary of the school, from just north of the R336 to the south boundary. Its real
 // course beyond that comes with the map data (59-land.js) and joins on at both ends.
-const STREAM = [[126.2, 44], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [123, -80], [119.5, -104], [120.4, -112], [126, -120], [134, -127]];
+const STREAM = [[126.2, 44], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [126.2, -62], [125.7, -70], [127.1, -78], [127.4, -90], [126.1, -99], [125.2, -106], [124.6, -113], [126.5, -120], [134, -127]];
 function distToPolyline(x, z, pl) {
   let best = 1e9;
   for (let i = 0; i < pl.length - 1; i++) {
@@ -23,11 +23,14 @@ function siteMaskF(x, z) {
   const dx = Math.max(SITE_RECT[0] - x, 0, x - SITE_RECT[1]), dz = Math.max(SITE_RECT[2] - z, 0, z - SITE_RECT[3]);
   return dx === 0 && dz === 0 ? 1 : 1 - smoothstep(0, SITE_BLEND, Math.hypot(dx, dz));
 }
+const YARD_LEVEL = [[-29.5, 0], [-34.5, -0.8], [-40, -0.94], [-46.4, -1.33], [-50, -1.45]]; // [z, y] beside the SEN wing, from the west elevation
 function siteHeightF(x, z) {
-  let h = 0;
-  const southK = 1 - smoothstep(72, 80, x);                   // the new build only; the SEN wing sits on level ground
-  h -= 1.125 * smoothstep(-46.2, -48.3, z) * southK;
-  h -= (1.45 - 1.125 * southK) * smoothstep(-51.5, -55.5, z); // down to the pitch
+  let h = -1.125 * smoothstep(-46.2, -48.3, z) - 0.325 * smoothstep(-51.5, -55.5, z); // behind the new build: down to the lower doors, then to the pitch
+  if (x > 71 && z < -29.5) { // the SEN wing's yard, as far as the car park road, falls to the same level; beyond the road the old ground
+    let y = -1.45 * (x < 104.4 - (z + 27.5) * 0.3169 ? 1 : smoothstep(-51.5, -55.5, z));
+    if (x < 104.4 - (z + 27.5) * 0.3169) for (let i = 1; i < YARD_LEVEL.length; i++) { const [za, ya] = YARD_LEVEL[i - 1], [zb, yb] = YARD_LEVEL[i]; if (z > zb) { y = ya + ((yb - ya) * (z - za)) / (zb - za); break; } }
+    h = lerp(h, y, z < -45 ? smoothstep(71, 73, x) : smoothstep(84.2, 85.4, x));
+  }
   if (z < -104) h -= 0.6 * smoothstep(-104, -118, z);
   if (x > 99.6 && z < -26 && z > -76) { // the access road falls evenly (1 in 19) from the car park to the service road, its banks run out into the ground on both sides
     const cx = 104.4 - (z + 27.5) * 0.3169, e = Math.max(0, Math.abs(x - cx) * 0.953 - 4), side = x < cx ? clamp(cx - 4.2 - 99.6, 0.1, 6) : 6;
