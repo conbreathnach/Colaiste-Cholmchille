@@ -12,6 +12,7 @@ run() { # name, log file, command...
   echo "$n $((SECONDS - t))s exit $c" >> "$O/times.txt"
 }
 run smoke smoke.log node tools/smoke.cjs "$H" &
+run devices devices.log node tools/devices.cjs "$H" "$O/devices" &   # as a PC, laptop, small window, old PC, tablet and phone
 run qa qa.log node tools/qa.cjs "$H" &
 run facecheck face.log node tools/facecheck.cjs "$H" &
 for i in 1 2 3; do run "walk$i" "walk$i.log" node tools/walktest.cjs "$H" "tools/walk$i.json" "$O/w$i" & done
