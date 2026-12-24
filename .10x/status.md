@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 6.5 (22 December: 6.1 real landscape, walking range, drone and travel list; 6.2 field walls, hedges, trees, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, patterns at real size, wide lens on foot, larger opening view; 6.5 granite in real stone sizes, fittings on the moved walls) on `main` and the artifact. Work goes on in `dev-v6`; each release goes to `main` only after every check has passed.
+**Live:** Version 6.6 (22 December: 6.1 real landscape, walking range, drone and travel list; 6.2 field walls, hedges, trees, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, patterns at real size, wide lens on foot, larger opening view; 6.5 granite in real stone sizes, fittings on the moved walls) on `main` and the artifact. Work goes on in `dev-v6`; each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
