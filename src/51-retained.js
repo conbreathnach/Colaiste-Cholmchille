@@ -486,18 +486,18 @@ function senRoof(L, P) {
     if (f[0] < xa && f[1] > xa) run(Math.max(f[2], zn), Math.min(f[3], zN), (q, d, y) => V3(xa + d, y, q), kN);
   }
   // chimney of the boiler house: rendered, concrete cap, two flues
-  const c0 = xr - 0.05, c1 = xr + 1.72, d0 = N[3] - 20.4, d1 = N[3] - 19.2, yb = hN([c1, 0]) - 0.2;
+  const c0 = xr - 0.28, c1 = xr + 1.49, d0 = N[3] - 20.4, d1 = N[3] - 19.2, yb = hN([c1, 0]) - 0.2;
   P.g('x:sen').box(c0, c1, yb, 8.57, d0, d1, undefined, { top: false }); P.g('x:dress').box(c0 - 0.07, c1 + 0.07, 8.57, 8.68, d0 - 0.07, d1 + 0.07, undefined, { bottom: true });
   for (const x of [(c0 * 2 + c1) / 3, (c0 + c1 * 2) / 3]) P.g('fascia').box(x - 0.13, x + 0.13, 8.68, 8.7, (d0 + d1) / 2 - 0.13, (d0 + d1) / 2 + 0.13);
   for (const zz of [d0, d1]) { const s = zz === d0 ? -1 : 1; flash.face([V3(c0 - 0.1, hN([c0 - 0.1]) + 0.015, zz + s * 0.12), V3(xr, yR + 0.015, zz + s * 0.12), V3(xr, yR + 0.015, zz), V3(c0 - 0.1, hN([c0 - 0.1]) + 0.015, zz)], undefined, low); flash.face([V3(xr, yR + 0.015, zz + s * 0.12), V3(c1 + 0.12, hN([c1 + 0.12]) + 0.015, zz + s * 0.12), V3(c1 + 0.12, hN([c1 + 0.12]) + 0.015, zz), V3(xr, yR + 0.015, zz)], undefined, low); }
   flash.face([V3(c1, hN([c1]) + 0.015, d0), V3(c1 + 0.15, hN([c1 + 0.15]) + 0.015, d0), V3(c1 + 0.15, hN([c1 + 0.15]) + 0.015, d1), V3(c1, hN([c1]) + 0.015, d1)], undefined, low);
   // two square rooflights over the classrooms at the south end
-  for (const x of [xr - 5.85, xr + 1.42]) skylight(P, x, S[2] + 8.5, 1.2, (q) => hS(q), kS);
+  for (const x of [xr - 5.85, xr + 1.42]) skylight(P, x, S[2] + 8.13, 1.2, (q) => hS(q), kS);
   // rainwater pipes where the elevations show them
   const FW = wallAxes('W', N[1]), FE = wallAxes('E', N[0]), FN = wallAxes('N', N[3]);
   for (const a of [-12.06, -25.92, -30.72]) rainPipe(P, FW, a, yE - 0.1, 0.1, o + 0.06);
   rainPipe(P, FE, -25.95, yE - 0.1, 0.1, o + 0.06); rainPipe(P, FN, N[0] + 0.2, yE - 0.1, 3.7, o + 0.06);
-  senStair(N[1], L.y);
+  senStair(S[1], L.y);
 }
 // a half-round ridge or hip tile course from A to B
 function ridgeRun(gb, A, B, r = 0.1) {

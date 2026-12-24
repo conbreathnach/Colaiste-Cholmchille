@@ -41,7 +41,7 @@ def path(pts):                          # line of points; ('arc', cx, cz, r, a0,
         if q[0] != 'arc': out.append(list(q)); continue
         _, cx, cz, r, a0, a1 = q; n = max(2, round(abs(a1 - a0) / 10))
         out += [[round(cx + r * math.cos(math.radians(a0 + (a1 - a0) * k / n)), 3), round(cz + r * math.sin(math.radians(a0 + (a1 - a0) * k / n)), 3)] for k in range(n + 1)]
-    return out
+    return [p for k, p in enumerate(out) if not k or p != out[k - 1]]
 LOW = {k: [[t, y0, y1, path(p)] for (t, y0, y1, p) in v] for k, v in dict(G=getattr(G, 'LOW', []), E=getattr(U, 'E_LOW', [])).items()}
 
 # ---------------------------------------------------------------- rasterise
@@ -561,6 +561,7 @@ for L in LEVELS:
     for j, i in zip(jj, ii):
         iv = SIG[sigmap[j, i]]
         for k, (y0, y1) in enumerate(iv):
+            if k > 0 or (y0 > float(L['ybmap'][j, i]) + 0.05): keyed.setdefault(('soffit', y0), []).append((j, i))
             kind = 'top' if k == len(iv) - 1 else 'sill'
             cv = float(L['cover'][j, i])
             if kind == 'top' and cv < 50 and abs(y1 - cv) < 0.01:
@@ -576,7 +577,6 @@ for L in LEVELS:
                         if wi >= 0 and M['winsOut'][wi]['sill'] <= cv + 0.02: kind = 'sill'   # floor-level glazing: a sill, not a dark cap
                         else: continue                                         # under a wall
             keyed.setdefault((kind, y1), []).append((j, i))
-            if k > 0 or (y0 > float(L['ybmap'][j, i]) + 0.05): keyed.setdefault(('soffit', y0), []).append((j, i))
     for (kind, y), cells in keyed.items():
         m = np.zeros((NZ, NX), bool)
         cj, ci = zip(*cells); m[list(cj), list(ci)] = True
@@ -619,7 +619,7 @@ for L in LEVELS:
                     cy = float(M['topEff'][j, i]) - 0.55; break
                 if kk >= 0 and M['sp'][kk]['type'] == 'stair' and s['type'] == 'stair':
                     stairAbove = True; continue
-                cy = M['y'] - 0.42; break
+                cy = M['y'] - (0.33 if M['id'] == 'E' else 0.42); break       # the old floors are thinner (survey 0141)
         if stairAbove and cy is None: cy = None
         if s['type'] == 'stair' and stairAbove: continue
         if cy is None:

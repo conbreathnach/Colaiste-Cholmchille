@@ -127,7 +127,8 @@ casement('E', 'E', EB, -17.43, -13.25, 3.71, 5.12, 'cddc')
 casement('G', 'E', EB, -21.93, -19.36, 0.76, 2.28, 'cde', [1.09, 1.03, 0.45])
 panel('G', 'E', EB, -19.36, -18.41, 0.74, 2.28, 'fibre')
 casement('G', 'E', EB, -18.41, -15.81, 0.76, 2.28, 'edc', [0.45, 1.07, 1.08])
-for a in (-25.46, -14.92): door('G', 'E', EB, a, a + 2.65, None, 2.05, 'ext2', look='sen', top=2.28, over=[2, 'strip'], side=[0.32, 0.32], rail=1)
+door('G', 'E', EB, -25.46, -22.81, None, 2.05, 'ext2', look='sen', top=2.28, over=[2, 'strip'], side=[0.32, 0.32], rail=1)
+door('G', 'E', EB, -14.92, -12.27, 0.42, 2.28, 'ext2', look='sen', side=[0.32, 0.32], rail=1)      # beside the upper ramp: its sill lies with the ramp, the head stays
 panel('G', 'E', EB, -29.92, -27.55, 0.36, 5.1, 'fibre')                    # the old hall window, closed as a fire break ...
 casement('G', 'E', EB, -27.55, -26.36, 0.36, 2.22, 'p', kind='screen')     # ... but for one light
 panel('G', 'E', EB, -27.55, -26.36, 2.22, 2.94, 'spandrel')
@@ -135,8 +136,8 @@ casement('E', 'E', EB, -27.55, -26.36, 2.94, 5.1, 'q', kind='screen')
 # --- north: one window on the ground floor; the door above it is built up
 casement('G', 'N', NB, 83.5, 84.55, 1.0, 2.6, 'a', xW=85.6)
 # --- link to the school house (new)
-door('G', 'E', EB, -11.11, -8.86, 0.5, 2.71, 'ext2', look='sen')
-door('G', 'W', (80.4, 82.0), -10.85, -9.04, 0.5, 2.71, 'ext2', look='sen')
+door('G', 'E', EB, -11.11, -8.86, None, 2.71, 'ext2', look='sen')
+door('G', 'W', (79.4, 81.0), -10.85, -9.04, None, 2.71, 'ext2', look='sen', split=0.38)
 win('G', 'E', (72.4, 75.4), -8.0, -7.1, 1.46, 2.58, 1, 0, SASH2)           # small window in the stone just north of it
 
 # ---------------------------------------------------------------- placing them on the traced plan
@@ -196,10 +197,10 @@ def doors(L, wall, grid):
         if q is None: print('NO WALL for door', D); continue
         i0, i1, line, d, r, s, _ = q; ns = D['dir'] in 'NS'
         c = (Z0 if ns else X0) + (line + 0.5 - s * (d - 1) / 2) * R; a = (D['a0'] + D['a1']) / 2; w = D['a1'] - D['a0']
-        xt = {k: D[k] for k in ('head', 'top', 'over', 'look', 'side', 'rail', 'hi') if k in D}
+        xt = {k: D[k] for k in ('head', 'top', 'over', 'look', 'side', 'rail', 'hi', 'split') if k in D}
         xt['thick'] = d * R
         fl = L['sp'][r]['y'] if D['base'] is None else D['base']
-        xt['head'] = max(xt['head'], round(fl + 2.05, 3))       # a floor the plan has higher than the survey must not cut the leaf short
+        if D['base'] is None: xt['head'] = max(xt['head'], round(fl + 2.05, 3))       # a floor the plan has higher than the survey must not cut the leaf short
         out.append((a if ns else c, c if ns else a, w, 'x' if ns else 'z', D['kind'], D['base'], xt))
     return out
 

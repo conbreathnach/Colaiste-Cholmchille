@@ -82,7 +82,7 @@ function buildWalls() {
       const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
       const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
       const fl = L.floors.find((f) => f.rect && f.room !== 'door' && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
-      if (!fl) continue;
+      if (!fl) { rampSkirting(L, dir, line, a0, a1, ivs); continue; }
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
       const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1;
@@ -1051,11 +1051,13 @@ function buildExternalSteps() {
     if (!d.ext || !d.out) continue;
     if (d.look === 'porch') { retainedEntrance(d); continue; }
     if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && d.z < -34)) continue; // these two have a raised walk and a landing of their own (47-southside.js)
+    if (d.look === 'sen' && d.ax === 'z' && d.out < 0 && d.base > 0.3) continue;   // these two open onto the paved ramps of the court
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);
     const c = alongX ? (bx0 + bx1) / 2 : (bz0 + bz1) / 2, w = (alongX ? bx1 - bx0 : bz1 - bz0) + 0.9;
     steps.push({ edge, c, w, alongX, sgn, base: d.base });
   }
+  courtRamps();
   for (const s of steps) {
     const out = (t) => s.edge + s.sgn * t;
     const probe = s.alongX ? walkY(s.c, out(3.5)) : walkY(out(3.5), s.c);
@@ -1100,6 +1102,7 @@ function buildNewBuild() {
   buildPanels();
   buildFloorsCeilings();
   buildStairs();
+  rampFittings();
   buildMovableWalls();
   buildLifts();
   buildDoors();

@@ -112,8 +112,8 @@ function buildSiteDetail() {
     putX('parkBench', x, pad ? hi + 0.02 : Y[1], z, rot);
   }
   // courtyard benches facing the sculpture garden (outdoor learning)
-  for (const [x, z] of [[50.6, -9.4], [72.6, -15.2], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
-  for (const [x, z] of [[66.2, -9.6], [70.4, -13.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
+  for (const [x, z] of [[50.6, -9.4], [69.2, -15.7], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
+  for (const [x, z] of [[66.2, -9.6], [69.2, -12.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
   for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [99.4, 0.4], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
