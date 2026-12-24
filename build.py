@@ -53,6 +53,16 @@ def main():
         open(out, 'w', encoding='utf-8').write(doc); print(out, len(doc.encode()), 'bytes'); return
     # the page content (a host that wraps pages in its own skeleton takes this one) ...
     open(os.path.join(HERE, 'out', 'artifact.html'), 'w', encoding='utf-8').write(p)
+    # the same page as one complete document for claude.ai (its publishing tool no longer adds the frame round a page itself)
+    frame = ('<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">'
+             '<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}'
+             'html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}'
+             'img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>\n')
+    about = ('<meta name="claude:search" content="Interactive 3D model of a secondary school: the planned extension and refurbishment of Coláiste Cholmcille in Indreabhán, '
+             'Co. Galway. Orbit round it, walk through every room and floor, fly a drone, take the tour, move the clock from morning to night, or travel to the Aran Islands, '
+             'Connemara and the Clare hills. Also known as: school walkthrough, virtual tour, architectural visualisation, BIM-style building viewer.">\n')
+    t = '</title>\n'; assert p.count(t) >= 1
+    open(os.path.join(HERE, 'out', 'preview.html'), 'w', encoding='utf-8').write(frame + p.replace(t, t + about, 1) + '\n</body></html>\n')
     # ... and the same page as a complete document, for GitHub Pages or opening from disk
     open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(doc)
     print('index.html and out/artifact.html written,', len(p.encode()), 'bytes,', src.count('\n'), 'lines of JS')
