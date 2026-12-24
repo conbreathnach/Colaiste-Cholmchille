@@ -1050,12 +1050,12 @@ function buildExternalSteps() {
   for (const d of LVL.G.doors) {
     if (!d.ext || !d.out) continue;
     if (d.look === 'porch') { retainedEntrance(d); continue; }
+    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && d.z < -34)) continue; // these two have a raised walk and a landing of their own (47-southside.js)
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);
     const c = alongX ? (bx0 + bx1) / 2 : (bz0 + bz1) / 2, w = (alongX ? bx1 - bx0 : bz1 - bz0) + 0.9;
     steps.push({ edge, c, w, alongX, sgn, base: d.base });
   }
-  steps.push({ edge: -48.4, c: 9.17, w: 2.1, alongX: true, sgn: -1, base: 0 }); // pitch access from the east corridor porch
   for (const s of steps) {
     const out = (t) => s.edge + s.sgn * t;
     const probe = s.alongX ? walkY(s.c, out(3.5)) : walkY(out(3.5), s.c);

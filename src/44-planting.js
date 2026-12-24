@@ -28,7 +28,7 @@ const PLANT = {
     [122.6, -91], [123.4, -86], [122.8, -76]],
   // shrub beds in 100 mm bark mulch [x0, x1, z0, z1]
   beds: [[37.5, 48.0, 4.75, 5.6], [52.3, 59.5, 4.3, 5.6], ...Array.from({ length: 8 }, (_, i) => [36.46, 37.16, -2.7 + i, -1.8 + i]),   // round the school house, kerbed: retainedBeds()
-    [16.6, 33.0, -51.3, -50.4], [49.2, 66.0, -50.6, -49.8], [71.6, 73.4, -50.4, -49.6], [83.4, 85.2, -49.9, -49.1]],
+    [14.42, 33.94, -50.7, -49.62], [49.46, 66.74, -49.64, -48.02]],
   // native vegetation areas: mix number and outline
   nv: [
     [4, [[-17, -13], [-8.5, -13], [-6, -4], [-6.5, 0.5], [-13, 0.5], [-19, -2]]],
@@ -71,7 +71,7 @@ function plantSite(S, R) {
       if (!inPoly(x + 0.5, z + 0.5, poly) || insideFoot(x + 0.5, z + 0.5) || q.some(([a, b]) => insideFoot(a, b) || onHard(a, b))) continue;
       if (!court && paved(x + 0.5, z + 0.5)) continue;
       // mixes 2 and 4 are tall flowering swards; 1 and 3 stay plain grass under their tufts (over paving, a grass bed)
-      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.012 : 0.015);
+      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.022 : 0.015);
       else if (court) groundQuad(S, 'grass', q, Y_PAVE + 0.012);
     }
     for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.05) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1.05) {
@@ -82,15 +82,13 @@ function plantSite(S, R) {
       TUFTS.push([px, y, pz, k, q < 0.42 ? look.blooms[(R() * look.blooms.length) | 0] : q < 0.75 || mix === 3 ? 'grass' : 'meadow', ['#ffffff', '#f3f4dc', '#e6efd8'][(R() * 3) | 0]]);
     }
   }
-  // the wildflower meadow over the sand filter, and the low stone wall between it and the right of way
-  groundQuad(S, 'meadow', [[97.5, -96], [114, -96], [109.8, -67], [97.5, -67]], 0.03);
-  const M = [[97.5, -96], [114, -96], [110, -79], [97.5, -79]];
-  for (let x = 98; x < 114; x += 1.1) for (let z = -95.5; z < -79; z += 1.1) {
+  // the wildflower meadow over the sand filter
+  groundQuad(S, 'meadow', [[97.5, -96], [114, -96], [108.6, -67], [97.5, -67]], 0.03);
+  for (const M of [[[97.5, -96], [114, -96], [110, -79], [97.5, -79]], [[84.4, -61], [84.4, -57], [88, -54.5], [96.3, -54.5], [96.3, -61]]]) for (let x = M[0][0] + 0.5; x < M[1][0] + 14; x += 1.1) for (let z = -95.5; z < -54; z += 1.1) {
     const px = x + R(), pz = z + R(); if (!inPoly(px, pz, M)) continue;
     const y = terrainY(px, pz) - 0.004;
     TUFTS.push([px, y, pz, 0.4 + R() * 0.24, R() < 0.55 ? ['daisy', 'buttercup', 'poppy', 'knapweed', 'clover'][(R() * 5) | 0] : 'meadow', R() < 0.5 ? '#ffffff' : '#f3f4dc']);
   }
-  groundKerb(S, [[110.4, -69.6], [113, -76], [117.3, -97]], 0.4, 0.6, 'fieldStone');
   // the planter in the middle of the stone ring
   for (let k = 0; k < 7; k++) { const a = k * 0.9; TUFTS.push([61.5 + Math.cos(a) * 1.3, 0.5, -18.4 + Math.sin(a) * 1.3, 0.42, k % 3 ? 'grass' : 'knapweed', '#ffffff']); }
 }
