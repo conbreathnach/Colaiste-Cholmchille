@@ -241,8 +241,8 @@ function noticeBoard(r, s, a, col, kinds) {
   const k3 = kinds.length === 2 ? [kinds[0], (kinds[0] * 5 + kinds[1] + 3) % 16, kinds[1]] : kinds;
   k3.forEach((k, i) => wallSign(r, s, a + (i - (k3.length - 1) / 2) * 0.375, r.y + 1.5 + [0.05, -0.04, 0.02][i % 3], posterCell(k), 0.297, 0.42, 'sign', 0.02));
 }
-function postersOn(r, s, n, R, kinds = null) {
-  const runs = freeRuns(r, s, { top: 2.2, min: 0.7 });
+function postersOn(r, s, n, R, kinds = null, occ = null) { // occ: boxes a notice board must not hang behind
+  const runs = occ ? runsClear(r, s, { top: 2.2, min: 0.7 }, occ, 0.7) : freeRuns(r, s, { top: 2.2, min: 0.7 });
   const pos = slots(runs, 1.3, 0.5, n);
   for (const a of pos) {
     const col = ['#2c5e8a', '#8a2c3b', '#2e6b4f', '#6a5a8c', '#a0522d'][Math.floor(R() * 5)];
@@ -600,8 +600,8 @@ function furnishOffice(r) {
     for (const a of slots(runsClear(r, s, { top: 2.1, min: 0.6 }, occ, 0.66), 0.55, 0.1, 2)) { const n = k++ % 3; if (n === 2) atWall(r, s, a, 'cupboard', F.y, '#dcc49c', [1, 1, 0.55]); else atWall(r, s, a, 'filing', F.y); occ.push(wallBox(r, s, a, 0.55, 0.66)); }
     if (k >= 3) break;
   }
-  const pins = ['x0', 'x1', 'z0', 'z1'].find((s) => freeRuns(r, s, { top: 2.3, min: 1.3 }).length);
-  if (pins) postersOn(r, pins, 1, R, [16 + Math.floor(R() * 3), 16 + Math.floor(R() * 3)]);
+  const pins = ['x0', 'x1', 'z0', 'z1'].find((s) => runsClear(r, s, { top: 2.3, min: 1.3 }, occ, 0.7).length);
+  if (pins) postersOn(r, pins, 1, R, [16 + Math.floor(R() * 3), 16 + Math.floor(R() * 3)], occ); // a noticeboard is never hidden behind a cabinet
   cornerPlant(F, occ, doors);
 }
 function furnishFirstAid(r) { // first aid / sick room: couch, sink with drinking water, lockable worktop, wheelchair (SDG 02-03 8.6)
@@ -659,9 +659,6 @@ function furnishKitchenette(r, maxRuns = 6) { // kitchens: staff kitchenette, GP
   const F = roomFrame(r), occ = [];
   let n = 0;
   const servery = /Servery/i.test(r.name);
-  if (r.code === 'R.002') { // plan: counter behind the serving hatch
-    fb(38.94, F.y + 0.44, -32.85, 0.58, 0.88, 3.1, 0, '#d9d6cf'); fb(38.93, F.y + 0.9, -32.85, 0.62, 0.04, 3.14, 0, '#c8ced2'); occ.push([38.6, 39.25, -34.42, -31.25]);
-  }
   for (const s of ['x0', 'x1', 'z0', 'z1']) {
     for (const a of slots(runsClear(r, s, { top: 1.4, min: 1.2 }, occ, 0.62), 1.2, 0.02)) {
       if (n >= maxRuns) break;
@@ -905,13 +902,12 @@ function furnishHall(r) {
   // the goal stands on the floor datum (rim 3.05 m; it was lifted 0.7 m to reach a 7.6 m ceiling) and its mast carries on
   // up to the ceiling
   for (const [x, dir] of [[x0 + 0.05, 1], [x1 - 0.05, -1]]) {
-    put('bballGoal', x + dir * 0.45, y, cz, dir > 0 ? 0 : Math.PI);
-    if (ceil - y > 6.95) fb(x + dir * 0.45, (y + 6.9 + ceil) / 2, cz, 0.1, ceil - y - 6.9, 0.1, 0, '#4a5560');
-    put('shotClock', x + dir * 0.06, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
-    signQuad(scoreCell('24'), x + dir * 0.215, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
+    put('hoop', cx - dir * 10.8, y, cz, dir > 0 ? 0 : Math.PI);
+    put('shotClock', x - dir * 0.05, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
+    signQuad(scoreCell('24'), x + dir * 0.105, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
   }
-  fg(cx, y + 6.0, z1 - 0.06, 2.4, 1.0, 0.06, 0, '#1b2330');
-  signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.1, Math.PI / 2, 2.3, 0.92, 'lit');
+  fg(cx, y + 6.0, z1 - 0.03, 2.4, 1.0, 0.06, 0, '#1b2330');
+  signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.066, Math.PI / 2, 2.3, 0.92, 'lit');
   // divisional net, raised, across the centre; short-throw projectors either side; six magnetic whiteboards
   put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.8]);
   for (let zz = z0 + 0.6; zz <= z1 - 0.5; zz += (z1 - z0 - 1.2) / 4) fc(cx, ceil - 0.165, zz, 0.012, 0.33, '#6b7479'); // drop rods to the ceiling
@@ -1184,17 +1180,6 @@ function furnishMeditation(r) { // yoga / dance / meditation: full mirror wall, 
   sl.forEach((a) => atWall(r, ss, a, 'amp', F.y + 1.9, null, 0.6, 0.11)); // the amp body is centred: half its depth off the wall
 }
 function furnishLobby(r) {
-  if (r.code === 'R.037') { // entrance hall: welcome sign, trophy cabinet, AED, seating, entrance matting
-    // clear of both pairs of outside doors (z -12.35 to -9.95): bench beside the east pair, cabinet south of it, screen over the way into the atrium
-    put('beam3', 44.45, r.y, -13.0, Math.PI, null, [1, 1, 0.85]);
-    plant(39.98, r.y, -9.2, 1.0); plant(40.2, r.y, -7.5, 1.3);
-    fg(42.17, r.y + 3.55, -13.98, 1.4, 0.76, 0.04, 0, '#2a3f5a');
-    signQuad(screenCell('welcome'), 42.17, r.y + 3.55, -13.955, -Math.PI / 2, 1.35, 0.72, 'lit');
-    put('trophyCab', 44.74, r.y, -8.95, Math.PI);
-    put('aed', 39.7, r.y + 1.0, -13.35, 0); // on the thick end of the wall to the hall
-    signQuad(safetyCell('aed'), 39.72, r.y + 1.75, -13.35, 0, 0.3, 0.3);
-    put('matting', 42.1, r.y, -7.6, 0, null, [3.2, 1, 1.6]);
-  }
   if (r.code === 'ER.013') { // reception / general office: counter with hatches, desk, CCTV and door-entry (SDG 02-03 8.2)
     put('receptionDesk', 41.4, r.y, -1.8, 0, null, [1, 1, 1.4]);       // visitors on the lobby (west) side, staff to the east
     pcAt(41.6, r.y + 0.75, -1.2, Math.PI); pcAt(41.6, r.y + 0.75, -2.6, Math.PI + 0.15, 'cctv');
@@ -1204,27 +1189,6 @@ function furnishLobby(r) {
   }
   if (r.code === 'ER.014') { put('beam3', 38.25, r.y, -1.5, 0); put('leaflets', 37.82, r.y + 0.9, 1.6, 0); plant(38.4, r.y, 3.4, 1.1); put('matting', 39.2, r.y, 2.9, 0, null, [2.6, 1, 1.6]); }
   if (r.code === 'ER.001') put('matting', 74.3, r.y, 5.3, 0, null, [2.0, 1, 1.6]);
-}
-function furnishAtrium(r) {
-  const [x0, x1, z0, z1] = r.rect, y = r.y, doors = doorPts(r);
-  if (r.code === 'R.001a') { // plan: counter along the servery wall below the hatch, queue rail, two rows of dining tables
-    put('servery', x0, y, -33.05, 0);
-    fb(39.9, y + 0.45, -36.0, 0.56, 0.9, 2.2, 0, '#d9d6cf'); fb(39.9, y + 0.92, -36.0, 0.64, 0.04, 2.24, 0, '#c8ced2');
-    for (let z = -36.2; z < -31.5; z += 1.4) { fb(41.35, y + 0.95, z, 0.05, 0.05, 1.2, 0, '#c8ced2'); fc(41.35, y + 0.48, z - 0.6, 0.025, 0.96, '#c8ced2'); }
-    put('drinksFridgeBody', 39.62, y, -29.3, 0); put('drinksFridge', 39.62, y, -29.3, 0);
-    for (const x of [43.13, 45.68]) for (const z of [-36.1, -33.3, -30.35]) {
-      put('diner', x, y, z);
-      for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) SEATS.push({ x: x + s * 0.6, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, bench: true });
-    }
-    put('bins3', 47.13, y, -29.6, Math.PI);
-    return;
-  }
-  // dining / social: long tables with benches, social benches, plants, water point, recycling
-  for (const x of [43.13, 45.68]) for (const z of [-27.42, -23.82, -21.02, -18.28]) { // table positions of the plan
-    put('diner', x, y, z);
-    for (const s of [-1, 1]) for (const k of [-0.5, 0.5]) SEATS.push({ x: x + s * 0.6, y, z: z + k, h: s > 0 ? Math.PI : 0, room: r.code, bench: true });
-  }
-  for (const [x, z] of [[40.05, z0 + 0.4], [46.6, z1 - 0.6]]) plant(x, y, z, 1.4);
 }
 
 // ---- dispatch ----------------------------------------------------------------------
@@ -1236,7 +1200,8 @@ function furnishAll() {
     const t = r.type;
     CUR_FY = r.y;
     try {
-      if (WING_ROOMS[r.code]) WING_ROOMS[r.code](r);           // 56-wing-rooms.js
+      if (PUBLIC_ROOMS[r.code]) PUBLIC_ROOMS[r.code](r);       // 54-public.js
+      else if (WING_ROOMS[r.code]) WING_ROOMS[r.code](r);      // 56-wing-rooms.js
       else if (t === 'classroom') furnishClassroom(r);
       else if (t === 'lab') furnishLab(r);
       else if (t === 'prep') furnishPrep(r);
@@ -1251,7 +1216,6 @@ function furnishAll() {
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);
       else if (t === 'hall') furnishHall(r);
-      else if (t === 'atrium') furnishAtrium(r);
       else if (t === 'music') furnishMusic(r);
       else if (t === 'sen' || t === 'sensory') furnishSEN(r);
       else if (t === 'fitness') furnishFitness(r);

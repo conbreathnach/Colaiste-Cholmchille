@@ -24,7 +24,7 @@ async function init() {
     buildMaterials();
     try { await Promise.race([Promise.all([document.fonts.load('400 80px "Uncial Antiqua"'), document.fonts.load('600 24px "IBM Plex Sans"'), document.fonts.load('400 16px "IBM Plex Sans"')]), new Promise((r) => setTimeout(r, 1800))]); } catch (e) { /* fallback font */ }
     definePrefabs(); for (const f of HOOK.prefabs) f();
-    TEX.sign = texSign('Coláiste Cholmcille', '400 80px "Uncial Antiqua", "Iowan Old Style", Georgia, serif');
+    TEX.sign = texSign('Coláiste Cholmcille', '400 80px "Uncial Antiqua", "Iowan Old Style", Georgia, serif', '#17324d'); // on the white wall of the atrium
     progress('Shaping the land down to Galway Bay…', 0.14); await nextFrame();
     await loadNear(); buildTerrain(); buildLandMesh(); buildNearWater(); nearMaterial(); followViewer(true); buildHorizon(); SKY = buildSky();
     progress('Laying the R336, lane and plaza…', 0.3); await nextFrame();
