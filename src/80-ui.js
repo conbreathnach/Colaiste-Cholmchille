@@ -304,8 +304,7 @@ $('tglLabels').addEventListener('change', (e) => { LABELS_ON = e.target.checked;
 function applyActorVisibility() {
   for (const k in PM) PM[k].visible = PEOPLE_ON && !BEFORE;
   if (PEOPLE.ballMesh) PEOPLE.ballMesh.visible = PEOPLE_ON && !BEFORE;
-  if (CARM) { CARM.visible = TRAFFIC_ON; CARL.visible = TRAFFIC_ON; }
-  if (BUS) BUS.visible = TRAFFIC_ON && !BEFORE;
+  if (CARS.group) CARS.group.visible = TRAFFIC_ON;
 }
 // highlight new (green) vs existing (stone) by swapping materials
 const HL = { on: false, new: new THREE.MeshLambertMaterial({ color: 0x5fa77d }), old: new THREE.MeshLambertMaterial({ color: 0xc9b99a }) };
@@ -801,8 +800,7 @@ async function exportGLB(onStep = () => {}) {
   }
   const around = new THREE.Group(); around.name = 'Surroundings'; for (const m of surroundingsForFile()) around.add(m); if (around.children.length) root.add(around);
   for (const m of peopleForFile()) root.add(m);
-  // parked cars as part of the scene
-  if (CARM) { const parked = bakeInstanced(CARM); if (parked) { parked.name = 'Cars'; root.add(parked); } }
+  if (CARS.group && CARS.group.parent) for (const m of vehiclesForFile(VEH)) root.add(m);
   // centre the school near the origin (metres, Y up)
   root.position.set(-48, 0, 22);
   root.updateMatrixWorld(true);
