@@ -456,7 +456,7 @@ function ceilingBeams(L) {
     if (!c.rect || c.type === 'stair' || c.room.startsWith('ER')) continue;       // the kept buildings have their own
     for (const r of L.rooms) {
       if (!r.rect || r.type === 'lift' || same(r.rect, c.rect)) continue;
-      const o = L.ceils.find((q) => q.room === r.code && q.rect && same(q.rect, r.rect)), y1 = o && o.y < c.y + 1.5 ? o.y : next;
+      const o = L.ceils.find((q) => q.room === r.code && q.rect && same(q.rect, r.rect)), y1 = o && o.y < c.y + 1.5 ? o.y : Math.min(next, c.y + 1.2);
       if (y1 < c.y + 0.03) continue;
       for (const k of [0, 2]) for (const e of [0, 1]) { // the edge of this ceiling on which the other room begins
         const at = c.rect[k + e], m = 2 - k, a = Math.max(c.rect[m], r.rect[m]), b = Math.min(c.rect[m + 1], r.rect[m + 1]);
