@@ -8,4 +8,5 @@ echo "propwall:"; cut -c1-160 "$C/propwall.log"; echo "propprop:"; cut -c1-160 "
 echo "floatcheck: $(grep '^[a-z]*:' "$C/float.log" | tr '\n' ' ')"
 echo "zfight: $(head -1 "$C/zfight.log")"; grep -v "(opp)" "$C/zfight.log" | sed -n 2,7p | cut -c1-150
 for f in perf_over perf_walk; do echo "$f: $(grep -o '"mainCalls":[0-9]*,"mainTris":[0-9]*' "$C/$f.json")"; done
-for k in 1 2 3 4; do [ -f "$C/walk$k.log" ] && echo "walk$k: $(grep -c '"x"' "$C/walk$k.log") steps, last $(grep '"x"' "$C/walk$k.log" | tail -1 | cut -c1-120)"; done
+[ -f "$C/offline.log" ] && echo "library copy: $(tail -1 "$C/offline.log" | cut -c1-120)"
+for k in 1 2 3 4 5; do [ -f "$C/walk$k.log" ] && echo "walk$k: $(grep -c '"x"' "$C/walk$k.log") steps, last $(grep '"x"' "$C/walk$k.log" | tail -1 | cut -c1-120)"; done

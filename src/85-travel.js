@@ -138,7 +138,7 @@ function nearestNamed(x, z) { // the closest named place of some size, for the r
 const fly = { x: 0, y: 100, z: 0, yaw: 0, pitch: -0.2, vx: 0, vy: 0, vz: 0, mul: 1, pad: 0, cine: null, hudT: 0, hudKey: '' };
 const minClear = (x, z) => (inNear(x, z) ? 2 : 25);
 // the drone cannot enter the school: it slides along the walls and stays above the roofs
-const ROOF_RISE = { old55: 3.8, mono_east: 2.8, mono_south: 2.4, sen: 2.8 }; // ridge above the eaves, by roof type (m)
+const ROOF_RISE = { old55: 3.8, mono_east: 2.8, mono_south: 2.8, sen: 2.8, hall: 0.8 }; // ridge above the eaves, by roof type (m)
 const DRONE_BOX = BLD.levels.flatMap((L) => L.foot.map((f) => [f[0] - 1.2, f[1] + 1.2, f[2] - 1.2, f[3] + 1.2, f[4] + (ROOF_RISE[f[5]] ?? 0.6) + 1]));
 function roofOver(x, z) { let t = -1e9; for (const b of DRONE_BOX) if (x > b[0] && x < b[1] && z > b[2] && z < b[3] && b[4] > t) t = b[4]; return t; }
 function flySpeed(h) { return 8 + 1492 * Math.pow(clamp(h / 3000, 0, 1), 1.5); } // m/s: 8 near the ground, 1500 at 3000 m
