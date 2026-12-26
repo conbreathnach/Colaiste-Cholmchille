@@ -786,7 +786,7 @@ async function exportGLB(onStep = () => {}) {
   for (const src of groups) {
     const copy = new THREE.Group(); copy.name = src.name;
     src.traverse((o) => {
-      if (o === src || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
+      if (o === src || o.userData.overlay || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
       if (o.isInstancedMesh) {
         const type = Object.keys(lowCrowns).find((t) => o.name.endsWith('_' + t) || o.name === t);
         const baked = bakeInstanced(o, type ? lowCrowns[type] : null);

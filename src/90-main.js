@@ -38,7 +38,7 @@ async function init() {
     optional('furniture', furnishAll);
     optional('site details', buildSiteDetail);
     optional('drains', buildDrainageDetail); HOOK.site.forEach((f, i) => optional('extra ' + i, f));
-    buildProps();
+    buildProps(); optional('soft shading', buildContact);
     optional('doors', prepDoors);
     progress('Building the neighbours and stone walls…', 0.7); await nextFrame();
     progress('Planting trees…', 0.8); await nextFrame();
