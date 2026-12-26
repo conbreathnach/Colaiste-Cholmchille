@@ -395,6 +395,7 @@ for L in LEVELS:
 # signature id per cell: 0 none; else index into SIG list of tuple of (y0,y1)
 # where a wall of the level below rises to this floor, this level's walls start at the floor
 # (no overlapping band of coplanar faces at the floor line)
+GROUND = -1.65        # foot of the ground floor walls: at least 0.4 m below the lowest paving
 for L in LEVELS:
     base = np.zeros((NZ, NX), bool)
     for M in LEVELS:
@@ -402,7 +403,7 @@ for L in LEVELS:
             base |= M['wall'] & (np.abs(M['topEff'] - L['y']) < 0.01)
     L['onWall'] = base
 for L in LEVELS:
-    yb = -1.45 if L['id'] == 'G' else L['y'] - 0.32
+    yb = GROUND if L['id'] == 'G' else L['y'] - 0.32
     wall, doorid, winid, topE = L['wall'], L['doorid'], L['winid'], L['topEff']
     ybmap = np.where(L['onWall'], L['y'], yb).astype(np.float32)
     L['ybmap'] = ybmap
@@ -423,6 +424,8 @@ for L in LEVELS:
             hd = L['doorsOut'][d].get('top', L['doorsOut'][d]['head'])
             t = ((round(hd, 3), tp),) if hd < tp - 0.05 else ()
             if w >= 0: W = L['winsOut'][w]; t = tuple(q for q in ((round(hd, 3), W['sill']), (W['head'], tp)) if q[1] > q[0] + 0.02)   # a window high above a door
+            D = L['doorsOut'][d]
+            if L['id'] == 'G' and D['ext'] and D['base'] < 0.3: t = ((yb, round(D['base'] - 0.3, 3)),) + t     # the wall carries on under the threshold
         elif w >= 0:
             W = L['winsOut'][w]
             parts = []
@@ -432,7 +435,7 @@ for L in LEVELS:
         else:
             t = ((yb, tp),) if tp > yb + 0.01 else ()
         sigmap[j, i] = sid(t)
-    L['sigmap'] = sigmap; L['SIG'] = SIG; L['yb'] = -1.45 if L['id'] == 'G' else L['y'] - 0.32; L['curved'] = curved
+    L['sigmap'] = sigmap; L['SIG'] = SIG; L['yb'] = GROUND if L['id'] == 'G' else L['y'] - 0.32; L['curved'] = curved
 
 # ---------------------------------------------------------------- faces
 INT_TYPES = sorted({s['type'] for L in LEVELS for s in L['sp']})

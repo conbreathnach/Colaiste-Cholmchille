@@ -5,11 +5,37 @@ Measured on the elevations and sections (sheets 2100 to 2102) and the plans at t
 ## Step 1: walls and second floor on their plan lines
 - South face of the core, the three-storey wing and the east wing -48.00, courtyard face -28.80, second floor glass -46.45 and -30.05
   with a terrace in front of it on both sides; the corridor's south end stands back 0.70 m between its side walls.
-- Low flat roofs end in a thin edge at 7.70 to 7.80 m as drawn (they had parapets of 0.42 m). Terraces 8.20, their parapets 8.67.
+- Low flat roofs end in a thin edge at 7.70 to 7.80 m as drawn (they had parapets of 0.42 m). Terraces 8.20, their parapets 8.58.
 - The south wing's roof is built in two widths: as one rectangle it ran 0.15 to 0.20 m into both staircases beside it.
 - Taken away, not on any drawing: railed roof hatches, lift housing above the roof, windows in the two short returns of the south wing
   and in the wall between ceramics room and corridor.
 - Neighbouring wall faces lap 2 mm: the dotted dark lines on the white walls are gone. Paving reaches the walls.
+
+## Step 2: roof and eaves heights from the printed levels
+Metres above the ground floor level (28.200 m OD). "Before" is release 6.6.
+
+| Part | Printed on the sheet | Height | Before | Now |
+|---|---|---|---|---|
+| East wing, high edge | 39.025; 11000 above the ground | 10.83 | 11.15 | 10.83 |
+| East wing, eaves | 8160 above the ground | 7.99 | 8.01 | 7.95 to 8.03 |
+| South wing, high edge | 39.025; 12105 above the yard | 10.83 | 9.50 | 10.83 |
+| South wing, eaves | 9300 above the yard | 8.02 | 6.76 | 8.01 |
+| Low flat roof, high side | 36.200 | 8.00 | 7.73 | 7.95 |
+| Hall, clear height | 9530 | 9.53 | 8.95 | 9.53 |
+| Hall, edge of the roof | 10170 above the ground | 10.10 | 9.73 | 10.06, ridge 10.33 |
+| Social space, clear height | 6285 | 6.29 | 7.15 | 6.29 |
+| Social space, edge of the roof | 7650 above the floor | 7.65 | 7.80 | 7.68 |
+| Second floor, roof | 39.905; 13030 above the yard | 11.71 | 11.75 | 11.71 |
+| Terrace parapet | 9850 above the yard | 8.53 | 8.67 | 8.58 |
+| Entrance link, ridge | 35.212 | 7.01 | flat, 4.60 | 7.01, eaves 4.20 |
+| South wing, upper rooms, clear | 3150 | 3.15 | 2.62 | 3.15 |
+| Second floor rooms, clear | 3150 | 3.15 | 2.90 | 3.07 |
+
+- New where the old model had something else: white hipped hall roof with its clerestory in four groups to a side, band and blade columns of
+  the portico (seven at the road, four at the courtyard), pitched slate roof over the entrance link, the two metal plates of the second floor
+  with their fins and valley gutter, solar panels tilted to the south, plant as on the roof plan. Not drawn, taken away: canopy at the
+  entrance, smoke vents on the hall, lift housing.
+- The outside walls reach 1.65 m below the ground floor, also under the doors.
 
 ## Next: openings one by one, facade after facade
 Every window and door of the new building still comes from a rule (`window_layout`), not from the drawings. All positions, sills,

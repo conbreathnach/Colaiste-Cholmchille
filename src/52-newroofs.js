@@ -62,7 +62,7 @@ function bandRoofs() {
   const band = (p, x0, x1, z0, z1, c) => { p.g('x:render').box(x0, x1, Y0, Y1, z0, z1, undefined, { top: false }); p.g('fascia').box(x0 - c[0], x1 + c[1], Y1, Y1 + 0.025, z0 - c[2], z1 + c[3], undefined, { bottom: true }); };
   band(P, 14.75, xw, zn - t, zn, [0, 0.02, 0.02, 0.02]); band(Q, xw - t, xw, -28.8, zn - t, [0.02, 0.02, 0, -0.02]);
   band(F1, 8.12, 14.85, -4.2, -4.1, [0, 0.02, 0.1, 0.02]); band(F1, 14.75, 14.85, zn, -4.2, [0.1, 0.02, 0, -0.1]);
-  const blade = (p, x0, x1, z0, z1) => { p.g('x:render').box(x0, x1, -0.25, Y0, z0, z1, undefined, { top: false }); LVL.G.coll.push([x0, x1, z0, z1]); };
+  const blade = (p, x0, x1, z0, z1) => { p.g('x:render').box(x0, x1, -0.6, Y0, z0, z1, undefined, { top: false }); LVL.G.coll.push([x0, x1, z0, z1]); };
   for (const x of [18.365, 22.30, 26.24, 30.18, 34.115, 38.05, 47.0]) blade(P, x - 0.09, x + 0.09, -10.06, -9.52);
   for (const z of [-13.98, -18.10, -22.28, -26.40]) blade(Q, 47.62, 47.94, z - 0.09, z + 0.09);
 }

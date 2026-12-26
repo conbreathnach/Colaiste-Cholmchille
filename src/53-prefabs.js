@@ -612,8 +612,8 @@ function definePrefabs() {
     P.cyl(0, 0, 0.05, -0.04, 0, '#d9dcdd', 8); P.cyl(0, 0, 0.011, -1.25, -0.04, '#c9cdcf', 5); P.cyl(0, 0, 0.09, -1.42, -1.24, '#c3c8ca', 10, 0.06);
     P.cyl(0, 0, 0.275, -1.83, -1.4, '#e6e8e8', 16, 0.1); P.cyl(0, 0, 0.25, -1.838, -1.828, '#fff6dc', 16);
   });
-  prefab('bballGoal', 'prop', (P) => { // ceiling-mounted, electrically-operated goal with transparent backboard, ring and open net
-    P.box(-0.05, 0.05, 4.0, 6.9, -0.05, 0.05, '#4a5560'); P.rod(0, 4.2, 0, -1.6, 6.9, 0, 0.04, '#4a5560');
+  prefab('bballGoal', 'prop', (P) => { // ceiling-mounted, electrically-operated goal, stayed to the wall 0.45 m behind it; transparent backboard, ring and open net
+    P.box(-0.05, 0.05, 4.0, 6.9, -0.05, 0.05, '#4a5560'); P.rod(0, 4.2, 0, -0.44, 5.2, 0, 0.04, '#4a5560'); P.rod(0, 6.5, 0, -0.44, 6.5, 0, 0.04, '#4a5560');
     P.box(-0.05, 1.2, 3.95, 4.05, -0.04, 0.04, '#4a5560');
     P.box(1.2, 1.22, 2.9, 3.95, -0.9, 0.9, '#d9edf4');
     for (const y of [3.05, 3.49]) P.box(1.221, 1.223, y, y + 0.03, -0.3, 0.3, PC.white); for (const z of [-0.3, 0.27]) P.box(1.221, 1.223, 3.08, 3.49, z, z + 0.03, PC.white);

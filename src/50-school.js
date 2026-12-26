@@ -694,7 +694,7 @@ function facadeStyle(lv, x, z) {
 // height of a mono-pitch roof's surface over a point, if one covers it
 function monoAt(x, z) {
   for (const L of BLD.levels) for (const [rt, bb] of Object.entries(L.special)) {
-    const [x0, x1, z0, z1, top] = bb;
+    const [x0, x1, z0, z1] = bb, top = bb[4] + 0.05;
     if (!(x > x0 && x < x1 && z > z0 && z < z1)) continue;
     if (rt === 'mono_south') return top + (WING[rt].hi - top) * (z - z0) / (z1 - z0);
     if (rt === 'mono_east') return top + (WING[rt].hi - top) * (x - x0) / (x1 - x0);
@@ -734,12 +734,12 @@ function buildRoofs() {
         } }
       for (const [a0, a1] of pieces) {
         if (ns) {
-          const zA = line, zB = line + inward * t;
-          P.g(key).box(a0, a1, tp - 0.002, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false });
+          const zA = line - inward * 0.002, zB = line + inward * t;     // laps 5 cm over the wall, 2 mm proud: no seam at the joint
+          P.g(key).box(a0, a1, tp - 0.05, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false, bottom: false });
           P.g('fascia').box(a0 - 0.02, a1 + 0.02, tp + h, tp + h + 0.05, Math.min(zA, zB) - 0.03, Math.max(zA, zB) + 0.03);
         } else {
-          const xA = line, xB = line + inward * t;
-          P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.002, tp + h, a0, a1, undefined, { top: false });
+          const xA = line - inward * 0.002, xB = line + inward * t;
+          P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.05, tp + h, a0, a1, undefined, { top: false, bottom: false });
           P.g('fascia').box(Math.min(xA, xB) - 0.03, Math.max(xA, xB) + 0.03, tp + h, tp + h + 0.05, a0 - 0.02, a1 + 0.02);
         }
       }
@@ -853,12 +853,12 @@ function eavesKit(P, roofs, extra) {
   });
 }
 function buildSpecialRoof(L, rt, bb) {
-  const [x0, x1, z0, z1, top] = bb;
+  const [x0, x1, z0, z1] = bb, top = bb[4] + (WING[rt] ? 0.05 : 0);     // a mono-pitch roof's surface lies 5 cm over its low wall
   const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2, 'Roof');
   if (WING[rt]) { // the walls under it piece by piece: the south wing is a little wider in front of the staircases beside it
     const { hi, o } = WING[rt], east = rt === 'mono_east', k = (hi - top) / (east ? x1 - x0 : z1 - z0);
     const hAt = roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, hi, east ? '-x' : '-z', o, 0.3, roofExposed);
-    for (const f of L.foot) if (f[5] === rt) monoInfill(L, P, f[0], f[1], f[2], f[3], hAt, top, 0.3);
+    for (const f of L.foot) if (f[5] === rt) monoInfill(L, P, f[0], f[1], f[2], f[3], hAt, bb[4], 0.3);
     eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true }
       : { ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true }]);
   } else if (rt === 'hall') {
