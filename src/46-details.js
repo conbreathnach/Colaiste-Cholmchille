@@ -75,7 +75,7 @@ function buildDrainageDetail() {
 
   // ---- manhole covers: round covers in the asphalt, paving-filled trays in the block paving ----
   for (const [x, z] of [[30, 14.6], [70, 14.4], [104.4, -14.0], [104.4, -25.0], [-9.8, 4.6], [114.2, 9.0]]) flatDecal(manholeCell('round'), x, yA, z, 0, 0.75, 0.75);
-  for (const [x, z] of [[20.5, 4.4], [33.0, -5.6], [58.5, 5.6], [80.5, 8.6], [91.0, -2.5], [93.5, -36.0], [52.0, -10.6], [-1.5, -24.0]]) {
+  for (const [x, z] of [[20.5, 4.4], [33.0, -5.6], [58.5, 5.6], [80.5, 8.6], [91.0, -2.5], [52.0, -10.6], [-1.5, -24.0]]) {
     const onPave = PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p));
     flatDecal(manholeCell(onPave ? 'tray' : 'round'), x, onPave ? yP : 0.06 + 0.004, z, 0, 0.7, 0.7);
   }

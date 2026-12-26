@@ -4,7 +4,7 @@
 function walkY(x, z) {
   let y = groundHeight(x, z);
   if (PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p))) y = Math.max(y, Y_PAVE);
-  else if (z < -46 && z > -52.5 && x > -3 && x < 99.5) y += 0.05;
+  else y += groundLift(x, z);
   return y;
 }
 class Path {

@@ -39,6 +39,18 @@ def page():
     t = t.replace('<!--__WORLD_NEAR__-->', ''.join(block(f) for f in near)).replace('<!--__WORLD_FAR__-->', ''.join(block(f) for f in data if f not in near))
     return t.replace('/*__APP__*/', src), src
 
+# Where index.html takes the 3D library from: the copy in vendor/ beside it, so the website needs no other server; the public copy
+# when the page is opened from disk (browsers do not load modules from files) or the copy beside it is missing.
+LIBRARY = '''<script>
+(() => {
+  const near = { three: './vendor/three/three.module.min.js', 'three/addons/': './vendor/three/addons/' };
+  const far = { three: 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js', 'three/addons/': 'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/' };
+  let other = location.protocol === 'file:'; try { other = other || sessionStorage.getItem('cc-lib') === 'far'; } catch (e) { /* no storage: the copy beside the page */ }
+  window.__otherLib = () => { if (other) return false; try { sessionStorage.setItem('cc-lib', 'far'); } catch (e) { return false; } location.reload(); return true; };
+  const s = document.createElement('script'); s.type = 'importmap'; s.textContent = JSON.stringify({ imports: other ? far : near }); document.currentScript.after(s);
+})();
+</script>'''
+
 def main():
     p, src = page()
     os.makedirs(os.path.join(HERE, 'out'), exist_ok=True)
@@ -64,7 +76,8 @@ def main():
     t = '</title>\n'; assert p.count(t) >= 1
     open(os.path.join(HERE, 'out', 'preview.html'), 'w', encoding='utf-8').write(frame + p.replace(t, t + about, 1) + '\n</body></html>\n')
     # ... and the same page as a complete document, for GitHub Pages or opening from disk
-    open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(doc)
+    a = doc.index('<script type="importmap">'); b = doc.index('</script>', a) + len('</script>')
+    open(os.path.join(HERE, 'index.html'), 'w', encoding='utf-8').write(doc[:a] + LIBRARY + doc[b:])
     print('index.html and out/artifact.html written,', len(p.encode()), 'bytes,', src.count('\n'), 'lines of JS')
 
 main()
