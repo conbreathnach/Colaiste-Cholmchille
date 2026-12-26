@@ -642,7 +642,7 @@ function platformLift({ x0, x1, z0, z1, levels: [lo, hi], up = -1 }) {
   const P = spart(hi < 1 ? 'G' : 'E', (x0 + x1) / 2, (z0 + z1) / 2), st = P.g('steel'), y = lo + 0.07, top = up > 0 ? hi + 1.08 : y + 1.1;
   const m = up > 0 ? (z) => z0 + z1 - z : (z) => z, span = (a, b) => [Math.min(m(a), m(b)), Math.max(m(a), m(b))];
   st.box(x0 + 0.06, x1 - 0.06, lo + 0.005, y, ...span(z0 + 0.1, z1 - 0.16));
-  quadUp(P.g('f:vinylGrey'), x0 + 0.09, x1 - 0.09, ...span(z0 + 0.13, z1 - 0.19), y + 0.002);
+  quadUp(P.g('f:vinylGrey'), x0 + 0.09, x1 - 0.09, ...span(z0 + 0.13, z1 - 0.19), y + 0.006);
   st.face([V3(x0 + 0.1, y, m(z1 - 0.16)), V3(x1 - 0.1, y, m(z1 - 0.16)), V3(x1 - 0.1, lo + 0.004, m(z1 + 0.06)), V3(x0 + 0.1, lo + 0.004, m(z1 + 0.06))], undefined, V3((x0 + x1) / 2, lo - 1, m(z1)));
   for (const x of [x0 + 0.03, x1 - 0.03]) {
     for (const z of [z0 + 0.12, z1 - 0.18]) P.g('rail').box(x - 0.02, x + 0.02, lo, top, m(z) - 0.02, m(z) + 0.02);

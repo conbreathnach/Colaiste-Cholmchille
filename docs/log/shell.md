@@ -71,12 +71,27 @@ sheet: a wall face is the CENTRE of its line. The survey sheet of the 1995/2013 
 - Checks: `tools/walk5.json` walks through every door of the wing and up and down the court ramps; a flood fill with a 0.74 m wide walker from ER.023 reaches every room of the wing (the plant room only from outside, as drawn),
   the link, the 1955 corridor and the court.
 
+## Done: 3. 1955 school: floor at 28.96 m OD (y 0.76, was 0.60) and inner walls as on the ground floor plan
+- Evidence for the level: section C-C on 2102 (FFL 28.960), five risers in the entrance hall, survey section (hallway 28.96, store 28.95, plant room 28.45). Outside walls, eaves, ridge, window sills and door heads unchanged.
+- Entrance hall R.037: five steps x 39.55..42.11, z -8.24..-7.03 with three rails; platform lift x 42.60..43.90, z -8.36..-6.71 between two solid strips at the upper level (upper gate in the line of the old outside
+  wall). ER.020r climbs from the link (0.572). Outside steps: generated ones have risers of up to 0.17 (one step is enough where the ground is high); staff entrance three curved risers, as three nosing lines on the plan
+  and three risers on elevation 2400, and four straight ones on the west side; ramp from its foot to the new level. All of them sample the ground and reach 0.4 m below the paving.
+- Lobby ER.014 runs round the glazed reception ER.013 (x 40.90..44.62, z -4.25..0.74, two hatches, one of them low) and is open to the corridor; "Front office" is gone. Photocopy room ER.011 with a door at each end;
+  plant room ER.012 (floor 28.45) only from the court; waiting area ER.010b open to the corridor with the glazed screen of the principal; meeting room to x 57.88; staff toilets off the common lobby ER.006, reached through
+  the cloak room ER.005; kitchenette ER.004 with doors to the corridor and to the staff room ER.003. Two pairs of corridor doors at x 48.0 and 69.45, held open.
+- Sill and head heights of the inner screens and hatches are not on any drawing: sills 1.05 and 0.76 above the floor, heads 2.1 like the doors.
+- Furniture moved only where it stood in a wall, door or on the steps; new: photocopy room, plant room, lockers of the cloak room, armchairs of the waiting area, staff toilets.
+- `tools/walk6.json` walks through every door of the 1955 school. Also: call points no longer hang in front of the side light of a door, pull cords end at low ceilings, two tracks of people and one group keep clear of the outside steps.
+
 ## For others
 - `tools/walk2.json` "lab R.127 door" and `walk3.json` "technology prep (door z-24)" miss their doors since those doors moved to the plan positions (not from this branch).
 - The approved facade of this wing (windows, panels, doors) is on drawing 2402, page 6 of `2361125_plans_sections_elev_a.pdf`.
 - The court of the plans has two levels: paving at 28.00 m OD, and on the side of the 1955 school and the wing a planted bank that rises to 28.79 m, held by a low wall and by the curved seat steps. The model has
   one flat court with free-standing seats.
 - One clerestory light of the 1955 corridor (x 73.31..74.29) finds no wall (`gen.py` prints NO WALL).
+- Ground at the 1955 school as drawn on elevations 2400 and 2401: front double door about 0.44, east gable 0.47, east door 0.3, curved steps 0.2 to 0.28, west steps 0; in the court the garden lies at the sill of the
+  staff room and principal's doors (about 0.78) for x 50..74 and falls to about 0.25 at the plant room door.
+- Survey section: ceilings of the 1955 rooms about y 4.40, hallway 3.16 (the model has 4.17 and 2.95).
 
 ## Special-needs wing, ground floor: inner lines measured on fp-2 (about ±0.05 m)
 - ER.025 (55.6 m² printed): x 71.80..78.02, z -45.50..-36.42; door in the road-side wall x 75.55..76.50 (hinge at x 75.55, opens into the room), side light to x 76.90; wall z -36.42..-36.15. Party wall x 78.02..78.22 ends at z -37.45; the room has a second door in that line, z -37.45..-36.50 (hinge at z -36.50, opens into ER.025).
