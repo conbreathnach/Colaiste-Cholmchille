@@ -543,6 +543,7 @@ function updateWalkHud() {
     sub = LEVEL_LABEL[lvl]; more = code + (r.type === 'stair' || r.type === 'lift' ? '' : ` · ${Math.round(roomArea(r))} m²`);
   } else if (inside) { name = 'Inside the school'; sub = walk.y > 6 ? 'Second floor' : walk.y > 2.5 ? 'First floor' : 'Ground floor'; }
   else if (walk.z > 20.6 && walk.z < 28.2 && walk.x > -62 && walk.x < 162) name = 'On the R336';
+  else name = groundsName(walk.x, walk.z) || name; // 81-yards.js
   if (!inside && !r) { // off the grounds: the road you stand on or the nearest place, and how far from the school
     const d = fromSchool(walk.x, walk.z), grounds = walk.x > -62 && walk.x < 128 && walk.z > -128 && walk.z < 20.6;
     if (!grounds && (REGION || d.d > 250)) {
