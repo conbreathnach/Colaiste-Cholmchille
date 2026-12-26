@@ -127,9 +127,9 @@ function safetyPass() {
     const side = (k) => [I.c.x + I.u.x * k + fx * (d0 + 0.02), I.c.z + I.u.z * k + fz * (d0 + 0.02)];
     const inside = ([px, pz]) => !inRoom.rect || (px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05 && pz > inRoom.rect[2] - 0.05 && pz < inRoom.rect[3] + 0.05 && (Math.abs(fx) > 0.7 ? pz > inRoom.rect[2] + 0.05 && pz < inRoom.rect[3] - 0.05 : px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05));
     // beside the doors with a window next to them these stand on the first solid piece of wall
-    const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
+    const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look || door.d.top ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
     const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3))) && !onPanel(side(k * (I.w / 2 + 0.3)), I.y)) ?? 0;
-    if (kSide) { const cp = steps.flatMap((t) => [kSide, -kSide].map((k) => side(k * (I.w / 2 + 0.3 + t)))).find((p) => !door.d.look || (inside(p) && solid(p, 0.09))) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
+    if (kSide) { const cp = steps.flatMap((t) => [kSide, -kSide].map((k) => side(k * (I.w / 2 + 0.3 + t)))).find((p) => steps.length < 2 || (inside(p) && solid(p, 0.09))) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);

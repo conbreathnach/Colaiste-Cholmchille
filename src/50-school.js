@@ -142,7 +142,7 @@ const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 2.4, screen: 1.2, slo
 function buildWindows() {
   for (const L of BLD.levels) {
     for (const W of L.windows) {
-      if (W.pat) { retainedWindow(L, W); continue; }
+      if (W.pat) { (W.pat.startsWith('al:') ? newWindow : retainedWindow)(L, W); continue; }
       const ns = W.dir === 'N' || W.dir === 'S';
       const nrm = W.dir === 'N' ? V3(0, 0, 1) : W.dir === 'S' ? V3(0, 0, -1) : W.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
       const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -203,7 +203,7 @@ function buildWindows() {
 // timber cladding panels between window pairs (elevations 2100-2102)
 function buildPanels() {
   for (const L of BLD.levels) for (const p of L.panels || []) {
-    if (p.mat) { fibrePanel(L, p); continue; }
+    if (p.mat) { (WALL_PANEL[p.mat] ? wallPanel : fibrePanel)(L, p); continue; }
     const ns = p.dir === 'N' || p.dir === 'S';
     const nrm = p.dir === 'N' ? V3(0, 0, 1) : p.dir === 'S' ? V3(0, 0, -1) : p.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
     const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);

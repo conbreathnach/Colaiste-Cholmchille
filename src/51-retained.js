@@ -127,7 +127,7 @@ function plasterHead(P, F, a0, a1, y, o0, o1) {
 }
 // colours and glazing of the outside doors: [frame material, leaf colour, glazed share of the leaf]
 const DOOR_LOOK = { sen: ['frameWhite', '#eef0ec', 0.8], senplant: ['frame', '#33383b', 0], white: ['frameWhite', '#eef0ec', 0.8], sash: ['frameWhite', '#eef0ec', 0.8], plant: ['frameWhite', '#5b6467', 0], porch: ['frame', '#3a3330', 0.8] };
-const doorSet = (d) => (!d.look || d.look.startsWith('sen') ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
+const doorSet = (d) => d.set || (!d.look || d.look.startsWith('sen') ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
 function retainedDoors() { // stone returns, thresholds and the lights over the doors
   for (const L of BLD.levels) for (const d of L.doors) {
     if (!d.look) continue;

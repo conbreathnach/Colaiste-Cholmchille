@@ -6,6 +6,22 @@ from ext_old import _locate
 def _row(lv, d, band, sill, head, kind, stretches, over=False):
     return [dict(lv=lv, dir=d, band=band, a0=a, a1=b, sill=sill, head=head, kind=kind, over=over) for a, b in stretches]
 
+BAR = 0.03          # half the width of a mullion
+def _screen(lv, d, band, a0, a1, y0, y1, mu=(), tr=(), holes=(), grey=(), post='', joint=''):
+    """glazed screen of the aluminium system. mu: mullions, tr: transoms, each a position (over the whole screen) or
+    (position, from, to); holes: doors standing in it (from, to, head); grey: opaque panels (from, to, foot, top);
+    post: glazed corner at the low end ('0') or the high end ('1'); joint: carries on below ('b') or above ('t') without a rail"""
+    M = [list(q) if isinstance(q, tuple) else [q, y0, y1] for q in mu]
+    for h in holes:         # a mullion stands on each side of a door, outside its opening
+        for e, s in ((h[0], -1), (h[1], 1)):
+            if abs(e - a0) < 0.03 or abs(e - a1) < 0.03: continue
+            near = [q for q in M if abs(q[0] - e) < 0.12]
+            if near: near[0][0] = round(e + s * BAR, 3)
+            else: M.append([round(e + s * BAR, 3), y0, h[2] + 0.03])
+    T = [list(q) if isinstance(q, tuple) else [q, a0, a1] for q in tr]
+    return [dict(lv=lv, dir=d, band=band, a0=a0, a1=a1, sill=y0, head=y1, kind='curtain', over=False,
+                 x=dict(pat='al:screen', mu=M, tr=T, holes=[list(h) for h in holes], grey=[list(q) for q in grey], post=post, joint=joint))]
+
 WINDOWS = (
     # clerestory of the hall: four groups on each side, between the brackets of the roof beams
     _row('F', 'N', (-13.6, -12.4), 8.30, 9.60, 'clerestory', [(13.30, 19.57), (19.83, 26.10), (26.37, 32.63), (32.92, 39.25)]) +
@@ -13,23 +29,66 @@ WINDOWS = (
     _row('F', 'W', (39.0, 39.9), 8.30, 9.60, 'clerestory', [(-28.90, -25.23), (-25.00, -21.23), (-21.00, -17.21), (-16.97, -13.30)], True) +
     _row('F', 'E', (12.8, 13.5), 8.30, 9.60, 'clerestory', [(-28.90, -25.23), (-25.00, -21.23), (-21.00, -17.21), (-16.97, -13.30)], True) +
     # atrium: glass up to the ceiling, white band above it; the wall next to the music room is solid
-    _row('F', 'W', (47.0, 48.0), 3.825, 6.27, 'curtain', [(-26.42, -14.15)]) +
-    _row('G', 'W', (47.0, 48.0), 0.0, 3.775, 'curtain', [(-26.42, -14.15)]) +
-    _row('G', 'N', (-14.6, -13.7), 0.0, 3.775, 'curtain', [(45.30, 47.05)]) +
-    _row('F', 'N', (-14.6, -13.7), 3.825, 6.27, 'curtain', [(45.30, 47.05)]))
+    _screen('G', 'W', (47.0, 48.0), -26.40, -14.00, 0.0, 3.825, mu=[-23.80, -19.74, -15.56], tr=[2.36],
+            holes=[(-26.25, -23.80, 2.33), (-18.00, -15.55, 2.33)], post='1', joint='t') +
+    _screen('F', 'W', (47.0, 48.0), -26.40, -14.00, 3.825, 6.27, mu=[-23.77, -19.74, -15.52], tr=[4.30], post='1', joint='b') +
+    _screen('G', 'N', (-14.6, -13.7), 45.25, 47.60, 0.0, 3.825, tr=[2.36], post='1', joint='t') +
+    _screen('F', 'N', (-14.6, -13.7), 45.25, 47.60, 3.825, 6.27, tr=[4.30], post='1', joint='b') +
+    # end of the corridor and fire stairs 1 at the front: glass from floor to roof, grey panels at the floor edges
+    _screen('G', 'N', (-5.2, -3.9), 8.25, 10.35, 0.0, 3.825, tr=[2.40, 3.13], holes=[(8.25, 10.35, 2.37)], grey=[(8.25, 10.35, 3.13, 3.825)]) +
+    _screen('F', 'N', (-5.2, -3.9), 8.25, 10.35, 3.825, 7.12, tr=[6.50], grey=[(8.25, 10.35, 6.50, 7.12)], joint='b') +
+    _screen('G', 'N', (-5.2, -3.9), 10.65, 14.75, 0.0, 3.825, mu=[11.90, 13.22], tr=[(2.40, 11.90, 14.75), 3.13], post='1') +
+    _screen('F', 'N', (-5.2, -3.9), 10.65, 14.75, 3.825, 7.12, mu=[11.90, 13.22], tr=[6.50], post='1', joint='b') +
+    # its side to the plaza (plan; no elevation shows it: divided like the front), with the way out of the stairs
+    _screen('G', 'W', (14.0, 15.2), -12.75, -4.20, 0.0, 3.825, mu=[-10.55, -9.30, -8.05, -6.80, -5.55], tr=[2.40, 3.13],
+            holes=[(-12.65, -10.55, 2.37)], grey=[(-12.75, -10.52, 3.13, 3.825)], post='1') +
+    _screen('F', 'W', (14.0, 15.2), -12.75, -4.20, 3.825, 7.12, mu=[-11.63, -10.52, -9.30, -8.05, -6.80, -5.55], tr=[6.50],
+            grey=[(-12.75, -10.52, 6.50, 7.12)], post='1', joint='b') +
+    # entrance hall: widths from the plan (sheet fp-2), heights from the elevations F-F and B-B
+    _screen('G', 'E', (38.5, 39.6), -12.85, -9.50, 0.0, 4.20, mu=[(-11.15, 2.36, 4.20)], tr=[2.36], holes=[(-12.25, -10.05, 2.33)]) +
+    _screen('G', 'W', (44.6, 45.6), -12.05, -9.50, 0.0, 4.20, mu=[(-11.05, 2.36, 4.20)], tr=[2.36], holes=[(-12.05, -10.05, 2.33)]))
+
+# outside doors: (level, x, z, width, axis, kind, floor, extras); top: the glass over them carries on, set: leaf behind the wall face
+def _door(lv, x, z, w, ax, head, top=None, **kw):
+    return (lv, (x, z, w, ax, 'ext2', None, dict(head=head, set=0.16, **({'top': top} if top else {}), **kw)))
+DOORS = [
+    _door('G', 9.30, -4.4, 2.10, 'x', 2.37, 3.825),                                                    # corridor to the plaza
+    _door('G', 14.55, -11.60, 2.10, 'z', 2.37, 3.825),                                                 # fire stairs 1
+    _door('G', 20.50, -13.05, 2.25, 'x', 2.42), _door('G', 32.15, -13.05, 2.25, 'x', 2.42),            # hall
+    _door('G', 39.25, -11.15, 2.20, 'z', 2.33, 4.30), _door('G', 44.95, -11.05, 2.00, 'z', 2.33, 4.30),       # entrance hall
+    _door('G', 47.40, -25.025, 2.45, 'z', 2.33, 3.825), _door('G', 47.40, -16.775, 2.45, 'z', 2.33, 3.825),   # social space
+]
+
+# what is fixed on the walls: brown cladding sheets of the hall front (note 2 on the elevation), granite and grey panels beside
+# the entrance, joints in the render at the floor levels
+_BAY = [round(18.365 + 1.312 * k, 3) for k in range(-2, 16)]
+PANELS = [
+    dict(lv='G', dir='N', plane=-12.85, a0=14.77, a1=38.93, y0=0.12, y1=3.825, mat='clad', mu=_BAY, holes=[(19.375, 21.625, 2.42), (31.025, 33.275, 2.42)]),
+    dict(lv='F', dir='N', plane=-12.85, a0=14.77, a1=38.93, y0=3.825, y1=7.12, mat='clad', mu=_BAY),
+    dict(lv='G', dir='W', plane=45.20, a0=-13.96, a1=-12.08, y0=-0.60, y1=4.20, mat='granite'),
+    dict(lv='G', dir='W', plane=45.20, a0=-9.47, a1=-6.95, y0=-0.60, y1=4.20, mat='infill', mu=[-8.15], tr=[2.36]),
+    dict(lv='G', dir='E', plane=38.95, a0=-9.47, a1=-6.95, y0=-0.60, y1=4.20, mat='infill', mu=[-8.15], tr=[2.36]),
+    dict(lv='G', dir='N', plane=0.20, a0=-0.45, a1=8.10, y0=3.82, y1=3.84, mat='joint'),
+    dict(lv='F', dir='N', plane=0.20, a0=-0.45, a1=8.10, y0=7.64, y1=7.66, mat='joint'),
+]
+# no window rule here any more: (x0, x1, z0, z1) of the finished facades
+BLANK = {'G': [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0)], 'F': [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0)]}
 
 # ceilings with a printed clear height, and the entrance hall under its pitched roof
 CEIL = {'R.032': 9.53, 'R.001': 6.285, 'R.037': 4.18, 'R.107': 6.975, 'R.108': 6.975, 'R.109': 6.975}
 
-def windows(L, wall, doorid, winid, wins, grid):
+def doors(L): return [d for lv, d in DOORS if lv == L['id']]
+
+def windows(L, wall, doorid, winid, wins, panels, grid):
     X0, Z0, R = grid; solid = wall & (doorid < 0)
+    panels += [dict({k: v for k, v in p.items() if k != 'lv'}, level=L['id']) for p in PANELS if p['lv'] == L['id']]
     for W in WINDOWS:
         if W['lv'] != L['id']: continue
-        q = _locate(L, solid, grid, W['dir'], W['band'], W['a0'], W['a1'], W['sill'] if W['over'] else None)
+        q = _locate(L, wall if 'x' in W else solid, grid, W['dir'], W['band'], W['a0'], W['a1'], W['sill'] if W['over'] else None)
         if q is None: print('NO WALL for window', W); continue
         i0, i1, line, d, r, s, _ = q; ns = W['dir'] in 'NS'; A0, B0 = (X0, Z0) if ns else (Z0, X0)
         cells = [((b, a) if ns else (a, b)) for b in range(line, line - s * d, -s) for a in range(i0, i1)]
         cells = [c for c in cells if solid[c] and winid[c] < 0]
         wins.append(dict(dir=W['dir'], plane=round(B0 + (line + (1 if s > 0 else 0)) * R, 3), a0=round(A0 + i0 * R, 3), a1=round(A0 + i1 * R, 3),
-                         sill=W['sill'], head=W['head'], depth=round(d * R, 3), kind=W['kind'], style='render', room=L['sp'][r]['code'], level=L['id']))
+                         sill=W['sill'], head=W['head'], depth=round(d * R, 3), kind=W['kind'], style='render', room=L['sp'][r]['code'], level=L['id'], **W.get('x', {})))
         for c in cells: winid[c] = len(wins) - 1
