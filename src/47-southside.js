@@ -92,6 +92,7 @@ function meshFence(part, pts, h = 2.2, leaf = false) {
   }
 }
 function buildSouthSide(S) {
+  if (!WALK_BLOCK.includes(blockedNear)) WALK_BLOCK.push(blockedNear); // the walls and gates below stop the walker from the start, not only once the surroundings are there
   groundPoly(S, 'paving', SOUTH_PAVE, 0.05);
   groundPoly(S, 'pathConcrete', YARD_FLOOR, 0.05);
   groundPoly(S, 'meadow', [...MEADOW_LINE, [96.9, -61.2]], 0.03);
