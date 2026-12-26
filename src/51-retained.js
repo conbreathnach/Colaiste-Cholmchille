@@ -127,7 +127,7 @@ function plasterHead(P, F, a0, a1, y, o0, o1) {
 }
 // colours and glazing of the outside doors: [frame material, leaf colour, glazed share of the leaf]
 const DOOR_LOOK = { sen: ['frameWhite', '#eef0ec', 0.8], senplant: ['frame', '#33383b', 0], white: ['frameWhite', '#eef0ec', 0.8], sash: ['frameWhite', '#eef0ec', 0.8], plant: ['frameWhite', '#5b6467', 0], porch: ['frame', '#3a3330', 0.8] };
-const doorSet = (d) => (!d.look || d.look.startsWith('sen') ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
+const doorSet = (d) => d.set || (!d.look || d.look.startsWith('sen') ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
 function retainedDoors() { // stone returns, thresholds and the lights over the doors
   for (const L of BLD.levels) for (const d of L.doors) {
     if (!d.look) continue;
@@ -254,7 +254,7 @@ function retainedStacks(P) {
 // eaves: dark painted board and soffit, and a half-round cast iron gutter on it
 function retainedEaves(P) {
   const R = RETAINED, [wx0, wx1, , wz1] = R.wing, [, , mz0, mz1] = R.main, o = R.over, ye = R.eave - o * (R.ridge - R.eave) / ((mz1 - mz0) / 2), xW = R.gableW + R.verge, g = P.g('fascia');
-  for (const [dir, line, a0, a1] of [['N', mz1, wx1, xW], ['S', mz0, wx0 - o, xW], ['E', wx0, mz0 - o, wz1 + R.verge], ['W', wx1, mz1 + o, wz1 + R.verge]]) {
+  for (const [dir, line, a0, a1] of [['N', mz1, wx1, xW], ['S', mz0, wx0 - o, 38.83], ['S', mz0, 45.32, xW], ['E', wx0, mz0 - o, wz1 + R.verge], ['W', wx1, mz1 + o, wz1 + R.verge]]) {
     const F = wallAxes(dir, line);
     F.box(g, a0, a1, ye - 0.035, ye - 0.015, 0, o - 0.02, { bottom: true });                  // soffit
     F.box(g, a0, a1, ye - 0.15, ye - 0.012, o - 0.02, o, { bottom: true });                   // board
@@ -318,14 +318,17 @@ function retainedDoorLight(door, fx, fz) {
 }
 // glazed outside doors: white (or dark) stiles and rails round real glass, instanced like the plain leaves
 function glazedLeaves() {
-  const doors = SCHOOL.doors.filter((d) => d.framed); let n = 0; for (const d of doors) for (const lf of d.leaves) lf.fi = n++;
-  if (!n) return;
+  if (!SCHOOL.doors.some((d) => d.framed)) return;
   const g = new GB(1), V = { bottom: true };
   g.box(0, 0.105, 0, 1, -0.5, 0.5, 1, V); g.box(0.895, 1, 0, 1, -0.5, 0.5, 1, V); g.box(0.105, 0.895, 0, 0.11, -0.5, 0.5, 1, V); g.box(0.105, 0.895, 0.952, 1, -0.5, 0.5, 1, V);
-  const im = DOOR_IM.frame = new THREE.InstancedMesh(g.geometry(), MAT.doorLeaf, n), col = new THREE.Color();
-  im.name = 'Doors_frame'; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.receiveShadow = true;
-  for (const d of doors) for (const lf of d.leaves) im.setColorAt(lf.fi, col.set(d.color));
-  G.existing.add(im);
+  const geo = g.geometry(), col = new THREE.Color();
+  for (const [old, grp] of [[true, G.existing], [false, G.newBuild]]) {
+    const list = SCHOOL.doors.filter((d) => d.framed && !!d.d.look === old).flatMap((d) => d.leaves.map((lf) => [d, lf])); if (!list.length) continue;
+    const im = new THREE.InstancedMesh(geo, MAT.doorLeaf, list.length);
+    im.name = 'Doors_frame'; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.receiveShadow = true;
+    list.forEach(([d, lf], i) => { lf.fm = im; lf.fi = i; im.setColorAt(i, col.set(d.color)); });
+    grp.add(im);
+  }
 }
 // is there a window behind this spot on a room's wall? u = along the wall, half = half the width of the thing hung there
 function overWindow(x, z, u, half, y) {
