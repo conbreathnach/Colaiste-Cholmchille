@@ -310,7 +310,7 @@ function furnishClassroom(r) {
     const S = side(r, bSide);
     if (a1 - a0 > 2.8) { const [sx, sz] = S.at(a0 + 1.95, 0.18); shelf(sx, F.y, sz, 1.6, 0.35, 1.2, S.rot - Math.PI / 2); taken.push([a0 + 1.15, a0 + 2.75]); }
   }
-  postersOn(r, bSide, 1, R, null, 1.55);
+  postersOn(r, bSide, 1, R);
   if (dSide && dSide !== tSide) postersOn(r, dSide, 1, R);
   if (doors.length) { const [dx, dz] = doors[0]; const S = side(r, dSide || bSide); const a = S.alongX ? dx : dz; const runs = freeRuns(r, S, { top: 1.0, min: 1.1 }); const near = slots(runs, 1.05).filter((p) => S.s !== bSide || !taken.some(([t0, t1]) => p + 0.53 > t0 && p - 0.53 < t1)).sort((p, q) => Math.abs(p - a) - Math.abs(q - a))[0]; if (near !== undefined) atWall(r, S.s, near, 'bins3', F.y, null, 1, 0.02); }
 }
