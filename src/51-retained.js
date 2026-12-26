@@ -538,7 +538,7 @@ function skylight(P, x, z, s, h, k, len = s) {
 const LOW_COLL = [];
 function senStair(X, y2) {
   const P = spart('E', X - 0.5, -38, 'Stair'), con = P.g('concrete'), dark = P.g('x:plinthDark'), wh = P.g('x:sen'), cop = P.g('x:sill'), rail = P.g('rail');
-  const w = 1.36, xi = X + w, xo = xi + 0.3, zA = -34.5, zB = -34.78, zC = -36.19, zD = -39.44, zE = -40.56, y1 = 1.04, y0 = walkY(X + 0.7, -42), gr = -0.4;
+  const w = 1.36, xi = X + w, xo = xi + 0.3, zA = -34.5, zB = -34.78, zC = -36.19, zD = -39.44, zE = -40.56, y1 = 1.04, y0 = walkY(X + 0.7, -44.6), gr = -1.7;
   const n1 = 11, n2 = Math.max(2, Math.round((y1 - y0) / 0.165)), g = 0.295, zF = zE - (n2 - 1) * g, zG = zF - 0.42, zW = -35.95, h = 1.07;
   con.box(X, xi, y2 - 0.2, y2, zC, zB, undefined, { bottom: true });                                                    // landing
   for (let k = 1; k < n1; k++) con.box(X, xi, gr, y2 - (y2 - y1) * k / n1, zC - k * (zC - zD) / n1, zC - (k - 1) * (zC - zD) / n1, undefined, { px: false, nx: false });

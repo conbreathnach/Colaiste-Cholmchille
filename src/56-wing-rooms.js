@@ -196,7 +196,7 @@ function courtRamps() {
   patch(pave, [[XF, z0], [WX, z0], [WX, z1], [XF, z1]], level(YD));
   patch(green, [B[1], [WX, -20.9], [WX, -18.98], B[2]], (x, z) => Y0 + (Y1 - Y0) * clamp((z + 20.9) / 1.92, 0, 1)); patch(green, [B[2], [WX, -18.98], [WX, -17.47], B[3]], level(Y1));
   patch(green, [B[3], [WX, -17.47], [WX, z0], [xe(z0), z0]], h2); patch(green, [[xe(z1), z1], [WX, z1], [WX, -11.35], B[4]], h2);
-  [[74.25, -17.0], [74.0, -16.1], [73.6, -15.5], [74.3, -15.4], [74.25, -18.4], [73.5, -11.8], [74.2, -11.75], [73.9, -19.7], [73.5, -20.2]].forEach(([x, z], k) => putX('nvTuft', x, h2(x, z) - 0.02 - (z < -19 ? 0.05 : 0), z, k * 1.7, k % 2 ? '#ffffff' : '#d5e0b0', 0.42 + (k % 3) * 0.06));
+  [[74.25, -17.0], [74.0, -16.1], [73.6, -15.5], [74.3, -15.4], [74.25, -18.4], [73.5, -11.8], [74.2, -11.75], [73.9, -19.7], [73.5, -20.2]].forEach(([x, z], k) => TUFTS.push([x, h2(x, z) - 0.02 - (z < -19 ? 0.05 : 0), z, 0.36 + (k % 3) * 0.06, k % 3 ? 'grass' : 'meadow', k % 2 ? '#ffffff' : '#e6efd8']));
   // upstands along the open edges, handrails on both sides of the slopes
   const shifted = (pts, d) => pts.map((p, k) => { // the line moved sideways, mitred at the corners
     const dir = (i) => { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };

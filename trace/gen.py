@@ -643,7 +643,7 @@ for L in LEVELS:
     flat = topcells & np.isin(L['roof'], [ROOF_TYPES.index('flat'), ROOF_TYPES.index('edge')]) & ~L['circm']      # the round end is drawn whole (curved)
     level = np.zeros((NZ, NX), np.float32)      # flat roofs of the other levels: where one carries on at the same height there is no parapet
     for M in LEVELS:
-        if M is not L: level = np.maximum(level, np.where(M['foot'] & (M['cover'] > 50) & (M['roof'] == ROOF_TYPES.index('flat')), M['topEff'], 0))
+        if M is not L: level = np.maximum(level, np.where(M['foot'] & (M['cover'] > 50) & np.isin(M['roof'], [ROOF_TYPES.index('flat'), ROOF_TYPES.index('edge')]), M['topEff'], 0))
     for tp in np.unique(np.round(L['topEff'][flat], 3)):
         m = flat & (np.abs(L['topEff'] - tp) < 0.002)
         for r in greedy(m): roofs.append([round(float(tp), 3)] + r2m(r))
@@ -655,7 +655,7 @@ for L in LEVELS:
         for dname, (di, dj) in DIRS.items():
             nf = shift(L['foot'], di, dj, False); nt = shift(L['topEff'], di, dj, 0.0)
             ncov = shift(covered, di, dj, False)
-            edge = m & (~nf | ((nt < tp - 0.05) & ~ncov)) & ~((np.abs(shift(level, di, dj, 0.0) - tp) < 0.02) & (rt == 'flat'))
+            edge = m & (~nf | ((nt < tp - 0.05) & ~ncov)) & ~((np.abs(shift(level, di, dj, 0.0) - tp) < 0.02) & (rt in ('flat', 'edge')))
             jj, ii = np.nonzero(edge)
             # a wall at the edge or just inside it carries the facade up to this roof; a mono-pitch neighbour closes
             # the step with its own infill

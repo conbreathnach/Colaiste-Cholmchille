@@ -1088,8 +1088,10 @@ body.sheet-open .touch-pad, body.sheet-open #joystick { display: none; }
 
 <script>
 window.addEventListener('error', (e) => { // an error before the model is ready: say so instead of loading for ever
-  if (window.__ready || !(e.message || (e.target && e.target.src))) return;
-  window.__bootError = window.__bootError || e.message || 'could not load ' + e.target.src;
+  const lib = !e.message && e.target && e.target.tagName === 'SCRIPT'; // a script that did not arrive: the 3D library
+  if (window.__ready || !(e.message || lib)) return;
+  if (lib && window.__otherLib && window.__otherLib()) return;
+  window.__bootError = window.__bootError || e.message || 'could not load the 3D library';
   const el = document.getElementById('loadError'); if (el && el.hidden) { el.hidden = false; el.textContent = 'The model could not be loaded. Check your connection and reload the page.'; }
 }, true);
 </script>
