@@ -954,9 +954,15 @@ function furnishWC(r) {
 // ---- multi-use / PE hall (SDG 02-03 10.1) ----
 function furnishHall(r) {
   const [x0, x1, z0, z1] = r.rect, y = r.y, cz = (z0 + z1) / 2, cx = (x0 + x1) / 2;
-  const ceil = ceilOf(r); // the slatted ceiling (8.95 m)
-  // ceiling-mounted, electrically operated basketball goals with transparent backboards (1.2 m inside the end lines of the 24 m court),
-  // scoreboard, two shot clocks
+  const ceil = ceilOf(r); // the slatted ceiling (9.53 m)
+  for (const x of [16.0, 20.6, 23.85, 28.6, 31.85, 36.35]) for (const z of [-26.4, -21.1, -15.8]) put('highBay', x, ceil, z, 0);
+  // brackets of the roof beams on the grid lines, before the clerestory (sections B-B): deep at the ceiling, slim below
+  const bracket = (x, z, ns, s) => { for (const [ya, yb, d] of [[7.75, 8.35, 0.12], [8.35, 8.95, 0.2], [8.95, ceil, 0.3]]) fb(ns ? x : x + s * d / 2, (ya + yb) / 2, ns ? z + s * d / 2 : z, ns ? 0.12 : d, yb - ya, ns ? d : 0.12, 0, '#e4e6e6'); };
+  for (const x of [18.35, 26.2, 34.1]) { bracket(x, z0, true, 1); bracket(x, z1, true, -1); }
+  for (const z of [-25.1, -21.1, -17.1]) { bracket(x0, z, false, 1); bracket(x1, z, false, -1); }
+  // ceiling-mounted, electrically operated basketball goals with transparent backboards, scoreboard, two shot clocks:
+  // the goal stands on the floor datum (rim 3.05 m; it was lifted 0.7 m to reach a 7.6 m ceiling) and its mast carries on
+  // up to the ceiling
   for (const [x, dir] of [[x0 + 0.05, 1], [x1 - 0.05, -1]]) {
     put('hoop', cx - dir * 10.8, y, cz, dir > 0 ? 0 : Math.PI);
     put('shotClock', x - dir * 0.05, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
@@ -965,7 +971,7 @@ function furnishHall(r) {
   fg(cx, y + 6.0, z1 - 0.03, 2.4, 1.0, 0.06, 0, '#1b2330');
   signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.066, Math.PI / 2, 2.3, 0.92, 'lit');
   // divisional net, raised, across the centre; short-throw projectors either side; six magnetic whiteboards
-  put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.4]);
+  put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.8]);
   for (let zz = z0 + 0.6; zz <= z1 - 0.5; zz += (z1 - z0 - 1.2) / 4) fc(cx, ceil - 0.165, zz, 0.012, 0.33, '#6b7479'); // drop rods to the ceiling
   for (const [px, s] of [[cx - 5.5, 1], [cx + 5.5, 1]]) { put('stProjector', px, y + 4.0, z0 + 0.02, -Math.PI / 2); void s; }
   for (let k = 0; k < 6; k++) {
