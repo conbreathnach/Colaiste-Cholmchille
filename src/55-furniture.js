@@ -252,68 +252,6 @@ function postersOn(r, s, n, R, kinds = null) {
 }
 
 // ---- room furnishers -------------------------------------------------------------
-function furnishClassroom(r) {
-  const F = roomFrame(r), doors = doorPts(r);
-  const R = mulberry32(Math.round(F.cx * 100 + F.cz * 10));
-  let front = 1;
-  if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
-  const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
-  teachingWall(r, tSide, Math.floor(R() * 8));
-  // teacher's desk in the front corner away from the door, facing the class
-  const dSide = doorSide(r);
-  let bSign = 1;
-  if (dSide && dSide !== tSide && dSide !== opposite(tSide)) { const S = side(r, dSide); const [dx, dz] = S.at((S.a0 + S.a1) / 2, 0); const b = F.alongX ? dz - F.cz : dx - F.cx; bSign = b > 0 ? -1 : 1; }
-  const deskRot = F.rot(front > 0 ? Math.PI : 0);
-  const [tx, tz] = F.toW(front * (F.L / 2 - 1.25), bSign * (F.W / 2 - 1.15));
-  put('tdesk', tx, F.y, tz, deskRot);
-  pcAt(...P2(lp(tx, tz, deskRot, 0.12, 0.15), F.y + 0.75), deskRot);
-  { const [cx2, cz2] = lp(tx, tz, deskRot, -0.6, 0); put('swivel', cx2, F.y, cz2, deskRot, '#2b3a4a'); }
-  { const [sx0, sz0] = F.toW(front * (F.L / 2 - 1.0), -bSign * 0.8); STANDS.push({ x: sx0, y: F.y, z: sz0, h: F.rot(front > 0 ? Math.PI : 0), room: r.code }); }
-  // student desks: rows of double desks facing the front, or pods of four for group work (Junior Cycle)
-  const pods = R() < 0.45 && F.W > 6;
-  const col = CHAIR_COLS[Math.floor(R() * CHAIR_COLS.length)];
-  const aFront = F.L / 2 - 2.35, aBack = -F.L / 2 + 1.0;
-  if (pods) {
-    for (let a = aFront - 0.95; a >= aBack + 0.9; a -= 2.35) for (let b = -F.W / 2 + 1.55; b <= F.W / 2 - 1.5; b += 2.15) {
-      const [px, pz] = F.toW(front * a, b);
-      if (nearDoor(doors, px, pz, 1.9)) continue;
-      for (const sa of [-1, 1]) for (const sb of [-1, 1]) {
-        const rot = F.rot(sa * front > 0 ? Math.PI : 0); // desks face each other across the pod
-        const [dx, dz] = F.toW(front * (a + sa * 0.25), b + sb * 0.35);
-        put('desk1', dx, F.y, dz, rot);
-        const [cx2, cz2] = F.toW(front * (a + sa * 0.72), b + sb * 0.35);
-        chair(cx2, F.y, cz2, rot, col, true, r.code);
-        deskLife(R, dx, F.y, dz, rot, cx2, cz2);
-      }
-    }
-  } else {
-    const nb = F.W > 6 ? 3 : 2;
-    for (let a = aFront; a >= aBack + 0.4; a -= 1.3) for (let k = 0; k < nb; k++) {
-      const b = (k - (nb - 1) / 2) * (F.W > 6 ? 2.05 : 2.0);
-      const [dx, dz] = F.toW(front * a, b);
-      if (nearDoor(doors, dx, dz, 1.4)) continue;
-      const rot = F.rot(front > 0 ? 0 : Math.PI);
-      put('desk2', dx, F.y, dz, rot);
-      for (const sb of [-0.3, 0.3]) {
-        const [cx2, cz2] = F.toW(front * (a - 0.52), b + sb);
-        chair(cx2, F.y, cz2, rot, col, true, r.code);
-        deskLife(R, ...P2(F.toW(front * a, b + sb), F.y), rot, cx2, cz2);
-      }
-    }
-  }
-  // back wall: storage press, bookcase and pinboards; corridor wall: display board; recycling bins by the door
-  const bSide = opposite(tSide);
-  const backRuns = freeRuns(r, bSide, { top: 2.2, min: 1.0 }), taken = []; // stretches of the back wall already used
-  if (backRuns.length) {
-    const [a0, a1] = backRuns[0];
-    atWall(r, bSide, a0 + 0.5, 'cupboard', F.y, '#dcc49c'); taken.push([a0, a0 + 1.0]);
-    const S = side(r, bSide);
-    if (a1 - a0 > 2.8) { const [sx, sz] = S.at(a0 + 1.95, 0.18); shelf(sx, F.y, sz, 1.6, 0.35, 1.2, S.rot - Math.PI / 2); taken.push([a0 + 1.15, a0 + 2.75]); }
-  }
-  postersOn(r, bSide, 1, R, null, 1.55);
-  if (dSide && dSide !== tSide) postersOn(r, dSide, 1, R);
-  if (doors.length) { const [dx, dz] = doors[0]; const S = side(r, dSide || bSide); const a = S.alongX ? dx : dz; const runs = freeRuns(r, S, { top: 1.0, min: 1.1 }); const near = slots(runs, 1.05).filter((p) => S.s !== bSide || !taken.some(([t0, t1]) => p + 0.53 > t0 && p - 0.53 < t1)).sort((p, q) => Math.abs(p - a) - Math.abs(q - a))[0]; if (near !== undefined) atWall(r, S.s, near, 'bins3', F.y, null, 1, 0.02); }
-}
 function furnishLab(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 31 + F.cz * 7));
   let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
