@@ -12,14 +12,14 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
   fs.mkdirSync(dir, { recursive: true });
   const n = await page.evaluate(() => {
     const T = __THREE, W = 480, H = 320; let c = 0;
+    __app.startWalk(9.1, -30, 0, 0); // interiors on; before the materials: closing the cutaway switches the backs off
+    __renderer.setAnimationLoop(null); // only the pictures of this check are drawn
     for (const m of Object.values(__dbg.MAT)) {
       if (!m || !m.isMaterial || !m.customProgramCacheKey || !String(m.customProgramCacheKey()).startsWith('section-')) continue;
       const old = m.onBeforeCompile; m.side = T.DoubleSide;
       m.onBeforeCompile = (sh, r) => { old(sh, r); sh.fragmentShader = sh.fragmentShader.replace(/if \(!gl_FrontFacing\) gl_FragColor\.rgb = vec3\([^)]*\);/, 'if (!gl_FrontFacing) gl_FragColor = vec4(1.0, 0.0, 1.0, 1.0);'); };
       m.customProgramCacheKey = () => 'backs'; m.needsUpdate = true; c++;
     }
-    __app.startWalk(9.1, -30, 0, 0); // interiors on
-    __renderer.setAnimationLoop(null); // only the pictures of this check are drawn
     const views = [], seen = new Set();
     for (const r of __dbg.SCHOOL.rooms) {
       if (!r.rect || r.type === 'void') continue;
@@ -41,6 +41,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
       for (const m of __PROP.meshes) if (m.userData.lg >= 0) m.visible = fl === null ? true : (fl < 1.6 ? 0 : fl < 6.2 ? 1 : 2) === m.userData.lg && !m.userData.small;
       __CAM.position.set(x, y, z); __CAM.rotation.set(pitch, yaw, 0, 'YXZ'); __CAM.updateMatrixWorld(true);
       R.setRenderTarget(__RT); R.clear(); R.render(__scene, __CAM); const px = new Uint8Array(W * H * 4); R.readRenderTargetPixels(__RT, 0, 0, W, H, px); R.setRenderTarget(null);
+      if (i < 3) { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'), d = g.createImageData(W, H); for (let j = 0; j < H; j++) d.data.set(px.subarray(j * W * 4, (j + 1) * W * 4), (H - 1 - j) * W * 4); for (let q = 3; q < d.data.length; q += 4) d.data[q] = 255; g.putImageData(d, 0, 0); window.__shot = c.toDataURL(); } else window.__shot = null; // a picture shows that the check itself sees something
       const on = (q) => px[q * 4] > 200 && px[q * 4 + 1] < 60 && px[q * 4 + 2] > 200; let all = 0; const thick = [];
       for (let j = 1; j < H - 1; j++) for (let k = 1; k < W - 1; k++) { const q = j * W + k; if (!on(q)) continue; all++; if (on(q - 1) && on(q + 1) && on(q - W) && on(q + W)) thick.push(q); }
       if (!all) return null;
@@ -52,6 +53,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
       }
       return { code, at: [x, y, z, yaw, pitch].map((v) => +v.toFixed(2)), all, thick: thick.length, spots: Object.values(spots).sort((a, b) => b.n - a.n).slice(0, 3) };
     }, i);
+    if (i < 3) fs.writeFileSync(path.join(dir, `view-${i}.png`), Buffer.from((await page.evaluate(() => window.__shot)).split(',')[1], 'base64'));
     if (r) list.push(r);
   }
   list.sort((a, b) => b.thick - a.thick);
