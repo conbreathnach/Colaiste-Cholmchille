@@ -31,7 +31,7 @@
   - **Art**: easels, drying racks, a plan chest and a kiln in a cage.
   - **Home economics**: cooking bays, each with a hood.
   - **Other rooms**: textiles, music, computers and the library.
-- **130 two-compartment student lockers** in the corridors, one per two students (SDG 02-03).
+- **Student lockers**: 105 two-compartment units of 300 mm in the seven rows drawn on the plans, along one side of the two wide corridors.
 - **Toilets**, following SDG 02-06 and Technical Note TN02:
   - full-height cubicles with the doors resting ajar, an ambulant and an enlarged cubicle, and no urinals;
   - concealed cisterns, an open hand-wash area with percussion taps, mirrors and paper towels (no hand dryers);

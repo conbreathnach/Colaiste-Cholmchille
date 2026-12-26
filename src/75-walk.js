@@ -66,9 +66,10 @@ function siteBlocked(x, z) {
   if (BEFORE) for (const b of BUILD_COLLIDERS.before) if (x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) return true;
   return false;
 }
-const inSurf = (s, x, z) => (s.circle ? x <= s.circle[0] && (x - s.circle[0]) ** 2 + (z - s.circle[1]) ** 2 <= s.circle[2] * s.circle[2] : x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1);
+const inSurf = (s, x, z) => (s.poly ? inPoly(x, z, s.poly) : s.circle ? x <= s.circle[0] && (x - s.circle[0]) ** 2 + (z - s.circle[1]) ** 2 <= s.circle[2] * s.circle[2] : x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1);
 function surfH(s, x, z) {
   if (s.liftRef) return s.liftRef.y;
+  if (s.h) return s.h(x, z);
   if (s.ramp) {
     const { ax, dir, y0, y1 } = s.ramp;
     let t = ax === 'z' ? (z - s.z0) / (s.z1 - s.z0) : (x - s.x0) / (s.x1 - s.x0);
