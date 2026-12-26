@@ -218,7 +218,7 @@ function group(x, z, n, o = {}) { // people standing together, turned to each ot
   });
 }
 // off the school bus and in by the main door
-const BUS_WALK = [[66.1, 13.2], [66.6, 11.9], [67.9, 10.3], [67.9, 8.6], [66.2, 7.5], [62.2, 7.5], [60, 8.3], [52, 8.25], [40, 7.7], [36.6, 6.2], [36.3, 2], [36.3, -6.4], [37.2, -8.8]];
+const BUS_WALK = [[67.35, 14.2], [67.35, 12.7], [67.9, 10.3], [67.9, 8.6], [66.2, 7.5], [62.2, 7.5], [60, 8.3], [52, 8.25], [40, 7.7], [36.6, 6.2], [36.3, 2], [36.3, -6.4], [37.2, -8.8]];
 function unloadBus() {
   let k = 0;
   for (const p of PEOPLE) if (p.kind === 'bus') { p.state = 'walk'; p.visible = true; p.d = -k * 1.05 - 0.2; p.v = 0; p.lat = 0; k++; }

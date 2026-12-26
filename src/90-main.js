@@ -15,7 +15,7 @@ function optional(name, fn, a, b) {
 // what has to disappear when a part fails half-way
 const SCHOOL_PARTS = {
   people: () => { for (const k in PM) PM[k].visible = false; if (PEOPLE.ballMesh) PEOPLE.ballMesh.visible = false; PEOPLE_ON = false; },
-  traffic: () => { for (const o of [CARM, CARL, BUS]) if (o) o.visible = false; TRAFFIC_ON = false; },
+  traffic: () => { if (CARS.group) CARS.group.visible = false; TRAFFIC_ON = false; },
 };
 
 async function init() {
