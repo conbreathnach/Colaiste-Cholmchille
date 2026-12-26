@@ -591,6 +591,7 @@ function setCut(level) {
   const on = level !== 'all';
   renderer.localClippingEnabled = on;
   CUT.plane.constant = on ? CUT_H[level] : 1000;
+  for (const m of WALL_MATS) { m.side = on ? THREE.DoubleSide : THREE.FrontSide; m.needsUpdate = true; } // dark cut walls
   for (const m of CUT.mats) { const want = on ? [CUT.plane] : null; if (m.clippingPlanes !== want) { m.clippingPlanes = want; m.needsUpdate = true; } }
   document.querySelectorAll('#floorBar [data-floor]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.floor === level)));
   for (const T of roomTags) T.vis = false, T.el.hidden = true;
