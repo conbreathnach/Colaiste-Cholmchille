@@ -6,6 +6,7 @@
 // Measured on the floor plans (metres). wall, board: the teaching wall and the middle of the board on it. desk: middle of the long part, which end
 // the return is on (+1 / -1 along the desk), the teacher's chair. press: middles along the teaching wall. rad: wall and middle of the 2.1 m radiator.
 // idle: no class in it now, so the chairs are pushed in and nobody's things lie about. shaft: boxed boiler flues in the corner
+// fold: sides closed by a movable wall (nothing but paper goes on those)
 // tables: x, z, then the angles of the chairs where they are not the usual four on the diagonals (0 = +x, 90 = +z; the open side is for a wheelchair)
 const CLASS_PLAN = {
   'R.006': { sub: 'gaeilge', wall: 'x0', board: -33.2, desk: [61.345, -30.25, 1, 60.3, -30.75], press: [-36.35, -29.65], rad: ['z1', 63.1],
@@ -20,11 +21,11 @@ const CLASS_PLAN = {
     tables: [[27.77, -47.67], [29.66, -47.67], [27.76, -45.0], [29.66, -45.0], [31.86, -45.0, 90, 180], [27.76, -42.76], [29.65, -42.76], [31.85, -42.76, 90, 180, 270]] },
   'R.107': { sub: 'creideamh', idle: true, shaft: [34.3, 35.15, -49.1, -48.35], wall: 'x0', board: -45.0, desk: [36.435, -47.965, -1, 35.35, -47.3], press: [-47.88, -41.86], rad: ['z0', 37.0],
     tables: [[38.3, -47.69], [38.3, -45.01], [36.2, -43.95], [38.29, -42.77]] },
-  'R.205': { sub: 'triail', wall: 'z0', board: 47.3, desk: [44.59, -35.94, 1, 45.05, -36.97], press: [44.0, 45.55], rad: ['z1', 47.25],
+  'R.205': { sub: 'triail', fold: ['x1'], wall: 'z0', board: 47.3, desk: [44.59, -35.94, 1, 45.05, -36.97], press: [44.0, 45.55], rad: ['z1', 47.25],
     tables: [[47.49, -36.0, 0, 90], [49.69, -36.0, 0, 90, 180], [44.84, -33.82], [47.04, -33.81], [49.69, -33.82], [44.84, -31.88], [47.04, -31.89], [49.68, -31.89]] },
-  'R.206': { sub: 'gno', wall: 'z0', board: 55.1, desk: [52.43, -35.94, 1, 52.93, -36.97], press: [51.8, 53.42], rad: ['z1', 55.1],
+  'R.206': { sub: 'gno', fold: ['x0', 'x1'], wall: 'z0', board: 55.1, desk: [52.43, -35.94, 1, 52.93, -36.97], press: [51.8, 53.42], rad: ['z1', 55.1],
     tables: [[55.34, -35.97, 0, 90], [57.55, -35.97, 0, 90, 180], [52.69, -33.81], [55.34, -33.79], [57.54, -33.79], [52.69, -31.88], [55.33, -31.86], [57.54, -31.86]] },
-  'R.207': { sub: 'bearla', wall: 'z0', board: 63.0, desk: [65.68, -35.885, -1, 65.2, -36.97], press: [64.75, 66.3], rad: ['z1', 62.9],
+  'R.207': { sub: 'bearla', fold: ['x0'], wall: 'z0', board: 63.0, desk: [65.68, -35.885, -1, 65.2, -36.97], press: [64.75, 66.3], rad: ['z1', 62.9],
     tables: [[60.56, -35.96, 0, 90, 180], [62.76, -35.95, 90, 180], [60.55, -33.77], [62.75, -33.76], [65.41, -33.76], [60.55, -31.84], [62.75, -31.83], [65.41, -31.82]] },
   'ER.111': { sub: 'piotagaras', wall: 'x1', board: -41.5, desk: [76.36, -43.71, 1, 77.35, -43.22], press: [-45.15, -38.3], rad: ['z0', 74.75],
     tables: [[73.09, -44.57], [74.99, -44.57], [73.08, -42.34], [74.99, -42.34], [73.07, -39.7], [74.98, -39.7], [73.07, -37.45, 90, 180, 270], [74.97, -37.45, 90, 180, 270]] },
@@ -33,6 +34,19 @@ const CLASS_PLAN = {
   'ER.102': { sub: 'follaine', idle: true, wall: 'z1', board: 80.8, desk: [83.66, -23.28, 1, 83.4, -21.9], press: [84.5, 77.6], rad: ['x1', -23.15],
     tables: [[78.52, -25.13], [80.72, -25.16], [83.37, -25.17], [79.69, -23.0]] },
 };
+// movable walls between the three classrooms of the second floor, closed: nine panels of 850 with edge profiles, a track above and a seal below
+const FOLDS = [['S', 51.05, 51.3, -38.1, -30.45, 'R.205'], ['S', 58.95, 59.15, -38.1, -30.45, 'R.206']], FOLD_N = 9;
+function foldingWalls() {
+  for (const [id, x0, x1, z0, z1, code] of FOLDS) {
+    const L = BLD.levels.find((q) => q.id === id), c = L.ceils.find((q) => q.room === code), P = spart(id, (x0 + x1) / 2, (z0 + z1) / 2), top = c ? c.y : L.y + 3, w = (z1 - z0) / FOLD_N, paint = P.g('p:paint'), col = new THREE.Color('#d6d2c6').toArray();
+    for (const [xw, k] of [[x0, -1], [x1, 1]]) {
+      const box = (g, d, y0, y1, a, b) => g.box(Math.min(xw, xw + k * d), Math.max(xw, xw + k * d), y0, y1, a, b);
+      for (let i = 0; i < FOLD_N; i++) { paint.col = col; box(paint, 0.022, L.y + 0.025, top - 0.05, z0 + i * w + 0.006, z0 + (i + 1) * w - 0.006); }
+      for (let i = 0; i <= FOLD_N; i++) box(P.g('rail'), i % FOLD_N ? 0.0235 : 0.03, L.y + 0.025, top - 0.05, z0 + i * w - (i ? 0.006 : 0), z0 + i * w + (i < FOLD_N ? 0.006 : 0));
+      box(P.g('rail'), 0.035, top - 0.05, top, z0, z1); box(P.g('fascia'), 0.02, L.y, L.y + 0.025, z0, z1);
+    }
+  }
+}
 const JACKET_COLS = ['#2b3a55', '#1f1f23', '#3d4a3a', '#24375a', '#5a1f2b', '#2b3a55'];
 
 HOOK.prefabs.push(() => {
@@ -146,7 +160,8 @@ function furnishClassroom(r) {
     } }
   // ---- displays on the other walls, bins by the door, a plant in a free corner ----
   occ.push(wallBox(r, T.wall, T.board, 1.96, 0.9));
-  const doors = doorPts(r), dS = doorSide(r), walls = [opposite(T.wall), ...['x0', 'x1', 'z0', 'z1'].filter((s) => s !== T.wall && s !== opposite(T.wall))]; let n = 0, hung = false;
+  const fold = T.fold || [], doors = doorPts(r), dS = doorSide(r), walls = [opposite(T.wall), ...['x0', 'x1', 'z0', 'z1'].filter((s) => s !== T.wall && s !== opposite(T.wall))].filter((s) => !fold.includes(s)); let n = 0, hung = false;
+  fold.forEach((s, i) => { claim(r, s, -999, 999); const Q = side(r, s), w = (Q.a1 - Q.a0) / FOLD_N; (fold.length > 1 ? [[4, i], [6, 2 - i]] : [[3, 0], [4, 1], [6, 2]]).forEach(([k, how]) => panelDisplay(r, s, Q.a0 + (k + 0.5) * w, D, how)); });
   for (const s of walls) {
     const back = s === walls[0], free = freeRuns(r, s, { top: 2.0, min: 1.3, margin: 0.15 });
     const used = [];
@@ -163,7 +178,7 @@ function furnishClassroom(r) {
     const spot = [1, -1].map((k) => a + k * (half + 0.24)).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !occ.slice(doors.length).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));
     if (spot !== undefined) { atWall(r, dS, spot, 'lightSwitch', y + 1.1); wallSign(r, dS, spot, y + 1.62, fireNoticeCell(), 0.21, 0.297); }
   }
-  for (const s of ['x0', 'x1', 'z0', 'z1']) for (const [p, q] of freeRuns(r, s, { top: 0.6, min: 1.2, margin: 0.1 }).slice(0, 1)) atWall(r, s, p + (q - p) * (0.2 + R() * 0.6), 'socket2', y + 0.45);
+  for (const s of [T.wall, ...walls]) for (const [p, q] of freeRuns(r, s, { top: 0.6, min: 1.2, margin: 0.1 }).slice(0, 1)) atWall(r, s, p + (q - p) * (0.2 + R() * 0.6), 'socket2', y + 0.45);
   if (D.plant) cornerPlant(roomFrame(r), occ, doors, 0.8);
 }
 
@@ -294,6 +309,13 @@ const DISPLAYS = {
   litriocht: { name: 'Gaeilge', cloth: '#2e6b4f', chairs: '#2f63a8', posters: [15, 14, 0], work: ['fili', 'dialann', 'briathra'], press: '#c9b08a' },
   follaine: { name: 'OSPS', cloth: '#2f7f86', chairs: '#3a8f9a', posters: [11, 10, 8], work: ['pirimid', 'cuig'], plant: true },
 };
+// posters and work stuck on one panel of a movable wall; how: 0 name, poster and two pages, 1 six pages, 2 two posters
+function panelDisplay(r, s, a, D, how) {
+  const pin = (cell, u, y, w, h) => wallSign(r, s, a + u, r.y + y, cell, w, h, 'sign', 0.026), W = D.work;
+  if (how === 0) { pin(bannerCell(D.name), 0, 1.93, 0.5, 0.08); pin(posterCell(D.posters[0]), 0, 1.64, 0.297, 0.42); W.slice(0, 2).forEach((k, i) => pin(workCell(k), i * 0.29 - 0.145, 1.23, 0.21, 0.297)); }
+  else if (how === 1) for (let i = 0; i < 6; i++) pin(workCell(W[(i + (i >> 1)) % W.length]), (i % 2) * 0.29 - 0.145, 1.8 - (i >> 1) * 0.34 + ((i * 7) % 5 - 2) * 0.006, 0.21, 0.297);
+  else D.posters.slice(1, 3).forEach((k, i) => pin(posterCell(k), 0, 1.74 - i * 0.5, 0.297, 0.42));
+}
 // notice board 1200 x 900 with its middle 1.5 m up: a name strip, then posters (A3) and pupils' work (A4); how: 0 poster between work, 1 three posters, 2 work alone
 function displayBoard(r, s, a, D, how = 0) {
   atWall(r, s, a, 'pinboard', r.y + 1.05, D.cloth);
