@@ -37,9 +37,21 @@ Metres above the ground floor level (28.200 m OD). "Before" is release 6.6.
   entrance, smoke vents on the hall, lift housing.
 - The outside walls reach 1.65 m below the ground floor, also under the doors.
 
-## Next: openings one by one, facade after facade
-Every window and door of the new building still comes from a rule (`window_layout`), not from the drawings. All positions, sills,
-heads and divisions are measured; order: road side and plaza, south, courtyard, east.
+## Step 3: openings of the entrance side, one by one
+Sheets 2100 (A-A, G-G) and 2101 (B-B, F-F), widths from the ground floor plan. Everything is a table in `trace/ext_new.py`; `src/52-newbuild.js`
+draws the aluminium system (mullions, transoms, grey panels, doors that stand in the glass). The old window rule no longer applies there (`BLANK`).
+- Hall front: brown cladding sheets behind the white columns (note 2), two glazed door pairs; it was a white wall with grey doors.
+- Corridor end and fire stairs 1: glass from floor to roof with a glazed corner and grey panels at the floor edges (three windows before).
+- Social space: one screen up to its ceiling at 6.27, mullions at the columns, doors standing in the glass (two storeys of windows before).
+- Outside doors of the new building are framed glass leaves 0.16 m behind the wall face (opaque grey before).
+- Nobody walks through a pane any more: glass that starts below 1.75 m stops the walker and the people.
+- Entrance hall R.037, side walls. Widths from the plan: west solid with granite z -14.4 to -12.07, door to -10.04, narrow light to -9.5, then solid;
+  east narrow light -12.85 to -12.25, door to -10.04, narrow light to -9.5, then solid. Heights from the elevations: door 2.33, glass up to 4.20.
+  Both elevations draw frame lines (mullion -8.15, transom 2.36) where the plan has a solid wall: built as a wall with grey panels in that framing.
+
+## Next: south, courtyard, east, second floor
+All positions, sills, heads and divisions are measured.
 
 ## For others
 - rooms: the plan shows folding partitions between the classrooms R.205, R.206 and R.207, parked at x 50.7 to 51.6 and 58.6 to 59.5, z -31.1 to -30.5.
+- grounds: grass lies in front of the west door of the entrance hall (x 45.3 to 47, z -12 to -10); the plan shows paving there.
