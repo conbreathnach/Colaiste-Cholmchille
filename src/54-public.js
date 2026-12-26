@@ -3,7 +3,8 @@
 // hall. What the plans leave out (displays, signs, crockery) is kept modest and clear of every door, route and window.
 // ---------------------------------------------------------------------------
 const PUBLIC_ROOMS = {};                                  // room code -> function that furnishes it
-const UNIT = { oak: '#b88a5a', oakDark: '#7f5a34', white: '#eeeeea', front: '#e7ecee', steel: '#c3c9cc', dark: '#2b2f33', top: '#f1efe9' };
+const WALL_WHITE = '#f4f2ec';                            // as the painted walls
+const UNIT = { oak: '#b88a5a', oakDark: '#7f5a34', white: '#eeeeea', front: '#e7ecee', sage: '#a9bcb4', steel: '#c3c9cc', dark: '#2b2f33', top: '#f1efe9' };
 
 HOOK.prefabs.push(() => {
   // ---- fitted pieces for the runs along a wall ----
@@ -113,10 +114,10 @@ function matWell(x, y, z, sx, sz) { // entrance matting set into the floor in it
 const MENU = [['Anraith glasraí agus arán donn', 'Vegetable soup and brown bread'], ['Curaí sicín agus rís', 'Chicken curry and rice'], ['Pasta le hanlann trátaí', 'Pasta with tomato sauce'],
   ['Sailéid agus ceapairí', 'Salads and sandwiches'], ['Torthaí úra agus iógart', 'Fresh fruit and yoghurt'], ['Bainne agus uisce', 'Milk and water']];
 function menuCell() {
-  return signCell('biachlar', 400, 230, (c, w, h) => {
+  return signCell('biachlar', 470, 240, (c, w, h) => {
     c.fillStyle = '#17324d'; c.fillRect(0, 0, w, h); c.fillStyle = '#e9c46a'; c.fillRect(16, 46, w - 32, 2);
     c.fillStyle = '#ffffff'; c.font = `700 26px ${SANS}`; c.fillText('Biachlár an Lae', 16, 34); c.fillStyle = '#b9cadb'; c.font = `400 14px ${SANS}`; c.textAlign = 'right'; c.fillText("Today's menu", w - 16, 34); c.textAlign = 'left';
-    MENU.forEach(([ga, en], i) => { const y = 70 + i * 25; c.fillStyle = '#ffffff'; c.font = `600 16px ${SANS}`; c.fillText(ga, 16, y); c.fillStyle = '#9fb6cb'; c.font = `400 11px ${SANS}`; c.textAlign = 'right'; c.fillText(en, w - 16, y); c.textAlign = 'left'; });
+    MENU.forEach(([ga, en], i) => { const y = 72 + i * 26; c.fillStyle = '#ffffff'; c.font = `600 16px ${SANS}`; c.fillText(ga, 16, y); c.fillStyle = '#9fb6cb'; c.font = `400 11px ${SANS}`; c.textAlign = 'right'; c.fillText(en, w - 16, y); c.textAlign = 'left'; });
     c.fillStyle = '#e9c46a'; c.font = `500 12px ${SANS}`; c.fillText('Ailléirginí? Fiafraigh den fhoireann.', 16, h - 9);
   });
 }
@@ -134,15 +135,16 @@ PUBLIC_ROOMS['R.037'] = (r) => {
   const y = r.y;
   matWell(40.52, y, -11.15, 1.8, 2.3); matWell(43.8, y, -11.0, 1.8, 1.94);
   // the solid wall between the court doors and the atrium: trophies and keepsakes under the name of the school, facing the visitors from the plaza
-  atWall(r, 'x1', -13.03, 'trophyCab', y); wallSign(r, 'x1', -13.03, y + 2.55, schoolSignCell(), 1.6, 0.57); claim(r, 'x1', -14.0, -12.05);
-  plant(43.82, y, -13.68, 1.1);
+  atWall(r, 'x1', -13.02, 'trophyCab', y); wallSign(r, 'x1', -13.02, y + 2.55, schoolSignCell(), 1.6, 0.57); claim(r, 'x1', -14.0, -12.05);
   put('benchSoft', 44.44, y, -9.2, Math.PI);              // against the glass, looking across the hall
-  // the thick end of the hall wall: defibrillator by the doors, where to go, and the day's screen above them
-  const face = 39.7;
-  put('aed', face, y + 1.0, -13.05, 0); signQuad(safetyCell('aed'), face + 0.012, y + 1.75, -13.05, 0, 0.3, 0.3);
-  put('signPlate', face, y + 1.6, -13.62, 0, UNIT.dark, [1, 0.35, 0.58]);
-  signQuad(wayCell('entrance', [['0', 'Fáiltiú · Oifig', 'Reception · Office'], ['0', 'Bialann · Halla', 'Dining · Hall'], ['1', 'Saotharlanna · Ealaín', 'Labs · Art'], ['2', 'Leabharlann', 'Library']]), face + 0.014, y + 1.6, -13.62, 0, 0.56, 0.33);
-  fb(face + 0.03, y + 2.5, -13.4, 0.06, 0.6, 1.04, 0, '#15181b'); signQuad(screenCell('welcome'), face + 0.061, y + 2.5, -13.4, 0, 0.99, 0.55, 'lit');
+  // on the thick end of the hall wall (0.9 m wide): the day's screen, where to go, and the defibrillator below
+  const face = 39.7, z = -13.3;
+  fb(face + 0.03, y + 2.52, z, 0.06, 0.52, 0.88, 0, '#15181b'); signQuad(screenCell('welcome'), face + 0.061, y + 2.52, z, 0, 0.84, 0.467, 'lit');
+  put('signPlate', face, y + 1.86, z, 0, UNIT.dark, [1, 0.52, 0.86]);
+  signQuad(wayCell('entrance', [['0', 'Fáiltiú · Oifig', 'Reception · Office'], ['0', 'Bialann · Halla', 'Dining · Hall'], ['1', 'Saotharlanna · Ealaín', 'Labs · Art'], ['2', 'Leabharlann', 'Library']]), face + 0.014, y + 1.86, z, 0, 0.84, 0.5);
+  put('aed', face, y + 0.95, z + 0.21, 0); signQuad(safetyCell('aed'), face + 0.012, y + 1.17, z - 0.23, 0, 0.32, 0.32);
+  // the ceiling lies above the old eaves: the wall over the glazed screen goes up to it, and a boxed downstand covers the gutter
+  const c = ceilOf(r); if (c > 4) { fb(42.15, (3.825 + c) / 2, -14.03, 5.2, c - 3.825, 0.06, 0, WALL_WHITE); fb(42.15, (3.92 + c) / 2, -7.0, 5.24, c - 3.92, 0.46, 0, WALL_WHITE); }
 };
 
 // ---- social and dining space: two rows of tables as drawn, wide aisles between them ----------------------------------------------
@@ -155,7 +157,7 @@ PUBLIC_ROOMS['R.001'] = (r) => {
   for (const x of [43.13, 45.68]) for (const z of [-27.42, -23.82, -21.02, -18.28]) dinerAt(r, x, z);
   const h = Math.min(1.6, ceilOf(r) - y - top - 0.7); signQuad(proverbCell(), 39.612, y + (top + ceilOf(r)) / 2, -21.07, 0, h * (960 / 236), h, 'decal');
   atWall(r, 'x0', -14.96, 'bins3', y); atWall(r, 'x1', -28.87, 'bins3', y); // by the way out to the entrance hall, and by the doors to the court
-  atWall(r, 'x0', -28.45, 'fountain', y); wallSign(r, 'x0', -28.45, y + 1.62, safetyCell('water'), 0.16, 0.19);
+  atWall(r, 'x0', -28.36, 'fountain', y); wallSign(r, 'x0', -28.36, y + 1.62, safetyCell('water'), 0.16, 0.19);
   plant(46.72, y, -14.86, 1.4);
   claim(r, 'x0', -28.9, -27.9); claim(r, 'x0', -15.5, -14.4); claim(r, 'x1', -28.9, -26.3);
 };
@@ -169,21 +171,22 @@ PUBLIC_ROOMS['R.001a'] = (r) => { // counter along the wall of the servery, 5.9 
   for (let k = 0; k < 6; k++) { const a = a0 + 0.35 + (k * (a1 - a0 - 0.7)) / 5; runBox(r, s, a - 0.012, a + 0.012, 0.39, 0.592, 0.836, 0.86, UNIT.steel); }
   const on = (n, a, d = 0.21, rot = 0) => { const [x, z] = side(r, s).at(a, d); put(n, x, y + 0.92, z, rot); };
   on('trayStack', -36.78); on('cutlery', -36.2); on('fruitBowl', -35.62); atWall(r, s, -34.75, 'saladCase', y + 0.92, null, 1, 0.02); on('payPoint', -31.5, 0.25);
-  atWall(r, s, -35.45, 'signPlate', y + 1.75, '#17324d', [1.5, 0.94, 1.62]); wallSign(r, s, -35.45, y + 1.75, menuCell(), 1.58, 0.91, 'sign', 0.021);
+  atWall(r, s, -35.45, 'signPlate', y + 1.87, '#17324d', [1.5, 0.89, 1.7]); wallSign(r, s, -35.45, y + 1.87, menuCell(), 1.66, 0.848, 'sign', 0.021);
   const post = [-36.5, -34.9, -33.3, -31.7]; for (const z of post) put('queuePost', 41.46, y, z);                                  // lane of 1.25 m beside the counter
   for (let k = 0; k < 3; k++) fb(41.46, y + 0.905, (post[k] + post[k + 1]) / 2, 0.004, 0.05, 1.54, 0, '#17324d');
-  atWall(r, s, -29.2, 'milkFridge', y); atWall(r, s, -29.2, 'drinksFridge', y); wallSign(r, s, -29.2, y + 1.91, drinksCell(), 0.54, 0.144, 'sign', 0.603);
+  atWall(r, s, -29.07, 'milkFridge', y); atWall(r, s, -29.07, 'drinksFridge', y); wallSign(r, s, -29.07, y + 1.91, drinksCell(), 0.54, 0.144, 'sign', 0.603);
   claim(r, s, a0, -28.9);
 };
 
 // ---- servery kitchen: worktops along two walls and behind the hatch, boiler, two sinks, dishwasher, fridge and freezer as drawn ----
 PUBLIC_ROOMS['R.002'] = (r) => {
   const y = r.y, wt = y + 0.9;
-  baseRun(r, 'x0', -34.4, -29.2, { d: 0.65, gaps: [[-31.0, -30.38]] }); atWall(r, 'x0', -30.69, 'dishwasher', y, null, [1.03, 1, 1.02]);
-  wallRun(r, 'x0', -34.4, -29.55);
+  const front = UNIT.sage;
+  baseRun(r, 'x0', -34.4, -29.2, { d: 0.65, front, gaps: [[-31.0, -30.38]] }); atWall(r, 'x0', -30.69, 'dishwasher', y, null, [1.03, 1, 1.02]);
+  wallRun(r, 'x0', -34.4, -29.55, { front });
   atWall(r, 'x0', -33.5, 'urn', wt, null, 1, 0.06); atWall(r, 'x0', -32.22, 'sinkTwin', wt, null, 1, 0.02); atWall(r, 'x0', -30.2, 'microwave', wt, null, 1, 0.05);
-  baseRun(r, 'z1', 34.9, 35.98, { d: 0.55 }); baseRun(r, 'z1', 37.22, 39.2, { d: 0.55 });
+  baseRun(r, 'z1', 34.9, 35.98, { d: 0.55, front }); baseRun(r, 'z1', 37.22, 39.2, { d: 0.55, front });
   for (const x of [36.3, 36.9]) atWall(r, 'z1', x, 'fridge', y, null, [0.92, 1, 0.98]);
   { const S = side(r, 'z1'), at = (n, a, d) => { const [x, z] = S.at(a, d); put(n, x, wt, z, S.rot); }; at('plates', 37.75, 0.24); at('trayStack', 38.7, 0.26); at('fruitBowl', 35.5, 0.28); }
-  baseRun(r, 'x1', -34.4, -31.2, { d: 0.57, up: false }); atWall(r, 'x1', -32.95, 'hotWell', wt, null, 1, 0.03); atWall(r, 'x1', -34.12, 'plates', wt, null, 1, 0.3);
+  baseRun(r, 'x1', -34.4, -31.2, { d: 0.57, front, up: false }); atWall(r, 'x1', -32.95, 'hotWell', wt, null, 1, 0.03); atWall(r, 'x1', -33.98, 'plates', wt, null, 1, 0.3);
 };
