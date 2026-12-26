@@ -5,11 +5,12 @@
 // ---------------------------------------------------------------------------
 // Measured on the floor plans (metres). wall, board: the teaching wall and the middle of the board on it. desk: middle of the long part, which end
 // the return is on (+1 / -1 along the desk), the teacher's chair. press: middles along the teaching wall. rad: wall and middle of the 2.1 m radiator.
+// idle: no class in it now, so the chairs are pushed in and nobody's things lie about. shaft: boxed boiler flues in the corner
 // tables: x, z, then the angles of the chairs where they are not the usual four on the diagonals (0 = +x, 90 = +z; the open side is for a wheelchair)
 const CLASS_PLAN = {
   'R.006': { sub: 'gaeilge', wall: 'x0', board: -33.2, desk: [61.345, -30.25, 1, 60.3, -30.75], press: [-36.35, -29.65], rad: ['z1', 63.1],
     tables: [[61.32, -35.43, 0, 90, 270], [61.32, -33.24, 0, 270], [63.52, -35.42], [65.42, -35.41], [63.52, -33.23], [65.42, -33.22], [63.51, -30.51], [65.41, -30.51]] },
-  'R.009': { sub: 'fraincis', wall: 'x1', board: -43.3, desk: [52.805, -46.36, 1, 54.2, -46.1], press: [-47.05, -40.2], rad: ['z0', 52.05],
+  'R.009': { sub: 'fraincis', idle: true, wall: 'x1', board: -43.3, desk: [52.805, -46.36, 1, 54.2, -46.1], press: [-47.05, -40.2], rad: ['z0', 52.05],
     tables: [[50.95, -46.07], [50.94, -43.39], [53.04, -42.33], [50.94, -41.18]] },
   'R.113': { sub: 'mata', wall: 'z1', board: 4.1, desk: [1.19, -10.19, -1, 1.65, -9.1], press: [0.53, 7.17], rad: ['x0', -12.05],
     tables: [[1.48, -14.31], [4.15, -14.31], [6.35, -14.31], [1.47, -12.37], [4.13, -12.38], [6.34, -12.38], [4.13, -10.15, 0, 270], [6.33, -10.15, 0, 180, 270]] },
@@ -17,7 +18,7 @@ const CLASS_PLAN = {
     tables: [[4.11, -5.52, 0, 90], [6.31, -5.51, 0, 90, 180], [1.43, -3.27], [4.1, -3.27], [6.3, -3.27], [1.43, -1.39], [4.09, -1.39], [6.3, -1.39]] },
   'R.108': { sub: 'tireolaiocht', wall: 'x1', board: -45.0, desk: [31.825, -47.95, 1, 32.9, -47.45], press: [-48.62, -41.86], rad: ['z0', 29.95],
     tables: [[27.77, -47.67], [29.66, -47.67], [27.76, -45.0], [29.66, -45.0], [31.86, -45.0, 90, 180], [27.76, -42.76], [29.65, -42.76], [31.85, -42.76, 90, 180, 270]] },
-  'R.107': { sub: 'creideamh', wall: 'x0', board: -45.0, desk: [36.435, -47.965, -1, 35.35, -47.3], press: [-47.88, -41.86], rad: ['z0', 37.0],
+  'R.107': { sub: 'creideamh', idle: true, shaft: [34.3, 35.15, -49.1, -48.35], wall: 'x0', board: -45.0, desk: [36.435, -47.965, -1, 35.35, -47.3], press: [-47.88, -41.86], rad: ['z0', 37.0],
     tables: [[38.3, -47.69], [38.3, -45.01], [36.2, -43.95], [38.29, -42.77]] },
   'R.205': { sub: 'triail', wall: 'z0', board: 47.3, desk: [44.59, -35.94, 1, 45.05, -36.97], press: [44.0, 45.55], rad: ['z1', 47.25],
     tables: [[47.49, -36.0, 0, 90], [49.69, -36.0, 0, 90, 180], [44.84, -33.82], [47.04, -33.81], [49.69, -33.82], [44.84, -31.88], [47.04, -31.89], [49.68, -31.89]] },
@@ -29,18 +30,17 @@ const CLASS_PLAN = {
     tables: [[73.09, -44.57], [74.99, -44.57], [73.08, -42.34], [74.99, -42.34], [73.07, -39.7], [74.98, -39.7], [73.07, -37.45, 90, 180, 270], [74.97, -37.45, 90, 180, 270]] },
   'ER.112': { sub: 'litriocht', wall: 'x0', board: -41.5, desk: [80.06, -43.71, -1, 78.85, -43.2], press: [-45.15, -38.4], rad: ['z0', 81.45],
     tables: [[81.64, -44.52], [83.53, -44.52], [81.63, -42.29], [83.53, -42.28], [81.62, -39.65], [83.52, -39.64], [81.62, -37.41, 0, 90, 270], [83.51, -37.4, 0, 90, 270]] },
-  'ER.102': { sub: 'follaine', wall: 'z1', board: 80.8, desk: [83.66, -23.28, 1, 83.4, -21.9], press: [84.5, 77.6], rad: ['x1', -23.15],
+  'ER.102': { sub: 'follaine', idle: true, wall: 'z1', board: 80.8, desk: [83.66, -23.28, 1, 83.4, -21.9], press: [84.5, 77.6], rad: ['x1', -23.15],
     tables: [[78.52, -25.13], [80.72, -25.16], [83.37, -25.17], [79.69, -23.0]] },
 };
 const JACKET_COLS = ['#2b3a55', '#1f1f23', '#3d4a3a', '#24375a', '#5a1f2b', '#2b3a55'];
 
 HOOK.prefabs.push(() => {
-  // school jacket hung over a chair back (chair front is local +x, back rail at x = -0.215, top at 0.87)
-  prefab('jacket', 'small', (P) => {
-    P.box(-0.27, -0.235, 0.5, 0.9, -0.2, 0.2, PC.white);          // back panel hanging down the outside of the rail
-    P.box(-0.235, -0.17, 0.84, 0.9, -0.2, 0.2, PC.white);         // collar over the top rail
-    P.box(-0.2, -0.17, 0.66, 0.86, -0.2, 0.2, PC.white);          // front flap on the inside
-    for (const z of [-0.215, 0.215]) P.box(-0.28, -0.24, 0.42, 0.84, z - 0.03, z + 0.03, PC.white); // sleeves hanging down
+  prefab('jacket', 'small', (P) => { // school jacket hung over a chair back (the chair faces +x, its back rail is at x -0.23 and ends at 0.87)
+    const drape = [[-0.176, 0.6, 0.185], [-0.186, 0.82, 0.19], [-0.236, 0.9, 0.17], [-0.284, 0.82, 0.215], [-0.312, 0.62, 0.2], [-0.318, 0.44, 0.235]];
+    P.loft(drape.map(([x, y, w], i) => { const a = Math.PI * Math.min(1, i / 3.2), u = Math.cos(a) * 0.009, v = Math.sin(a) * 0.009; return [[x + u, y + v, -w], [x - u, y - v, -w], [x - u, y - v, w], [x + u, y + v, w]]; }), PC.white);
+    for (const k of [-1, 1]) P.loft([[-0.255, 0.868, 0.185, 0.03], [-0.29, 0.79, 0.238, 0.042], [-0.31, 0.6, 0.262, 0.04], [-0.3, 0.41, 0.256, 0.03]].map(([x, y, z, h]) => [[x - h * 0.7, y, k * z - h], [x + h * 0.7, y, k * z - h], [x + h * 0.7, y, k * z + h], [x - h * 0.7, y, k * z + h]]), PC.white); // sleeves
+    P.loft([[-0.246, 0.905, 0.1], [-0.262, 0.925, 0.085], [-0.29, 0.865, 0.1]].map(([x, y, w]) => [[x - 0.008, y - 0.004, -w], [x + 0.008, y + 0.004, -w], [x + 0.008, y + 0.004, w], [x - 0.008, y - 0.004, w]]), PC.cream);     // collar
   });
   prefab('rtable', 'prop', (P) => { // round table for four, 1000 across and 730 high: beech top, four tube legs under a ring rail (legs on the axes)
     P.cyl(0, 0, 0.5, 0.706, 0.73, PC.beech, 20);
@@ -97,6 +97,7 @@ function furnishClassroom(r) {
   const y = r.y, R = mulberry32(Math.round(T.board * 100) + r.code.charCodeAt(r.code.length - 1) * 977), D = DISPLAYS[T.sub], S = side(r, T.wall), rot = S.rot;
   const along = ([x, z]) => (S.alongX ? x : z), clock = Math.min(y + 2.5, ceilOf(r) - 0.22), occ = doorZones(r);
   const box = (x, z, h, k = h) => occ.push([x - h, x + h, z - k, z + k]);
+  if (T.shaft && !LEVEL_BY_ID[r.level].windows.some((w) => w.room === r.code && w.dir === 'S' && w.a0 < T.shaft[1] - 0.02)) { const [a0, a1, b0, b1] = T.shaft, h = ceilOf(r) - y; fb((a0 + a1) / 2, y + h / 2, (b0 + b1) / 2, a1 - a0, h, b1 - b0, 0, '#eceff0'); occ.push(T.shaft); }
   // ---- teaching wall: panel on the board line drawn, whiteboards beside it where there is room, clock above, the two presses ----
   const [bx, bz] = S.at(T.board), [fx, fz] = facing(rot), runs = freeRuns(r, S, { top: 2.2, min: 1.2 }), fits = (a, h) => runs.some(([p, q]) => a - h > p - 0.13 && a + h < q + 0.13);
   put('ifpd', bx, y + 0.95, bz, rot);
@@ -106,7 +107,7 @@ function furnishClassroom(r) {
   T.press.forEach((a, i) => {
     const [px, pz] = S.at(a), [qx, qz] = S.at(a, 0.24);
     put('cupboard', px, y, pz, rot, i ? '#e6e2d8' : D.press || '#dcc49c', [0.9, 1, 0.9]); occ.push(wallBox(r, T.wall, a, 0.9, 0.45));
-    if (ceilOf(r) - y > 2.45) { if (i === 0) put('books', qx, y + 2.0, qz, rot + (R() - 0.5) * 0.1); else if (D.top) put(D.top, qx, y + 2.0, qz, R() * 6); }
+    if (ceilOf(r) - y > 2.45) { if (i === 0) put('books', qx, y + 2.0, qz, rot + (R() - 0.5) * 0.1); }
   });
   // ---- teacher's desk and chair where they are drawn; clear of the outside doors as long as the room has them ----
   let [dx, dz, end, ux, uz] = T.desk;
@@ -122,12 +123,14 @@ function furnishClassroom(r) {
   if (D.desk) onDesk(D.desk, 0.22, 0.8, R() * 6);
   { const away = along([dx, dz]) > T.board ? -1 : 1, [x, z] = S.at(T.board + away * 1.25, 0.8); STANDS.push({ x, y, z, h: rot, room: r.code }); }
   // ---- round tables with their chairs, and what a class leaves on and beside them ----
-  const col = D.chairs, seats = [];
+  const col = D.chairs;
   for (const [x, z, ...a] of T.tables) {
     const square = a.length > 0; put('rtable', x, y, z, square ? Math.PI / 4 : 0); box(x, z, 0.52);
     for (const deg of square ? a : [45, 135, 225, 315]) {
-      const t = ((deg + (R() - 0.5) * 8) * Math.PI) / 180, away = 0.745 + R() * 0.05, cx = x + Math.cos(t) * away, cz = z + Math.sin(t) * away, cr = Math.atan2(Math.sin(t), -Math.cos(t)) + (R() - 0.5) * 0.12;
-      chair(cx, y, cz, cr, col, true, r.code); chairJacket(R, cx, y, cz, cr); box(cx, cz, 0.3); seats.push([cx, cz, cr]);
+      const t = ((deg + (R() - 0.5) * 8) * Math.PI) / 180, away = T.idle ? 0.65 : 0.745 + R() * 0.05, cx = x + Math.cos(t) * away, cz = z + Math.sin(t) * away, cr = Math.atan2(Math.sin(t), -Math.cos(t)) + (R() - 0.5) * 0.12;
+      chair(cx, y, cz, cr, col, true, r.code); box(cx, cz, 0.3);
+      if (T.idle) { if (R() < 0.12) { const [px, pz] = lp(x, z, cr, -0.25, 0); put('copies', px, y + 0.73, pz, cr + (R() - 0.5) * 0.3); } continue; }
+      chairJacket(R, cx, y, cz, cr);
       const on = (name, d, q, turn, c) => { const [px, pz] = lp(x, z, cr, -d, q); put(name, px, y + 0.73, pz, cr + turn, c); };
       if (R() < 0.78) on('copies', 0.25, -0.04 + R() * 0.03, (R() - 0.5) * 0.25, null);
       if (R() < 0.45) on('pencilCase', 0.09, 0.09 + R() * 0.05, 1.2 + R() * 0.8, ['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21', '#8e44ad'][Math.floor(R() * 5)]);
@@ -142,10 +145,13 @@ function furnishClassroom(r) {
       atWall(r, s, run[1], 'radiator', y, null, [1, Math.min(1, (sill - 0.04) / 0.77), run[2]]); occ.push(wallBox(r, s, run[1], run[2], 0.14));
     } }
   // ---- displays on the other walls, bins by the door, a plant in a free corner ----
-  const doors = doorPts(r), dS = doorSide(r), walls = [opposite(T.wall), ...['x0', 'x1', 'z0', 'z1'].filter((s) => s !== T.wall && s !== opposite(T.wall))]; let n = 0;
+  occ.push(wallBox(r, T.wall, T.board, 1.96, 0.9));
+  const doors = doorPts(r), dS = doorSide(r), walls = [opposite(T.wall), ...['x0', 'x1', 'z0', 'z1'].filter((s) => s !== T.wall && s !== opposite(T.wall))]; let n = 0, hung = false;
   for (const s of walls) {
     const back = s === walls[0], free = freeRuns(r, s, { top: 2.0, min: 1.3, margin: 0.15 });
-    for (const a of slots(free, 1.25, back ? 0.25 : 1.4, back ? 2 : 1)) if (n < 3) displayBoard(r, s, a, D, n++);
+    const used = [];
+    for (const a of slots(free, 1.25, back ? 0.25 : 1.4, back ? 2 : 1)) if (n < 3) { displayBoard(r, s, a, D, n++); used.push(a); }
+    if (D.map && !hung) for (const [p, q] of freeRuns(r, s, { top: 2.1, min: 0.7, margin: 0.1 })) for (let a = p + 0.32; a <= q - 0.32 && !hung; a += 0.1) if (used.every((u) => Math.abs(u - a) > 0.98)) { wallSign(r, s, a, y + 1.56, mapCell(D.map), 0.594, 0.841, 'sign', 0.006); hung = true; }
   }
   if (doors.length) {
     const Q = side(r, dS), a = Q.alongX ? doors[0][0] : doors[0][1];
@@ -154,7 +160,7 @@ function furnishClassroom(r) {
     else for (const s of [dS, ...walls]) { const W = side(r, s), b = fitAlong(r, s, 0.66, 0.32, occ, W.alongX ? doors[0][0] : doors[0][1], 0.5); if (b === null) continue; for (const k of [-1, 1]) atWall(r, s, b + k * 0.17, 'wasteBin', y, k > 0 ? '#2e7d32' : null, 1, 0.17); occ.push(wallBox(r, s, b, 0.66, 0.34)); break; }
     // light switch on the handle side at 1.1 m, the fire notice above it
     const lv = LEVEL_BY_ID[r.level].doors.find((d) => d.rooms && d.rooms.includes(r.code) && !d.ext), half = lv ? lv.w / 2 : 0.5;
-    const spot = [1, -1].map((k) => a + k * (half + 0.24)).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !occ.slice(1).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));
+    const spot = [1, -1].map((k) => a + k * (half + 0.24)).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !occ.slice(doors.length).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));
     if (spot !== undefined) { atWall(r, dS, spot, 'lightSwitch', y + 1.1); wallSign(r, dS, spot, y + 1.62, fireNoticeCell(), 0.21, 0.297); }
   }
   for (const s of ['x0', 'x1', 'z0', 'z1']) for (const [p, q] of freeRuns(r, s, { top: 0.6, min: 1.2, margin: 0.1 }).slice(0, 1)) atWall(r, s, p + (q - p) * (0.2 + R() * 0.6), 'socket2', y + 0.45);
@@ -253,6 +259,20 @@ function workCell(k) {
   const [title, draw] = WORK[k];
   return signCell('work|' + k, 84, 119, (c, w, h) => { c.fillStyle = '#fdfdfb'; c.fillRect(0, 0, w, h); c.strokeStyle = '#d3d8dc'; c.lineWidth = 1; c.strokeRect(0.5, 0.5, w - 1, h - 1); ink(c, title, 6, 16, 11.5, '#1f2d3a', 700, w - 12); draw(c, w, h); });
 }
+// wall maps of Ireland, A1: the Gaeltacht areas, the provinces and cities, rivers and mountains
+const mapText = (c, at, t, lon, lat, al, px, col = '#1f2d3a', wt = 600) => ink(c, t, ...at(lon, lat), px, col, wt, 90, al);
+const MAPS = {
+  gaeltacht: ['Na Gaeltachtaí', '#2e6b4f', (c, at) => [['Dún na nGall', -8.35, 54.95, 7], ['Maigh Eo', -9.75, 54.15, 5], ['Gaillimh', -9.5, 53.32, 7], ['Ciarraí', -10.2, 52.12, 5], ['Corcaigh', -9.15, 51.93, 4], ['Port Láirge', -7.6, 52.07, 3], ['An Mhí', -6.8, 53.66, 3]].forEach(([t, lon, lat, r]) => { const [x, y] = at(lon, lat); inkDot(c, x, y, r, '#2e6b4f'); ink(c, t, x + r + 2, y + 3, 8.5, '#1f2d3a', 700, 60); })],
+  cuigi: ['Cúigí agus cathracha', '#8a2c3b', (c, at) => {
+    for (const [t, lon, lat] of [['Ulaidh', -7.4, 54.36], ['Connacht', -8.85, 53.8], ['Laighin', -7.05, 52.86], ['Mumhain', -8.85, 52.2]]) mapText(c, at, t, lon, lat, 'center', 12, '#8a2c3b', 700);
+    for (const [t, lon, lat, u, v, al] of [['Béal Feirste', -5.93, 54.6, -6.05, 54.66, 'right'], ['Doire', -7.32, 55, -7.2, 54.95, 'left'], ['Gaillimh', -9.05, 53.27, -9.15, 53.31, 'right'], ['Baile Átha Cliath', -6.26, 53.35, -6.38, 53.33, 'right'], ['Luimneach', -8.63, 52.66, -8.5, 52.6, 'left'], ['Port Láirge', -7.11, 52.26, -7.1, 51.95, 'left'], ['Corcaigh', -8.47, 51.9, -8.4, 51.72, 'left']]) { inkDot(c, ...at(lon, lat), 2.2, '#1f2d3a'); mapText(c, at, t, u, v, al, 8.5); } }],
+  aibhneacha: ['Aibhneacha agus sléibhte', '#1f4e8c', (c, at) => {
+    for (const P of [[-7.92, 54.23, -8.05, 53.95, -7.97, 53.5, -7.95, 53.25, -8.3, 52.92, -8.63, 52.66, -9.5, 52.6], [-6.95, 53.35, -6.68, 53.65, -6.25, 53.72], [-9.25, 51.93, -8.47, 51.9, -8.25, 51.85], [-6.2, 54.2, -6.42, 54.6, -6.65, 55.15]]) { const Q = []; for (let i = 0; i < P.length; i += 2) Q.push(at(P[i], P[i + 1])); inkPath(c, Q, '#2f78c4', 2); }
+    inkDot(c, ...at(-6.42, 54.6), 4, '#2f78c4');
+    for (const [t, m, lon, lat, u, v, al] of [['Corrán Tuathail', '1,038 m', -9.74, 52, -9.55, 52.3, 'left'], ['Log na Coille', '925 m', -6.46, 52.97, -6.65, 52.92, 'right'], ['An tEargail', '751 m', -8.11, 55.03, -8.35, 55.05, 'right']]) { const [x, y] = at(lon, lat); inkPath(c, [[x - 4.5, y + 4], [x, y - 5], [x + 4.5, y + 4]], null, 0, '#7a5a3a', true); mapText(c, at, t, u, v, al, 8.5); mapText(c, at, m, u, v - 0.2, al, 8); }
+    for (const [t, u, v, al] of [['An tSionainn', -8.2, 53.42, 'right'], ['An Bhóinn', -6.3, 53.82, 'right'], ['An Laoi', -8.35, 51.66, 'left'], ['Loch nEathach', -6.65, 54.6, 'right']]) mapText(c, at, t, u, v, al, 8.5, '#1f4e8c', 700); }],
+};
+const mapCell = (k) => signCell('map|' + k, 150, 212, (c, w, h) => { const [t, col, draw] = MAPS[k]; c.fillStyle = '#dcebf3'; c.fillRect(0, 0, w, h); c.fillStyle = col; c.fillRect(0, 0, w, 23); ink(c, t, w / 2, 16.5, 13, '#fff', 700, w - 10, 'center'); draw(c, eireMap(c, 15, 28, 178, '#dbe6c6')); });
 const bannerCell = (t) => signCell('banner|' + t, 156, 25, (c, w, h) => { c.fillStyle = '#f6f3ea'; c.fillRect(0, 0, w, h); ink(c, t, w / 2, 18.5, 17, '#17324d', 700, w - 10, 'center'); });
 const fireNoticeCell = () => signCell('fireNotice', 116, 164, (c, w, h) => { // what to do in a fire, by every classroom door
   c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#b3261e'; c.fillRect(0, 0, w, 30); ink(c, 'I gcás dóiteáin', w / 2, 20, 14, '#fff', 700, w - 10, 'center');
@@ -261,11 +281,11 @@ const fireNoticeCell = () => signCell('fireNotice', 116, 164, (c, w, h) => { // 
 });
 // what each room teaches: name over the boards, colour of the cloth, of the chairs and of the first press, posters (57-signage.js), pupils' work, a thing on the desk and on a press
 const DISPLAYS = {
-  gaeilge: { name: 'Gaeilge', cloth: '#2e6b4f', chairs: '#2f63a8', posters: [0, 14, 15], work: ['ceantar', 'briathra', 'seanfhocail'], plant: true },
+  gaeilge: { name: 'Gaeilge', cloth: '#2e6b4f', chairs: '#2f63a8', posters: [0, 14, 15], work: ['ceantar', 'briathra', 'seanfhocail'], map: 'gaeltacht', plant: true },
   fraincis: { name: 'Fraincis', cloth: '#2c5e8a', chairs: '#2e8b57', posters: [6, 10, 11], work: ['famille', 'nombres'], press: '#c9d3d8' },
   mata: { name: 'Matamaitic', cloth: '#2c5e8a', chairs: '#3a8f9a', posters: [1, 12, 13], work: ['ciorcal', 'taisteal'], plant: true },
-  stair: { name: 'Stair', cloth: '#8a2c3b', chairs: '#2f63a8', posters: [3, 13, 10], work: ['liamh', 'daonra'], press: '#c9b08a' },
-  tireolaiocht: { name: 'Tíreolaíocht', cloth: '#2e6b4f', chairs: '#c0392b', posters: [4, 9, 12], work: ['carraig', 'aeraid'], desk: 'globe', top: 'globe' },
+  stair: { name: 'Stair', cloth: '#8a2c3b', chairs: '#2f63a8', posters: [3, 13, 10], work: ['liamh', 'daonra'], map: 'cuigi', press: '#c9b08a' },
+  tireolaiocht: { name: 'Tíreolaíocht', cloth: '#2e6b4f', chairs: '#c0392b', posters: [4, 9, 12], work: ['carraig', 'aeraid'], map: 'aibhneacha', desk: 'globe' },
   creideamh: { name: 'Creideamh', cloth: '#6a5a8c', chairs: '#7b5ea7', posters: [10, 11, 13], work: ['colmcille', 'feilte'], plant: true },
   triail: { name: 'Gaeilge', cloth: '#a0522d', chairs: '#2e8b57', posters: [15, 0, 14], work: ['carachtair', 'seanfhocail'], press: '#c9d3d8' },
   gno: { name: 'Gnó', cloth: '#2c5e8a', chairs: '#2f63a8', posters: [18, 12, 13], work: ['swot', 'brabus'], plant: true },
@@ -281,5 +301,5 @@ function displayBoard(r, s, a, D, how = 0) {
   pin(bannerCell(D.name), 0, 1.885, 0.5, 0.08);
   if (how % 3 === 1) { D.posters.forEach((k, i) => pin(posterCell(k), (i - 1) * 0.38, 1.6 - (i % 2) * 0.04, 0.297, 0.42)); W.forEach((k, i) => pin(workCell(k), (i - (W.length - 1) / 2) * 0.4, 1.21, 0.21, 0.27)); return; }
   if (how % 3 === 0) pin(posterCell(D.posters[0]), 0, 1.5, 0.297, 0.42);
-  for (let i = 0; i < 8; i++) { const u = [-0.47, -0.25, 0.25, 0.47][i % 4] * (how % 3 ? 1 : 1.02), row = i < 4 ? 1.65 : 1.29; if (how % 3 === 0 || i !== 5) pin(workCell(W[(i * 2 + Math.floor(i / 4)) % W.length]), u, row + ((i * 7) % 5 - 2) * 0.008, 0.2, 0.283); }
+  for (let i = 0; i < 8; i++) { const u = [-0.485, -0.263, 0.263, 0.485][i % 4], row = i < 4 ? 1.65 : 1.29; if (how % 3 === 0 || i !== 5) pin(workCell(W[(i + Math.floor(i / 4)) % W.length]), u, row + ((i * 7) % 5 - 2) * 0.008, 0.2, 0.283); }
 }
