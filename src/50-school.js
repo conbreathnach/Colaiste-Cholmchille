@@ -223,6 +223,7 @@ function buildPanels() {
 const DOOR_IM = { leaf: null, glass: null, handle: null };
 // movable wall between the hall and the atrium, parked: stacked panels in their two bays, boxed-in track above, floor strip on the closing line
 function buildMovableWalls() {
+  foldingWalls();
   for (const L of BLD.levels) {
     const st = (L.inner || []).filter((q) => q[5] === 'panels'); if (!st.length) continue;
     const P = spart(L.id, st[0][0], st[0][2]), col = new THREE.Color('#d6d2c6').toArray(), top = st[0][4], n = 5;
