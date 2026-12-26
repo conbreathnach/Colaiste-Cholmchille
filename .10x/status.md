@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 6.7 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn. each release goes to `main` only after every check has passed.
+**Live:** Version 6.9 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn; 6.8 real cars, south side and special-needs wing as drawn, outer walls and second floor on their plan lines. each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
@@ -16,13 +16,15 @@ The owner's newest wish (22 December, evening): focus on the school, compare it 
 | Strand (worktree in the scratchpad, wt/...) | State |
 |---|---|
 | rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
-| facades (wt/extnew): outer walls and second floor on their plan lines done; now roof and eaves heights from the sections | running |
-| grounds (wt/cmpsite): south side of the school | finishing |
-| levels (wt/levels, new): real ground levels of the whole site, then the courtyard as drawn (brief: prompts/levels.md) | next |
-| senwing (wt/shell): special-needs wing, then the 1955 floor at 28.96 m (y 0.76 instead of 0.60) | running |
+| south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
+| facades (wt/extnew): roof and eaves heights from the sections, then facade by facade | running |
+| levels (wt/levels): real ground levels of the whole site, entrance wall and rail, then the courtyard as drawn | running |
+| senwing (wt/shell): the 1955 floor at 28.96 m, then the 1955 inner walls and doors as drawn, then the wing's upper floor and windows | running |
 | sizes (wt/scale): ceiling and door heights | running |
-| vehicles (wt/actors): cars, van, coach | running |
-| finishes, classrooms, public rooms, special rooms, care rooms, small objects (props2) | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
+| intclass (wt/intclass): classrooms, corridors, stairs against the plans, floor by floor | running |
+| intpublic (wt/intpublic): entrance hall, atrium, dining, sports hall, library; reception and staff rooms after the 1955 walls | running |
+| finishes, special rooms, care rooms, small objects (props2) | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
+| garden and play area, fences, stream (measured in docs/log/grounds.md, "For others") | next, after the levels |
 | nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |
 | second swarm: independent checks | after the merges |
 

@@ -8,7 +8,7 @@ DBG = sys.argv[3] if len(sys.argv) > 3 else None
 
 def load(name):
     s = importlib.util.spec_from_file_location(name, f'{HERE}/{name}.py'); m = importlib.util.module_from_spec(s); s.loader.exec_module(m); return m
-G = load('gf'); U = load('upper'); O = load('ext_old')   # ext_old: outside openings and roof levels of the kept buildings
+G = load('gf'); U = load('upper'); O = load('ext_old'); N = load('ext_new')   # outside openings and roof levels of the kept buildings; high glass and clear heights of the new one
 
 R = 0.05
 X0, X1, Z0, Z1 = -3.0, 90.0, -52.0, 9.0
@@ -30,7 +30,7 @@ LEVELS = [
     dict(id='F', y=3.825, foot=U.F_FOOT, circ=[], spaces=U.F_SPACES, scirc=[], doors=U.F_DOORS),
     dict(id='S', y=7.65, foot=U.S_FOOT, circ=[], spaces=U.S_SPACES, scirc=[], doors=U.S_DOORS),
 ]
-ROOF_TYPES = ['none', 'flat', 'mono_east', 'mono_south', 'hall', 'butterfly', 'sen', 'old55', 'edge']     # edge: a flat roof with a low trim, no parapet
+ROOF_TYPES = ['none', 'flat', 'mono_east', 'mono_south', 'hall', 'butterfly', 'sen', 'old55', 'edge', 'band']     # edge: a flat roof with a low trim, no parapet; band: its edge is drawn by 52-newroofs.js
 NOFLOOR = {'void', 'stair', 'lift', 'ramp'}
 FIRST_STAIR_TYPES = {'stair'}
 INNER = dict(G=getattr(G, 'INNER', []), E=getattr(U, 'E_INNER', []), F=getattr(U, 'F_INNER', []))
@@ -223,13 +223,7 @@ def window_layout(L, spc, length, style, ext_dir, line_info):
             return [(0.35, length - 0.35, 0.8, 2.95, 'group')] if length > 1.6 else []
     # new build ('render' / 'metal')
     if t in ('plant', 'lift', 'void_') : return []
-    if t == 'void':
-        # hall clerestory or atrium curtain wall
-        if spc['code'] == 'V.HALL':
-            return [(0.5, length - 0.5, 3.78, 5.55, 'clerestory')] if length > 1.5 else []
-        return [(0.15, length - 0.15, 0.0, 3.55, 'curtain')]
-    if t == 'atrium':
-        return [(0.15, length - 0.15, 0.0, 3.825 - 0.05, 'curtain')]
+    if t in ('void', 'atrium'): return []          # hall clerestory and glass of the atrium: ext_new.py
     if t == 'lobby':
         return [(0.15, length - 0.15, 0.0, 4.0, 'curtain')] if length > 1.0 else []
     if t == 'hall':
@@ -237,7 +231,7 @@ def window_layout(L, spc, length, style, ext_dir, line_info):
     if t == 'stair':
         if length < 1.4: return []
         if spc['code'] in ('R.020', 'R.015'):          # glazed stair tower beside the east wing (north elevation)
-            return [(0.15, length - 0.15, 0.02 if L['id'] != 'G' else 0.0, (3.805 if L['id'] == 'G' else 3.4), 'curtain')]
+            return [(0.15, length - 0.15, 0.02 if L['id'] != 'G' else 0.0, (3.805 if L['id'] == 'G' else 3.27), 'curtain')]
         w = min(1.5, length - 0.8)
         top = L.get('stairHead', {}).get(spc['code'], 3.4)
         return [(length / 2 - w / 2, length / 2 + w / 2, 0.5 if L['id'] == 'G' else 0.02, top, 'slot')]
@@ -298,6 +292,7 @@ for L in LEVELS:
     wins = []; panels = []
     solidwall = wall & (doorid < 0)
     O.windows(L, wall, doorid, winid, wins, panels, (X0, Z0, R))
+    N.windows(L, wall, doorid, winid, wins, (X0, Z0, R))
     for dname, (di, dj) in DIRS.items():
         nb_foot = shift(foot, di, dj, False)
         face = solidwall & ~nb_foot & ~L['circm']
@@ -400,6 +395,7 @@ for L in LEVELS:
 # signature id per cell: 0 none; else index into SIG list of tuple of (y0,y1)
 # where a wall of the level below rises to this floor, this level's walls start at the floor
 # (no overlapping band of coplanar faces at the floor line)
+GROUND = -1.65        # foot of the ground floor walls: at least 0.4 m below the lowest paving
 for L in LEVELS:
     base = np.zeros((NZ, NX), bool)
     for M in LEVELS:
@@ -407,7 +403,7 @@ for L in LEVELS:
             base |= M['wall'] & (np.abs(M['topEff'] - L['y']) < 0.01)
     L['onWall'] = base
 for L in LEVELS:
-    yb = -1.45 if L['id'] == 'G' else L['y'] - 0.32
+    yb = GROUND if L['id'] == 'G' else L['y'] - 0.32
     wall, doorid, winid, topE = L['wall'], L['doorid'], L['winid'], L['topEff']
     ybmap = np.where(L['onWall'], L['y'], yb).astype(np.float32)
     L['ybmap'] = ybmap
@@ -428,6 +424,8 @@ for L in LEVELS:
             hd = L['doorsOut'][d].get('top', L['doorsOut'][d]['head'])
             t = ((round(hd, 3), tp),) if hd < tp - 0.05 else ()
             if w >= 0: W = L['winsOut'][w]; t = tuple(q for q in ((round(hd, 3), W['sill']), (W['head'], tp)) if q[1] > q[0] + 0.02)   # a window high above a door
+            D = L['doorsOut'][d]
+            if L['id'] == 'G' and D['ext'] and D['base'] < 0.3: t = ((yb, round(D['base'] - 0.3, 3)),) + t     # the wall carries on under the threshold
         elif w >= 0:
             W = L['winsOut'][w]
             parts = []
@@ -437,7 +435,7 @@ for L in LEVELS:
         else:
             t = ((yb, tp),) if tp > yb + 0.01 else ()
         sigmap[j, i] = sid(t)
-    L['sigmap'] = sigmap; L['SIG'] = SIG; L['yb'] = -1.45 if L['id'] == 'G' else L['y'] - 0.32; L['curved'] = curved
+    L['sigmap'] = sigmap; L['SIG'] = SIG; L['yb'] = GROUND if L['id'] == 'G' else L['y'] - 0.32; L['curved'] = curved
 
 # ---------------------------------------------------------------- faces
 INT_TYPES = sorted({s['type'] for L in LEVELS for s in L['sp']})
@@ -634,20 +632,21 @@ for L in LEVELS:
         if L['cover'][j, i] > 50 and ROOF_TYPES[L['roof'][j, i]] in O.CEIL: cy = O.CEIL[ROOF_TYPES[L['roof'][j, i]]]
         if s['type'] == 'stair':
             cy = float(L['topEff'][j, i]) - 0.35
+        cy = N.CEIL.get(s['code'], cy)      # printed clear heights
         ceils.append(dict(room=s['code'], type=s['type'], y=round(cy, 3), rect=s.get('rect'), circle=s.get('circle')))
     L['floors'] = floors; L['ceils'] = ceils
     # top cells: foot not covered by a higher level's foot
     covered = L['cover'] < L['top'] + 0.3      # not where the level above only juts out over a lower roof
     topcells = L['foot'] & ~covered
     roofs = []; parapets = []
-    flat = topcells & np.isin(L['roof'], [ROOF_TYPES.index('flat'), ROOF_TYPES.index('edge')]) & ~L['circm']      # the round end is drawn whole (curved)
+    flat = topcells & np.isin(L['roof'], [ROOF_TYPES.index(t) for t in ('flat', 'edge', 'band')]) & ~L['circm']      # the round end is drawn whole (curved)
     level = np.zeros((NZ, NX), np.float32)      # flat roofs of the other levels: where one carries on at the same height there is no parapet
     for M in LEVELS:
-        if M is not L: level = np.maximum(level, np.where(M['foot'] & (M['cover'] > 50) & np.isin(M['roof'], [ROOF_TYPES.index('flat'), ROOF_TYPES.index('edge')]), M['topEff'], 0))
+        if M is not L: level = np.maximum(level, np.where(M['foot'] & (M['cover'] > 50) & np.isin(M['roof'], [ROOF_TYPES.index(t) for t in ('flat', 'edge', 'band')]), M['topEff'], 0))
     for tp in np.unique(np.round(L['topEff'][flat], 3)):
         m = flat & (np.abs(L['topEff'] - tp) < 0.002)
         for r in greedy(m): roofs.append([round(float(tp), 3)] + r2m(r))
-    for rt in ['flat', 'butterfly', 'hall', 'edge']:
+    for rt in ['flat', 'edge']:
       rmask = topcells & (L['roof'] == ROOF_TYPES.index(rt)) & ~L['circm']
       for tp in np.unique(np.round(L['topEff'][rmask], 3)):
         m = rmask & (np.abs(L['topEff'] - tp) < 0.002)
@@ -675,7 +674,7 @@ for L in LEVELS:
                     parapets.append([dname, line, round(base + start * R, 3), round(base + (prev + 1) * R, 3), round(float(tp), 3), rt, drop])
                     if v is not None: start = prev = v
     special = {}
-    for rt in ROOF_TYPES[2:-1]:
+    for rt in ROOF_TYPES[2:-2]:
         m = topcells & (L['roof'] == ROOF_TYPES.index(rt))
         if m.any():
             jj, ii = np.nonzero(m)

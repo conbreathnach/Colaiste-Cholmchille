@@ -138,7 +138,7 @@ function buildLowWalls() {
 
 // ---------------------------------------------------------------- windows
 const LEAF_RGB = new THREE.Color('#c09468').toArray(); // timber door leaves
-const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 1.6, screen: 1.2, slot: 99, high: 99, old: 0.8, sen: 1.3, std: 0.9 };
+const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 2.4, screen: 1.2, slot: 99, high: 99, old: 0.8, sen: 1.3, std: 0.9 };
 function buildWindows() {
   for (const L of BLD.levels) {
     for (const W of L.windows) {
@@ -394,6 +394,7 @@ function buildFloorsCeilings() {
 }
 // light fittings: 600 x 600 panels that fill a tile of the grid, 1200 x 300 panels in slatted and plaster ceilings
 function addLights(c, x0, x1, z0, z1, tiled = false) {
+  if (c.type === 'hall') return; // lamps on rods: furnishHall
   const w = x1 - x0, d = z1 - z0, y = c.y - 0.012;
   if (tiled) {
     const gx = gridLine(x0, x1), gz = gridLine(z0, z1), put = (x, z) => LIGHTS.push([onTile(x, gx), y, onTile(z, gz), 0.57, 0.57]);
@@ -702,10 +703,10 @@ function facadeStyle(lv, x, z) {
 // height of a mono-pitch roof's surface over a point, if one covers it
 function monoAt(x, z) {
   for (const L of BLD.levels) for (const [rt, bb] of Object.entries(L.special)) {
-    const [x0, x1, z0, z1, top] = bb;
+    const [x0, x1, z0, z1] = bb, top = bb[4] + 0.05;
     if (!(x > x0 && x < x1 && z > z0 && z < z1)) continue;
-    if (rt === 'mono_south') return top + (9.5 - top) * (z - z0) / (z1 - z0);
-    if (rt === 'mono_east') return top + (11.0 - top) * (x - x0) / (x1 - x0);
+    if (rt === 'mono_south') return top + (WING[rt].hi - top) * (z - z0) / (z1 - z0);
+    if (rt === 'mono_east') return top + (WING[rt].hi - top) * (x - x0) / (x1 - x0);
   }
   return null;
 }
@@ -724,11 +725,10 @@ function buildRoofs() {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
-      const h = rt === 'butterfly' ? 0.7 : rt === 'hall' ? 0.18 : rt === 'edge' ? 0.05 : 0.42;
-      const t = rt === 'butterfly' ? 0.35 : 0.32;
+      const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard)
       const inward = dir === 'N' || dir === 'W' ? -1 : 1;
       // same finish as the wall below it, starting where that wall stops (no overlapping band)
-      const key = rt === 'butterfly' ? 'x:metal' : 'x:' + facadeStyle(L.id, ns ? (pa0 + pa1) / 2 : line + inward * 0.1, ns ? line + inward * 0.1 : (pa0 + pa1) / 2);
+      const key = 'x:' + facadeStyle(L.id, ns ? (pa0 + pa1) / 2 : line + inward * 0.1, ns ? line + inward * 0.1 : (pa0 + pa1) / 2);
       // where the edge has no wall under it (a room opens onto a lower-roofed one) the upstand comes down to that roof
       if (drop !== undefined && drop < tp - 0.01) {
         const q = (a, y) => (ns ? V3(a, y, line) : V3(line, y, a)), m = (pa0 + pa1) / 2;
@@ -743,12 +743,12 @@ function buildRoofs() {
         } }
       for (const [a0, a1] of pieces) {
         if (ns) {
-          const zA = line, zB = line + inward * t;
-          P.g(key).box(a0, a1, tp - 0.002, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false });
+          const zA = line - inward * 0.002, zB = line + inward * t;     // laps 5 cm over the wall, 2 mm proud: no seam at the joint
+          P.g(key).box(a0, a1, tp - 0.05, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false, bottom: false });
           P.g('fascia').box(a0 - 0.02, a1 + 0.02, tp + h, tp + h + 0.05, Math.min(zA, zB) - 0.03, Math.max(zA, zB) + 0.03);
         } else {
-          const xA = line, xB = line + inward * t;
-          P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.002, tp + h, a0, a1, undefined, { top: false });
+          const xA = line - inward * 0.002, xB = line + inward * t;
+          P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.05, tp + h, a0, a1, undefined, { top: false, bottom: false });
           P.g('fascia').box(Math.min(xA, xB) - 0.03, Math.max(xA, xB) + 0.03, tp + h, tp + h + 0.05, a0 - 0.02, a1 + 0.02);
         }
       }
@@ -756,15 +756,6 @@ function buildRoofs() {
     for (const [rt, bb] of Object.entries(L.special)) buildSpecialRoof(L, rt, bb);
   }
   buildRoofExtras();
-}
-// Eaves overhang for each side [-x, +x, -z, +z] of a roof: none on a side where a block rises past the roof edge
-// (the eaves would otherwise run into that block's rooms)
-function eavesOver(x0, x1, z0, z1, yAt, o) {
-  const tall = (x, z) => BLD.levels.some((M) => M.y < yAt(x, z) && M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > yAt(x, z) - 0.35));
-  const n = 16, along = (a, b) => Array.from({ length: n + 1 }, (_, k) => a + (b - a) * (0.02 + 0.96 * k / n));
-  const side = (pts) => (pts.some(([x, z]) => tall(x, z)) ? 0 : o);
-  return [side(along(z0, z1).map((z) => [x0 - 0.25, z])), side(along(z0, z1).map((z) => [x1 + 0.25, z])),
-    side(along(x0, x1).map((x) => [x, z0 - 0.25])), side(along(x0, x1).map((x) => [x, z1 + 0.25]))];
 }
 // Eaves boards and rainwater goods for a set of pitched roof pieces that meet one another: white uPVC fascia and
 // soffit, anthracite gutters along each eaves that is left exposed (not under a neighbouring piece, not run into a
@@ -871,41 +862,18 @@ function eavesKit(P, roofs, extra) {
   });
 }
 function buildSpecialRoof(L, rt, bb) {
-  const [x0, x1, z0, z1, top] = bb;
+  const [x0, x1, z0, z1] = bb, top = bb[4] + (WING[rt] ? 0.05 : 0);     // a mono-pitch roof's surface lies 5 cm over its low wall
   const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2, 'Roof');
-  if (rt === 'mono_east') {
-    const o = eavesOver(x0, x1, z0, z1, (x) => top + (11.0 - top) * (x - x0) / (x1 - x0), 0.45), k = (11.0 - top) / (x1 - x0);
-    monoInfill(L, P, x0, x1, z0, z1, roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, 11.0, '-x', o, 0.3, roofExposed), top, 0.3);
-    if (o[0] > 0) eavesKit(P, [], [{ ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true }]);
-    // clerestory over the corridor roof, lighting the east wing from the west
-    const w = { P: V3(x1, 0, z1 - 4.0), U: V3(0, 0, -1), N: V3(1, 0, 0), len: z1 - z0 - 8.5 };
-    ribbon(P, w, 0, w.len, 8.25, 10.45, 1.6);
-  } else if (rt === 'mono_south') {
-    const k = (9.5 - top) / (z1 - z0), yAt = (x, z) => top + k * (z - z0);
-    for (const [a0, a1, b0, b1, , t] of L.foot) { // piece by piece: south of the staircases beside it the wing is a little wider
-      if (t !== rt) continue;
-      const o = eavesOver(a0, a1, b0, b1, yAt, 0.45); o[0] = Math.min(o[0], 0.1); o[1] = Math.min(o[1], 0.1);
-      if (b0 > z0 + 0.01) o[2] = 0; if (b1 < z1 - 0.01) o[3] = 0.03;     // the pieces lap at their joint
-      monoInfill(L, P, a0, a1, b0, b1, roofMono(P.g('metalRoof'), P.g('fascia'), null, a0, a1, b0, b1, yAt(0, b0), yAt(0, b1), '-z', o, 0.3, roofExposed), top, 0.3);
-      if (o[2] > 0) eavesKit(P, [], [{ ax: 'x', w: b0, e: b0 - o[2], out: -1, s0: a0 - o[0], s1: a1 + o[1], w0: a0, w1: a1, ey: top - o[2] * k, side: true, slab: true }]);
-    }
+  if (WING[rt]) { // the walls under it piece by piece: the south wing is a little wider in front of the staircases beside it
+    const { hi, o } = WING[rt], east = rt === 'mono_east', k = (hi - top) / (east ? x1 - x0 : z1 - z0);
+    const hAt = roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, hi, east ? '-x' : '-z', o, 0.3, roofExposed);
+    for (const f of L.foot) if (f[5] === rt) monoInfill(L, P, f[0], f[1], f[2], f[3], hAt, bb[4], 0.3);
+    eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true }
+      : { ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true }]);
   } else if (rt === 'hall') {
-    roofPitched(P.g('metalLight'), null, x0 + 0.3, x1 - 0.3, z0 + 0.3, z1 - 0.3, top + 0.1, top + 1.05, 'x', 'hip', 'hip', 0.0);
-    // automatic smoke vents (AOVs) straddling the ridge
-    const zr = (z0 + z1) / 2, half = (z1 - z0 - 0.6) / 2, ra = x0 + 0.3 + half, rb = x1 - 0.3 - half;
-    for (let k = 0; k < 3; k++) {
-      const x = ra + (rb - ra) * (k + 0.5) / 3;
-      P.g('frame').box(x - 0.8, x + 0.8, top + 0.92, top + 1.25, zr - 0.65, zr + 0.65);
-      P.g('winGlass').box(x - 0.72, x + 0.72, top + 1.25, top + 1.31, zr - 0.57, zr + 0.57);
-    }
+    hallRoof(P, bb);
   } else if (rt === 'butterfly') {
-    const valley = -39.3;
-    for (const [a0, a1, b0, b1] of [[43.1, 67.45, -47.3, -30.55], [67.45, 69.1, -47.3, -38.6]]) {
-      const zs = [b0, Math.min(b1, valley)], zn = [Math.max(b0, valley), b1];
-      if (zs[1] > zs[0] + 0.1) roofMono(P.g('metalRoof'), P.g('fascia'), null, a0 + 0.3, a1 - 0.3, zs[0] + 0.3, zs[1], 11.15, 11.55, '+z', 0, 0.15);
-      if (zn[1] > zn[0] + 0.1) roofMono(P.g('metalRoof'), P.g('fascia'), null, a0 + 0.3, a1 - 0.3, zn[0], zn[1] - 0.3, 11.15, 11.55, '-z', 0, 0.15);
-    }
-    for (const x of [46.0, 55.5, 60.0, 65.5]) P.g('fascia').box(x - 0.55, x + 0.55, 11.1, 11.55, -40.0, -38.9);
+    upperRoof(P);
   } else if (rt === 'sen') {
     senRoof(L, P);
   } else if (rt === 'old55') {
@@ -964,24 +932,13 @@ function monoInfill(L, P, x0, x1, z0, z1, hAt, yLow, thick) {
 }
 function buildRoofExtras() {
   const P = spart('F', 25, -35, 'Roof');
-  // PV array (53 m2) on the flat roof south of the hall
-  for (let r = 0; r < 3; r++) {
-    const z0 = -38.6 + r * 1.55, xa = 17.7, xb = 33.2;
-    P.g('pv').face([V3(xa, 8.08, z0 + 1.2), V3(xb, 8.08, z0 + 1.2), V3(xb, 8.48, z0), V3(xa, 8.48, z0)], undefined, V3(25, 0, z0 + 0.6));
-    P.g('steel').box(xa, xb, 7.7, 8.08, z0 + 1.1, z0 + 1.2);
-  }
-  // rooflights over the atrium and the corridors
-  for (const [x, z, w, d] of [[43.4, -26.0, 5.0, 1.6], [43.4, -21.5, 5.0, 1.6], [43.4, -17.0, 5.0, 1.6], [11.6, -26.0, 1.2, 1.2], [11.6, -20.5, 1.2, 1.2], [9.2, -35, 1.0, 1.0], [9.2, -24, 1.0, 1.0], [9.2, -13, 1.0, 1.0]]) {
-    P.g('frame').box(x - w / 2 - 0.08, x + w / 2 + 0.08, 7.7, 8.06, z - d / 2 - 0.08, z + d / 2 + 0.08);
-    P.g('winGlass').box(x - w / 2, x + w / 2, 8.06, 8.45, z - d / 2, z + d / 2);
-  }
-  for (const [x, z] of [[34.8, -38.2], [37.6, -38.2]]) { P.g('steel').box(x - 0.45, x + 0.45, 7.7, 9.1, z - 1.0, z + 1.0); P.g('steel').cyl(x, z + 0.5, 0.3, 9.1, 9.8, 10); }
+  roofPlant(P);
   // roof furniture
   const topAt = (x, z) => { let t = null; for (const M of BLD.levels) for (const f of M.foot) if (x > f[0] && x < f[1] && z > f[2] && z < f[3] && (!t || f[4] > t.y)) t = { y: f[4], type: f[5], L: M }; return t; };
-  const flatTop = (t) => t && ['flat', 'edge', 'none'].includes(t.type);
+  const flatTop = (t) => t && ['flat', 'edge', 'band', 'none'].includes(t.type);
   const LF = BLD.levels.find((M) => M.id === 'F'), ms = LF && LF.special && LF.special.mono_south;
   if (ms) { // boiler flue terminals where the flues from the boiler room below come through the mono-pitch roof
-    const [, , mz0, mz1, mt] = ms, hS = (z) => mt + (9.5 - mt) * (z - mz0) / (mz1 - mz0);
+    const [, , mz0, mz1, mt] = ms, hS = (z) => mt + (WING.mono_south.hi - mt) * (z - mz0) / (mz1 - mz0);
     for (const x of [35.4, 36.65]) {
       const z = -48.58, h = hS(z);
       P.g('rail').cyl(x, z, 0.09, h - 0.1, h + 1.25, 12);
@@ -1008,16 +965,8 @@ function buildRoofExtras() {
     g.cyl(cx, cz, 0.3 * k, y + 0.42 * k, y + 0.5 * k, 10);
     g.cyl(cx, cz, 0.22 * k, y + 0.5 * k, y + 0.6 * k, 10);
   }
-  // the portico in front of the hall
-  const po = spart('G', 25, -11, 'Portico');
-  po.g('x:render').box(12.7, 38.95, 7.05, 7.45, -12.85, -9.24);
-  po.g('fascia').box(12.6, 39.05, 7.45, 7.52, -12.9, -9.18);
-  quadDown(po.g('c:slats'), 12.75, 38.9, -12.8, -9.3, 7.04);
-  for (let i = 0; i < 7; i++) { const x = 14.6 + i * 3.88; po.g('x:render').box(x - 0.28, x + 0.28, -0.2, 7.05, -9.95, -9.4); }
-  // entrance canopy beside the old school
-  po.g('fascia').box(36.4, 39.25, 3.05, 3.25, -9.9, -6.85);
-  quadDown(po.g('c:slats'), 36.45, 39.2, -9.85, -6.9, 3.04);
-  po.g('steel').box(36.5, 36.62, 0, 3.05, -9.8, -9.68);
+  bandRoofs();
+  linkRoof();
   // name on the gable of the 1955 school house (north face of the cross wing)
   const signMat = new THREE.MeshStandardMaterial({ map: TEX.sign, transparent: true, roughness: 0.6, polygonOffset: true, polygonOffsetFactor: -2 });
   MAT.sign = signMat;

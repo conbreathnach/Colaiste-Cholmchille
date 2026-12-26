@@ -42,10 +42,10 @@ const PLACES = [
   { id: 'east', name: 'East classroom wing', ga: 'Sciathán thoir', isNew: true, anchor: [3.8, 12.6, -24], cam: [-36, 14, -6], tgt: [3, 5, -26],
     walk: { x: 9.2, z: -6.5, y: 0, yaw: 0 },
     text: 'A long two-storey wing of practical rooms facing east, with a mono-pitch roof that rises over the corridor to bring in high light.',
-    facts: ['Ground floor: engineering, technology prep, construction studies', 'First floor: art, home economics, two classrooms', 'Roof rises from 8.16 m at the eaves to 11.0 m'] },
+    facts: ['Ground floor: engineering, technology prep, construction studies', 'First floor: art, home economics, two classrooms', 'Roof rises from 8.0 m at the eaves to 10.8 m'] },
   { id: 'south', name: 'Technology wing', ga: 'Sciathán na teicneolaíochta', isNew: true, anchor: [27, 11, -45], cam: [18, 12, -80], tgt: [27, 5, -46],
     walk: { x: 26.0, z: -39.1, y: 0, yaw: Math.PI / 2 },
-    text: 'The south wing looks over the playing pitch. Its roof slopes down to the south, between 9.5 m and 6.9 m.',
+    text: 'The south wing looks over the playing pitch. Its roof slopes down to the south, between 10.8 m and 8.0 m.',
     facts: ['Ground floor: technology room, boiler room, store', 'First floor: textiles, a classroom and a small classroom', 'Roof-mounted solar panels (53 m²) on the flat roof behind'] },
   { id: 'old', name: '1955 school house', ga: 'Foirgneamh 1955', isNew: false, anchor: [58, 9, -2.8], cam: [64, 5, 27], tgt: [56, 3.5, 0],
     walk: { x: 46.2, z: 1.95, y: 0.76, yaw: -Math.PI / 2 },
@@ -304,8 +304,7 @@ $('tglLabels').addEventListener('change', (e) => { LABELS_ON = e.target.checked;
 function applyActorVisibility() {
   for (const k in PM) PM[k].visible = PEOPLE_ON && !BEFORE;
   if (PEOPLE.ballMesh) PEOPLE.ballMesh.visible = PEOPLE_ON && !BEFORE;
-  if (CARM) { CARM.visible = TRAFFIC_ON; CARL.visible = TRAFFIC_ON; }
-  if (BUS) BUS.visible = TRAFFIC_ON && !BEFORE;
+  if (CARS.group) CARS.group.visible = TRAFFIC_ON;
 }
 // highlight new (green) vs existing (stone) by swapping materials
 const HL = { on: false, new: new THREE.MeshLambertMaterial({ color: 0x5fa77d }), old: new THREE.MeshLambertMaterial({ color: 0xc9b99a }) };
@@ -544,6 +543,7 @@ function updateWalkHud() {
     sub = LEVEL_LABEL[lvl]; more = code + (r.type === 'stair' || r.type === 'lift' ? '' : ` · ${Math.round(roomArea(r))} m²`);
   } else if (inside) { name = 'Inside the school'; sub = walk.y > 6 ? 'Second floor' : walk.y > 2.5 ? 'First floor' : 'Ground floor'; }
   else if (walk.z > 20.6 && walk.z < 28.2 && walk.x > -62 && walk.x < 162) name = 'On the R336';
+  else name = groundsName(walk.x, walk.z) || name; // 81-yards.js
   if (!inside && !r) { // off the grounds: the road you stand on or the nearest place, and how far from the school
     const d = fromSchool(walk.x, walk.z), grounds = walk.x > -62 && walk.x < 128 && walk.z > -128 && walk.z < 20.6;
     if (!grounds && (REGION || d.d > 250)) {
@@ -801,8 +801,7 @@ async function exportGLB(onStep = () => {}) {
   }
   const around = new THREE.Group(); around.name = 'Surroundings'; for (const m of surroundingsForFile()) around.add(m); if (around.children.length) root.add(around);
   for (const m of peopleForFile()) root.add(m);
-  // parked cars as part of the scene
-  if (CARM) { const parked = bakeInstanced(CARM); if (parked) { parked.name = 'Cars'; root.add(parked); } }
+  if (CARS.group && CARS.group.parent) for (const m of vehiclesForFile(VEH)) root.add(m);
   // centre the school near the origin (metres, Y up)
   root.position.set(-48, 0, 22);
   root.updateMatrixWorld(true);
