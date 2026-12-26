@@ -27,7 +27,7 @@ function glazedScreen(P, F, W) {
       const k = kind((ys[j] + ys[j + 1]) / 2), ya = ys[j]; while (j + 2 < ys.length && kind((ys[j + 1] + ys[j + 2]) / 2) === k) j++;
       const yb = ys[j + 1];
       if (k === 1) gl.face([F.p(b0, -AL.set, ya), F.p(b1, -AL.set, ya), F.p(b1, -AL.set, yb), F.p(b0, -AL.set, yb)], 1, F.p(m, -AL.set - 1, (ya + yb) / 2));
-      else if (k === 2) F.box(sp, b0, b1, ya, yb, -AL.set - 0.03, -AL.set + 0.03, { top: false });
+      else if (k === 2) F.box(sp, b0 + 0.012, b1 - 0.012, ya, yb, -AL.set - 0.03, -AL.set + 0.03, { top: false });
     }
   }
 }
@@ -47,7 +47,7 @@ function screenEdges(L, P, F, W) {
     if (f.y > 1) F.box(P.g('f:slab'), p, q, f.y - 0.3, f.y - 0.004, o0, o1, { top: false, bottom: true });
   }
   for (const c of L.ceils) if (c.y > W.sill + 2 && c.y < W.head + 0.1) for (const [p, q] of spans(c, false)) quad(quadDown, P.g(finishOf(c.type)[2]), p, q, c.y);
-  if (L.id === 'G') { const e = [a0, ...W.holes.flatMap((q) => [q[0], q[1]]), a1]; for (let i = 0; i < e.length; i += 2) if (e[i + 1] > e[i] + 0.02) { F.box(P.g('x:sill'), e[i], e[i + 1], -0.6, 0.012, o1, 0.004); F.box(P.g('fascia'), e[i], e[i + 1], -0.6, 0.1, -0.02, 0.012); } }     // with a kerb up to the paving
+  if (L.id === 'G') { const e = [a0, ...W.holes.flatMap((q) => [q[0], q[1]]), a1]; for (let i = 0; i < e.length; i += 2) if (e[i + 1] > e[i] + 0.02) { F.box(P.g('x:sill'), e[i], e[i + 1], -0.6, 0.012, o1, 0.02); F.box(P.g('fascia'), e[i], e[i + 1], -0.6, 0.1, -0.02, 0.03); } }     // with a kerb up to the paving
 }
 // Classroom window: one letter per light from the low coordinate up. c: casement with a top-hung vent over it, v: fixed light over
 // a bottom-hung vent, f: fixed, n: narrow light with a high transom, d: door of the terrace with a fanlight (its leaf is drawn here)
