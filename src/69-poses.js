@@ -8,7 +8,7 @@ const FIG_NEAR = LOW_POWER ? 7 : 10, FIG_MID = LOW_POWER ? 20 : 28; // detailed 
 // ---- meshes and shader ----------------------------------------------------------------------------------------------
 const FIG_HEAD = `
 attribute vec4 aBind; attribute vec3 aSrc; attribute float aPid;
-uniform highp sampler2D uShape, uPose, uWho;
+uniform highp sampler2D uShape, uPose, uWho; varying float vLit;
 vec3 qRot(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }`;
 // aBind: joint A, joint B, colour zone, atlas cell kind; aSrc: texel of the first variant, vertices per variant, part
 const FIG_MAIN = `
@@ -20,7 +20,7 @@ int ja = int(aBind.x + 0.5) * 2, jb = int(aBind.y + 0.5) * 2, fz = int(aBind.z +
 vec4 qa = texelFetch(uPose, ivec2(ja, fp), 0), qb = texelFetch(uPose, ivec2(jb, fp), 0), jt = texelFetch(uPose, ivec2(jb + 1, fp), 0);
 if (dot(qa, qb) < 0.0) qa = -qa;
 vec4 fq = normalize(mix(qa, qb, s0.w)), rt = texelFetch(uPose, ivec2(${NBONE * 2}, fp), 0), ry = texelFetch(uPose, ivec2(${NBONE * 2 + 1}, fp), 0);
-vec3 figP = (jt.xyz + qRot(fq, s0.xyz * jt.w)) * rt.w, figN = qRot(fq, s1.xyz);
+vec3 figP = (jt.xyz + qRot(fq, s0.xyz * jt.w)) * rt.w, figN = qRot(fq, s1.xyz); vLit = ry.w;
 figP = rt.xyz + vec3(ry.y * figP.x + ry.x * figP.z, figP.y, ry.y * figP.z - ry.x * figP.x);
 figN = vec3(ry.y * figN.x + ry.x * figN.z, figN.y, ry.y * figN.z - ry.x * figN.x);
 vec4 fo = texelFetch(uWho, ivec2(1 + fu / 2, fp), 0);
@@ -61,9 +61,9 @@ function makeFigures(max) {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + FIG_HEAD).replace('#include <uv_vertex>', FIG_MAIN)
       .replace('#include <color_vertex>', `vColor = texelFetch(uWho, ivec2(5 + fz, fp), 0).rgb * s1.w;`)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = figN;').replace('#include <begin_vertex>', 'vec3 transformed = figP;');
-    // the picture lies over the colour of the zone; at dusk people glow a little in their own colours, like the lit rooms
-    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'vec4 ink = texture2D(map, vMapUv); diffuseColor.rgb = mix(vColor, ink.rgb, ink.a);')
-      .replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb;');
+    // the picture lies over the colour of the zone; at dusk the people indoors glow a little in their own colours, like the lit rooms, those outside hardly
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vLit;').replace('#include <map_fragment>', 'vec4 ink = texture2D(map, vMapUv); diffuseColor.rgb = mix(vColor, ink.rgb, ink.a);')
+      .replace('#include <color_fragment>', '').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= diffuseColor.rgb * vLit;');
   };
   m.customProgramCacheKey = () => 'figure';
   MAT.people = m;
@@ -222,7 +222,7 @@ function solvePose(T, o, at, out = FIG.P) {
   for (let b = 0; b < NBONE; b++) { const k = at + b * 8, q = Q[b], j = J[b]; out[k] = q.x; out[k + 1] = q.y; out[k + 2] = q.z; out[k + 3] = q.w; out[k + 4] = j.x; out[k + 5] = j.y; out[k + 6] = j.z; out[k + 7] = b === BN.head ? o.hk : b === BN.snL || b === BN.snR ? o.shin : b === BN.haL ? o.L.grip : b === BN.haR ? o.R.grip : 1; }
   if (out === FIG.P) FIG.poseNew = true;
 }
-function placeFigure(p) { const P = FIG.P, k = p.i * PROW + PJ; P[k] = p.x; P[k + 1] = p.y; P[k + 2] = p.z; P[k + 3] = p.s; P[k + 4] = Math.sin(p.h); P[k + 5] = Math.cos(p.h); P[k + 6] = p.shade ?? 1; FIG.poseNew = true; }
+function placeFigure(p) { const P = FIG.P, k = p.i * PROW + PJ; P[k] = p.x; P[k + 1] = p.y; P[k + 2] = p.z; P[k + 3] = p.s; P[k + 4] = Math.sin(p.h); P[k + 5] = Math.cos(p.h); P[k + 6] = p.shade ?? 1; P[k + 7] = p.indoor ? 1 : 0.2; FIG.poseNew = true; }
 
 // ---- walking and running: one stride solved once, then played back by the distance covered -------------------------------------
 const STRIDE = { walk: 1.3, run: 2.5 }, CLIP_N = 48, CLIPS = {}, CLIP_T = { sh: 0.165, hp: 0.088 };
