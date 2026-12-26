@@ -142,7 +142,7 @@ const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 2.4, screen: 1.2, slo
 function buildWindows() {
   for (const L of BLD.levels) {
     for (const W of L.windows) {
-      if (W.pat) { retainedWindow(L, W); continue; }
+      if (W.pat) { (W.pat.startsWith('al:') ? newWindow : retainedWindow)(L, W); continue; }
       const ns = W.dir === 'N' || W.dir === 'S';
       const nrm = W.dir === 'N' ? V3(0, 0, 1) : W.dir === 'S' ? V3(0, 0, -1) : W.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
       const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -203,7 +203,7 @@ function buildWindows() {
 // timber cladding panels between window pairs (elevations 2100-2102)
 function buildPanels() {
   for (const L of BLD.levels) for (const p of L.panels || []) {
-    if (p.mat) { fibrePanel(L, p); continue; }
+    if (p.mat) { (WALL_PANEL[p.mat] ? wallPanel : fibrePanel)(L, p); continue; }
     const ns = p.dir === 'N' || p.dir === 'S';
     const nrm = p.dir === 'N' ? V3(0, 0, 1) : p.dir === 'S' ? V3(0, 0, -1) : p.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
     const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -283,7 +283,7 @@ function buildDoors() {
         door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
-      door.framed = !!(look && look[2] > 0);
+      door.framed = look ? look[2] > 0 : !!(ext && d.set && !d.solid);      // d.set: aluminium door of the new building (trace/ext_new.py)
       door.glass = look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
@@ -319,7 +319,7 @@ function writeDoor(door) {
     _dq.setFromAxisAngle(Y, base + ang);
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
     DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, LEAF_RAIL) : ZERO_M4);
-    if (door.framed) DOOR_IM.frame.setMatrixAt(lf.fi, _dm);
+    if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
     // vision panel / glazing
     const frac = door.glass;
     if (frac > 0) {
@@ -340,7 +340,7 @@ function writeDoor(door) {
     } else DOOR_IM.handle.setMatrixAt(lf.i, ZERO_M4);
   }
   DOOR_IM.leaf.instanceMatrix.needsUpdate = true; DOOR_IM.glass.instanceMatrix.needsUpdate = true; DOOR_IM.handle.instanceMatrix.needsUpdate = true;
-  if (door.framed) DOOR_IM.frame.instanceMatrix.needsUpdate = true;
+  if (door.framed) door.leaves[0].fm.instanceMatrix.needsUpdate = true;
 }
 const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
 

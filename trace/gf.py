@@ -172,7 +172,6 @@ DOORS = [
     (7.80, -43.41, 1.0, 'z', 'single'), (7.87, -32.6, 1.0, 'z', 'single', None, 'hi'), (5.6, -27.8, 1.75, 'x', 'double', None, {'sw': -1}),   # Engineering to its prep room
     (5.6, -19.85, 1.75, 'x', 'double', None, {'sw': 1}), (7.80, -14.97, 1.0, 'z', 'single'),
     (9.17, -44.10, 1.75, 'x', 'double', None, {'split': 0.58, 'sw': -1}), (9.17, -47.18, 1.65, 'x', 'ext2'), (9.10, -35.95, 2.3, 'x', 'double'), (9.10, -14.10, 2.3, 'x', 'double'),     # held open
-    (9.17, -4.4, 1.8, 'x', 'ext2'),
     # core column
     (12.4, -48.05, 1.6, 'x', 'ext2', -1.125), (13.22, -39.70, 1.55, 'x', 'double', None, {'split': 0.37}),
     (15.74, -34.90, 1.05, 'z', 'open'), (15.74, -31.25, 1.13, 'z', 'open'),     # toilets, off the changing lobby
@@ -190,10 +189,8 @@ DOORS = [
     # hall
     (13.15, -28.07, 1.6, 'z', 'double', None, {'split': 0.57, 'sw': -1}), (39.42, -26.72, 2.25, 'z', 'double', None, {'sw': 1}), (39.42, -16.03, 1.05, 'z', 'single', None, {'sw': 1}),
     (39.42, -21.075, 7.25, 'z', 'open', None, {'head': 3.0}),     # movable wall, drawn parked in its bays on the atrium side
-    (20.4, -13.02, 1.8, 'x', 'ext2'), (32.1, -13.02, 2.0, 'x', 'ext2'),
-    # atrium / entrance
-    (42.17, -14.2, 2.25, 'x', 'double', None, {'sw': 1, 'top': 3.1}), (39.3, -11.15, 2.4, 'z', 'ext2'), (44.95, -11.0, 2.0, 'z', 'ext2'),
-    (47.4, -25.1, 2.2, 'z', 'ext2'), (47.4, -16.8, 2.2, 'z', 'ext2'),
+    # atrium / entrance (the outside doors of the finished facades: ext_new.py)
+    (42.17, -14.2, 2.25, 'x', 'double', None, {'sw': 1, 'top': 3.1}),
     (42.35, -40.0, 2.6, 'x', 'open'), (41.0, -47.8, 1.6, 'x', 'ext2', -1.125), (46.15, -42.82, 1.15, 'x', 'lift'),
     (40.34, -45.95, 1.0, 'x', 'single', -1.125, {'sw': -1}), (44.2, -45.95, 1.0, 'x', 'single', -1.125, {'hi': 1, 'sw': -1}),     # lower level
     (46.15, -45.05, 1.15, 'x', 'lift', -1.125), (46.25, -47.75, 1.0, 'x', 'ext', -1.125, 'hi'),
