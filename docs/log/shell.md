@@ -58,9 +58,25 @@ sheet: a wall face is the CENTRE of its line. The survey sheet of the 1995/2013 
 - Hard-coded positions changed in src: `40-site.js` PAVE_POLYS (yard x 67.2..74.7, z -33.8..-28.6); `50-school.js` oldWing() (same limits as wing() in gen.py); `58-fittings.js` refuge
   list (+ ER.107); `75-walk.js` LEVEL_SPAN of G ends at 3.2 (someone on the old first floor bumped into the walls of the ground floor); `tools/walk2.json`.
 
+## Done: 2. special-needs wing, ground floor
+- Walls, doors with their swing, glazed screens, lift, toilets, plant room and the low curved wall as measured below (`trace/gf.py`). Furniture of every room where the plan draws it: `src/56-wing-rooms.js`
+  (`WING_ROOMS[code]`, called first by `furnishAll`). ER.S04 lost its changing bench: the plan has none, and it blocked the door.
+- Corridor ER.021: floor y 0 to z -20.95, 0.286 for z -16.95..-15.40, 0.572 from z -11.35. Rails 0.95 and 0.65 above the floor, on brackets on the west wall, on posts on the window side; skirting follows the slope.
+- Court doors: the first at floor level; the second (z -14.92..-12.27) beside the upper ramp has its sill at y 0.42, head as on the elevation (2.28). West door of the link: one narrow and one wide leaf (0.38 : 0.62).
+- Court ramps of the plan (`courtRamps`): foot (68.45, -23.47)-(69.61, -24.44), landing 28.41 m OD at x 71.8..73.9, z -20.2..-17.5, second ramp to the landing 28.79 m OD, x 70.2..74.95, z -11.7..-8.0, in front of the
+  east door of the link; 1.5 m wide, upstands, rails on both sides. The court of the model lies at y 0.1 (plan 28.00 = -0.2), so the lower ramp rises only 0.1 m. The generated steps at this door are gone.
+  Added because the plan gives no level there: a level paved spot in front of the second court door, joined to the ramp, and a grass bank between ramp and wall.
+- `trace/gen.py`: soffits over openings below another floor were left out (dark line over screens, windows and doors on G and F): 114 more on G, 10 on F.
+- `75-walk.js`: a walking surface may be a polygon with a height function (`poly`, `h`). One bench and one picnic table of the court moved off the ramp.
+- Checks: `tools/walk5.json` walks through every door of the wing and up and down the court ramps; a flood fill with a 0.74 m wide walker from ER.023 reaches every room of the wing (the plant room only from outside, as drawn),
+  the link, the 1955 corridor and the court.
+
 ## For others
 - `tools/walk2.json` "lab R.127 door" and `walk3.json` "technology prep (door z-24)" miss their doors since those doors moved to the plan positions (not from this branch).
 - The approved facade of this wing (windows, panels, doors) is on drawing 2402, page 6 of `2361125_plans_sections_elev_a.pdf`.
+- The court of the plans has two levels: paving at 28.00 m OD, and on the side of the 1955 school and the wing a planted bank that rises to 28.79 m, held by a low wall and by the curved seat steps. The model has
+  one flat court with free-standing seats.
+- One clerestory light of the 1955 corridor (x 73.31..74.29) finds no wall (`gen.py` prints NO WALL).
 
 ## Special-needs wing, ground floor: inner lines measured on fp-2 (about ±0.05 m)
 - ER.025 (55.6 m² printed): x 71.80..78.02, z -45.50..-36.42; door in the road-side wall x 75.55..76.50 (hinge at x 75.55, opens into the room), side light to x 76.90; wall z -36.42..-36.15. Party wall x 78.02..78.22 ends at z -37.45; the room has a second door in that line, z -37.45..-36.50 (hinge at z -36.50, opens into ER.025).

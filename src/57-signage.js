@@ -28,16 +28,26 @@ const GA_NAMES = [
 ];
 function gaName(r) { for (const [re, ga, en] of GA_NAMES) if (re.test(r.name)) return [ga, en]; return null; }
 
-function plateCell(ga, en, code, kind = 'room') {
-  return signCell('plate|' + ga + '|' + en + '|' + kind, 256, 84, (c, w, h) => {
-    const toilet = kind === 'wc';
+function plateCell(ga, en, code, kind = 'room') { // room sign 200 x 150: Irish large, over two lines where it is long, English below
+  return signCell('plate|' + ga + '|' + en + '|' + kind, 168, 126, (c, w, h) => {
+    const toilet = kind === 'wc', words = ga.split(' '), lines = [ga];
     roundRect(c, 1, 1, w - 2, h - 2, 8); c.fillStyle = toilet ? '#f4f6f6' : '#17324d'; c.fill();
-    const ink = toilet ? '#17324d' : '#ffffff';
-    let x0 = 14;
-    if (toilet) { pictoPerson(c, 30, 42, 24, '#17324d', /Cail|Girls/.test(ga + en) ? 'f' : /Buach|Boys/.test(ga + en) ? 'm' : /Inrochtana|Cuidithe|Accessible/.test(ga + en) ? 'wc' : 'u'); x0 = 58; }
-    c.fillStyle = ink; c.textBaseline = 'alphabetic';
-    fitFont(c, ga, w - x0 - 12, 26, 600); c.fillText(ga, x0, 40);
-    c.fillStyle = toilet ? '#4d6377' : '#b9cadb'; fitFont(c, en, w - x0 - 12, 16, 400); c.fillText(en, x0, 64);
+    c.textBaseline = 'alphabetic';
+    if (toilet) {
+      pictoPerson(c, w / 2 - 4, 46, 34, '#17324d', /Cail|Girls/.test(ga + en) ? 'f' : /Buach|Boys/.test(ga + en) ? 'm' : /Inrochtana|Cuidithe|Accessible/.test(ga + en) ? 'wc' : 'u');
+      c.textAlign = 'center'; c.fillStyle = '#17324d'; fitFont(c, ga, w - 16, 21, 600); c.fillText(ga, w / 2, 94);
+      c.fillStyle = '#4d6377'; fitFont(c, en, w - 16, 14, 400); c.fillText(en, w / 2, 113); c.textAlign = 'left';
+      return;
+    }
+    c.font = `600 25px ${SANS}`;
+    if (words.length > 1 && c.measureText(ga).width > w - 26) { // break where the two lines come out most even
+      const cuts = words.slice(1).map((q, i) => [words.slice(0, i + 1).join(' '), words.slice(i + 1).join(' ')]);
+      lines.splice(0, 1, ...cuts.sort((p, q) => Math.max(p[0].length, p[1].length) - Math.max(q[0].length, q[1].length))[0]);
+    }
+    c.fillStyle = '#ffffff';
+    fitFont(c, lines.reduce((p, q) => (q.length > p.length ? q : p)), w - 26, 25, 600);
+    lines.forEach((q, i) => c.fillText(q, 13, (lines.length > 1 ? 38 : 52) + i * 28));
+    c.fillStyle = '#b9cadb'; fitFont(c, en, w - 26, 15, 400); c.fillText(en, 13, lines.length > 1 ? 96 : 84);
   });
 }
 function pictoPerson(c, x, y, s, col, kind) {
@@ -295,6 +305,12 @@ function assemblyCell() {
     for (const [x, y] of [[70, 70], [130, 70], [70, 130], [130, 130]]) { c.beginPath(); c.arc(x, y - 14, 9, 0, 7); c.fill(); c.fillRect(x - 8, y - 4, 16, 26); }
     c.strokeStyle = '#fff'; c.lineWidth = 5; for (const [x0, y0, x1, y1] of [[20, 20, 46, 46], [180, 20, 154, 46], [20, 180, 46, 154], [180, 180, 154, 154]]) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
     c.textAlign = 'center'; fitFont(c, 'Pointe Cruinnithe', w - 16, 20, 700); c.fillText('Pointe Cruinnithe', w / 2, 200); fitFont(c, 'Assembly Point', w - 16, 14, 400); c.fillText('Assembly Point', w / 2, 220); c.textAlign = 'left';
+  });
+}
+function controlCell(n) { // control plate of an orienteering post: number above the white and orange square cut from corner to corner
+  return signCell(`orienteer${n}`, 60, 85, (c, w, h) => {
+    c.fillStyle = '#f7f6f2'; c.fillRect(0, 0, w, h); c.fillStyle = '#1d2329'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 24px ${SANS}`; c.fillText(String(30 + n), w / 2, 16);
+    const x = 8, y = 32, q = w - 16; c.fillStyle = '#e8641c'; c.beginPath(); c.moveTo(x, y + q); c.lineTo(x + q, y + q); c.lineTo(x + q, y); c.closePath(); c.fill(); c.strokeStyle = '#8a8f94'; c.lineWidth = 1; c.strokeRect(x, y, q, q);
   });
 }
 function sliCell() { // Slí na Sláinte walking route marker (Irish Heart Foundation), suggested in SDG 02-03 11.2(h)

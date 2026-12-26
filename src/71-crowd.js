@@ -227,7 +227,7 @@ function buildCrowd() {
   const few = (n) => (LOW_POWER ? Math.ceil(n * 0.6) : n), P = PEOPLE;
   makeFigures(LOW_POWER ? 400 : 560); makeClips();
   // out of doors, those who stay put first: the walkers go round them
-  for (const [x, z, n] of [[22, -3.5, 4], [29.4, 4.6, 3], [50, 5.4, 3], [58.2, -15.4, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.6, -49.8, 2]]) group(x, z, n);
+  for (const [x, z, n] of [[22, -3.5, 4], [29.4, 4.6, 3], [50, 5.4, 3], [58.2, -15.4, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.2, -56.8, 2]]) group(x, z, n);
   for (const [x, z, h] of [[63.0, 9.55, 0.2], [64.1, 9.4, -0.3], [65.3, 9.6, 0.1], [66.5, 9.35, 0.5]]) addPerson({ kind: 'idle', x, z, h, student: true, style: pick(['phone', 'pockets', 'straps', 'relaxed', 'phone2']) }); // waiting for the bus
   for (const x of [63.5, 65.7]) addPerson({ kind: 'sit', seat: { h: 0, top: 0.4, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z: 8.74, h: 0, y: Y_PAVE, student: true, noBag: true });
   addPerson(Object.assign({ kind: 'idle', style: 'warden', kit: 'warden', student: false }, WARDEN)); // at the crossing to the old gate
@@ -236,7 +236,7 @@ function buildCrowd() {
   for (const [tr, n] of CROWD_OUT(there, round)) spread(tr, few(n));
   // football on the pitch, basketball on the ballcourt
   const ball = PEOPLE.ball = { x: 40, z: -82, tx: 40, tz: -82 }, side = (n, area, o) => { const T = []; for (let i = 0; i < n; i++) { const p = addPerson(Object.assign({ kind: 'play', area, x: rr(area[0] + 1, area[1] - 1), z: rr(area[2] + 1, area[3] - 1), wait: rr(0, 2), team: T, student: true, noBag: true, kit: 'bib', top: BIBS[i % 2] }, o)); p.tx = rr(area[0], area[1]); p.tz = rr(area[2], area[3]); T.push(p); } };
-  side(LOW_POWER ? 10 : 14, [8, 72, -97, -67], { ball, speed: 4 }); side(6, [81, 93.8, -89, -67], { speed: 3.1, kit: 'pe' });
+  side(LOW_POWER ? 10 : 14, [8, 72, -97, -67], { ball, speed: 4 }); side(6, [80.4, 93.7, -89.6, -63.2], { speed: 3.1, kit: 'pe' });
   const lanes = [-0.35, 0.1].map((off) => makeTrack(BUS_WALK, { off }));
   for (let i = 0; i < 12; i++) addPerson({ kind: 'bus', state: 'in', visible: false, track: lanes[i % 2], d: 0, speed: 1.22 + (i % 2) * 0.1, student: true });
   // indoors: classes in session, teachers in front of them, people in the corridors, PE in the hall
@@ -272,16 +272,16 @@ const CROWD_OUT = (there, round) => [
   [there([[36.0, -6.6], [36.35, 0.6], [34, 3.2], [33.5, 5.2]], 0.4), 4],
   [round(arcPts(61.5, -18.4, 7.4, 0, 360, 20).slice(0, 20), 0.5), 8], // the ring in the courtyard
   [there([[48.5, -12.6], [48.6, -21], [51, -26.4], [56, -27.6], [64, -27.6]], 0.42), 5],
-  [there([[40.4, -50.4], [46, -49.25], [66, -49.25], [69.6, -51.2], [84, -51.3]], 0.36), 7], // behind the school
-  [there([[88.2, -43], [88.3, -19.8]], 0.3), 2],
+  [there([[40.4, -50.4], [43, -51.6], [66, -51.7], [82, -51.6]], 0.36), 7], // behind the school
+  [there([[95.8, -51.4], [90, -50.6], [88.4, -45.5]], 0.3), 2], // from the car park to the yard
   [there([[40.6, -51.8], [38, -55], [34, -59.5], [31, -63]], 0.45), 4], // to the pitch
-  [there([[-2.4, -46], [-2.5, -20], [-2.4, 0.2], [1.6, 5.0]], 0.42), 4],
+  [there([[-1.6, -45.2], [-1.6, -36], [-2.5, -20], [-2.4, 0.2], [1.6, 5.0]], 0.42), 4],
 ];
 const CROWD_IN = (there) => [
   [there([[40.5, -38.45], [66.4, -38.45]], 0.45, 0), 4], [there([[15.0, -39.1], [38.6, -39.1]], 0.45, 0), 3], [there([[9.2, -43.0], [9.2, -6.0]], 0.42, 0), 3],
   [there([[41.7, -15.5], [41.66, -29.8]], 0.33, 0), 4], [there([[42.0, -8.2], [42.0, -13.0]], 0.4, 0), 1], // past the lunch tables to the servery; the lobby
   [there([[11.0, -39.1], [38.8, -39.1]], 0.45, 3.825), 3], [there([[40.5, -38.45], [66.2, -38.45]], 0.45, 3.825), 3],
-  [there([[9.2, -46.0], [9.2, -6.0]], 0.42, 3.825), 2], [there([[44.3, -40.05], [66.6, -40.05]], 0.42, 7.65), 2], [there([[76.5, -27.0], [76.5, -17.0]], 0.36, 0), 1], [there([[46.0, 1.95], [74.0, 1.95]], 0.4, 0.6), 2],
+  [there([[9.2, -46.0], [9.2, -6.0]], 0.42, 3.825), 2], [there([[44.3, -39.6], [66.6, -39.6]], 0.42, 7.65), 2], [there([[76.5, -27.0], [76.5, -17.0]], 0.36, 0), 1], [there([[46.0, 1.95], [74.0, 1.95]], 0.4, 0.6), 2],
 ];
 function updateBall(dt) {
   const b = PEOPLE.ball; if (!b) return;
