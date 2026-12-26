@@ -266,10 +266,13 @@ function buildDoors() {
       P.g(fk).obox(pos(0, d.head - fw / 2, fN), u, nrm, w / 2, fw / 2, frameN);
       if (d.screen || (d.top && !ext)) { // glazed fanlight above corridor fire doors and in glazed screens
         const top = d.top || Math.min(d.base + 3.1, retainedCeiling(L, d.x, d.z));
+        if (!d.top && top - d.head < 0.4 && !existingAt(L.id, d.x, d.z)) gbFor(P, finishOf('corridor')[0]).obox(pos(0, (d.head + top) / 2, 0), u, nrm, w / 2, (top - d.head) / 2, 0.055); // the wall over a corridor door set
+        else {
         P.g('winGlass').face([pos(-w / 2, d.head, 0), pos(w / 2, d.head, 0), pos(w / 2, top, 0), pos(-w / 2, top, 0)], 1, pos(0, d.head + 0.3, 1));
         P.g(fk).obox(pos(0, top, 0), u, nrm, w / 2, 0.04, 0.06);
         P.g(fk).obox(pos(-w / 2 + fw / 2, (d.head + top) / 2, 0), u, nrm, fw / 2, (top - d.head) / 2, 0.06);
         P.g(fk).obox(pos(w / 2 - fw / 2, (d.head + top) / 2, 0), u, nrm, fw / 2, (top - d.head) / 2, 0.06);
+        }
       }
       // leaves (instanced, animated)
       const lw = w - 2 * fw - 0.01, lh = H - fw - 0.01;
@@ -382,6 +385,7 @@ function buildFloorsCeilings() {
       if (c.type === 'stair' || ceilCuts(L, c).length) cutCeiling(L, P, fin, c);
       else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y, fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null); addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile'); }
     }
+    ceilingBeams(L);
   }
   // light fittings: one instanced mesh
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.lightPanel, LIGHTS.length);
@@ -441,6 +445,25 @@ function ceilCuts(L, c) {
     }
   }
   return cuts;
+}
+// Where a ceiling ends in the open (beside a stair, or a room with a higher ceiling and no wall between) a plastered beam closes the
+// space above it: up to the neighbour's ceiling, or under a stair hall or the high atrium up to the walls of the next floor
+function ceilingBeams(L) {
+  const next = Math.min(99, ...BLD.levels.filter((M) => M.y > L.y + 3.5).map((M) => M.y)) - 0.32, T = 0.3, same = (p, q) => p.every((v, i) => Math.abs(v - q[i]) < 0.01);
+  for (const c of L.ceils) {
+    if (!c.rect || c.type === 'stair' || c.room.startsWith('ER')) continue;       // the kept buildings have their own
+    for (const r of L.rooms) {
+      if (!r.rect || r.type === 'lift' || same(r.rect, c.rect)) continue;
+      const o = L.ceils.find((q) => q.room === r.code && q.rect && same(q.rect, r.rect)), y1 = o && o.y < c.y + 1.5 ? o.y : next;
+      if (y1 < c.y + 0.03) continue;
+      for (const k of [0, 2]) for (const e of [0, 1]) { // the edge of this ceiling on which the other room begins
+        const at = c.rect[k + e], m = 2 - k, a = Math.max(c.rect[m], r.rect[m]), b = Math.min(c.rect[m + 1], r.rect[m + 1]);
+        if (Math.abs(at - r.rect[k + 1 - e]) > 0.06 || b - a < 0.3) continue;
+        const n0 = e ? at - T : at, n1 = e ? at : at + T, P = spart(L.id, k ? (a + b) / 2 : at, k ? at : (a + b) / 2);
+        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, y1, k ? n0 : a, k ? n1 : b, undefined, { bottom: false });
+      }
+    }
+  }
 }
 // Ceiling height cell by cell (5 cm): a stair's follows the roof of the block over it; under an upper level's
 // room it drops below that room's slab (or, for a stair carrying on up, stays open); under an upper level's wall

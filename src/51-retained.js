@@ -188,9 +188,8 @@ function cornerBeads() {
     }
   }
 }
-// ceiling over a door in the kept buildings (the light over a corridor door stops there)
+// ceiling over a door (the light over a corridor door stops there)
 function retainedCeiling(L, x, z) {
-  if (!existingAt(L.id, x, z)) return 99;
   return Math.min(99, ...L.ceils.filter((c) => c.rect && x > c.rect[0] - 0.1 && x < c.rect[1] + 0.1 && z > c.rect[2] - 0.1 && z < c.rect[3] + 0.1).map((c) => c.y));
 }
 

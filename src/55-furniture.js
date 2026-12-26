@@ -1234,7 +1234,8 @@ function furnishMeditation(r) { // yoga / dance / meditation: full mirror wall, 
   for (let a = -F.L / 2 + 1.2; a < F.L / 2 - 1; a += 1.4) for (const b of [-1, 1]) { const [x, z] = F.toW(a, b); fb(x, F.y + 0.015, z, 0.7, 0.03, 1.6, F.rot(0), '#7c9a8c'); fc(x, F.y + 0.08, z, 0.2, 0.12, '#c9b48a'); }
   const ms = F.alongX ? 'z1' : 'x1';
   const run = freeRuns(r, ms, { top: 2.8, min: 2.0 })[0];
-  if (run) atWall(r, ms, (run[0] + run[1]) / 2, 'unitMirror', F.y + 0.05, null, [1, Math.min(2.6, ceilOf(r) - F.y - 0.2), run[1] - run[0] - 0.1]);
+  const mh = Math.min(2.4, ceilOf(r) - F.y - 0.2);      // the mirror is placed by its centre
+  if (run) atWall(r, ms, (run[0] + run[1]) / 2, 'unitMirror', F.y + 0.05 + mh / 2, null, [1, mh, run[1] - run[0] - 0.1]);
   for (const k of [-1, 1]) { const [px, pz] = F.toW(k * (F.L / 2 - 0.5), -F.W / 2 + 0.5); plant(px, F.y, pz, 1.3); }
   const ss = F.alongX ? 'x0' : 'z0';
   const sl = slots(freeRuns(r, ss, { top: 2.2, min: 1.2 }), 0.6, 1.4, 2);
@@ -1245,8 +1246,8 @@ function furnishLobby(r) {
     // clear of both pairs of outside doors (z -12.35 to -9.95): bench beside the east pair, cabinet south of it, screen over the way into the atrium
     put('beam3', 44.45, r.y, -13.0, Math.PI, null, [1, 1, 0.85]);
     plant(39.98, r.y, -9.2, 1.0); plant(40.2, r.y, -7.5, 1.3);
-    fg(42.17, r.y + 3.55, -13.98, 1.4, 0.76, 0.04, 0, '#2a3f5a');
-    signQuad(screenCell('welcome'), 42.17, r.y + 3.55, -13.955, -Math.PI / 2, 1.35, 0.72, 'lit');
+    fg(42.17, r.y + 2.72, -13.98, 1.4, 0.76, 0.04, 0, '#2a3f5a');
+    signQuad(screenCell('welcome'), 42.17, r.y + 2.72, -13.955, -Math.PI / 2, 1.35, 0.72, 'lit');
     put('trophyCab', 44.74, r.y, -8.95, Math.PI);
     put('aed', 39.7, r.y + 1.0, -13.35, 0); // on the thick end of the wall to the hall
     signQuad(safetyCell('aed'), 39.72, r.y + 1.75, -13.35, 0, 0.3, 0.3);

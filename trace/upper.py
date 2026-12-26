@@ -91,7 +91,7 @@ VIEWS = [
     (7.80, -10.24, 0.95, 'z', *PANEL), (7.80, -5.47, 0.95, 'z', *PANEL),
     (24.19, -41.2, 0.93, 'x', *PANEL), (31.78, -41.2, 0.95, 'x', *PANEL), (36.33, -41.2, 0.95, 'x', *PANEL), (20.62, -37.03, 0.85, 'x', *PANEL),
     (45.73, -39.63, 0.65, 'x', *PANEL), (52.16, -37.03, 0.93, 'x', *PANEL), (52.58, -39.63, 0.97, 'x', *PANEL), (62.46, -39.63, 0.98, 'x', *PANEL),
-    (42.25, -39.63, 3.3, 'x', 0.05, 3.1),      # glazed screen between the atrium stairs and the corridor
+    (42.25, -39.63, 3.3, 'x', 0.05, 2.62),      # glazed screen between the atrium stairs and the corridor, up to its ceiling (2.70)
 ]
 # door: (x, z, width, axis, kind[, floor level or None[, extras]]); extras 'hi' or {'hi': 1 hinged at the higher coordinate,
 # 'sw': 1 / -1 the leaf opens towards the higher / lower coordinate (default: into the room), 'split': share of the first of two leaves,
@@ -120,7 +120,7 @@ F_DOORS = [
     (55.1, -30.4, 1.0, 'z', 'single', None, {'hi': 1, 'sw': 1}),   # lab to lab
     (10.4, -27.92, 1.0, 'z', 'single'), (10.4, -18.10, 1.0, 'z', 'single', None, 'hi'), (10.4, -16.52, 1.0, 'z', 'single'),
     # atrium stairs (single doors at both ends of the glazed screen), lift lobby
-    (40.10, -39.63, 1.0, 'x', 'single', None, {'top': 6.925}), (44.43, -39.63, 1.05, 'x', 'single', None, {'hi': 1, 'top': 6.925}),
+    (40.10, -39.63, 1.0, 'x', 'single', None, {'top': 6.445}), (44.43, -39.63, 1.05, 'x', 'single', None, {'hi': 1, 'top': 6.445}),
     (46.55, -39.63, 1.0, 'x', 'single', None, {'hi': 1, 'sw': -1}), (45.15, -41.45, 1.3, 'z', 'open'), (46.15, -42.82, 1.15, 'x', 'lift'),
     # vice principal and store off the passage R.103l, art room
     (50.37, -43.28, 1.05, 'x', 'single', None, 'hi'), (49.28, -40.48, 1.0, 'z', 'single', None, 'hi'),
