@@ -57,11 +57,12 @@ async function init() {
     renderer.compile(scene, camera); renderer.compile(FAR.scene, FAR.camera);
     setInteriors(true); updateInteriors();
     await nextFrame();
+    clock.start();
+    renderer.setAnimationLoop(frame);
+    await firstPicture();
     document.getElementById('loader').classList.add('done');
     setTimeout(() => { document.getElementById('loader').hidden = true; }, 700);
     window.__ready = true;
-    clock.start();
-    renderer.setAnimationLoop(frame);
     try { for (const f of HOOK.world) await f(); } catch (e) { console.error(e); } // the school stays usable if the wider world fails
     window.__worldReady = true;
   } catch (err) {
@@ -72,11 +73,17 @@ async function init() {
   }
 }
 
+// two frames drawn and finished by the graphics card: the loading screen never uncovers an empty sky, however slow the computer
+async function firstPicture() {
+  const t = performance.now(), gl = renderer.getContext(); while (FRAME_NO < 2 && performance.now() - t < 30000) await nextFrame();
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+}
 // a moving part that fails while the model runs is switched off instead of freezing the picture
 function failed(name, e) { if (!BROKEN.includes(name)) { BROKEN.push(name); console.error('switched off:', name, e); if (SCHOOL_PARTS[name]) SCHOOL_PARTS[name](); } }
 let FPSNOW = 0;
 function frame() {
   const dt0 = clock.getDelta(); FPSNOW = FPSNOW * 0.9 + (1 / Math.max(dt0, 1e-3)) * 0.1;
+  governResolution(dt0); // before anything is drawn: a new size empties the canvas, and after drawing that showed as a blank flash
   const dt = Math.min(dt0, 0.1);
   elapsed += dt; FRAME_NO++;
   if (MODE === 'walk') stepWalk(dt);
@@ -109,7 +116,6 @@ function frame() {
   // shadows only move with the sun or when the scene changes, so the shadow map is redrawn on demand
   if (SHADOW_FRAMES > 0) { renderer.shadowMap.needsUpdate = true; SHADOW_FRAMES--; }
   renderWorld(); // the school and the wider world (31-far.js)
-  governResolution(dt0);
 }
 
 // ---- interiors: only drawn when you are inside, close by, or a floor is cut away ----
