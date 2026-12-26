@@ -159,7 +159,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // hand sanitiser stations at the entrances
-  for (const [code, x, z] of [['R.037', 40.3, -8.2], ['ER.014', 38.4, 2.2], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
+  for (const [code, x, z] of [['R.037', 40.7, -13.7], ['ER.014', 38.4, 2.2], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     // on the nearest wall, facing into the room
     const [x0, x1, z0, z1] = r.rect, dd = [[x - x0, 'x0'], [x1 - x, 'x1'], [z - z0, 'z0'], [z1 - z, 'z1']].sort((p, q) => p[0] - q[0]);
@@ -243,8 +243,6 @@ function doorSignsPass() {
     for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.3, min: 0.9, margin: 0.2 })[0]; if (!run) continue; const a = (run[0] + run[1]) / 2; wallSign(r, s, a, r.y + 1.65, wayCell(id, lines), 0.6, (40 + lines.length * 34) / 500); claim(r, s, a - 0.35, a + 0.35); break; }
     CUR_FY = null;
   }
-  // welcome lettering in the entrance hall
-  { const r = SCHOOL.rooms.find((q) => q.code === 'R.037' && q.rect); if (r) { CUR_FY = r.y; signQuad(schoolSignCell(), 44.73, r.y + 2.55, -8.6, Math.PI, 1.6, 0.57); CUR_FY = null; } }
 }
 
 // ---- corridors: notice boards, display, benches, emergency lighting, sounders ----
@@ -262,16 +260,8 @@ function corridorExtras(R) {
       // emergency lighting and alarm sounders high on the wall
       for (let a = side(r, s).a0 + 3; a < side(r, s).a1 - 2; a += 9) { const [x, z] = side(r, s).at(a, 0); if (sideIsWall(r, side(r, s), a)) { put('emLight', x, r.y + 2.45, z, side(r, s).rot); if (((a * 7) | 0) % 2) put('sounder', x, r.y + 2.3, z, side(r, s).rot); } }
     }
-    // benches in the social area (the wide corridors stay free in front of the lockers)
-    if (r.type === 'atrium') {
-      const s = sides[1];
-      for (const a of slots(runsFree(r, s, { top: 1.0, min: 2.0, margin: 0.4 }), 1.9, 4.0, 3)) { const p = atWall(r, s, a, 'benchIn', r.y, null, 1, 0.22); claim(r, s, a - 0.95, a + 0.95); void p; }
-    }
     CUR_FY = null;
   }
-  // display case and recycling points in the social area
-  const at = SCHOOL.rooms.find((q) => q.code === 'R.001' && q.rect);
-  if (at) { CUR_FY = at.y; const run = runsFree(at, 'x0', { top: 2.1, min: 1.9 })[0]; if (run) { atWall(at, 'x0', run[0] + 0.95, 'trophyCab', at.y); claim(at, 'x0', run[0], run[0] + 1.9); } put('bins3', 46.6, at.y, -15.2, Math.PI); CUR_FY = null; }
 }
 
 // ---- ceilings: smoke detectors, PA speakers, Wi-Fi (SDG 02-03 6.2: Wi-Fi throughout), CCTV in circulation ----
