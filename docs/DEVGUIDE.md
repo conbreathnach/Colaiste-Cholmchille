@@ -11,6 +11,11 @@ planning file 22/302, set in its real landscape. three.js r170, no framework, on
 - `building.json` is generated, never edited: `python3 trace/gen.py trace building.json` from `trace/gf.py` (ground),
   `trace/upper.py` (E = existing upper floor, F = first, S = second).
 - `world/` holds the scripts that make the map data; the results the page embeds are in `world/data/` (see "World data").
+- `vendor/three/` is our own copy of the 3D library. The page loads it from beside itself and takes the public address only if that fails.
+- **Two versions of the page.** Full: more than four cores, a mouse, the screen's short side 600 px or more. Light (`LOW_POWER`): phones, tablets, small computers: fewer
+  people and plants, simpler shapes, smaller shadows. The tools open the full one; `CC_DEVICE=light` in front of a command gives the light one. Check both.
+- **Start-up.** `init()` in `90-main.js` builds in steps. Steps wrapped in `optional(name, fn)` may fail: the page still opens, the fault is in the console and in `BROKEN`.
+  Storage for things that are counted (people, plants, cars) grows with the count; never give it a fixed size.
 - `tools/*.cjs` are headless checks (at most 3 browsers run at once across all jobs; a tool waits for its turn).
 
 ## Coordinates (model axes, metres)
@@ -33,6 +38,11 @@ planning file 22/302, set in its real landscape. three.js r170, no framework, on
   two draw calls however many are placed. `unitBox` is centred on its origin.
 - Rooms (`55-furniture.js`): `roomFrame(r)`, `side(r,'x0'|'x1'|'z0'|'z1')`, `freeRuns` (free wall lengths), `slots`, `atWall(r, side, a, name, y)`,
   `claim`. `ceilOf(r)` = ceiling height. Never place anything over a door, a window or another object.
+- Plants: `TREE_SITE`/`TREE_CTX` (trees), `TUFTS` (grass, flowers: `[x, y, z, height, kind, tint]`), `HEDGE_TOPS`; `64-trees.js` turns them into one mesh with one picture.
+- People: `68-people.js` (shapes), `69-poses.js` (poses, clothes), `71-crowd.js` (who sits, stands, walks where; worked out from the furniture that is really there).
+  Vehicles: `69-vehicles.js` (shapes), `70-actors.js` (routes, parking). Both draw everybody in one to three calls.
+- South side: `47-southside.js` with `groundPoly` (a surface of any outline on the falling ground), `stoneWall`, `meshFence`, `groundLift`.
+- Walk surfaces: `SCHOOL.surfaces.push({x0,x1,z0,z1,y,kind})`, a slope with `ramp: {ax, dir, y0, y1}`, a circle, or `{poly, h}` with a height function.
 - Signs: `signQuad(cell, x,y,z, rot, w,h, kind, floorY, ext)` faces (cos rot, -sin rot); `flatDecal` lies on the ground.
   `signCell(id,w,h,draw)` draws into one shared 2048x3072 atlas; reuse cells, it is nearly full.
 - Text people read is Irish first (Gaeltacht school). Check spelling, use real words only.
@@ -56,7 +66,7 @@ Building far: flat list `[x, z, width, depth, angle*100, kind]` per building. Pl
 ## Rules
 1. Faithful to the approved plans and to the real place. Never invent a fact; note what is illustrative.
 2. Nothing floats, sinks, overlaps, z-fights, blocks a door, faces the wrong way or shows a back face. Check it by eye.
-3. Keep it fast: it must stay smooth on a phone. Overview about 130 draw calls / 270k triangles, corridor walk about 150 / 440k.
+3. Keep it fast: it must stay smooth on a phone. `tools/perf.cjs` waits for the landscape: overview about 140 draw calls / 550k triangles, corridor walk about 170 / 760k.
    No new material or mesh where an existing Part, prefab or material will do. No per-frame allocation.
 4. No console errors or warnings. `tools/smoke.cjs` must end with `log count 0`.
 5. No secrets or personal data. No council PDFs, drawings or photos in the repo (copyright); no model or assistant names in
@@ -69,3 +79,7 @@ Building far: flat list `[x, z, width, depth, angle*100, kind]` per building. Pl
 - `node tools/probe.cjs out/test.html "js expression"`: evaluate in the page (`__dbg`, `__app`, `__scene`, `__PROP`, `__perf()`).
 - `node tools/roomshots.cjs`, `audit.cjs` (every room), `walktest.cjs`, `propwall.cjs` (objects through walls), `propprop.cjs`
   (objects through objects), `zfight.cjs`, `facecheck.cjs`, `perf.cjs`, `qa.cjs`, `export.cjs`, `validate.cjs`.
+- `tools/devices.cjs <page>` starts the page as six kinds of device (computer, phone, laptop, tablet, narrow panel, old computer); `tools/offline.cjs index.html` with the public
+  library address blocked; `tools/peoplecheck.cjs` tests every person against furniture, walls and each other.
+- `tools/release.sh <version>` builds a release, exports the model and runs everything into `out/verify<version>/`; `tools/summary.sh <folder>` prints the result.
+  **The website is built from the branch `dev-v6`**: push it only with a checked release.
