@@ -162,7 +162,7 @@ function stepPlayer(p, dt) {
   for (const q of p.team) if (q !== p) { const rx = p.x - q.x, rz = p.z - q.z, d = Math.hypot(rx, rz); if (d < 0.7 && d > 1e-3) { const k = ((0.7 - d) / d) * 0.5; p.x += rx * k; p.z += rz * k; } } // never into one another
   p.x = clamp(p.x, a[0], a[1]); p.z = clamp(p.z, a[2], a[3]);
   const to = p.v > 0.4 ? Math.atan2(p.vx, p.vz) : p.face ?? p.h; p.h += clamp(turnTo(p.h, to), -7 * dt, 7 * dt);
-  p.y = p.floor ?? Y_PITCH + (a[0] > 80 ? walkY(p.x, p.z) - Y_PITCH : 0);
+  p.y = p.floor ?? walkY(p.x, p.z);
   p.turn += (p.v * dt) / ((p.v > 2 ? STRIDE.run : STRIDE.walk) * p.s);
 }
 const _fr = new THREE.Frustum(), _fpm = new THREE.Matrix4(), _fs = new THREE.Sphere(V3(), 1.15);
@@ -229,7 +229,7 @@ function buildCrowd() {
   // out of doors, those who stay put first: the walkers go round them
   for (const [x, z, n] of [[22, -3.5, 4], [29.4, 4.6, 3], [50, 5.4, 3], [58.2, -15.4, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.2, -56.8, 2]]) group(x, z, n);
   for (const [x, z, h] of [[63.0, 9.55, 0.2], [64.1, 9.4, -0.3], [65.3, 9.6, 0.1], [66.5, 9.35, 0.5]]) addPerson({ kind: 'idle', x, z, h, student: true, style: pick(['phone', 'pockets', 'straps', 'relaxed', 'phone2']) }); // waiting for the bus
-  for (const x of [63.5, 65.7]) addPerson({ kind: 'sit', seat: { h: 0, top: 0.4, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z: 8.74, h: 0, y: Y_PAVE, student: true, noBag: true });
+  for (const x of [63.5, 65.7]) addPerson({ kind: 'sit', seat: { h: 0, top: 0.4, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z: 8.74, h: 0, y: walkY(x, 8.74), student: true, noBag: true });
   addPerson(Object.assign({ kind: 'idle', style: 'warden', kit: 'warden', student: false }, WARDEN)); // at the crossing to the old gate
   const spread = (tracks, n, o) => { for (let i = 0; i < n; i++) { const T = tracks[i % tracks.length], k = Math.ceil(n / tracks.length); addPerson(Object.assign({ kind: 'path', track: T, d: ((Math.floor(i / tracks.length) + rr(0.1, 0.8)) / k) * T.L, speed: rr(1.08, 1.45) }, o)); } };
   const there = (pts, off, y) => [makeTrack(pts, { off, back: true, y })], round = (pts, off, y) => [makeTrack(pts, { off, loop: true, y }), makeTrack([...pts].reverse(), { off, loop: true, y })];
@@ -290,7 +290,7 @@ function updateBall(dt) {
   if (near && nd < 0.75) { b.tx = clamp(b.x + rr(-18, 18), 9, 71); b.tz = clamp(b.z + rr(-10, 10), -96, -68); }
   const dx = b.tx - b.x, dz = b.tz - b.z, d = Math.hypot(dx, dz);
   if (d > 0.05) { const v = Math.min(d, dt * Math.min(12, d * 1.5 + 1)); b.x += (dx / d) * v; b.z += (dz / d) * v; PEOPLE.ballMesh.rotation.x += v * 8 * Math.sign(dz || 1); }
-  PEOPLE.ballMesh.position.set(b.x, Y_PITCH + 0.13, b.z);
+  PEOPLE.ballMesh.position.set(b.x, walkY(b.x, b.z) + 0.13, b.z);
 }
 // the crossing warden's sign: a red disc with STAD on a pole
 HOOK.prefabs.push(() => prefab('stadSign', 'prop', (P) => {
@@ -299,7 +299,7 @@ HOOK.prefabs.push(() => prefab('stadSign', 'prop', (P) => {
   const bars = { S: [[0, 1, 1, 0.84], [0, 1, 0.58, 0.42], [0, 1, 0.16, 0], [0, 0.24, 1, 0.5], [0.76, 1, 0.5, 0]], T: [[0, 1, 1, 0.84], [0.38, 0.62, 1, 0]], A: [[0, 0.24, 1, 0], [0.76, 1, 1, 0], [0, 1, 1, 0.84], [0, 1, 0.52, 0.36]], D: [[0, 0.24, 1, 0], [0, 0.86, 1, 0.84], [0, 0.86, 0.16, 0], [0.76, 1, 0.9, 0.1]] };
   for (const s of [-1, 1]) ['S', 'T', 'A', 'D'].forEach((k, i) => { for (const [a0, a1, y1, y0] of bars[k]) { const z = (a) => -s * (-0.2 + i * 0.104 + a * 0.086); P.box(s * 0.014, s * 0.016, 0.93 + y0 * 0.14, 0.93 + y1 * 0.14, Math.min(z(a0), z(a1)), Math.max(z(a0), z(a1)), '#ffffff'); } });
 }));
-HOOK.site.push(() => { const { x, z, h, height } = WARDEN, k = height / 1.7, c = Math.cos(h), n = Math.sin(h), a = -0.335 * k, b = 0.27 * k; putX('stadSign', x + a * c + b * n, Y_PAVE + 1.21 * k, z - a * n + b * c, h - Math.PI / 2); });
+HOOK.site.push(() => { const { x, z, h, height } = WARDEN, k = height / 1.7, c = Math.cos(h), n = Math.sin(h), a = -0.335 * k, b = 0.27 * k; putX('stadSign', x + a * c + b * n, walkY(x, z) + 1.21 * k, z - a * n + b * c, h - Math.PI / 2); });
 // everyone where they are now, as ordinary meshes for the downloadable model: plain colours, and faces, crests and seams as a thin layer over them
 // The file for download gets the people outside, who give the building its scale; the 250 or so indoors would add 18 MB and only stand in the way there.
 function peopleForFile() {

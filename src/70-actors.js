@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 function walkY(x, z) {
   let y = groundHeight(x, z);
-  if (PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p))) y = Math.max(y, Y_PAVE);
+  if (PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p))) y = LEVELS.flat ? Math.max(y, Y_PAVE) : y + Y_PAVE;
   else y += groundLift(x, z);
   return y;
 }
@@ -143,7 +143,7 @@ function poseVehicle(v) { // the points of the road under its two axles give its
   }
   placeVehicle(v, _fa, _ba);
 }
-const parkY = (x, z) => (x > 95 && z < 2.15 ? terrainY(x, z) + 0.044 : Y_ROAD); // the car park follows the slope
+const parkY = (x, z) => (x > 95 && z < 2.15 ? terrainY(x, z) + 0.044 : siteLevel(x, z) + Y_ROAD); // the car park is laid on the drawn ground
 function parkVehicle(v) { // on its four wheels, whichever way the ground leans
   const T = VT[v.type], c = Math.cos(v.h), n = -Math.sin(v.h), t = (T.B - T.tw) / 2, at = (a) => { const x = v.x + c * a, z = v.z + n * a, l = parkY(x + n * t, z - c * t), r = parkY(x - n * t, z + c * t); return { x, y: (l + r) / 2, z, roll: (r - l) / (2 * t) }; }, A = at(T.ax[0]), B = at(T.ax[1]);
   const m = Math.abs(A.roll - B.roll) * t / 2; A.y -= m; B.y -= m; placeVehicle(v, A, B, (A.roll + B.roll) / 2); return m; // on twisted ground a tyre rather sinks in a little than floats

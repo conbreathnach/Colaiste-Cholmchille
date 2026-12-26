@@ -212,8 +212,7 @@ function buildCommon() {
   lineMark(P, 'yellowPaint', -60, 21.0, 160, 21.0, 0.12, Y_ROAD + 0.012);
   lineMark(P, 'yellowPaint', -60, 27.8, 160, 27.8, 0.12, Y_ROAD + 0.012);
   // stream culvert parapets, down to the bed of the stream (its openings: 61-roads.js)
-  P.g('concrete').box(124.0, 131.5, -1.6, 0.9, 19.6, 20.2);
-  P.g('concrete').box(124.0, 131.5, -1.6, 0.9, 28.6, 29.2);
+  realLevels(P, () => { for (const [z0, z1] of [[19.6, 20.2], [28.6, 29.2]]) P.g('concrete').box(124.0, 131.5, -3.4, siteLevel(127.7, 24.4) + 0.95, z0, z1); });
   P.build();
 
   // Grass playing pitch (retained) + goals
@@ -222,7 +221,7 @@ function buildCommon() {
   MAT.pitch = new THREE.MeshLambertMaterial({ map: texPitch(W, H, mx, mz) });
   const pg = new THREE.PlaneGeometry(W + 2 * mx, H + 2 * mz); pg.rotateX(-Math.PI / 2);
   const pm = new THREE.Mesh(pg, MAT.pitch); pm.position.set(px0 + W / 2, Y_PITCH + 0.03, pz0 + H / 2);
-  pm.receiveShadow = true; pm.name = 'Pitch_Surface'; G.common.add(pm);
+  pm.receiveShadow = true; pm.name = 'Pitch_Surface'; G.common.add(pm); liftMesh(pm);
   for (const gx of [px0, px0 + W]) {
     const dir = gx === px0 ? -1 : 1, zc = pz0 + H / 2, w = 2.44, h = 2.13, d = 1.3, y = Y_PITCH, g = pitch.g('white'), net = pitch.g('netting'), in0 = V3(gx, y + 0.6, zc);
     for (const s of [-1, 1]) { // goals 4.88 x 2.13 m, the size that goes with goal areas 10.3 m wide; nets with sides
@@ -363,7 +362,7 @@ function buildSiteWorks() {
   MAT.court = new THREE.MeshLambertMaterial({ map: texCourt(CW, CH) });
   const cg = new THREE.PlaneGeometry(CW, CH); cg.rotateX(-Math.PI / 2);
   const cm = new THREE.Mesh(cg, MAT.court); cm.position.set(cx0 + CW / 2, Y_PITCH + 0.06, cz0 + CH / 2);
-  cm.receiveShadow = true; cm.name = 'Ballcourt_Surface'; G.site.add(cm);
+  cm.receiveShadow = true; cm.name = 'Ballcourt_Surface'; G.site.add(cm); liftMesh(cm);
   S.g('kerb').prism(rectP(cx0 - 0.1, cx0 + CW + 0.1, cz0 - 0.1, cz0 + CH + 0.1), Y_PITCH - 0.1, Y_PITCH + 0.055);
   for (const [zp, dir] of [[cz0 + 0.45, 1], [cz0 + CH - 0.45, -1]]) { // the boards hang 1.2 m inside the base lines
     const xm = cx0 + CW / 2;

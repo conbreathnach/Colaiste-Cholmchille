@@ -161,3 +161,135 @@ function siteLevel(x, z) {
   const k = southShare(x, z);
   return k >= 1 ? southLevel(x, z) : k <= 0 ? pointLevel(x, z) : lerp(pointLevel(x, z), southLevel(x, z), k);
 }
+// ==== THREE below ====
+// ---- the flat reference, and the lift from it to the real levels ----
+const siteHeightF = (x, z) => (LEVELS.flat ? flatHeightF(x, z) : siteLevel(x, z)); // the ground without the stream's channel
+const _bed = { x: 0, z: 0, d: 0 };
+function streamAt(x, z) { // nearest point of the stream's centre line, and how far it is
+  let best = 1e9; const o = _bed;
+  for (let i = 0; i < STREAM.length - 1; i++) {
+    const [ax, az] = STREAM[i], [bx, bz] = STREAM[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+    if (d < best) { best = d; o.x = px; o.z = pz; o.d = d; }
+  }
+  return o;
+}
+function channelLevel(x, z) { // with the channel: 1.1 m deep between the banks, level across, not inside the culvert under the road
+  const h = siteLevel(x, z); if (x < 118 || Math.abs(z - 24.4) <= 4.7) return h;
+  const s = streamAt(x, z); return s.d < 3.6 ? lerp(h, siteLevel(s.x, s.z) - 1.1, 1 - smoothstep(1.2, 3.6, s.d)) : h;
+}
+// Where the front of the school is surfaced (paving, roads, verges, islands), on a half-metre raster: how far a point is from
+// a surface, and how deep inside one. There things stand on the exact level and the drawn ground is sunk a little below it;
+// everywhere else they stand on the drawn ground, whose triangles are straight between its grid points.
+const HARD = { x0: -34, z0: -28, d: 0.5, nx: 324, nz: 98, out: null, inn: null };
+function hardRaster() {
+  const { x0, z0, d, nx, nz } = HARD, on = new Uint8Array(nx * nz), E = LANE_ENDS;
+  for (const P of [...PAVE_RECTS.map((r) => rectP(...r)), ...PAVE_POLYS, ...E.hard, E.eIslandPoly, E.wIslandPoly, rectP(E.eX, E.wX, E.Z1, E.ZR)]) for (let j = 0; j < nz; j++) {
+    const z = z0 + (j + 0.5) * d, X = []; P.forEach(([ax, az], i) => { const [bx, bz] = P[(i + 1) % P.length]; if ((az > z) !== (bz > z)) X.push(ax + ((bx - ax) * (z - az)) / (bz - az)); }); X.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < X.length; k += 2) for (let i = Math.max(0, Math.ceil((X[k] - x0) / d - 0.5)); i < nx && x0 + (i + 0.5) * d <= X[k + 1]; i++) on[j * nx + i] = 1;
+  }
+  const far = (v) => { // distance in metres to the nearest cell that is `v`
+    const D = new Float32Array(nx * nz).fill(99), s = d * Math.SQRT2, see = (k, i, j, a, b, w) => { const u = i + a, t = j + b; if (u >= 0 && t >= 0 && u < nx && t < nz) D[k] = Math.min(D[k], D[t * nx + u] + w); };
+    for (let k = 0; k < on.length; k++) if (on[k] === v) D[k] = 0;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; see(k, i, j, -1, 0, d); see(k, i, j, 0, -1, d); see(k, i, j, -1, -1, s); see(k, i, j, 1, -1, s); }
+    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; see(k, i, j, 1, 0, d); see(k, i, j, 0, 1, d); see(k, i, j, 1, 1, s); see(k, i, j, -1, 1, s); }
+    return D;
+  };
+  HARD.out = far(1); HARD.inn = far(0);
+}
+function hardAt(A, x, z) { // between the raster's points
+  const { x0, z0, d, nx, nz } = HARD, u = (x - x0) / d - 0.5, v = (z - z0) / d - 0.5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > nx - 2 || j > nz - 2) return A === HARD.out ? 99 : 0;
+  const s = u - i, t = v - j, k = j * nx + i; return (A[k] * (1 - s) + A[k + 1] * s) * (1 - t) + (A[k + nx] * (1 - s) + A[k + nx + 1] * s) * t;
+}
+function exactShare(x, z) { // 1 on and beside those surfaces, 0 where things stand on the drawn ground
+  if (z > 19.2) return 1; if (z < -27) return 0; if (!HARD.out) hardRaster();
+  const s = clamp(2 - hardAt(HARD.out, x, z), 0, 1); if (s <= 0) return 0;
+  return s * smoothstep(-27, -25, z) * (x > 95 ? lerp(1, smoothstep(2, 4, z), clamp(x - 95, 0, 1)) : 1); // the car park is laid on the drawn ground
+}
+// What the ground drawn at a grid point is lowered to: under surfaces, and beside the walls that hold ground, so that no earth
+// shows on their low side.
+function sunkLevel(x, z, y, cell) {
+  for (const [W, off] of [[GATE_WALL, (i) => (i < 7 ? LEVEL_OFF.p : 0)], [YARD_WALL, () => 0]]) for (let i = 1; i < W.length; i++) {
+    const a = W[i - 1], b = W[i], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) > cell * 1.45) continue;
+    y = Math.min(y, W === GATE_WALL ? lerp(a[3] - off(i - 1), b[3] - off(i), t) : Math.min(lerp(a[2] - (i < 2 ? LEVEL_OFF.p : LEVEL_OFF.c), b[2] - (i < 2 ? LEVEL_OFF.p : LEVEL_OFF.c), t), lerp(a[3], b[3], t)));
+  }
+  if (z <= -25 || x < HARD.x0 || x > HARD.x0 + HARD.nx * HARD.d) return y; if (!HARD.inn) hardRaster();
+  const deep = z > 20.6 && z < 28.2 ? Math.min(z - 20.6, 28.2 - z) + 0.4 : hardAt(HARD.inn, x, z);
+  return deep > cell * 1.2 && [[0, 0], [cell, 0], [-cell, 0], [0, cell], [0, -cell]].every(([a, b]) => exactShare(x + a, z + b) >= 1) ? y - (cell > 1.5 ? 0.09 : 0.05) : y;
+}
+function drawnLift(x, z) { // from the flat reference's drawn ground to the real one
+  for (let L = TERRAIN_LV.length - 1; L >= 0; L--) {
+    const T = TERRAIN_LV[L], R = T.rect; if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
+    const i = gridCell(T.xs, x), j = gridCell(T.zs, z), n = T.xs.length, k = j * n + i, m = k + n, A = T.real, B = T.flat;
+    const a = A[k] - B[k], b = A[k + 1] - B[k + 1], c = A[m] - B[m], d = A[m + 1] - B[m + 1]; if (!(a + b + c + d < 1e9)) continue;
+    if (T.dip[k] || T.dip[k + 1] || T.dip[m] || T.dip[m + 1]) return siteLevel(x, z) - flatHeightF(x, z); // beside the building the ground dips under the walls
+    const u = (x - T.xs[i]) / (T.xs[i + 1] - T.xs[i]), v = (z - T.zs[j]) / (T.zs[j + 1] - T.zs[j]);
+    return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+  }
+  return z > 19.2 ? siteLevel(x, z) - flatHeightF(x, z) : 0;
+}
+function siteLift(x, z) {
+  const s = exactShare(x, z); if (s <= 0) return drawnLift(x, z);
+  const e = siteLevel(x, z) - flatHeightF(x, z); return s >= 1 ? e : lerp(drawnLift(x, z), e, s);
+}
+// Switches between the two. On the way out of the flat reference all that was registered in it meanwhile is lifted.
+const LEVELLED = new WeakSet();
+function flatLevels(on) {
+  if (on === LEVELS.flat) return;
+  const each = (fn) => { for (const L of [PROP.items, SIGN.quads, TREE_SITE, TREE_CTX, TUFTS, HEDGE_TOPS, LAMPS]) for (const q of L) if (!LEVELLED.has(q)) { LEVELLED.add(q); if (fn) fn(q, L); } };
+  if (on) each(null);
+  LEVELS.flat = on; for (const T of TERRAIN_LV) T.h = on ? T.flat : T.real;
+  if (!on) each((q, L) => {
+    if (L === TUFTS) q[1] += siteLift(q[0], q[2]);
+    else if (L === HEDGE_TOPS) { const y = q[4]; q[4] = (x, z) => y + siteLift(x, z); }
+    else if (q.flat) q.laid = true;                   // a sign lying on the ground: each corner is lifted by itself (buildSigns)
+    else q.y += siteLift(q.x, q.z);
+  });
+}
+// Runs a piece of the flat code at real heights. What it builds in `part` is then left as it is.
+function realLevels(part, fn) {
+  if (!LEVELS.flat) return fn();
+  const from = new Map(); if (part) for (const [k, g] of part.gbs) from.set(k, g.p.length);
+  flatLevels(false); const r = fn(); flatLevels(true);
+  if (part) for (const [k, g] of part.gbs) { const a = from.get(k) || 0; if (g.p.length > a) (g.real || (g.real = [])).push([a, g.p.length]); }
+  return r;
+}
+// Lifts the triangles of a part. Long edges are cut where the ground bends, always at the same points for the same edge, so that
+// neighbours stay together; the cut pieces lie within LAY_TOL of the ground.
+const LAY_TOL = 0.0035;
+function bendAt(a, b) { // the point of the edge a-b that the lift moves furthest from a straight line, null where it stays within the tolerance
+  if (a[0] > b[0] || (a[0] === b[0] && a[2] > b[2])) { const t = a; a = b; b = t; }
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 0.3) return null;
+  const la = siteLift(a[0], a[2]), lb = siteLift(b[0], b[2]), off = (t) => Math.abs(siteLift(a[0] + dx * t, a[2] + dz * t) - la - (lb - la) * t);
+  const n = Math.min(400, Math.max(2, Math.ceil(l / 0.45))); let best = LAY_TOL, at = 0; for (let i = 1; i < n; i++) { const o = off(i / n); if (o > best) { best = o; at = i / n; } }
+  if (!at) return null;
+  let lo = Math.max(0, at - 1 / n), hi = Math.min(1, at + 1 / n); for (let i = 0; i < 12; i++) { const p = lo + (hi - lo) * 0.382, q = lo + (hi - lo) * 0.618; if (off(p) > off(q)) hi = q; else lo = p; }
+  const t = clamp((lo + hi) / 2, 0.02, 0.98); return { o: best, l, p: a.map((v, i) => v + (b[i] - v) * t) };
+}
+function layTriangle(a, b, c, out, deep) {
+  if (deep < 16) {
+    const E = [bendAt(a, b), bendAt(b, c), bendAt(c, a)]; let k = -1; for (let i = 0; i < 3; i++) if (E[i] && (k < 0 || E[i].o * E[i].l > E[k].o * E[k].l)) k = i;
+    if (k >= 0) { const p = E[k].p, [u, v, w] = k === 0 ? [a, b, c] : k === 1 ? [b, c, a] : [c, a, b]; layTriangle(u, p, w, out, deep + 1); layTriangle(p, v, w, out, deep + 1); return; }
+    const m = Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - c[0], b[2] - c[2]), Math.hypot(c[0] - a[0], c[2] - a[2])), n = Math.min(24, Math.ceil(m / 0.9));
+    if (n > 2) { // its edges fit: does the middle?
+      const L = [a, b, c].map((q) => siteLift(q[0], q[2])); let best = LAY_TOL * 1.6, at = null;
+      for (let i = 1; i < n; i++) for (let j = 1; i + j < n; j++) { const u = i / n, v = j / n, w = 1 - u - v, o = Math.abs(siteLift(a[0] * w + b[0] * u + c[0] * v, a[2] * w + b[2] * u + c[2] * v) - L[0] * w - L[1] * u - L[2] * v); if (o > best) { best = o; at = [w, u, v]; } }
+      if (at) { const p = a.map((q, i) => q * at[0] + b[i] * at[1] + c[i] * at[2]); layTriangle(a, b, p, out, deep + 1); layTriangle(b, c, p, out, deep + 1); layTriangle(c, a, p, out, deep + 1); return; }
+    }
+  }
+  out.push(a, b, c);
+}
+function liftPart(part) {
+  for (const g of part.gbs.values()) {
+    const P = g.p, N = g.n, U = g.u, C = g.c && g.c.length === P.length ? g.c : null, keep = g.real || [], p = [], n = [], u = [], c = C ? [] : null; let r = 0;
+    for (let i = 0; i < P.length; i += 9) {
+      while (r < keep.length && i >= keep[r][1]) r++;
+      const V = [0, 3, 6].map((k) => { const q = [P[i + k], P[i + k + 1], P[i + k + 2], U[((i + k) / 3) * 2], U[((i + k) / 3) * 2 + 1]]; if (C) q.push(C[i + k], C[i + k + 1], C[i + k + 2]); return q; }), out = [], real = r < keep.length && i >= keep[r][0];
+      if (real) out.push(...V); else layTriangle(...V, out, 0);
+      for (const q of out) { p.push(q[0], q[1] + (real ? 0 : siteLift(q[0], q[2])), q[2]); n.push(N[i], N[i + 1], N[i + 2]); u.push(q[3], q[4]); if (C) c.push(q[5], q[6], q[7]); }
+    }
+    g.p = p; g.n = n; g.u = u; if (C) g.c = c;
+  }
+}
+function liftMesh(mesh) { // a plane of its own (the pitch, the ballcourt): its corners
+  const A = mesh.geometry.attributes.position; for (let i = 0; i < A.count; i++) A.setY(i, A.getY(i) + siteLift(A.getX(i) + mesh.position.x, A.getZ(i) + mesh.position.z)); mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere();
+}

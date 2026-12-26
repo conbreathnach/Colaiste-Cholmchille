@@ -28,7 +28,7 @@ async function init() {
     progress('Shaping the land down to Galway Bay…', 0.14); await nextFrame();
     await loadNear(); buildTerrain(); buildLandMesh(); buildNearWater(); nearMaterial(); followViewer(true); buildHorizon(); SKY = buildSky();
     progress('Laying the R336, lane and plaza…', 0.3); await nextFrame();
-    buildCommon(); buildSiteWorks(); buildBefore();
+    flatLevels(true); buildCommon(); buildSiteWorks(); buildBefore(); flatLevels(false); // built on the flat reference, lifted to the real levels (39-levels.js)
     progress('Raising the walls of all three floors…', 0.42); await nextFrame();
     buildNewBuild();
     progress('Fitting out the classrooms, labs and hall…', 0.56); await nextFrame();
@@ -36,8 +36,8 @@ async function init() {
     buildWalkData();
     progress('Fitting out every room: desks, lockers, toilets, labs…', 0.6); await nextFrame();
     optional('furniture', furnishAll);
-    optional('site details', buildSiteDetail);
-    optional('drains', buildDrainageDetail); HOOK.site.forEach((f, i) => optional('extra ' + i, f));
+    flatLevels(true); optional('site details', buildSiteDetail);
+    optional('drains', buildDrainageDetail); flatLevels(false); HOOK.site.forEach((f, i) => optional('extra ' + i, f));
     buildProps();
     optional('doors', prepDoors);
     progress('Building the neighbours and stone walls…', 0.7); await nextFrame();

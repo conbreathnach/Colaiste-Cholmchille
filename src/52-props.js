@@ -283,6 +283,7 @@ function buildSigns(grpI, grpX) {
         const ax = c, az = -s, bx = az, bz = -ax; // b = a turned 90° anticlockwise seen from above
         const hw = qd.w / 2, hh = qd.h / 2;
         corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, bb]) => [qd.x + ax * a + bx * bb, qd.y, qd.z + az * a + bz * bb]);
+        if (qd.laid) for (const p of corners) p[1] += siteLift(p[0], p[2]); // lies on the real ground (39-levels.js)
         N = [0, 1, 0];
       } else { // facing f = (c, 0, -s); the viewer looks along -f, so their right-hand side is u = (fz, 0, -fx)
         const fx = c, fz = -s, ux = fz, uz = -fx;

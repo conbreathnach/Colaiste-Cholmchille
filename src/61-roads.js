@@ -122,7 +122,7 @@ function roadNear(x, z, r, cls = 9, skip = -1) {
 // place on the R336 for a distance x along it (which is the model's x on the straight in front of the school) and a lane z there:
 // o.x, o.y, o.z, turn o.h and slope o.p compared with the straight
 function r336At(x, z, o) {
-  o.h = o.p = 0; o.x = x; o.y = Y_ROAD; o.z = z; const ch = ROADS.main; if (!ch || (x >= OWN_ROAD[0] && x <= OWN_ROAD[1])) return o;
+  o.h = o.p = 0; o.x = x; o.y = siteLevel(x, z) + Y_ROAD; o.z = z; const ch = ROADS.main; if (!ch || (x >= OWN_ROAD[0] && x <= OWN_ROAD[1])) { o.p = Math.atan((siteLevel(x + 1, z) - siteLevel(x - 1, z)) / 2); return o; }
   const { X, Z, Y, S } = ROADS, s = ch.s0 + (x - OWN_ROAD[0]) * ch.dir; let a = ch.o, b = ch.o + ch.n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; }
   const l = S[b] - S[a] || 1, t = (s - S[a]) / l, dx = (X[b] - X[a]) / l * ch.dir, dz = (Z[b] - Z[a]) / l * ch.dir, side = z - 24.4;
   o.x = lerp(X[a], X[b], t) - dz * side; o.z = lerp(Z[a], Z[b], t) + dx * side; o.y = lerp(Y[a], Y[b], t); o.h = Math.atan2(-dz, dx); o.p = Math.atan((Y[b] - Y[a]) / l * ch.dir); return o;
