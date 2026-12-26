@@ -598,6 +598,10 @@ function definePrefabs() {
   prefab('rug', 'prop', (P) => P.box(-0.5, 0.5, 0, 0.01, -0.5, 0.5, PC.white));
 
   // ---- PE hall (SDG 02-03 10.1) ----
+  prefab('highBay', 'prop', (P) => { // lamp on a rod, hung from its top (section B-B: rim 1.83 m under the ceiling)
+    P.cyl(0, 0, 0.05, -0.04, 0, '#d9dcdd', 8); P.cyl(0, 0, 0.011, -1.25, -0.04, '#c9cdcf', 5); P.cyl(0, 0, 0.09, -1.42, -1.24, '#c3c8ca', 10, 0.06);
+    P.cyl(0, 0, 0.275, -1.83, -1.4, '#e6e8e8', 16, 0.1); P.cyl(0, 0, 0.25, -1.838, -1.828, '#fff6dc', 16);
+  });
   prefab('bballGoal', 'prop', (P) => { // ceiling-mounted, electrically-operated goal with transparent backboard, ring and open net
     P.box(-0.05, 0.05, 4.0, 6.9, -0.05, 0.05, '#4a5560'); P.rod(0, 4.2, 0, -1.6, 6.9, 0, 0.04, '#4a5560');
     P.box(-0.05, 1.2, 3.95, 4.05, -0.04, 0.04, '#4a5560');

@@ -1,18 +1,19 @@
 # FIRST FLOOR (FFL 32.025 = 3.825), SECOND FLOOR (35.850 = 7.65), SEN wing first floor (31.110 = 2.91)
 # foot: (x0, x1, z0, z1, top)    spaces: (code, name, type, x0, x1, z0, z1, floor offset)
 F_FOOT = [
-    (-0.45, 8.10, -48.00, 0.20, 8.16, 'mono_east'),     # east wing
-    (8.10, 10.25, -47.30, -4.20, 7.70, 'edge'),    # corridor, its south end stands back as on the ground floor
+    (-0.45, 8.10, -48.00, 0.20, 8.03, 'mono_east'),     # east wing
+    (8.10, 10.25, -47.30, -39.70, 7.70, 'edge'),    # corridor, its south end stands back as on the ground floor
     (8.10, 8.20, -48.00, -47.30, 7.70, 'edge'), (10.05, 10.25, -48.00, -47.30, 7.70, 'edge'),
-    (10.25, 13.40, -48.00, -4.20, 7.70, 'edge'),   # core column
-    (13.40, 14.75, -48.00, -29.20, 7.70, 'edge'),
-    (13.40, 14.75, -12.85, -4.20, 7.70, 'edge'),
-    (14.05, 39.80, -49.60, -48.00, 6.90, 'mono_south'), (14.30, 39.60, -48.00, -41.00, 6.90, 'mono_south'),  # south wing classrooms
-    (14.30, 39.60, -41.00, -29.20, 7.70, 'edge'),  # corridor + toilets / fitness / DCC
-    (13.10, 39.60, -29.20, -12.85, 9.50, 'hall'),  # hall void (hall walls rise to 9.5)
+    (10.25, 14.75, -48.00, -39.70, 7.70, 'edge'),   # fire stairs 2
+    (8.10, 13.10, -39.70, -13.10, 7.92, 'edge'), (13.10, 14.75, -39.70, -29.20, 7.92, 'edge'),     # corridor, stores (printed 36.200 at the high side of this roof)
+    (8.10, 13.10, -13.10, -4.20, 7.55, 'band'), (13.10, 14.75, -12.85, -4.20, 7.55, 'band'),       # fire stairs 1: white band along the edge (52-newroofs.js)
+    (14.05, 39.80, -49.60, -48.00, 8.10, 'mono_south'), (14.30, 39.60, -48.00, -41.00, 8.10, 'mono_south'),  # south wing classrooms
+    (14.30, 39.60, -41.00, -29.20, 7.92, 'edge'),   # corridor + toilets / fitness / DCC
+    (13.10, 39.60, -29.20, -12.85, 9.63, 'hall'),   # hall void
     (39.35, 43.10, -48.00, -40.00, 8.20, 'flat'),  # atrium stair east half (from the outer face of R.107's wall)
-    (39.20, 43.10, -40.00, -14.00, 7.70, 'edge'),  # atrium
-    (43.10, 47.60, -48.00, -14.00, 7.70, 'edge'),
+    (39.20, 43.10, -40.00, -28.90, 7.92, 'edge'),   # science prep
+    (43.10, 47.60, -48.00, -28.90, 7.70, 'edge'),
+    (39.20, 47.60, -28.90, -14.00, 7.55, 'band'),   # atrium
     (47.00, 71.35, -48.00, -37.10, 7.70, 'edge'),  # three storey wing (SF above part of it)
     (67.20, 71.35, -48.00, -39.75, 8.20, 'flat'),  # fire stairs 3 core: raised like the atrium stair for headroom
     (47.00, 67.25, -37.10, -28.80, 7.70, 'edge'),
@@ -186,8 +187,8 @@ F_BLANK = [(67.0, 67.4, -37.2, -28.5), (71.0, 71.4, -39.8, -37.0),
 # SECOND FLOOR
 # sheet fp-4 read with the shift 38 1 px (the lift shaft and the courtyard curve then lie on the ground floor sheet)
 S_FOOT = [
-    (43.10, 69.05, -46.45, -37.95, 11.00, 'butterfly'),
-    (43.10, 67.20, -37.95, -30.05, 11.00, 'butterfly'),
+    (43.10, 69.05, -46.45, -37.95, 11.17, 'butterfly'),
+    (43.10, 67.20, -37.95, -30.05, 11.17, 'butterfly'),
 ]
 S_SPACES = [
     ('R.204', 'Atrium stairs', 'stair', 43.50, 45.00, -46.20, -40.80, 0),

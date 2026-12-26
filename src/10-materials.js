@@ -326,6 +326,7 @@ function buildMaterials() {
   MAT.slate = std({ color: 0xffffff, map: TEX.slate, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide });
   MAT.tile = std({ color: 0xffffff, map: TEX.tile, roughness: 0.85, side: THREE.DoubleSide });
   MAT.metalRoof = std({ color: 0x4b5157, map: TEX.seam, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide });
+  MAT.roofWhite = std({ color: 0xeceeec, map: TEX.seam, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
   MAT.metalLight = std({ color: 0xb7bcbf, map: TEX.seam, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide });
   MAT.flatRoof = std({ color: 0x3c3f42, roughness: 0.95 });
   MAT.flatRoofLight = std({ color: 0x8c9094, roughness: 0.9 });
