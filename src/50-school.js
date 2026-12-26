@@ -283,7 +283,7 @@ function buildDoors() {
         door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
-      door.framed = !!(look && look[2] > 0);
+      door.framed = look ? look[2] > 0 : !!(ext && d.set && !d.solid);      // d.set: aluminium door of the new building (trace/ext_new.py)
       door.glass = look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
@@ -319,7 +319,7 @@ function writeDoor(door) {
     _dq.setFromAxisAngle(Y, base + ang);
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
     DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, LEAF_RAIL) : ZERO_M4);
-    if (door.framed) DOOR_IM.frame.setMatrixAt(lf.fi, _dm);
+    if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
     // vision panel / glazing
     const frac = door.glass;
     if (frac > 0) {
@@ -340,7 +340,7 @@ function writeDoor(door) {
     } else DOOR_IM.handle.setMatrixAt(lf.i, ZERO_M4);
   }
   DOOR_IM.leaf.instanceMatrix.needsUpdate = true; DOOR_IM.glass.instanceMatrix.needsUpdate = true; DOOR_IM.handle.instanceMatrix.needsUpdate = true;
-  if (door.framed) DOOR_IM.frame.instanceMatrix.needsUpdate = true;
+  if (door.framed) door.leaves[0].fm.instanceMatrix.needsUpdate = true;
 }
 const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
 

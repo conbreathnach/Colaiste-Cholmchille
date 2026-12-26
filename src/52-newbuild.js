@@ -6,7 +6,7 @@ const AL = { set: 0.16, hd: 0.065, bar: 0.06 };        // glass behind the wall 
 const cutsOf = (list, lo, hi) => [...new Set(list.filter((v) => v > lo - 1e-4 && v < hi + 1e-4))].sort((a, b) => a - b);
 function newWindow(L, W) {
   const F = wallAxes(W.dir, W.plane), mid = (W.a0 + W.a1) / 2, P = spart(L.id, F.ns ? mid : W.plane, F.ns ? W.plane : mid);
-  if (W.pat === 'al:screen') glazedScreen(P, F, W); else ribbonWindow(L, P, F, W);
+  if (W.pat === 'al:screen') { glazedScreen(P, F, W); screenEdges(L, P, F, W); } else ribbonWindow(L, P, F, W);
 }
 // Curtain wall: mullions and transoms where they are drawn. Doors stand in holes of it, opaque panels hide the floor edges
 function glazedScreen(P, F, W) {
@@ -30,6 +30,24 @@ function glazedScreen(P, F, W) {
       else if (k === 2) F.box(sp, b0, b1, ya, yb, -AL.set - 0.03, -AL.set + 0.03, { top: false });
     }
   }
+}
+// Floors and ceilings end at the room side of the wall: here they run on to the glass. Outside the screen stands on a stone sill
+function screenEdges(L, P, F, W) {
+  const o0 = -W.depth, o1 = -AL.set - AL.hd + 0.01, a0 = W.a0 + (W.post.includes('0') ? AL.set : 0), a1 = W.a1 - (W.post.includes('1') ? AL.set : 0);
+  const spans = (q, h) => { // the room behind, along the wall; doors have a threshold of their own
+    const r = q.rect; if (!r) return []; const t = F.p(0, o0 - 0.06, 0), [c0, c1, b0, b1] = F.ns ? [r[2], r[3], r[0], r[1]] : [r[0], r[1], r[2], r[3]], at = F.ns ? t.z : t.x;
+    if (at < c0 || at > c1) return [];
+    let s = [[Math.max(a0, b0 - 0.3), Math.min(a1, b1 + 0.3)]];
+    if (h) for (const [h0, h1] of W.holes) s = s.flatMap(([p, q2]) => (h1 <= p || h0 >= q2 ? [[p, q2]] : [[p, h0], [h1, q2]]));
+    return s.filter(([p, q2]) => q2 > p + 0.02);
+  };
+  const quad = (fn, g, p, q, y) => { const m = F.p(p, o0, y), n = F.p(q, o1, y); fn(g, Math.min(m.x, n.x), Math.max(m.x, n.x), Math.min(m.z, n.z), Math.max(m.z, n.z), y); };
+  for (const f of L.floors) if (f.room !== 'door' && Math.abs(f.y - W.sill) < 0.02) for (const [p, q] of spans(f, true)) {
+    quad(quadUp, P.g(finishOf(f.type)[1]), p, q, f.y + 0.004);
+    if (f.y > 1) F.box(P.g('f:slab'), p, q, f.y - 0.3, f.y - 0.004, o0, o1, { top: false, bottom: true });
+  }
+  for (const c of L.ceils) if (c.y > W.sill + 2 && c.y < W.head + 0.1) for (const [p, q] of spans(c, false)) quad(quadDown, P.g(finishOf(c.type)[2]), p, q, c.y);
+  if (L.id === 'G') { const e = [a0, ...W.holes.flatMap((q) => [q[0], q[1]]), a1]; for (let i = 0; i < e.length; i += 2) if (e[i + 1] > e[i] + 0.02) { F.box(P.g('x:sill'), e[i], e[i + 1], -0.6, 0.012, o1, 0.004); F.box(P.g('fascia'), e[i], e[i + 1], -0.6, 0.1, -0.02, 0.012); } }     // with a kerb up to the paving
 }
 // Classroom window: one letter per light from the low coordinate up. c: casement with a top-hung vent over it, v: fixed light over
 // a bottom-hung vent, f: fixed, n: narrow light with a high transom, d: door of the terrace with a fanlight (its leaf is drawn here)

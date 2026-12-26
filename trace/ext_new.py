@@ -61,10 +61,10 @@ DOORS = [
 
 # what is fixed on the walls: brown cladding sheets of the hall front (note 2 on the elevation), granite and grey panels beside
 # the entrance, joints in the render at the floor levels
-_BAY = [round(18.365 + 1.312 * k, 3) for k in range(-2, 16)]
+_BAY = [round(18.365 + 1.312 * k, 3) for k in range(-2, 17)]
 PANELS = [
     dict(lv='G', dir='N', plane=-12.85, a0=14.77, a1=38.93, y0=0.12, y1=3.825, mat='clad', mu=_BAY, holes=[(19.375, 21.625, 2.42), (31.025, 33.275, 2.42)]),
-    dict(lv='F', dir='N', plane=-12.85, a0=14.77, a1=38.93, y0=3.825, y1=7.12, mat='clad', mu=_BAY),
+    dict(lv='F', dir='N', plane=-12.85, a0=14.77, a1=39.58, y0=3.825, y1=7.12, mat='clad', mu=_BAY),
     dict(lv='G', dir='W', plane=45.20, a0=-13.96, a1=-12.08, y0=-0.60, y1=4.20, mat='granite'),
     dict(lv='G', dir='W', plane=45.20, a0=-9.47, a1=-6.95, y0=-0.60, y1=4.20, mat='infill', mu=[-8.15], tr=[2.36]),
     dict(lv='G', dir='E', plane=38.95, a0=-9.47, a1=-6.95, y0=-0.60, y1=4.20, mat='infill', mu=[-8.15], tr=[2.36]),
