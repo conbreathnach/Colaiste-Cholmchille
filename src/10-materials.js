@@ -173,59 +173,43 @@ function texGravel() {
   speckle(x, 256, 256, 9000, ['#b5b1a8', '#85817a', '#a8a399', '#77736c', '#c4c0b6'], 1, 3, 0.9, R);
   return toTex(c);
 }
-function texPitch(W, H) { // pitch drawn to scale: W x H metres incl. 3 m run-off
-  const PX = 12; // px per metre
-  const [c, x] = mkCanvas(Math.round((W + 6) * PX), Math.round((H + 6) * PX));
+function texPitch(W, H, mx, mz) { // pitch drawn to scale: W x H metres and the mown margins round it; all lines from the site layout plan
+  const PX = 14; // px per metre
+  const [c, x] = mkCanvas(Math.round((W + 2 * mx) * PX), Math.round((H + 2 * mz) * PX));
   const R = mulberry32(61);
-  for (let i = 0; i < (W + 6) / 5; i++) { // mowing stripes 5 m
+  for (let i = 0; i < (W + 2 * mx) / 5; i++) { // mowing stripes 5 m
     x.fillStyle = i % 2 ? '#5f9442' : '#6aa04b';
     x.fillRect(i * 5 * PX, 0, 5 * PX + 1, c.height);
   }
   speckle(x, c.width, c.height, 8000, ['rgba(40,70,25,0.25)', 'rgba(150,190,100,0.2)'], 1, 2, 1, R);
-  x.strokeStyle = 'rgba(250,250,245,0.95)'; x.lineWidth = 0.14 * PX;
-  const ox = 3 * PX, oy = 3 * PX, w = W * PX, h = H * PX;
+  x.strokeStyle = x.fillStyle = 'rgba(250,250,245,0.95)'; x.lineWidth = 0.13 * PX;
+  const ox = mx * PX, oy = mz * PX, w = W * PX, h = H * PX, mid = oy + h / 2;
+  const line = (a, b, e, f) => { x.beginPath(); x.moveTo(a, b); x.lineTo(e, f); x.stroke(); }, ring = (cx, r, a0 = 0, a1 = 7) => { x.beginPath(); x.arc(cx, mid, r * PX, a0, a1); };
   x.strokeRect(ox, oy, w, h);
-  x.beginPath(); x.moveTo(ox + w / 2, oy); x.lineTo(ox + w / 2, oy + h); x.stroke();
-  x.beginPath(); x.arc(ox + w / 2, oy + h / 2, 6.5 * PX, 0, Math.PI * 2); x.stroke();
-  x.fillStyle = 'rgba(250,250,245,0.95)';
-  x.beginPath(); x.arc(ox + w / 2, oy + h / 2, 0.25 * PX, 0, 7); x.fill();
-  const pbD = 11 * PX, pbW = 26 * PX, gbD = 4 * PX, gbW = 12 * PX;
+  for (const at of [18.8, 36, 53.15]) line(ox + at * PX, oy, ox + at * PX, oy + h); // halfway line and the two lines either side of it
+  ring(ox + 36 * PX, 5.1); x.stroke(); ring(ox + 36 * PX, 0.2); x.fill();
   for (const side of [0, 1]) {
-    const gx = side ? ox + w : ox, dir = side ? -1 : 1;
-    x.strokeRect(side ? gx - pbD : gx, oy + h / 2 - pbW / 2, pbD, pbW);
-    x.strokeRect(side ? gx - gbD : gx, oy + h / 2 - gbW / 2, gbD, gbW);
-    const spot = gx + dir * 8 * PX;
-    x.beginPath(); x.arc(spot, oy + h / 2, 0.22 * PX, 0, 7); x.fill();
-    x.beginPath();
-    const a0 = side ? Math.PI - 0.93 : -0.93, a1 = side ? Math.PI + 0.93 : 0.93;
-    x.arc(spot, oy + h / 2, 6.5 * PX, a0, a1); x.stroke();
+    const gx = side ? ox + w : ox, dir = side ? -1 : 1, box = (d, b) => x.strokeRect(side ? gx - d * PX : gx, mid - (b / 2) * PX, d * PX, b * PX);
+    box(9.1, 22.4); box(3.05, 10.3);
+    const spot = gx + dir * 6.05 * PX; ring(spot, 0.18); x.fill();
+    ring(spot, 5.1, (side ? Math.PI : 0) - 0.93, (side ? Math.PI : 0) + 0.93); x.stroke();
   }
-  const t = toTex(c, { repeat: false });
-  return t;
+  return toTex(c, { repeat: false });
 }
-function texCourt(W, H) { // basketball / multi-use court, W across (x), H long (z)
-  const PX = 20;
+function texCourt(W, H) { // tarmac ballcourt, W across (x), H long (z), with the three courts of the site layout plan on it
+  const PX = 30;
   const [c, x] = mkCanvas(Math.round(W * PX), Math.round(H * PX));
   const R = mulberry32(71);
-  x.fillStyle = '#566f7a'; x.fillRect(0, 0, c.width, c.height);
-  speckle(x, c.width, c.height, 6000, ['rgba(0,0,0,0.12)', 'rgba(255,255,255,0.08)'], 1, 2, 1, R);
-  const m = 1 * PX, w = c.width - 2 * m, h = c.height - 2 * m;
-  x.fillStyle = '#4b7a6a'; // green keys
-  x.fillRect(m + w / 2 - 2.45 * PX, m, 4.9 * PX, 5.8 * PX);
-  x.fillRect(m + w / 2 - 2.45 * PX, m + h - 5.8 * PX, 4.9 * PX, 5.8 * PX);
-  x.strokeStyle = '#f2f2ea'; x.lineWidth = 0.08 * PX;
-  x.strokeRect(m, m, w, h);
-  x.beginPath(); x.moveTo(m, m + h / 2); x.lineTo(m + w, m + h / 2); x.stroke();
-  x.beginPath(); x.arc(m + w / 2, m + h / 2, 1.8 * PX, 0, 7); x.stroke();
-  for (const top of [true, false]) {
-    const y0 = top ? m : m + h, dir = top ? 1 : -1;
-    x.strokeRect(m + w / 2 - 2.45 * PX, top ? m : m + h - 5.8 * PX, 4.9 * PX, 5.8 * PX);
-    x.beginPath(); x.arc(m + w / 2, y0 + dir * 5.8 * PX, 1.8 * PX, 0, 7); x.stroke();
-    x.beginPath();
-    const r3 = Math.min(6.0, W / 2 - 1.4) * PX;
-    if (top) x.arc(m + w / 2, y0 + 1.6 * PX, r3, 0.1, Math.PI - 0.1); else x.arc(m + w / 2, y0 - 1.6 * PX, r3, Math.PI + 0.1, -0.1);
-    x.stroke();
-  }
+  x.fillStyle = '#5a5c5e'; x.fillRect(0, 0, c.width, c.height);
+  speckle(x, c.width, c.height, 14000, ['rgba(0,0,0,0.16)', 'rgba(255,255,255,0.1)', 'rgba(150,140,125,0.16)'], 1, 3, 1, R);
+  const cx = 8.55, cz = 15.05; // middle of the courts, metres from the corner of the slab
+  const line = (...p) => { x.beginPath(); p.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo']((cx + a) * PX, (cz + b) * PX)); x.stroke(); }, rect = (a, b) => line([-a, -b], [a, -b], [a, b], [-a, b], [-a, -b - 0.03]);
+  const ink = (col) => { x.strokeStyle = col; x.lineWidth = 0.065 * PX; };
+  ink('#86b7d8'); rect(4.5, 9.1); for (const b of [-3, 3]) line([-4.5, b], [4.5, b]);                                             // volleyball
+  ink('#e3cf58'); rect(5.5, 12); for (const a of [-4.12, 4.12]) line([a, -12], [a, 12]); for (const b of [-6.4, 6.4]) line([-4.12, b], [4.12, b]); line([0, -6.4], [0, 6.4]); // tennis
+  ink('#f2f2ea'); rect(7.55, 14.15); line([-7.55, 0], [7.55, 0]);                                                                  // basketball
+  for (const b of [-7.1, 0, 7.1]) { x.beginPath(); x.arc(cx * PX, (cz + b) * PX, 2 * PX, 0, 7); x.stroke(); }
+  for (const s of [-1, 1]) line([-2.7, 14.15 * s], [-2, 7.1 * s], [2, 7.1 * s], [2.7, 14.15 * s]);
   return toTex(c, { repeat: false });
 }
 function texPV() {
@@ -367,6 +351,7 @@ function buildMaterials() {
   MAT.shed = std({ color: 0x8e8c83, map: TEX.seam, roughness: 0.7, metalness: 0.35, side: THREE.DoubleSide });
   MAT.lamp = std({ color: 0xe9eef0, emissive: 0xfff1c9, emissiveIntensity: 0, roughness: 0.4 });
   MAT.rubber = std({ color: 0x1d1f21, roughness: 0.9 });
+  MAT.fenceMesh = std({ color: 0x59605f, roughness: 0.8, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
   MAT.netting = std({ color: 0xf0f0f0, roughness: 0.8, transparent: true, opacity: 0.35, depthWrite: false });
   MAT.tank = std({ color: 0xd7d9d6, roughness: 0.5, metalness: 0.2 });
   MAT.sand = std({ color: 0xcdbb94, roughness: 1 });

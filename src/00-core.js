@@ -119,6 +119,12 @@ try {
   el.textContent = 'This device could not start 3D graphics (WebGL). Try a recent version of Chrome, Safari, Edge or Firefox.';
   throw e;
 }
+// The graphics card can drop everything it holds (a driver restart, another program that needs the memory). Part of the land is no
+// longer in the page's own memory by then, so the page starts afresh once the card is back, but not over and over again.
+canvas.addEventListener('webglcontextrestored', () => {
+  let last = 0; try { last = +sessionStorage.getItem('cc-restart') || 0; sessionStorage.setItem('cc-restart', String(Date.now())); } catch (e) { last = Date.now(); }
+  if (Date.now() - last > 60000) location.reload();
+});
 // resolution: start modest and let the frame-rate governor raise or lower it
 let PIXEL_RATIO_MAX = Math.min(window.devicePixelRatio || 1, LOW_POWER ? 1.25 : 1.5);
 renderer.setPixelRatio(Math.min(PIXEL_RATIO_MAX, 1.0));

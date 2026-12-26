@@ -64,11 +64,13 @@ function buildWalls() {
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
+        // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines
+        const e = 0.002, face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
         const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : 0.3;
         if (plinth) {
-          addFace(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), dir, line, a0, a1, y0, Math.min(y1, ptop));
-          if (y1 > ptop) addFace(gbFor(P, key), dir, line, a0, a1, ptop, y1);
-        } else addFace(gbFor(P, key), dir, line, a0, a1, y0, y1);
+          face(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), y0, Math.min(y1, ptop));
+          if (y1 > ptop) face(gbFor(P, key), ptop, y1 + e);
+        } else face(gbFor(P, key), y0 - e, y1 + e);
       }
     }
     // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already)
@@ -80,7 +82,7 @@ function buildWalls() {
       const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
       const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
       const fl = L.floors.find((f) => f.rect && f.room !== 'door' && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
-      if (!fl) continue;
+      if (!fl) { rampSkirting(L, dir, line, a0, a1, ivs); continue; }
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
       const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1;
@@ -756,11 +758,11 @@ function buildRoofs() {
       for (const [a0, a1] of pieces) {
         if (ns) {
           const zA = line, zB = line + inward * t;
-          P.g(key).box(a0, a1, tp, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false });
+          P.g(key).box(a0, a1, tp - 0.002, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false });
           P.g('fascia').box(a0 - 0.02, a1 + 0.02, tp + h, tp + h + 0.05, Math.min(zA, zB) - 0.03, Math.max(zA, zB) + 0.03);
         } else {
           const xA = line, xB = line + inward * t;
-          P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp, tp + h, a0, a1, undefined, { top: false });
+          P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.002, tp + h, a0, a1, undefined, { top: false });
           P.g('fascia').box(Math.min(xA, xB) - 0.03, Math.max(xA, xB) + 0.03, tp + h, tp + h + 0.05, a0 - 0.02, a1 + 0.02);
         }
       }
@@ -893,9 +895,14 @@ function buildSpecialRoof(L, rt, bb) {
     const w = { P: V3(x1, 0, z1 - 4.0), U: V3(0, 0, -1), N: V3(1, 0, 0), len: z1 - z0 - 8.5 };
     ribbon(P, w, 0, w.len, 8.25, 10.45, 1.6);
   } else if (rt === 'mono_south') {
-    const o = eavesOver(x0, x1, z0, z1, (x, z) => top + (9.5 - top) * (z - z0) / (z1 - z0), 0.45), k = (9.5 - top) / (z1 - z0);
-    monoInfill(L, P, x0, x1, z0, z1, roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, 9.5, '-z', o, 0.3, roofExposed), top, 0.3);
-    if (o[2] > 0) eavesKit(P, [], [{ ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true }]);
+    const k = (9.5 - top) / (z1 - z0), yAt = (x, z) => top + k * (z - z0);
+    for (const [a0, a1, b0, b1, , t] of L.foot) { // piece by piece: south of the staircases beside it the wing is a little wider
+      if (t !== rt) continue;
+      const o = eavesOver(a0, a1, b0, b1, yAt, 0.45); o[0] = Math.min(o[0], 0.1); o[1] = Math.min(o[1], 0.1);
+      if (b0 > z0 + 0.01) o[2] = 0; if (b1 < z1 - 0.01) o[3] = 0.03;     // the pieces lap at their joint
+      monoInfill(L, P, a0, a1, b0, b1, roofMono(P.g('metalRoof'), P.g('fascia'), null, a0, a1, b0, b1, yAt(0, b0), yAt(0, b1), '-z', o, 0.3, roofExposed), top, 0.3);
+      if (o[2] > 0) eavesKit(P, [], [{ ax: 'x', w: b0, e: b0 - o[2], out: -1, s0: a0 - o[0], s1: a1 + o[1], w0: a0, w1: a1, ey: top - o[2] * k, side: true, slab: true }]);
+    }
   } else if (rt === 'hall') {
     roofPitched(P.g('metalLight'), null, x0 + 0.3, x1 - 0.3, z0 + 0.3, z1 - 0.3, top + 0.1, top + 1.05, 'x', 'hip', 'hip', 0.0);
     // automatic smoke vents (AOVs) straddling the ridge
@@ -913,7 +920,6 @@ function buildSpecialRoof(L, rt, bb) {
       if (zn[1] > zn[0] + 0.1) roofMono(P.g('metalRoof'), P.g('fascia'), null, a0 + 0.3, a1 - 0.3, zn[0], zn[1] - 0.3, 11.15, 11.55, '-z', 0, 0.15);
     }
     for (const x of [46.0, 55.5, 60.0, 65.5]) P.g('fascia').box(x - 0.55, x + 0.55, 11.1, 11.55, -40.0, -38.9);
-    P.g('steel').box(45.25, 47.1, 11.0, 12.4, -45.1, -42.55); // lift overrun
   } else if (rt === 'sen') {
     senRoof(L, P);
   } else if (rt === 'old55') {
@@ -976,17 +982,17 @@ function buildRoofExtras() {
   for (let r = 0; r < 3; r++) {
     const z0 = -38.6 + r * 1.55, xa = 17.7, xb = 33.2;
     P.g('pv').face([V3(xa, 8.08, z0 + 1.2), V3(xb, 8.08, z0 + 1.2), V3(xb, 8.48, z0), V3(xa, 8.48, z0)], undefined, V3(25, 0, z0 + 0.6));
-    P.g('steel').box(xa, xb, 7.8, 8.08, z0 + 1.1, z0 + 1.2);
+    P.g('steel').box(xa, xb, 7.7, 8.08, z0 + 1.1, z0 + 1.2);
   }
   // rooflights over the atrium and the corridors
   for (const [x, z, w, d] of [[43.4, -26.0, 5.0, 1.6], [43.4, -21.5, 5.0, 1.6], [43.4, -17.0, 5.0, 1.6], [11.6, -26.0, 1.2, 1.2], [11.6, -20.5, 1.2, 1.2], [9.2, -35, 1.0, 1.0], [9.2, -24, 1.0, 1.0], [9.2, -13, 1.0, 1.0]]) {
-    P.g('frame').box(x - w / 2 - 0.08, x + w / 2 + 0.08, 7.8, 8.06, z - d / 2 - 0.08, z + d / 2 + 0.08);
+    P.g('frame').box(x - w / 2 - 0.08, x + w / 2 + 0.08, 7.7, 8.06, z - d / 2 - 0.08, z + d / 2 + 0.08);
     P.g('winGlass').box(x - w / 2, x + w / 2, 8.06, 8.45, z - d / 2, z + d / 2);
   }
-  for (const [x, z] of [[34.8, -38.2], [37.6, -38.2]]) { P.g('steel').box(x - 0.45, x + 0.45, 7.8, 9.1, z - 1.0, z + 1.0); P.g('steel').cyl(x, z + 0.5, 0.3, 9.1, 9.8, 10); }
+  for (const [x, z] of [[34.8, -38.2], [37.6, -38.2]]) { P.g('steel').box(x - 0.45, x + 0.45, 7.7, 9.1, z - 1.0, z + 1.0); P.g('steel').cyl(x, z + 0.5, 0.3, 9.1, 9.8, 10); }
   // roof furniture
   const topAt = (x, z) => { let t = null; for (const M of BLD.levels) for (const f of M.foot) if (x > f[0] && x < f[1] && z > f[2] && z < f[3] && (!t || f[4] > t.y)) t = { y: f[4], type: f[5], L: M }; return t; };
-  const flatTop = (t) => t && (t.type === 'flat' || t.type === 'none');
+  const flatTop = (t) => t && ['flat', 'edge', 'none'].includes(t.type);
   const LF = BLD.levels.find((M) => M.id === 'F'), ms = LF && LF.special && LF.special.mono_south;
   if (ms) { // boiler flue terminals where the flues from the boiler room below come through the mono-pitch roof
     const [, , mz0, mz1, mt] = ms, hS = (z) => mt + (9.5 - mt) * (z - mz0) / (mz1 - mz0);
@@ -1015,19 +1021,6 @@ function buildRoofExtras() {
     g.cyl(cx, cz, 0.15 * k, y - 0.02, y + 0.42 * k, 10);
     g.cyl(cx, cz, 0.3 * k, y + 0.42 * k, y + 0.5 * k, 10);
     g.cyl(cx, cz, 0.22 * k, y + 0.5 * k, y + 0.6 * k, 10);
-  }
-  // roof access hatches with a fold-up guardrail over the stair cores that reach a flat roof
-  for (const L of BLD.levels) for (const r of L.rooms) {
-    if (r.type !== 'stair' || L.id === 'G' || L.id === 'E') continue;
-    const [x0, x1, z0, z1] = r.rect, cx = (x0 + x1) / 2, cz = z0 + 1.0, t = topAt(cx, cz);
-    if (!flatTop(t) || t.L !== L || (x1 - x0) < 2.5) continue;
-    const y = t.y + 0.03;
-    P.g('fascia').box(cx - 0.55, cx + 0.55, y, y + 0.32, cz - 0.55, cz + 0.55);
-    P.g('metalLight').box(cx - 0.6, cx + 0.6, y + 0.32, y + 0.4, cz - 0.6, cz + 0.6);
-    for (const [px, pz] of [[-0.62, -0.62], [0.62, -0.62], [-0.62, 0.62], [0.62, 0.62]]) P.g('yellowRail').box(cx + px - 0.02, cx + px + 0.02, y, y + 1.1, cz + pz - 0.02, cz + pz + 0.02);
-    P.g('yellowRail').box(cx - 0.64, cx + 0.64, y + 1.08, y + 1.12, cz - 0.64, cz - 0.6);
-    P.g('yellowRail').box(cx - 0.64, cx + 0.64, y + 1.08, y + 1.12, cz + 0.6, cz + 0.64);
-    P.g('yellowRail').box(cx - 0.64, cx - 0.6, y + 1.08, y + 1.12, cz - 0.6, cz + 0.6);
   }
   // the portico in front of the hall
   const po = spart('G', 25, -11, 'Portico');
@@ -1080,12 +1073,14 @@ function buildExternalSteps() {
   for (const d of LVL.G.doors) {
     if (!d.ext || !d.out) continue;
     if (d.look === 'porch') { retainedEntrance(d); continue; }
+    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && d.z < -34)) continue; // these two have a raised walk and a landing of their own (47-southside.js)
+    if (d.look === 'sen' && d.ax === 'z' && d.out < 0 && d.base > 0.3) continue;   // these two open onto the paved ramps of the court
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);
     const c = alongX ? (bx0 + bx1) / 2 : (bz0 + bz1) / 2, w = (alongX ? bx1 - bx0 : bz1 - bz0) + 0.9;
     steps.push({ edge, c, w, alongX, sgn, base: d.base });
   }
-  steps.push({ edge: -48.4, c: 9.17, w: 2.1, alongX: true, sgn: -1, base: 0 }); // pitch access from the east corridor porch
+  courtRamps();
   for (const s of steps) {
     const out = (t) => s.edge + s.sgn * t;
     const probe = s.alongX ? walkY(s.c, out(3.5)) : walkY(out(3.5), s.c);
@@ -1130,6 +1125,7 @@ function buildNewBuild() {
   buildPanels();
   buildFloorsCeilings();
   buildStairs();
+  rampFittings();
   buildMovableWalls();
   buildLifts();
   buildDoors();

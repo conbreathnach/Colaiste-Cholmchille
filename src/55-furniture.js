@@ -1294,7 +1294,8 @@ function furnishAll() {
     const t = r.type;
     CUR_FY = r.y;
     try {
-      if (t === 'classroom') furnishClassroom(r);
+      if (WING_ROOMS[r.code]) WING_ROOMS[r.code](r);           // 56-wing-rooms.js
+      else if (t === 'classroom') furnishClassroom(r);
       else if (t === 'lab') furnishLab(r);
       else if (t === 'prep') furnishPrep(r);
       else if (t === 'workshop') furnishWorkshop(r, 'workshop');
