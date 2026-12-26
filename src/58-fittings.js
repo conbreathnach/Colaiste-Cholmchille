@@ -159,7 +159,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // hand sanitiser stations at the entrances
-  for (const [code, x, z] of [['R.037', 40.3, -8.2], ['ER.014', 38.4, 2.2], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
+  for (const [code, x, z] of [['R.037', 39.95, -12.75], ['ER.014', 38.5, 2.75], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     // on the nearest wall, facing into the room
     const [x0, x1, z0, z1] = r.rect, dd = [[x - x0, 'x0'], [x1 - x, 'x1'], [z - z0, 'z0'], [z1 - z, 'z1']].sort((p, q) => p[0] - q[0]);

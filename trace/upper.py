@@ -253,11 +253,14 @@ STAIRS = [
   dict(id='LNK', name='Steps to new first floor', flights=[(67.35, 69.05, -37.00, -35.70, 'z', -1, 2.91, 3.825, 6)],
        landings=[(67.35, 69.05, -37.10, -37.00, 3.825), (67.35, 69.05, -35.70, -35.65, 2.91), (69.05, 71.00, -37.10, -35.65, 2.91)],
        guards=[(69.40, -37.06, 71.00, -37.06, 3.825)]),
-  dict(id='OLD', name='Steps to old school', flights=[(39.30, 43.80, -6.88, -5.97, 'z', 1, 0.0, 0.6, 4)], landings=[]),
-  dict(id='RMP', name='Ramp 1:14', ramp=True, flights=[(75.10, 77.65, -20.95, -16.95, 'z', 1, 0.0, 0.286, 0), (75.10, 77.65, -15.40, -11.35, 'z', 1, 0.286, 0.572, 0), (75.65, 77.00, -8.65, -6.85, 'z', 1, 0.572, 0.6, 0)], landings=[]),
+  dict(id='OLD', name='Steps to old school', flights=[(39.55, 42.11, -8.24, -7.03, 'z', 1, 0.0, 0.76, 5)], rails=0,      # rails: 56-wing-rooms.js
+       landings=[(42.11, 42.62, -8.54, -7.03, 0.76, 0.0), (43.89, 44.75, -8.54, -6.80, 0.76, 0.0)],           # solid strips on both sides of the platform lift
+       guards=[(42.16, -8.50, 42.58, -8.50, 0.76), (43.93, -8.50, 44.72, -8.50, 0.76)]),
+  dict(id='RMP', name='Ramp 1:14', ramp=True, flights=[(75.10, 77.65, -20.95, -16.95, 'z', 1, 0.0, 0.286, 0), (75.10, 77.65, -15.40, -11.35, 'z', 1, 0.286, 0.572, 0), (75.65, 77.10, -8.65, -6.85, 'z', 1, 0.572, 0.76, 0)], landings=[]),
 ]
 LIFTS = [
   dict(id='L1', x0=45.30, x1=47.05, z0=-44.90, z1=-43.00, door=(46.15, -43.00, 'x', 1), levels=[-1.125, 0.0, 3.825, 7.65], names=['Lower ground', 'Ground', 'First', 'Second'], start=0.0, rear=-1.125),
   dict(id='L2', x0=76.85, x1=78.30, z0=-30.55, z1=-28.60, door=(77.35, -28.60, 'x', 1), levels=[0.0, 2.91], names=['Ground', 'First']),
   dict(id='L3', x0=69.40, x1=70.80, z0=-37.05, z1=-35.65, levels=[2.91, 3.825], platform=True),      # beside the steps of the link
+  dict(id='L4', x0=42.64, x1=43.87, z0=-8.42, z1=-6.80, levels=[0.0, 0.76], platform=True, up=1),       # beside the steps to the 1955 school (up: the upper floor lies on the +z side)
 ]

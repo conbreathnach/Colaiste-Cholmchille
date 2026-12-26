@@ -683,15 +683,17 @@ function retainedFittings() {
   }
 }
 function retainedLettering() { // names on the gable and over the windows of the visitor toilets: flat metal letters on the wall
-  const put = (text, font, color, w, h, wide, x, y, wall, name, spacing) => {
-    const [c, g] = mkCanvas(2048, Math.round(2048 * h / w)); g.font = font; if (spacing) g.letterSpacing = spacing; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
-    const s = (wide / w) * 2048 / g.measureText(text).width; g.save(); g.translate(1024, c.height / 2); g.scale(s, s); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 3; g.shadowOffsetX = -2; g.shadowOffsetY = 3; g.fillText(text, 0, 0); g.restore();
+  const put = (text, font, color, w, h, wide, x, y, wall, name, gap = 0) => { // gap: extra space between the letters, in canvas points of the font
+    const [c, g] = mkCanvas(2048, Math.round(2048 * h / w)); g.font = font; g.textAlign = gap ? 'left' : 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
+    const len = g.measureText(text).width + gap * (text.length - 1), s = (wide / w) * 2048 / len; g.save(); g.translate(1024, c.height / 2); g.scale(s, s); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 3; g.shadowOffsetX = -2; g.shadowOffsetY = 3;
+    if (gap) { let a = -len / 2; for (const c1 of text) { g.fillText(c1, a, 0); a += g.measureText(c1).width + gap; } } else g.fillText(text, 0, 0);
+    g.restore();
     const m = new THREE.MeshStandardMaterial({ map: toTex(c, { repeat: false }), transparent: true, roughness: 0.5, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -2 }); MAT[name] = m;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), B = batter(x, wall), t = B[0] > y ? B[1] : 0;
     mesh.position.set(x, y, wall + lean(B, y) + 0.022); mesh.rotation.x = -Math.atan(t); mesh.name = name; G.existing.add(mesh);
   };
   put('Coláiste Cholmcille', '400 120px "Uncial Antiqua", "Iowan Old Style", Georgia, serif', '#dfe3e6', 4.6, 0.72, 4.1, 41.35, 3.78, RETAINED.wing[3], 'Sign_Colaiste_Cholmcille');
-  const W = onWall('G', 'N', 79.1, 3.0, 5.6, 7.6); if (W) put('GAIRM SCOIL COILM CILLE', '400 110px Arial, Helvetica, sans-serif', '#1f2326', 4.6, 0.3, 4.37, 79.1, 3.0, W.F.p(79.1, 0, 0).z, 'Sign_Gairm_Scoil');
+  const W = onWall('G', 'N', 79.1, 3.0, 5.6, 7.6); if (W) put('GAIRM SCOIL COILM CILLE', '400 110px Arial, Helvetica, sans-serif', '#1f2326', 4.6, 0.3, 4.37, 79.1, 2.997, W.F.p(79.1, 0, 0).z, 'Sign_Gairm_Scoil', 36);   // letters 0.155 m high in the middle of the concrete band (y 2.88 to 3.12)
 }
 
 // ---- staff entrance on the north side (plan 1110, elevation 2400): ramp along the corridor wall, three curved risers round the
@@ -708,9 +710,9 @@ function handrail(g, pts, hs = [1.0, 0.55]) { // pts: [x, height of the floor, z
 function retainedEntrance(d) {
   const P = spart('G', 71.9, 7, 'Steps'), con = P.g('concrete'), nose = P.g('x:nosing'), rib = P.g('x:corduroy'), rail = P.g('rail');
   const wE = onWall('G', 'E', 5.2, 1.6, 71.5, 73.6), wN = onWall('G', 'N', 75.9, 1.6, 5.6, 7.6), wC = onWall('G', 'N', 65.5, 1.6, 3, 4);
-  const xE = wE ? wE.F.plane : 73, zN = wN ? wN.F.plane : 6.9, zC = wC ? wC.F.plane : 3.46, Y0 = d.base, g0 = walkY(70, 10), rise = (Y0 - g0) / 3, Y = [Y0, Y0 - rise, Y0 - 2 * rise], low = g0 - 0.3;
+  const xE = wE ? wE.F.plane : 73, zN = wN ? wN.F.plane : 6.9, zC = wC ? wC.F.plane : 3.46, Y0 = d.base, g0 = walkY(70, 10), gW = walkY(77.7, 7.7), gR = walkY(61.0, 4.4), rise = (Y0 - g0) / 3, Y = [Y0, Y0 - rise, Y0 - 2 * rise], low = Math.min(g0, gW, gR, Y_PAVE) - 0.4;   // ground at the foot of the curved steps, of the straight ones, of the ramp
   const cx = 71.9, cz = 6.95, R = [2.15, 2.6, 3.0], xR = 61.45, xT = 70.15, zU = 6.1, xW = 75.35, xS = [76.2, 76.47, 76.75, 77.1], zS = 8.5, zo = (x) => 5.2 + (x - xR) * 0.15 / (xT - xR), N = 12;
-  const flat = (gb, pts, y) => gb.face(pts.map(([x, z]) => V3(x, y, z)), undefined, V3(pts[0][0], y - 5, pts[0][1]));
+  const flat = (gb, pts, y) => gb.face(pts.map(([x, z]) => V3(x, typeof y === 'function' ? y(x, z) : y, z)), undefined, V3(pts[0][0], -5, pts[0][1]));
   const side = (gb, a, b, y0, y1, q) => gb.face([V3(a[0], y0, a[1]), V3(b[0], y0, b[1]), V3(b[0], y1, b[1]), V3(a[0], y1, a[1])], undefined, V3(q[0], (y0 + y1) / 2, q[1]));
   const arc = (r) => Array.from({ length: N + 1 }, (_, i) => { const t = Math.PI / 2 * (1 + i / N); return [cx + r * Math.cos(t), cz + r * Math.sin(t)]; });
   // a band between two radii: along the porch, round the corner, along the front
@@ -732,30 +734,30 @@ function retainedEntrance(d) {
   });
   // straight flight going west
   for (let k = 0; k < 4; k++) {
-    const y = Y0 - (Y0 - g0) * k / 4; flat(nose, [[xS[k] - 0.055, zN], [xS[k] - 0.001, zN], [xS[k] - 0.001, zS], [xS[k] - 0.055, zS]], y + 0.003);
-    side(con, [xS[k], zN], [xS[k], zS], k < 3 ? Y0 - (Y0 - g0) * (k + 1) / 4 : low, y, [xS[k] - 1, 7]); if (!k) continue;
+    const y = Y0 - (Y0 - gW) * k / 4; flat(nose, [[xS[k] - 0.055, zN], [xS[k] - 0.001, zN], [xS[k] - 0.001, zS], [xS[k] - 0.055, zS]], y + 0.003);
+    side(con, [xS[k], zN], [xS[k], zS], k < 3 ? Y0 - (Y0 - gW) * (k + 1) / 4 : low, y, [xS[k] - 1, 7]); if (!k) continue;
     flat(con, [[xS[k - 1], zN], [xS[k], zN], [xS[k], zS], [xS[k - 1], zS]], y); side(con, [xS[k - 1], zS], [xS[k], zS], low, y, [xS[k], 7]);
   }
   // ramp with a kerb on its open side
-  const s0 = g0 + 0.004, z0 = zo(xR), z1 = zo(xT), K = 0.1, slope = (pts) => con.face(pts, undefined, V3(66, -9, 4.5));
+  const s0 = gR + 0.004, z0 = zo(xR), z1 = zo(xT), K = 0.1, slope = (pts) => con.face(pts, undefined, V3(66, -9, 4.5));
   slope([V3(xR, s0, zC), V3(xT, Y0, zC), V3(xT, Y0, z1 - K), V3(xR, s0, z0 - K)]); slope([V3(xR, s0 + K, z0 - K), V3(xT, Y0 + K, z1 - K), V3(xT, Y0 + K, z1), V3(xR, s0 + K, z0)]);
   con.face([V3(xR, low, z0), V3(xT, low, z1), V3(xT, Y0 + K, z1), V3(xR, s0 + K, z0)], undefined, V3(66, 0, 4)); con.face([V3(xR, s0, z0 - K), V3(xT, Y0, z1 - K), V3(xT, Y0 + K, z1 - K), V3(xR, s0 + K, z0 - K)], undefined, V3(66, 0.4, 6));
   side(con, [xR, z0 - K], [xR, z0], low, s0 + K, [xR + 1, 5]); side(con, [xT, z1 - K], [xT, z1], Y0, Y0 + K, [xT - 1, 5]);
   // handrails
   const h = (...p) => handrail(rail, p), zk = (x) => zo(x) - K / 2;
-  h([xR - 0.3, g0, zk(xR)], [xR, g0, zk(xR)], [xT - 0.05, Y0, zk(xT)], [xT - 0.05, Y0, zU + 0.06], [cx - R[0], Y0, zU + 0.06], [cx - R[2], Y[2], zU + 0.06], [cx - R[2] - 0.28, Y[2], zU + 0.06]);
-  h([xR - 0.3, g0, zC + 0.32], [xR, g0, zC + 0.32], [xT, Y0, zC + 0.32], [xT + 0.3, Y0, zC + 0.32]);
+  h([xR - 0.3, gR, zk(xR)], [xR, gR, zk(xR)], [xT - 0.05, Y0, zk(xT)], [xT - 0.05, Y0, zU + 0.06], [cx - R[0], Y0, zU + 0.06], [cx - R[2], Y[2], zU + 0.06], [cx - R[2] - 0.28, Y[2], zU + 0.06]);
+  h([xR - 0.3, gR, zC + 0.32], [xR, gR, zC + 0.32], [xT, Y0, zC + 0.32], [xT + 0.3, Y0, zC + 0.32]);
   for (const t of [159, 122]) { const c = Math.cos(t * Math.PI / 180), s = Math.sin(t * Math.PI / 180), p = (r, y) => [cx + r * c, y, cz + r * s]; h(p(R[0] - 0.35, Y0), p(R[0], Y0), p(R[2], Y[2]), p(R[2] + 0.28, Y[2])); for (const r of [1.9, 2.3, 2.7, 3.1]) COLLIDERS.push([cx + r * c - 0.02, cx + r * c + 0.02, cz + r * s - 0.02, cz + r * s + 0.02]); }
   for (const x of [72.1, 73.3, xW - 0.07]) { h([x, Y0, cz + R[0] - 0.35], [x, Y0, cz + R[0]], [x, Y[2], cz + R[2]], [x, Y[2], cz + R[2] + 0.28]); COLLIDERS.push([x - 0.02, x + 0.02, cz + R[0] - 0.3, cz + R[2] + 0.2]); }
-  const yL = Y0 - (Y0 - g0) * 0.75;
+  const yL = Y0 - (Y0 - gW) * 0.75;
   h([xS[0] - 0.3, Y0, 7.25], [xS[0], Y0, 7.25], [xS[3], yL, 7.25], [xS[3] + 0.28, yL, 7.25]); h([xW - 0.07, Y0, zS - 0.06], [xS[0], Y0, zS - 0.06], [xS[3], yL, zS - 0.06], [xS[3] + 0.28, yL, zS - 0.06]);
   // warning ribs
-  for (let i = 0; i < 6; i++) { const r = 1.02 + i * 0.13; band(rib, r, r + 0.07, Y0 + 0.004, 5.5, 75.0); const q = 3.36 + i * 0.13; band(rib, q, q + 0.07, g0 + 0.012, 5.75, xW); }
+  for (let i = 0; i < 6; i++) { const r = 1.02 + i * 0.13; band(rib, r, r + 0.07, Y0 + 0.004, 5.5, 75.0); const q = 3.36 + i * 0.13; band(rib, q, q + 0.07, (x, z) => walkY(x, z) + 0.012, 5.75, xW); }
   // walking
   const S = SCHOOL.surfaces, land = (x0, x1, za, zb, y) => S.push({ x0, x1, z0: za, z1: zb, y, kind: 'landing' });
   land(xT, xE, zC, cz, Y0); land(cx - R[0], xT, zU, cz, Y0); land(cx, xW, cz - 0.1, cz + R[0], Y0); land(xW, xS[0], zN, zS, Y0);
   R.forEach((r, k) => { S.push({ circle: [cx, cz, r], y: Y[k], kind: 'landing' }); if (k) { land(cx - r, cx - R[k - 1], zU, cz, Y[k]); land(cx, xW, cz + R[k - 1], cz + r, Y[k]); } });
-  S.push({ x0: xS[0], x1: xS[3] + 0.3, z0: zN, z1: zS, ramp: { ax: 'x', dir: -1, y0: g0, y1: Y0 }, kind: 'flight' }, { x0: xR, x1: xT, z0: zC, z1: 5.3, ramp: { ax: 'x', dir: 1, y0: g0, y1: Y0 }, kind: 'flight' });
+  S.push({ x0: xS[0], x1: xS[3] + 0.3, z0: zN, z1: zS, ramp: { ax: 'x', dir: -1, y0: gW, y1: Y0 }, kind: 'flight' }, { x0: xR, x1: xT, z0: zC, z1: 5.3, ramp: { ax: 'x', dir: 1, y0: gR, y1: Y0 }, kind: 'flight' });
   LVL.G.coll.push([xR - 0.3, xT, 5.1, 5.35], [xT - 0.15, xT, 5.1, zU + 0.12], [cx - R[2] - 0.25, xT, zU, zU + 0.12], [xR - 0.3, xT + 0.3, zC, zC + 0.35], [xW - 0.1, xS[3] + 0.28, zS - 0.1, zS], [xS[0] - 0.3, xS[3] + 0.28, 7.2, 7.3], [xW - 0.1, xW, zS, 9]);
 }
 // kerbed planting beds at the foot of the walls (plan 1110): round the gable of the cross wing, and west of the corridor door

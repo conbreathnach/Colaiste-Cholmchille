@@ -133,6 +133,18 @@ WING_ROOMS['ER.109'] = (r) => { // office over the plant room: no chair in the c
   furnishOffice(r);
   for (const L of [PROP.items, SEATS]) for (let k = L.length - 1; k >= 0; k--) { const q = L[k]; if (q.y === r.y && q.x > 80 && q.x < 81.75 && q.z > -31.95 && q.z < -30.4) L.splice(k, 1); }
 };
+// 1955 school: parts of a room that its main part furnishes, and the waiting area of the plan (two armchairs, a round table)
+for (const c of ['ER.012b', 'ER.003b', 'ER.011b', 'ER.014s', 'ER.014o', 'ER.014p']) WING_ROOMS[c] = () => {};
+WING_ROOMS['ER.011'] = (r) => { // a way through between its two doors: the machines stand along the south side
+  put('copier', 47.05, r.y, -1.1, -Math.PI / 2); put('copier', 48.75, r.y, -0.95, -Math.PI / 2); atWall(r, 'z0', 49.95, 'pigeonholes', r.y);
+};
+WING_ROOMS['ER.005'] = (r) => { // lockers left and right of the way to the staff room
+  for (const z of [-5.4, -5.1, -4.8, -3.25, -2.95, -2.65, -2.35]) atWall(r, 'x1', z, 'staffLocker', r.y);
+  atWall(r, 'z0', 63.65, 'hooks', r.y + 1.6); atWall(r, 'x0', -4.7, 'hooks', r.y + 1.6);
+};
+WING_ROOMS['ER.010b'] = (r) => {
+  put('armchair', 52.98, r.y, -0.88, Math.PI + 0.7, '#8a6d5a'); put('armchair', 52.98, r.y, 0.42, Math.PI - 0.7, '#8a6d5a'); fc(53.1, r.y + 0.43, -0.24, 0.2, 0.03, C.beech); fc(53.1, r.y + 0.21, -0.24, 0.03, 0.42, C.grey); fc(53.1, r.y + 0.012, -0.24, 0.15, 0.024, C.grey);
+};
 WING_ROOMS['ER.021'] = (r) => { // corridor before the ramps
   atWall(r, 'x1', -22.75, 'radiator', r.y, null, [1, 1, 1.2]);
   atWall(r, 'x1', -24.35, 'pinboard', r.y + 0.9, '#2c5e8a'); wallSign(r, 'x1', -24.65, r.y + 1.55, posterCell(1), 0.42, 0.59, 'sign', 0.03); wallSign(r, 'x1', -24.05, r.y + 1.5, posterCell(10), 0.42, 0.59, 'sign', 0.03);
@@ -220,4 +232,18 @@ function courtRamps() {
   };
   const a = shifted(A, 0.05), b = shifted([...B.slice(0, 4), [xe(-15.05), -15.05]], -0.05), c = shifted([[xe(-12.12), -12.12], B[4]], -0.05); a[5] = mix(a[5], a[4], 0.02);
   fence([ends(a[0], a[1]), ...a], [Y0, Y0, Y1, Y1, Y2, Y2, Y2]); fence([ends(b[0], b[1]), ...b], [Y0, Y0, Y1, Y1, Y1, h2(xe(-15.05), -15.05)]); fence(c, [h2(xe(-12.12), -12.12), Y2]);
+}
+// the five steps from the entrance hall to the 1955 school (plan: three rails that run on 0.3 m beyond the first and the last riser) and the
+// two shelves in front of the hatches of the reception, one of them low enough to sit at
+function oldSchoolSteps() {
+  const st = BLD.stairs.find((q) => q.id === 'OLD'), [x0, x1, z0, z1, , , y0, y1] = st.flights[0], P = spart('G', (x0 + x1) / 2, z0, ''), k = LVL.G.coll;
+  for (const x of [x0 + 0.07, 40.79, x1 - 0.05]) { handrail(P.g('rail'), [[x, y0, z0 - 0.3], [x, y0, z0], [x, y1, z1], [x, y1, z1 + 0.3]], [0.95, 0.6]); if (x > x0 + 0.1) k.push([x - 0.02, x + 0.02, z0 - 0.3, z1 + 0.3]); }
+  for (const l of st.landings) k.push(l.slice(0, 4));
+  const L = BLD.lifts.find((q) => q.id === 'L4'); k.push([L.x0, L.x0 + 0.05, L.z0, L.z1], [L.x1 - 0.05, L.x1, L.z0 - 0.5, L.z1], [L.x0, L.x1, L.z1, L.z1 + 0.08]);
+  const Q = spart('G', 40.5, -1.5, ''), y = y1;
+  for (const [a, b, d, h] of [[-3.57, -1.77, 0.32, 1.05], [-1.77, 0.04, 0.55, 0.76]]) {
+    gbFor(Q, 'p:white').box(40.66 - d, 40.68, y + h - 0.04, y + h, a, b);
+    for (const z of [a + 0.03, b - 0.03]) gbFor(Q, 'p:white').box(40.66 - d + 0.08, 40.665, y + h - 0.22, y + h - 0.04, z - 0.015, z + 0.015);
+    k.push([40.66 - d, 40.68, a, b]);
+  }
 }
