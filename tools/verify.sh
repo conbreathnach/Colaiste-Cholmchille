@@ -16,7 +16,7 @@ run devices devices.log node tools/devices.cjs "$H" "$O/devices" &   # as a PC, 
 grep -q "__otherLib = " "$H" && run offline offline.log node tools/offline.cjs "$H" &   # only the release page has a library copy beside it
 run qa qa.log node tools/qa.cjs "$H" &
 run facecheck face.log node tools/facecheck.cjs "$H" &
-for i in 1 2 3 4 5; do run "walk$i" "walk$i.log" node tools/walktest.cjs "$H" "tools/walk$i.json" "$O/w$i" & done
+for i in 1 2 3 4 5 6; do run "walk$i" "walk$i.log" node tools/walktest.cjs "$H" "tools/walk$i.json" "$O/w$i" & done
 run zfight zfight.log node tools/zfight.cjs "$H" "$O/zfight.json" arch &
 run propwall propwall.log node tools/propwall.cjs "$H" "$O/propwall.json" &
 run propprop propprop.log node tools/propprop.cjs "$H" "$O/propprop.json" &

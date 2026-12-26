@@ -129,7 +129,8 @@ function safetyPass() {
     // beside the doors with a window next to them these stand on the first solid piece of wall
     const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look || door.d.top ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
     const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3))) && !onPanel(side(k * (I.w / 2 + 0.3)), I.y)) ?? 0;
-    if (kSide) { const cp = steps.flatMap((t) => [kSide, -kSide].map((k) => side(k * (I.w / 2 + 0.3 + t)))).find((p) => steps.length < 2 || (inside(p) && solid(p, 0.09))) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
+    const sd = door.d.side || [0, 0], clear = (a) => Math.abs(a) > I.w / 2 + sd[a * (I.u.x + I.u.z) < 0 ? 0 : 1] + 0.05; // not in front of a side light of the door
+    if (kSide) { const at = (d) => [kSide, -kSide].map((k) => k * (I.w / 2 + d)).filter(clear).map(side), cp = steps.flatMap((t) => at(0.3 + t)).find((p) => steps.length < 2 || (inside(p) && solid(p, 0.09))) || at(0.14).find((p) => inside(p) && solid(p, 0.07)) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);
@@ -159,7 +160,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // hand sanitiser stations at the entrances
-  for (const [code, x, z] of [['R.037', 40.7, -13.7], ['ER.014', 38.4, 2.2], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
+  for (const [code, x, z] of [['R.037', 40.7, -13.7], ['ER.014', 38.5, 2.75], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     // on the nearest wall, facing into the room
     const [x0, x1, z0, z1] = r.rect, dd = [[x - x0, 'x0'], [x1 - x, 'x1'], [z - z0, 'z0'], [z1 - z, 'z1']].sort((p, q) => p[0] - q[0]);

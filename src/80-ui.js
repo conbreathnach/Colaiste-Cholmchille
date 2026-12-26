@@ -48,7 +48,7 @@ const PLACES = [
     text: 'The south wing looks over the playing pitch. Its roof slopes down to the south, between 10.8 m and 8.0 m.',
     facts: ['Ground floor: technology room, boiler room, store', 'First floor: textiles, a classroom and a small classroom', 'Roof-mounted solar panels (53 m²) on the flat roof behind'] },
   { id: 'old', name: '1955 school house', ga: 'Foirgneamh 1955', isNew: false, anchor: [58, 9, -2.8], cam: [64, 5, 27], tgt: [56, 3.5, 0],
-    walk: { x: 46.2, z: 1.95, y: 0.6, yaw: -Math.PI / 2 },
+    walk: { x: 46.2, z: 1.95, y: 0.76, yaw: -Math.PI / 2 },
     text: 'The original school is kept and repaired. The planners describe it as an exemplary example of authentic 1950s local dry-stone walling, typical of the Irish Free State school type.',
     facts: ['Listed on the NIAH (reg. 30409201)', 'Becomes the front office: reception, principal, meeting and staff rooms', 'The wrought-iron sign and gate piers are kept'] },
   { id: 'court', name: 'Courtyard & sculpture garden', ga: 'An clós', isNew: true, anchor: [61.5, 3.6, -18.4], cam: [79, 16, -1], tgt: [60, 1.5, -19],

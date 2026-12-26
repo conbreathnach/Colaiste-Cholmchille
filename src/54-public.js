@@ -143,7 +143,6 @@ PUBLIC_ROOMS['R.037'] = (r) => {
   put('signPlate', face, y + 1.86, z, 0, UNIT.dark, [1, 0.52, 0.86]);
   signQuad(wayCell('entrance', [['0', 'Fáiltiú · Oifig', 'Reception · Office'], ['0', 'Bialann · Halla', 'Dining · Hall'], ['1', 'Saotharlanna · Ealaín', 'Labs · Art'], ['2', 'Leabharlann', 'Library']]), face + 0.014, y + 1.86, z, 0, 0.84, 0.5);
   put('aed', face, y + 0.95, z + 0.21, 0); signQuad(safetyCell('aed'), face + 0.012, y + 1.17, z - 0.23, 0, 0.32, 0.32);
-  // the ceiling lies above the old eaves: the wall over the glazed screen goes up to it, and a boxed downstand covers the gutter
 };
 
 // ---- social and dining space: two rows of tables as drawn, wide aisles between them ----------------------------------------------

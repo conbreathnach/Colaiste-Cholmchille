@@ -769,7 +769,7 @@ function furnishWCSingle(r, accessible) {
     put('grabRailV', ...P2(onSide(0.98), r.y + 1.05), faceA, '#1f4e8c');
     put('dropRail', ...P2(S.at(aWC + 0.32, 0.2), r.y + 0.75), S.rot, '#1f4e8c');
     const pcx = wx + fx * 0.55 + ax * 0.55, pcz = wz + fz * 0.55 + az * 0.55, pcTop = ceilOf(r);
-    put('pullCord', pcx, r.y, pcz, 0);
+    put('pullCord', pcx, r.y, pcz, 0, null, [1, Math.min(1, (pcTop - r.y) / 2.4), 1]);
     if (pcTop - r.y > 2.45) { put('pullCordTop', pcx, pcTop, pcz, 0, null, [1, pcTop - r.y - 2.4, 1]); put('ceilRose', pcx, pcTop, pcz, 0); } // cord runs from a ceiling rose
     put('rollHolder', ...P2(onSide(0.6), r.y + 0.55), faceA);
   } else if (aWC - S.a0 < 0.75) put('rollHolder', ...P2(onSide(0.6), r.y + 0.7), faceA);
@@ -821,8 +821,9 @@ function furnishChanging(r) { // plan: seats with hooks for 40 along both long w
 }
 // Toilets with everything where the approved plans draw it. wall = the wall the pans stand on, front = line of the cubicle doors,
 // cubs = [from, to, middle of the pan, hinge, closing edge of the door, 1 = opens outwards], t = partition; sink = [wall, basins, both ends of
-// the worktop]; tow = [wall, towel dispensers]. null = part of a neighbour's layout, nothing of its own
+// the worktop, 1 = windows behind it, so no mirror]; tow = [wall, towel dispensers]. null = part of a neighbour's layout, nothing of its own
 const WC_G = [[10.55, 11.75, 11.35, 10.8, 11.55, 1], [11.75, 12.73, 12.18, 11.82, 12.57], [12.73, 13.72, 13.15, 12.8, 13.55]];
+const WC_OLD = [[58.23, 59.46, 59.02, 58.48, 59.2, 1], [59.46, 60.46, 59.82, 59.58, 60.34]];   // staff toilets of the 1955 school
 const DRAWN_WC = {
   'R.025': { wall: 'z0', front: -35.1, cubs: WC_G, sink: ['z1', [11.07, 12.1, 13.14], 10.55, 14.0], tow: ['z0', [14.29, 15.03]] },
   'R.024': { wall: 'z1', front: -31.0, cubs: WC_G, sink: ['z0', [11.07, 12.1, 13.14], 10.55, 14.0], tow: ['z1', [14.28, 15.02]] },
@@ -834,6 +835,8 @@ const DRAWN_WC = {
   'R.121b': null,
   'R.124': { sink: ['x1', [-31.85, -30.95], -32.35, -30.45], tow: ['z1', [34.25]] }, 'R.124l': null, 'R.124w': { pan: ['x1', -29.75, 'z1'] },
   'R.125': { sink: ['x0', [-31.85, -30.95], -32.4, -30.45], tow: ['z1', [36.45]] }, 'R.125w': { pan: ['x0', -29.75, 'z1'] },
+  'ER.007': { wall: 'z1', front: -4.5, cubs: WC_OLD, sink: ['z0', [59.54], 58.23, 60.46, 1], tow: ['x0', [-5.3]] }, 'ER.007b': { sink: ['z0', [60.75], 60.46, 62.07, 1], tow: ['x1', [-5.05, -4.4]] },
+  'ER.008': { wall: 'z0', front: -1.1, cubs: WC_OLD, sink: ['z1', [59.54], 58.23, 60.46], tow: ['x0', [-0.3]] }, 'ER.008b': { sink: ['z1', [60.75], 60.46, 62.07], tow: ['x1', [-1.2, -0.55]] },
 };
 function furnishDrawnWC(r, T) {
   const y = r.y, top = Math.min(ceilOf(r), y + 2.7), COL = '#7fa9a4', RAIL = '#1f4e8c', OFF = '#e9e9e4', bins = !/boys/i.test(r.name);
@@ -876,7 +879,7 @@ function furnishDrawnWC(r, T) {
     for (const a of at) put('basin', ...P2(S.at(a, 0), y), S.rot);
     for (let k = 0; k < at.length - 1; k++) put('soapDisp', ...P2(S.at((at[k] + at[k + 1]) / 2, 0), y + 1.0), S.rot);
     const m0 = Math.min(...at) - 0.35, m1 = Math.max(...at) + 0.35, q0 = Math.max(m0, Math.min(c0, c1) + 0.05), q1 = Math.min(m1, Math.max(c0, c1) - 0.05);
-    put('unitMirror', ...P2(S.at((q0 + q1) / 2, 0), y + 1.68), S.rot, null, [1, 0.85, q1 - q0]);
+    if (!T.sink[4]) put('unitMirror', ...P2(S.at((q0 + q1) / 2, 0), y + 1.68), S.rot, null, [1, 0.85, q1 - q0]);
   }
   if (T.tow) { const [s, at] = T.tow; at.forEach((a, k) => { const p = atWall(r, s, a, 'towelDisp', y + 1.15); if (k % 2 === 0) put('wasteBin', ...P2(lp(p.x, p.z, p.rot, 0.22, 0), y), 0, OFF); }); }
 }
@@ -1184,10 +1187,11 @@ function furnishLobby(r) {
     put('receptionDesk', 41.4, r.y, -1.8, 0, null, [1, 1, 1.4]);       // visitors on the lobby (west) side, staff to the east
     pcAt(41.6, r.y + 0.75, -1.2, Math.PI); pcAt(41.6, r.y + 0.75, -2.6, Math.PI + 0.15, 'cctv');
     SEATS.push({ x: 42.3, y: r.y, z: -1.2, h: Math.PI, room: r.code }); put('swivel', 42.3, r.y, -1.2, Math.PI, '#2b3a4a');
-    put('filing', 44.58, r.y, -3.6, Math.PI); put('pigeonholes', 44.58, r.y, -0.8, Math.PI);
+    put('filing', 44.58, r.y, -3.6, Math.PI); put('pigeonholes', 44.62, r.y, -2.1, Math.PI);
     put('panicBtn', 41.6, r.y + 0.68, -2.0, 0);
   }
-  if (r.code === 'ER.014') { put('beam3', 38.25, r.y, -1.5, 0); put('leaflets', 37.82, r.y + 0.9, 1.6, 0); plant(38.4, r.y, 3.4, 1.1); put('matting', 39.2, r.y, 2.9, 0, null, [2.6, 1, 1.6]); }
+  if (r.code === 'ER.014') { put('beam3', 38.75, r.y, -1.0, 0); put('leaflets', 38.32, r.y + 0.9, -2.9, 0); plant(38.8, r.y, 3.4, 1.1); put('matting', 39.25, r.y, -4.9, 0, null, [1.7, 1, 1.6]); }
+  if (r.code === 'ER.014b') { atWall(r, 'z1', 42.6, 'trophyCab', r.y); }
   if (r.code === 'ER.001') put('matting', 74.3, r.y, 5.3, 0, null, [2.0, 1, 1.6]);
 }
 
