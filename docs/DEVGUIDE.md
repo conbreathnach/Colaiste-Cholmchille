@@ -81,5 +81,9 @@ Building far: flat list `[x, z, width, depth, angle*100, kind]` per building. Pl
   (objects through objects), `zfight.cjs`, `facecheck.cjs`, `perf.cjs`, `qa.cjs`, `export.cjs`, `validate.cjs`.
 - `tools/devices.cjs <page>` starts the page as six kinds of device (computer, phone, laptop, tablet, narrow panel, old computer); `tools/offline.cjs index.html` with the public
   library address blocked; `tools/peoplecheck.cjs` tests every person against furniture, walls and each other.
+- It also waits until the school is in the picture (edges in the middle of the screen), so an empty first picture counts as a failure.
+- `python3 tools/gate.py out/verify<new> out/verify<old>` compares two releases and closes the gate when anything got worse (faults, draw calls, triangles, walks).
+- `node tools/wallbacks.cjs <page> <folder> [part/parts]` paints the backs of wall faces magenta and looks round every room and the outside: magenta means a hole in a
+  wall. The backs are drawn only while the building is cut open (`setCut`), so every wall needs a face on each side it can be seen from.
 - `tools/release.sh <version>` builds a release, exports the model and runs everything into `out/verify<version>/`; `tools/summary.sh <folder>` prints the result.
   **The website is built from the branch `dev-v6`**: push it only with a checked release.
