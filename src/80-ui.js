@@ -48,7 +48,7 @@ const PLACES = [
     text: 'The south wing looks over the playing pitch. Its roof slopes down to the south, between 10.8 m and 8.0 m.',
     facts: ['Ground floor: technology room, boiler room, store', 'First floor: textiles, a classroom and a small classroom', 'Roof-mounted solar panels (53 m²) on the flat roof behind'] },
   { id: 'old', name: '1955 school house', ga: 'Foirgneamh 1955', isNew: false, anchor: [58, 9, -2.8], cam: [64, 5, 27], tgt: [56, 3.5, 0],
-    walk: { x: 46.2, z: 1.95, y: 0.6, yaw: -Math.PI / 2 },
+    walk: { x: 46.2, z: 1.95, y: 0.76, yaw: -Math.PI / 2 },
     text: 'The original school is kept and repaired. The planners describe it as an exemplary example of authentic 1950s local dry-stone walling, typical of the Irish Free State school type.',
     facts: ['Listed on the NIAH (reg. 30409201)', 'Becomes the front office: reception, principal, meeting and staff rooms', 'The wrought-iron sign and gate piers are kept'] },
   { id: 'court', name: 'Courtyard & sculpture garden', ga: 'An clós', isNew: true, anchor: [61.5, 3.6, -18.4], cam: [79, 16, -1], tgt: [60, 1.5, -19],
@@ -591,6 +591,7 @@ function setCut(level) {
   const on = level !== 'all';
   renderer.localClippingEnabled = on;
   CUT.plane.constant = on ? CUT_H[level] : 1000;
+  for (const m of WALL_MATS) { m.side = on ? THREE.DoubleSide : THREE.FrontSide; m.needsUpdate = true; } // dark cut walls
   for (const m of CUT.mats) { const want = on ? [CUT.plane] : null; if (m.clippingPlanes !== want) { m.clippingPlanes = want; m.needsUpdate = true; } }
   document.querySelectorAll('#floorBar [data-floor]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.floor === level)));
   for (const T of roomTags) T.vis = false, T.el.hidden = true;
@@ -786,7 +787,7 @@ async function exportGLB(onStep = () => {}) {
   for (const src of groups) {
     const copy = new THREE.Group(); copy.name = src.name;
     src.traverse((o) => {
-      if (o === src || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
+      if (o === src || o.userData.overlay || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
       if (o.isInstancedMesh) {
         const type = Object.keys(lowCrowns).find((t) => o.name.endsWith('_' + t) || o.name === t);
         const baked = bakeInstanced(o, type ? lowCrowns[type] : null);

@@ -100,7 +100,7 @@ for L in LEVELS:
     wall = L['foot'] & (L['lab'] < 0)
     doorid = np.full((NZ, NX), -1, np.int32)
     doors = []
-    for d in list(L['doors']) + O.doors(L, wall, (X0, Z0, R)):
+    for d in list(L['doors']) + N.doors(L) + O.doors(L, wall, (X0, Z0, R)):
         x, z, w, ax, kind = d[:5]; yexp = d[5] if len(d) > 5 else None; xt = d[6] if len(d) > 6 else {}
         if xt == 'hi': xt = {'hi': 1}      # hinged at the end with the higher coordinate
         rch = xt['thick'] / 2 - 0.01 if 'thick' in xt else 0.75
@@ -112,8 +112,8 @@ for L in LEVELS:
             spc, _k = floor_at(L, x, z)
             base = yexp if yexp is not None else (spc['y'] if spc else L['y'])
             box = [x - w / 2, x + w / 2, z - 0.06, z + 0.06] if ax == 'x' else [x - 0.06, x + 0.06, z - w / 2, z + w / 2]
-            doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(base + KIND_H.get(kind, 2.2), 3), ext=False, out=0,
-                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True, **xt))
+            doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(xt.get('head', base + KIND_H.get(kind, 2.2)), 3), ext=False, out=0,
+                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True, **{k: v for k, v in xt.items() if k != 'head'}))
             continue
         jj, ii = np.nonzero(m)
         bx0, bx1 = X0 + ii.min() * R, X0 + (ii.max() + 1) * R
@@ -276,7 +276,7 @@ def keep_run(spc, a, b, ax, o):
 
 VIEWS = dict(G=getattr(G, 'VIEWS', []), E=getattr(U, 'E_VIEWS', []), F=getattr(U, 'VIEWS', []))
 BLANK = dict(G=getattr(G, 'BLANK', []), E=getattr(U, 'E_BLANK', []), F=getattr(U, 'F_BLANK', []))
-def blank(Lid, x, z): return any(q[0] <= x <= q[1] and q[2] <= z <= q[3] for q in BLANK.get(Lid, []))
+def blank(Lid, x, z): return any(q[0] <= x <= q[1] and q[2] <= z <= q[3] for q in list(BLANK.get(Lid, [])) + N.BLANK.get(Lid, []))
 for L in LEVELS:
     L['stairHead'] = {}
     for s_ in L['sp']:
@@ -292,7 +292,7 @@ for L in LEVELS:
     wins = []; panels = []
     solidwall = wall & (doorid < 0)
     O.windows(L, wall, doorid, winid, wins, panels, (X0, Z0, R))
-    N.windows(L, wall, doorid, winid, wins, (X0, Z0, R))
+    N.windows(L, wall, doorid, winid, wins, panels, (X0, Z0, R))
     for dname, (di, dj) in DIRS.items():
         nb_foot = shift(foot, di, dj, False)
         face = solidwall & ~nb_foot & ~L['circm']
@@ -587,6 +587,8 @@ for L in LEVELS:
         lo = L['y'] + 0.15; hi = L['y'] + 1.75
         blocks = any(y0 < hi and y1 > lo for (y0, y1) in iv)
         if blocks: solid |= (sigmap == s_id)
+    for k, W in enumerate(L['winsOut']):        # nobody walks through a pane
+        if W['sill'] < L['y'] + 1.75 and W['head'] > L['y'] + 0.15: solid |= (L['winid'] == k)
     solid &= (L['doorid'] < 0)
     L['collLow'] = [r2m(r) for r in greedy(solid & L['low'])]; solid &= ~L['low']
     solid |= L['curved']

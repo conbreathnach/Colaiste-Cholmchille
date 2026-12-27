@@ -108,7 +108,7 @@ const POSTERS = [
   ['#2e6b4f', 'Gaeilge', 'Bí ag caint!'], ['#1f4e8c', 'Matamaitic', 'y = x² − 2x + 1'], ['#5b3a8c', 'Eolaíocht', 'An tAdamh'], ['#8c3a2e', 'Stair', '1916 · 1922 · 1937'],
   ['#2b6f8f', 'Tíreolaíocht', 'Cuan na Gaillimhe'], ['#8a5a1e', 'Béarla', 'Read · Write · Think'], ['#1e3f8c', 'Fraincis', 'Bonjour !'], ['#6b2e5e', 'Ceol', 'Sean-nós'],
   ['#b3261e', 'Spórt', 'Peil Ghaelach'], ['#3f8a3a', 'Scoileanna Glasa', 'Athchúrsáil'], ['#d0587e', 'Bí Cineálta', 'Bí cineálta le chéile'], ['#2f7f86', 'Folláine', 'Aire duit féin'],
-  ['#44515e', 'Clár Ama', '2026 – 2027'], ['#17324d', 'Rialacha na Scoile', 'Meas · Cothrom · Cairdeas'], ['#c06a1a', 'Seachtain na Gaeilge', 'Márta 2027'], ['#4b3b2a', 'Litríocht', 'Is fearr Gaeilge bhriste ná Béarla cliste'],
+  ['#44515e', 'Clár Ama', '2026 – 2027'], ['#17324d', 'Rialacha na Scoile', 'Meas · Cothrom · Cairdeas'], ['#c06a1a', 'Seachtain na Gaeilge', 'Márta 2027'], ['#4b3b2a', 'Litríocht', 'Scríbhneoirí na Gaeilge'],
   ['#17324d', 'Fógraí', 'Notices'], ['#5b6670', 'Cruinniú Foirne', 'Dé Máirt 3.45'], ['#2a5d8f', 'Treoir Ghairme', 'CAO 2027'],
 ];
 function posterCell(k) {
@@ -116,16 +116,11 @@ function posterCell(k) {
   const [bg, title, sub] = POSTERS[k];
   return signCell('poster|' + k, 128, 180, (c, w, h) => {
     c.scale(128 / 150, 180 / 212); w = 150; h = 212;
-    const R = mulberry32(900 + k);
     c.fillStyle = '#fbfaf6'; c.fillRect(0, 0, w, h);
     c.fillStyle = bg; c.fillRect(0, 0, w, 58);
     c.fillStyle = '#fff'; fitFont(c, title, w - 16, 22, 700); c.fillText(title, 8, 36);
     c.fillStyle = bg; fitFont(c, sub, w - 16, 14, 600); c.fillText(sub, 8, 80);
-    // body: a picture block and lines of text
-    c.globalAlpha = 0.85;
-    for (let i = 0; i < 5; i++) { c.fillStyle = ['#e8a33d', '#4fa3d1', '#7cbf6b', '#d46a6a', '#9b7fd1'][(i + k) % 5]; const x = 10 + R() * (w - 60), y = 92 + R() * 50, s = 14 + R() * 26; if (i % 2) c.fillRect(x, y, s, s); else { c.beginPath(); c.arc(x + s / 2, y + s / 2, s / 2, 0, 7); c.fill(); } }
-    c.globalAlpha = 1; c.fillStyle = '#9aa1a6';
-    for (let i = 0; i < 5; i++) c.fillRect(10, 160 + i * 9, (w - 20) * (0.55 + R() * 0.45), 4);
+    POSTER_BODY[k](c, w, h); // what is on it (54-classroom.js)
   });
 }
 function artCell(k) {
@@ -227,7 +222,8 @@ function floorCell(lv) {
   return signCell('floor|' + lv, 256, 96, (c, w, h) => {
     roundRect(c, 1, 1, w - 2, h - 2, 8); c.fillStyle = '#17324d'; c.fill();
     c.fillStyle = '#e9c46a'; c.font = `700 64px ${SANS}`; c.fillText(names[0], 16, 72);
-    c.fillStyle = '#fff'; fitFont(c, names[1], 170, 24, 600); c.fillText(names[1], 70, 46); c.fillStyle = '#b9cadb'; fitFont(c, names[2], 170, 16, 400); c.fillText(names[2], 70, 70);
+    const x = Math.max(70, 28 + c.measureText(names[0]).width); // clear of the wider -1
+    c.fillStyle = '#fff'; fitFont(c, names[1], 240 - x, 24, 600); c.fillText(names[1], x, 46); c.fillStyle = '#b9cadb'; fitFont(c, names[2], 240 - x, 16, 400); c.fillText(names[2], x, 70);
   });
 }
 function wayCell(id, lines) { // directional sign: [arrow, irish, english]
