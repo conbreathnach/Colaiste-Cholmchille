@@ -112,8 +112,8 @@ for L in LEVELS:
             spc, _k = floor_at(L, x, z)
             base = yexp if yexp is not None else (spc['y'] if spc else L['y'])
             box = [x - w / 2, x + w / 2, z - 0.06, z + 0.06] if ax == 'x' else [x - 0.06, x + 0.06, z - w / 2, z + w / 2]
-            doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(base + KIND_H.get(kind, 2.2), 3), ext=False, out=0,
-                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True, **xt))
+            doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(xt.get('head', base + KIND_H.get(kind, 2.2)), 3), ext=False, out=0,
+                              box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True, **{k: v for k, v in xt.items() if k != 'head'}))
             continue
         jj, ii = np.nonzero(m)
         bx0, bx1 = X0 + ii.min() * R, X0 + (ii.max() + 1) * R
