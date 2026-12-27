@@ -73,6 +73,9 @@ function linkRoof() {
   const side = (xe, y, za) => g.face([V3(xe, y, za), V3(xe, y, into(y)), V3(xr, yr, into(yr)), V3(xr, yr, za)], undefined, low);
   side(wE - o, ye, zh); side(wW + o, ye, zs);
   g.face([V3(39.6, yr - k * (xr - 39.6), zs), V3(39.6, yr - k * (xr - 39.6), zh), V3(xr, yr, zh), V3(xr, yr, zs)], undefined, low);     // beside the end of the hall
+  const wall = gbFor(P, finishOf('lobby')[0]);                                                                                          // the walls of the entrance hall between the floor line of the first floor and its ceiling
+  wall.face([V3(39.55, 3.8, -13.997), V3(44.75, 3.8, -13.997), V3(44.75, 4.2, -13.997), V3(39.55, 4.2, -13.997)], undefined, V3(42, 4, -15));
+  wall.face([V3(39.553, 3.8, zs), V3(39.553, 3.8, zh), V3(39.553, 4.2, zh), V3(39.553, 4.2, zs)], undefined, V3(38, 4, -13.4));
   P.g('fascia').box(xr - 0.09, xr + 0.09, yr - 0.05, yr + 0.035, zs, into(yr));                                                          // ridge
   eavesKit(P, [], [{ ax: 'z', w: wE, e: wE - o, out: -1, s0: zh, s1: -7.1, w0: zh, w1: -7.1, ey: ye, side: true }, { ax: 'z', w: wW, e: wW + o, out: 1, s0: zs, s1: -7.1, w0: zs, w1: -7.1, ey: ye, side: true }]);
 }

@@ -142,7 +142,7 @@ const WIN_PITCH = { group: 1.25, curtain: 1.5, clerestory: 2.4, screen: 1.2, slo
 function buildWindows() {
   for (const L of BLD.levels) {
     for (const W of L.windows) {
-      if (W.pat) { retainedWindow(L, W); continue; }
+      if (W.pat) { (W.pat.startsWith('al:') ? newWindow : retainedWindow)(L, W); continue; }
       const ns = W.dir === 'N' || W.dir === 'S';
       const nrm = W.dir === 'N' ? V3(0, 0, 1) : W.dir === 'S' ? V3(0, 0, -1) : W.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
       const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -203,7 +203,7 @@ function buildWindows() {
 // timber cladding panels between window pairs (elevations 2100-2102)
 function buildPanels() {
   for (const L of BLD.levels) for (const p of L.panels || []) {
-    if (p.mat) { fibrePanel(L, p); continue; }
+    if (p.mat) { (WALL_PANEL[p.mat] ? wallPanel : fibrePanel)(L, p); continue; }
     const ns = p.dir === 'N' || p.dir === 'S';
     const nrm = p.dir === 'N' ? V3(0, 0, 1) : p.dir === 'S' ? V3(0, 0, -1) : p.dir === 'W' ? V3(1, 0, 0) : V3(-1, 0, 0);
     const along = ns ? V3(1, 0, 0) : V3(0, 0, 1);
@@ -223,6 +223,7 @@ function buildPanels() {
 const DOOR_IM = { leaf: null, glass: null, handle: null };
 // movable wall between the hall and the atrium, parked: stacked panels in their two bays, boxed-in track above, floor strip on the closing line
 function buildMovableWalls() {
+  foldingWalls();
   for (const L of BLD.levels) {
     const st = (L.inner || []).filter((q) => q[5] === 'panels'); if (!st.length) continue;
     const P = spart(L.id, st[0][0], st[0][2]), col = new THREE.Color('#d6d2c6').toArray(), top = st[0][4], n = 5;
@@ -286,7 +287,7 @@ function buildDoors() {
         door.leaves.push({ hinge: pos(lo ? -lw / 2 : lw / 2, d.base + 0.005, leafN), dirA: lo ? 1 : -1, width, h: lh });
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
-      door.framed = !!(look && look[2] > 0);
+      door.framed = look ? look[2] > 0 : !!(ext && d.set && !d.solid);      // d.set: aluminium door of the new building (trace/ext_new.py)
       door.glass = look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
@@ -322,7 +323,7 @@ function writeDoor(door) {
     _dq.setFromAxisAngle(Y, base + ang);
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
     DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, LEAF_RAIL) : ZERO_M4);
-    if (door.framed) DOOR_IM.frame.setMatrixAt(lf.fi, _dm);
+    if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
     // vision panel / glazing
     const frac = door.glass;
     if (frac > 0) {
@@ -343,7 +344,7 @@ function writeDoor(door) {
     } else DOOR_IM.handle.setMatrixAt(lf.i, ZERO_M4);
   }
   DOOR_IM.leaf.instanceMatrix.needsUpdate = true; DOOR_IM.glass.instanceMatrix.needsUpdate = true; DOOR_IM.handle.instanceMatrix.needsUpdate = true;
-  if (door.framed) DOOR_IM.frame.instanceMatrix.needsUpdate = true;
+  if (door.framed) door.leaves[0].fm.instanceMatrix.needsUpdate = true;
 }
 const ZERO_M4 = new THREE.Matrix4().makeScale(0, 0, 0);
 
@@ -570,7 +571,7 @@ function buildStairs() {
         boxAlong(P.g('nosing'), (k - 1) * tread, (k - 1) * tread + 0.05, yb, yb + 0.006);
       }
       // handrails on both sides
-      for (const [sd, wv] of [[-1, wid[0] + 0.06], [1, wid[1] - 0.06]]) {
+      for (const [sd, wv] of st.rails === 0 ? [] : [[-1, wid[0] + 0.06], [1, wid[1] - 0.06]]) {
         const pA = ax === 'z' ? V3(wv, y0 + 0.9, sAt(0)) : V3(sAt(0), y0 + 0.9, wv);
         const pB = ax === 'z' ? V3(wv, y1 + 0.9, sAt(run)) : V3(sAt(run), y1 + 0.9, wv);
         const U = pB.clone().sub(pA); const len = U.length(); U.normalize();
@@ -608,7 +609,7 @@ function buildStairs() {
         halfDisc(P.g('tread'), cx, cz, r, y); halfDisc(P.g('c:plaster'), cx, cz, r, y - 0.25, false);
         SCHOOL.surfaces.push({ circle: [cx, cz, r], y, kind: 'landing' });
       } else {
-        const [x0, x1, z0, z1, y] = l;
+        const [x0, x1, z0, z1, y, foot] = l;           // foot: a solid block standing on that floor
         let pieces = [[x0, x1, z0, z1]];
         for (const L of BLD.levels) for (const f of L.floors) {
           if (!f.rect || f.room === 'door' || Math.abs(f.y - y) > 0.02) continue;
@@ -625,8 +626,8 @@ function buildStairs() {
         }
         const whole = pieces.length === 1 && pieces[0][0] === x0 && pieces[0][1] === x1 && pieces[0][2] === z0 && pieces[0][3] === z1;
         // a ground-floor landing above a sunken stair bottom stands on solid ground: carry it down to that floor
-        const yBase = Math.min(...st.landings.map((q) => q[4]));
-        const solid = y < 0.3 && y > yBase + 0.3;
+        const yBase = foot ?? Math.min(...st.landings.map((q) => q[4]));
+        const solid = foot !== undefined || (y < 0.3 && y > yBase + 0.3);
         // terrazzo on top; the slab's edges and underside are plastered like the flights' soffits
         if (whole && solid) { // terrazzo top, painted sides
           P.g('tread').box(x0, x1, yBase, y, z0, z1, undefined, { bottom: false, sides: false });
@@ -659,21 +660,30 @@ function buildStairs() {
     }
   }
 }
-// open platform lift between two floors less than a metre apart: platform with a flap, glazed sides, control post (it stands at the lower floor)
-function platformLift({ x0, x1, z0, z1, levels: [lo, hi] }) {
-  const P = spart('E', (x0 + x1) / 2, (z0 + z1) / 2), st = P.g('steel'), y = lo + 0.07;
-  st.box(x0 + 0.06, x1 - 0.06, lo + 0.005, y, z0 + 0.1, z1 - 0.16);
-  quadUp(P.g('f:vinylGrey'), x0 + 0.09, x1 - 0.09, z0 + 0.13, z1 - 0.19, y + 0.002);
-  st.face([V3(x0 + 0.1, y, z1 - 0.16), V3(x1 - 0.1, y, z1 - 0.16), V3(x1 - 0.1, lo + 0.004, z1 + 0.06), V3(x0 + 0.1, lo + 0.004, z1 + 0.06)], undefined, V3((x0 + x1) / 2, lo - 1, z1));
+// open platform lift between two floors less than a metre apart: platform with a flap, glazed sides, control post (it stands at the
+// lower floor). up: on which side the upper floor lies (-1: -z, 1: +z; there with a gate on both landings)
+function platformLift({ x0, x1, z0, z1, levels: [lo, hi], up = -1 }) {
+  const P = spart(hi < 1 ? 'G' : 'E', (x0 + x1) / 2, (z0 + z1) / 2), st = P.g('steel'), y = lo + 0.07, top = up > 0 ? hi + 1.08 : y + 1.1;
+  const m = up > 0 ? (z) => z0 + z1 - z : (z) => z, span = (a, b) => [Math.min(m(a), m(b)), Math.max(m(a), m(b))];
+  st.box(x0 + 0.06, x1 - 0.06, lo + 0.005, y, ...span(z0 + 0.1, z1 - 0.16));
+  quadUp(P.g('f:vinylGrey'), x0 + 0.09, x1 - 0.09, ...span(z0 + 0.13, z1 - 0.19), y + 0.006);
+  st.face([V3(x0 + 0.1, y, m(z1 - 0.16)), V3(x1 - 0.1, y, m(z1 - 0.16)), V3(x1 - 0.1, lo + 0.004, m(z1 + 0.06)), V3(x0 + 0.1, lo + 0.004, m(z1 + 0.06))], undefined, V3((x0 + x1) / 2, lo - 1, m(z1)));
   for (const x of [x0 + 0.03, x1 - 0.03]) {
-    for (const z of [z0 + 0.12, z1 - 0.18]) P.g('rail').box(x - 0.02, x + 0.02, lo, y + 1.1, z - 0.02, z + 0.02);
-    P.g('rail').box(x - 0.02, x + 0.02, y + 1.06, y + 1.1, z0 + 0.12, z1 - 0.18);
-    P.g('railGlass').face([V3(x, y + 0.08, z0 + 0.15), V3(x, y + 0.08, z1 - 0.21), V3(x, y + 1.03, z1 - 0.21), V3(x, y + 1.03, z0 + 0.15)], 1, V3(x + 5, y, (z0 + z1) / 2));
+    for (const z of [z0 + 0.12, z1 - 0.18]) P.g('rail').box(x - 0.02, x + 0.02, lo, top, m(z) - 0.02, m(z) + 0.02);
+    P.g('rail').box(x - 0.02, x + 0.02, top - 0.04, top, ...span(z0 + 0.12, z1 - 0.18));
+    P.g('railGlass').face([V3(x, y + 0.08, m(z0 + 0.15)), V3(x, y + 0.08, m(z1 - 0.21)), V3(x, top - 0.07, m(z1 - 0.21)), V3(x, top - 0.07, m(z0 + 0.15))], 1, V3(x + 5, y, (z0 + z1) / 2));
   }
-  st.box(x1 - 0.16, x1 - 0.05, lo, y + 1.12, z0 + 0.5, z0 + 0.76);                                                    // control post
-  P.g('fascia').box(x1 - 0.166, x1 - 0.16, y + 0.8, y + 1.06, z0 + 0.54, z0 + 0.72);
-  P.g('fascia').box(x0, x1 + 0.2, lo, hi - 0.01, z0 - 0.045, z0 - 0.03);                                              // panel under the edge of the upper floor
-  SCHOOL.surfaces.push({ x0: x0 + 0.06, x1: x1 - 0.06, z0: z0 + 0.1, z1: z1 - 0.16, y, kind: 'landing' });
+  st.box(x1 - 0.16, x1 - 0.05, lo, y + 1.12, ...span(z0 + 0.5, z0 + 0.76));                                           // control post
+  P.g('fascia').box(x1 - 0.166, x1 - 0.16, y + 0.8, y + 1.06, ...span(z0 + 0.54, z0 + 0.72));
+  P.g('fascia').box(x0, x1 + (up > 0 ? 0 : 0.2), lo, hi - 0.01, ...span(z0 - 0.045, z0 - 0.03));                       // panel under the edge of the upper floor
+  if (up > 0) for (const [xa, za, xb, zb, f] of [[x0 + 0.04, z1 + 0.05, x1 - 0.04, z1 + 0.05, hi], [x1 - 0.03, z0 + 0.1, x1 - 0.5, z0 - 0.82, lo]]) { // gates: shut above, open below as on the plan
+    const g = P.g('rail'), at = (k, h) => V3(xa + (xb - xa) * k, f + h, za + (zb - za) * k);
+    for (const k of [0, 1]) tube(g, at(k, k || f === lo ? 0.08 : 0), at(k, 1.08), 0.02, 6);
+    for (const h of [0.1, 1.08]) tube(g, at(0, h), at(1, h), 0.018, 6);
+    P.g('railGlass').face([at(0.03, 0.14), at(0.97, 0.14), at(0.97, 1.04), at(0.03, 1.04)], 1, at(0.5, 0.5).add(V3(0, 0, 5)));
+  }
+  const [s0, s1] = span(z0 + 0.1, z1 - 0.16);
+  SCHOOL.surfaces.push({ x0: x0 + 0.06, x1: x1 - 0.06, z0: s0, z1: s1, y, kind: 'landing' });
 }
 function buildLifts() {
   for (const lf of BLD.lifts) {
@@ -1034,19 +1044,20 @@ function buildExternalSteps() {
     const out = (t) => s.edge + s.sgn * t;
     const probe = s.alongX ? walkY(s.c, out(3.5)) : walkY(out(3.5), s.c);
     const drop = s.base - probe;
-    if (drop < 0.18) continue;
-    const n = Math.ceil(drop / 0.16), rise = drop / n, run = 0.3, land = 1.2;
+    const old = s.base > 0.2, deep = Math.min(probe, Y_PAVE) - 0.4;            // the 1955 school: one step is enough, risers of up to 0.17 as drawn; everything reaches well below the ground
+    if (drop < (old ? 0.06 : 0.18)) continue;
+    const n = old ? Math.max(1, Math.ceil((drop - 0.02) / 0.17)) : Math.ceil(drop / 0.16), rise = drop / n, run = 0.3, land = 1.2;
     const P = spart('G', s.alongX ? s.c : out(1), s.alongX ? out(1) : s.c, 'Steps');
     const box = (t0, t1, y0, y1, key) => {
       const a = out(t0), b = out(t1);
       if (s.alongX) P.g(key).box(s.c - s.w / 2, s.c + s.w / 2, y0, y1, Math.min(a, b), Math.max(a, b));
       else P.g(key).box(Math.min(a, b), Math.max(a, b), y0, y1, s.c - s.w / 2, s.c + s.w / 2);
     };
-    box(0, land, probe - 0.3, s.base, 'concrete');
+    box(0, land, deep, s.base, 'concrete');
     // n risers need only n - 1 treads above the landing: the last riser lands on the paving (a tread there would lie flush with it and flicker)
-    for (let k = 1; k < n; k++) box(land + (k - 1) * run, land + k * run, probe - 0.3, s.base - k * rise, 'concrete');
+    for (let k = 1; k < n; k++) box(land + (k - 1) * run, land + k * run, deep, s.base - k * rise, 'concrete');
     // handrails
-    for (const side of [-1, 1]) {
+    for (const side of n < 2 ? [] : [-1, 1]) {
       const wv = s.c + side * (s.w / 2 - 0.05);
       const p0 = s.alongX ? V3(wv, s.base + 0.9, out(land)) : V3(out(land), s.base + 0.9, wv);
       const p1 = s.alongX ? V3(wv, probe + 0.9, out(land + n * run)) : V3(out(land + n * run), probe + 0.9, wv);
@@ -1075,6 +1086,7 @@ function buildNewBuild() {
   buildFloorsCeilings();
   buildStairs();
   rampFittings();
+  oldSchoolSteps();
   buildMovableWalls();
   buildLifts();
   buildDoors();
