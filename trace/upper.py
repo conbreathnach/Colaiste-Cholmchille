@@ -88,8 +88,9 @@ F_INNER = [
     (43.40, 44.25, -33.45, -33.25), (55.20, 56.00, -33.40, -33.20),      # labs: end wall of the tall units
 ]
 # glazed panels in internal walls: (x, z, width, axis, sill, head), heights above the floor;
-# PANEL = the thin fixed panel drawn beside many room doors: made like a door leaf (assumed: same timber and vision glass)
-PANEL = (0.0, 2.2, {'leaf': 1})
+# PANEL = the thin fixed panel drawn beside many room doors, as high as the door: made like a door leaf (assumed: same timber and vision glass);
+# PANEL_E in the kept building, where the doors are higher
+PANEL, PANEL_E = (0.0, 2.1, {'leaf': 1}), (0.0, 2.2, {'leaf': 1})
 VIEWS = [
     (7.80, -43.15, 1.0, 'z', *PANEL), (7.80, -33.20, 0.9, 'z', *PANEL), (7.80, -28.62, 0.95, 'z', *PANEL), (7.80, -19.72, 0.95, 'z', *PANEL),
     (7.80, -10.24, 0.95, 'z', *PANEL), (7.80, -5.47, 0.95, 'z', *PANEL),
@@ -180,8 +181,8 @@ E_VIEWS = [
     (68.35, -33.88, 2.1, 'x', 0.0, 2.15, {'kind': 'screen', 'style': 'render'}),      # glazed end of the link
     (73.975, -30.68, 1.25, 'x', 0.9, 2.05, {'kind': 'screen', 'style': 'sen'}),        # stair tower, over the outside door
     (75.0, -31.17, 0.55, 'z', 0.0, 2.2),                                              # beside its door to the corridor
-    (76.62, -36.20, 0.45, 'x', *PANEL), (79.76, -36.20, 0.5, 'x', *PANEL),        # beside the doors of ER.111 and ER.112
-    (78.27, -34.27, 0.5, 'x', *PANEL), (81.17, -34.20, 0.5, 'x', *PANEL),         # beside the doors of ER.108 and ER.109
+    (76.62, -36.20, 0.45, 'x', *PANEL_E), (79.76, -36.20, 0.5, 'x', *PANEL_E),        # beside the doors of ER.111 and ER.112
+    (78.27, -34.27, 0.5, 'x', *PANEL_E), (81.17, -34.20, 0.5, 'x', *PANEL_E),         # beside the doors of ER.108 and ER.109
     (77.02, -31.95, 1.95, 'z', 0.0, 2.2),                                             # ER.108 to the corridor
 ]
 E_INNER = [(80.10, 81.65, -31.80, -30.90)]      # chimney of the boiler room in ER.109

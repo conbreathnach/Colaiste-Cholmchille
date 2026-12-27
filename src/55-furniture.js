@@ -974,17 +974,21 @@ function furnishHall(r) {
   }
   fg(cx, y + 6.0, z1 - 0.06, 2.4, 1.0, 0.06, 0, '#1b2330');
   signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.1, Math.PI / 2, 2.3, 0.92, 'lit');
-  // divisional net, raised, across the centre; short-throw projectors either side; six magnetic whiteboards
+  // divisional net, raised, across the centre; short-throw projectors either side
   put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.8]);
   for (let zz = z0 + 0.6; zz <= z1 - 0.5; zz += (z1 - z0 - 1.2) / 4) fc(cx, ceil - 0.165, zz, 0.012, 0.33, '#6b7479'); // drop rods to the ceiling
   for (const [px, s] of [[cx - 5.5, 1], [cx + 5.5, 1]]) { put('stProjector', px, y + 4.0, z0 + 0.02, -Math.PI / 2); void s; }
-  for (let k = 0; k < 6; k++) {
-    const onN = k < 3, x = x0 + 4 + (k % 3) * 8.6;
+  // the same on both long walls: nothing stands before a door or the tutor's window; what would is left out or goes to the nearest clear stretch
+  const near = (runs, x, w) => runs.filter(([a, b]) => b - a >= w).map(([a, b]) => clamp(x, a + w / 2, b - w / 2)).sort((p, q) => Math.abs(p - x) - Math.abs(q - x))[0];
+  const cut = (runs, a0, a1) => runs.flatMap(([a, b]) => (a1 <= a || a0 >= b ? [[a, b]] : [[a, a0], [a1, b]].filter(([p, q]) => q > p)));
+  let wallN = freeRuns(r, 'z1', { top: 2.5 }), wallS = freeRuns(r, 'z0', { top: 2.5 }), foot = freeRuns(r, 'z0', { top: 0.5 });
+  for (let x = x0 + 6; x < x0 + 14; x += 1.0) if (wallN.some(([a, b]) => x - 0.45 > a && x + 0.45 < b)) { fb(x, y + 1.25, z1 - 0.1, 0.9, 2.5, 0.08, 0, C.oak); wallN = cut(wallN, x - 0.5, x + 0.5); } // wall bars
+  for (let k = 0; k < 6; k++) { // six magnetic whiteboards
+    const onN = k < 3, x = near(onN ? wallN : wallS, x0 + 4 + (k % 3) * 8.6, 1.9); if (x === undefined) continue;
     put('wboard', x, y + 1.2, onN ? z1 : z0, onN ? Math.PI / 2 : -Math.PI / 2, null, [1, 1, 1.5]);
+    if (onN) wallN = cut(wallN, x - 1, x + 1); else wallS = cut(wallS, x - 1, x + 1);
   }
-  // PE benches and wall bars
-  for (let x = x0 + 4; x < x1 - 4; x += 4.2) put('benchPE', x, y, z0 + 0.35, Math.PI / 2);
-  for (let x = x0 + 6; x < x0 + 14; x += 1.0) fb(x, y + 1.25, z1 - 0.1, 0.9, 2.5, 0.08, 0, C.oak);
+  for (let x = x0 + 4; x < x1 - 4; x += 4.2) { const a = near(foot, x, 3.6); if (a === undefined || Math.abs(a - x) > 1.5) continue; put('benchPE', a, y, z0 + 0.35, Math.PI / 2); foot = cut(foot, a - 1.9, a + 1.9); } // PE benches
   // wire-guarded clock, speakers
   put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.5);
 }
@@ -1251,8 +1255,8 @@ function furnishLobby(r) {
     // clear of both pairs of outside doors (z -12.35 to -9.95): bench beside the east pair, cabinet south of it, screen over the way into the atrium
     put('beam3', 44.45, r.y, -13.0, Math.PI, null, [1, 1, 0.85]);
     plant(39.98, r.y, -9.2, 1.0); plant(40.2, r.y, -7.5, 1.3);
-    fg(42.17, r.y + 2.72, -13.98, 1.4, 0.76, 0.04, 0, '#2a3f5a');
-    signQuad(screenCell('welcome'), 42.17, r.y + 2.72, -13.955, -Math.PI / 2, 1.35, 0.72, 'lit');
+    fg(42.17, r.y + 3.55, -13.98, 1.4, 0.76, 0.04, 0, '#2a3f5a');
+    signQuad(screenCell('welcome'), 42.17, r.y + 3.55, -13.955, -Math.PI / 2, 1.35, 0.72, 'lit');
     put('trophyCab', 44.74, r.y, -8.95, Math.PI);
     put('aed', 39.7, r.y + 1.0, -13.35, 0); // on the thick end of the wall to the hall
     signQuad(safetyCell('aed'), 39.72, r.y + 1.75, -13.35, 0, 0.3, 0.3);
