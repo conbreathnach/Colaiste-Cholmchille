@@ -117,7 +117,9 @@ function texSportsFloor(W, H) {
 
 const WALL_MATS = []; // materials that get the dark section colour on back faces
 function sectionShade(mat, col = '0.20, 0.21, 0.22') {
-  mat.side = THREE.DoubleSide;
+  // the backs are only drawn while the building is cut open (setCut in 80-ui.js): faces lap 2 mm over each other, and at outer corners
+  // that lap showed its dark back as a hair line
+  mat.shadowSide = THREE.DoubleSide;
   mat.onBeforeCompile = (sh) => {
     sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', `#include <dithering_fragment>\n if (!gl_FrontFacing) gl_FragColor.rgb = vec3(${col});`);
   };

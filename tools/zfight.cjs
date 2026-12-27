@@ -18,7 +18,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
     const va = new T.Vector3(), vb = new T.Vector3(), vc = new T.Vector3(), e1 = new T.Vector3(), e2 = new T.Vector3(), n = new T.Vector3();
     __scene.updateMatrixWorld(true);
     __scene.traverse((o) => {
-      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh) return;
+      if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.overlay) return;
       let p = o, inBuild = false, inProps = false;
       while (p) { if (/^(New_Building|Existing_Buildings|School_New|School_Existing)/.test(p.name) || p.name === 'G_newBuild' || p.name === 'G_existing') inBuild = true; if (/Fittings|Props|Signs/i.test(p.name)) inProps = true; p = p.parent; }
       const nm = o.name || (o.parent && o.parent.name) || '';

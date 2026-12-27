@@ -17,12 +17,13 @@ The owner's newest wish (22 December, evening): focus on the school, compare it 
 |---|---|
 | rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
 | south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
-| facades (wt/extnew): roof and eaves heights from the sections, then facade by facade | running |
+| facades (wt/extnew): roof and eaves heights merged (6.9), entrance side merged (6.10); south, courtyard, east, second floor | running |
 | levels (wt/levels): real ground levels of the whole site, entrance wall and rail, then the courtyard as drawn | running |
-| senwing (wt/shell): the 1955 floor at 28.96 m, then the 1955 inner walls and doors as drawn, then the wing's upper floor and windows | running |
+| senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor and windows | running |
 | sizes (wt/scale): ceiling and door heights | running |
-| intclass (wt/intclass): classrooms, corridors, stairs against the plans, floor by floor | running |
-| intpublic (wt/intpublic): entrance hall, atrium, dining, sports hall, library; reception and staff rooms after the 1955 walls | running |
+| intclass (wt/intclass): all general classrooms merged (6.10); corridors and stairs | running |
+| soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
+| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall, library, 1955 rooms | running |
 | finishes, special rooms, care rooms, small objects (props2) | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
 | garden and play area, fences, stream (measured in docs/log/grounds.md, "For others") | next, after the levels |
 | nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |

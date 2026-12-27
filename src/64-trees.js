@@ -110,8 +110,8 @@ function growTree(o, type, seed, few) {
   }
   const boughs = few ? Math.ceil(H.b * 0.75) : H.b, a0 = g(0, 6.283);
   for (let i = 0; i < boughs; i++) {
-    const f = (i + 0.5) / boughs, h = 2 * f - 1, a = a0 + i * 2.39996 + g(-0.25, 0.25), wide = (H.cone ? 1.05 - 0.75 * f : Math.sqrt(Math.max(0.12, 1 - h * h * 0.85))) * g(0.5, 0.68);
-    const c = [mid[0] + Math.cos(a) * H.rx * wide, H.c + h * H.ry * 0.74, mid[2] + Math.sin(a) * H.rx * wide], reach = H.rx * (H.cone ? 0.42 : 0.44);
+    const f = (i + 0.5) / boughs, h = 2 * f - 1, a = a0 + i * 2.39996 + g(-0.25, 0.25), wide = (H.cone ? 1.05 - 0.75 * f : Math.sqrt(Math.max(0.12, 1 - h * h * 0.85))) * g(0.6, 0.78);
+    const c = [mid[0] + Math.cos(a) * H.rx * wide, H.c + h * H.ry * 0.74, mid[2] + Math.sin(a) * H.rx * wide], reach = Math.min(H.rx * (H.cone ? 0.42 : 0.44), H.size * 0.46); // no spray farther from its bough than it is wide: it would hang in the air
     if (H.w) { const y = lerp(H.stem, H.c + H.ry * 0.3, f * 0.85), s = [mid[0] * (y / H.c), y, mid[2] * (y / H.c)]; limb([s, [lerp(s[0], c[0], 0.55), lerp(s[1], c[1], 0.38) + 0.05, lerp(s[2], c[2], 0.55)], c], H.w * 0.42, H.w * 0.1, 4); }
     for (let j = 0; j < H.n; j++) {
       const q = g(0, 6.283), z = g(-0.75, 1), w = Math.sqrt(1 - z * z), d = [Math.cos(q) * w, z, Math.sin(q) * w], P = [c[0] + d[0] * reach, c[1] + d[1] * reach * 0.8, c[2] + d[2] * reach];

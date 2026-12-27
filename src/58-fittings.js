@@ -74,7 +74,7 @@ function windowsPass(R) {
         put('blindChain', cx, top - 0.09, cz, rot, null, [1, Math.max(0.3, Math.min(1.5, top - r.y - 1.0)), 1]);
       }
     }
-    if (!noRad.has(r.type) && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
+    if (!noRad.has(r.type) && !CLASS_PLAN[r.code] && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
     CUR_FY = null;
   }
 }
@@ -127,9 +127,10 @@ function safetyPass() {
     const side = (k) => [I.c.x + I.u.x * k + fx * (d0 + 0.02), I.c.z + I.u.z * k + fz * (d0 + 0.02)];
     const inside = ([px, pz]) => !inRoom.rect || (px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05 && pz > inRoom.rect[2] - 0.05 && pz < inRoom.rect[3] + 0.05 && (Math.abs(fx) > 0.7 ? pz > inRoom.rect[2] + 0.05 && pz < inRoom.rect[3] - 0.05 : px > inRoom.rect[0] + 0.05 && px < inRoom.rect[1] - 0.05));
     // beside the doors with a window next to them these stand on the first solid piece of wall
-    const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
+    const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look || door.d.top ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
     const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3))) && !onPanel(side(k * (I.w / 2 + 0.3)), I.y)) ?? 0;
-    if (kSide) { const cp = steps.flatMap((t) => [kSide, -kSide].map((k) => side(k * (I.w / 2 + 0.3 + t)))).find((p) => !door.d.look || (inside(p) && solid(p, 0.09))) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
+    const sd = door.d.side || [0, 0], clear = (a) => Math.abs(a) > I.w / 2 + sd[a * (I.u.x + I.u.z) < 0 ? 0 : 1] + 0.05; // not in front of a side light of the door
+    if (kSide) { const at = (d) => [kSide, -kSide].map((k) => k * (I.w / 2 + d)).filter(clear).map(side), cp = steps.flatMap((t) => at(0.3 + t)).find((p) => steps.length < 2 || (inside(p) && solid(p, 0.09))) || at(0.14).find((p) => inside(p) && solid(p, 0.07)) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);
@@ -159,7 +160,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // hand sanitiser stations at the entrances
-  for (const [code, x, z] of [['R.037', 40.3, -8.2], ['ER.014', 38.4, 2.2], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
+  for (const [code, x, z] of [['R.037', 40.7, -13.7], ['ER.014', 38.5, 2.75], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     // on the nearest wall, facing into the room
     const [x0, x1, z0, z1] = r.rect, dd = [[x - x0, 'x0'], [x1 - x, 'x1'], [z - z0, 'z0'], [z1 - z, 'z1']].sort((p, q) => p[0] - q[0]);
@@ -243,8 +244,6 @@ function doorSignsPass() {
     for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.3, min: 0.9, margin: 0.2 })[0]; if (!run) continue; const a = (run[0] + run[1]) / 2; wallSign(r, s, a, r.y + 1.65, wayCell(id, lines), 0.6, (40 + lines.length * 34) / 500); claim(r, s, a - 0.35, a + 0.35); break; }
     CUR_FY = null;
   }
-  // welcome lettering in the entrance hall
-  { const r = SCHOOL.rooms.find((q) => q.code === 'R.037' && q.rect); if (r) { CUR_FY = r.y; signQuad(schoolSignCell(), 44.73, r.y + 2.55, -8.6, Math.PI, 1.6, 0.57); CUR_FY = null; } }
 }
 
 // ---- corridors: notice boards, display, benches, emergency lighting, sounders ----
@@ -262,16 +261,8 @@ function corridorExtras(R) {
       // emergency lighting and alarm sounders high on the wall
       for (let a = side(r, s).a0 + 3; a < side(r, s).a1 - 2; a += 9) { const [x, z] = side(r, s).at(a, 0); if (sideIsWall(r, side(r, s), a)) { put('emLight', x, r.y + 2.45, z, side(r, s).rot); if (((a * 7) | 0) % 2) put('sounder', x, r.y + 2.3, z, side(r, s).rot); } }
     }
-    // benches in the social area (the wide corridors stay free in front of the lockers)
-    if (r.type === 'atrium') {
-      const s = sides[1];
-      for (const a of slots(runsFree(r, s, { top: 1.0, min: 2.0, margin: 0.4 }), 1.9, 4.0, 3)) { const p = atWall(r, s, a, 'benchIn', r.y, null, 1, 0.22); claim(r, s, a - 0.95, a + 0.95); void p; }
-    }
     CUR_FY = null;
   }
-  // display case and recycling points in the social area
-  const at = SCHOOL.rooms.find((q) => q.code === 'R.001' && q.rect);
-  if (at) { CUR_FY = at.y; const run = runsFree(at, 'x0', { top: 2.1, min: 1.9 })[0]; if (run) { atWall(at, 'x0', run[0] + 0.95, 'trophyCab', at.y); claim(at, 'x0', run[0], run[0] + 1.9); } put('bins3', 46.6, at.y, -15.2, Math.PI); CUR_FY = null; }
 }
 
 // ---- ceilings: smoke detectors, PA speakers, Wi-Fi (SDG 02-03 6.2: Wi-Fi throughout), CCTV in circulation ----
