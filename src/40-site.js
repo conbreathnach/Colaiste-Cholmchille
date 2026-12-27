@@ -128,26 +128,14 @@ function lineMark(part, key, x0, z0, x1, z1, w, y) {
   part.g(key).face([V3(x0 + nx, y, z0 + nz), V3(x1 + nx, y, z1 + nz), V3(x1 - nx, y, z1 - nz), V3(x0 - nx, y, z0 - nz)], 1, V3(x0, y - 1, z0));
 }
 // kerb as one solid ribbon along a polyline, so curved kerbs have no overlapping boxes (and no flicker) at the joints
-function kerbBand(part, pts, w, h, y0 = -0.12) { const a = offsetPts(pts, w / 2), b = offsetPts(pts, -w / 2); part.g('kerb').prism(a.concat(b.reverse()), y0, h); }
+function kerbBand(part, pts, w, h, y0 = -0.35) { groundBand(part, 'kerb', pts, w, y0, h); }
 // low wall / hedge / fence along a polyline
-function wallLine(part, key, pts, h, t, y0 = 0, followGround = false) {
-  const g = part.g(key);
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
-    const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz);
-    if (l < 0.05) continue;
-    if (key === 'hedge') HEDGE_TOPS.push([ax, az, bx, bz, y0, h, t]);
-    const U = V3(dx / l, 0, dz / l), N = V3(-dz / l, 0, dx / l);
-    const segN = followGround ? Math.max(1, Math.ceil(l / 6)) : 1;
-    for (let k = 0; k < segN; k++) {
-      const t0 = (k / segN) * l, t1 = ((k + 1) / segN) * l, tm = (t0 + t1) / 2;
-      const cx = ax + U.x * tm, cz = az + U.z * tm;
-      const base = followGround ? groundHeight(cx, cz) : y0;
-      g.obox(V3(cx, base + h / 2 - 0.2, cz), U, N, (t1 - t0) / 2 + 0.02, h / 2 + 0.2, t / 2);
-    }
-  }
+function wallLine(part, key, pts, h, t, y0 = 0) {
+  if (key === 'hedge') for (let i = 0; i < pts.length - 1; i++) HEDGE_TOPS.push([...pts[i], ...pts[i + 1], y0, h, t]);
+  groundBand(part, key, pts, t, y0 - 0.4, y0 + h, { tol: 0.02 });
 }
-function fenceLine(part, pts, h = 1.2, spacing = 3, followGround = true, key = 'steel') {
+function fenceLine(part, pts, h = 1.2, spacing = 3, key = 'steel') { // posts and rails on the drawn ground
+  if (LEVELS.flat) { realLevels(part, () => fenceLine(part, pts, h, spacing, key)); return; }
   const g = part.g(key);
   for (let i = 0; i < pts.length - 1; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
@@ -155,21 +143,21 @@ function fenceLine(part, pts, h = 1.2, spacing = 3, followGround = true, key = '
     const U = V3((bx - ax) / l, 0, (bz - az) / l), N = V3(-U.z, 0, U.x);
     for (let k = 0; k <= n; k++) {
       const x = ax + (bx - ax) * (k / n), z = az + (bz - az) * (k / n);
-      const y = followGround ? groundHeight(x, z) : 0;
-      g.box(x - 0.04, x + 0.04, y, y + h, z - 0.04, z + 0.04);
+      const y = terrainY(x, z);
+      g.box(x - 0.04, x + 0.04, y - 0.15, y + h, z - 0.04, z + 0.04);
     }
     for (const rail of [0.35, h - 0.05]) {
       for (let k = 0; k < n; k++) {
         const t0 = (k / n) * l, t1 = ((k + 1) / n) * l;
         const x0 = ax + U.x * t0, z0 = az + U.z * t0, x1 = ax + U.x * t1, z1 = az + U.z * t1;
-        const y0 = (followGround ? groundHeight(x0, z0) : 0) + rail, y1 = (followGround ? groundHeight(x1, z1) : 0) + rail;
-        const c = V3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-        g.obox(c, U, N, (t1 - t0) / 2, 0.02, 0.02);
+        const a = V3(x0, terrainY(x0, z0) + rail, z0), D = V3(x1, terrainY(x1, z1) + rail, z1).sub(a), len = D.length();
+        g.obox(a.addScaledVector(D, 0.5), D.multiplyScalar(1 / len), N, len / 2, 0.02, 0.02);
       }
     }
   }
 }
 function lampPost(part, x, z, h = 6, y0 = 0, dir = 0) {
+  if (LEVELS.flat) { realLevels(part, () => lampPost(part, x, z, h, y0 + siteLift(x, z), dir)); return; } // upright whatever the ground does
   part.g('steel').cyl(x, z, 0.07, y0, y0 + 1.2, 8); part.g('steel').cyl(x, z, 0.042, y0 + 1.2, y0 + h, 8); // 140 mm base with its door, 84 mm shaft
   const hx = x + Math.cos(dir) * 0.45, hz = z + Math.sin(dir) * 0.45;
   part.g('steel').box(Math.min(x, hx) - 0.05, Math.max(x, hx) + 0.05, y0 + h - 0.05, y0 + h + 0.04, Math.min(z, hz) - 0.05, Math.max(z, hz) + 0.05);
@@ -252,9 +240,8 @@ function buildCommon() {
   }
   sp.push(STREAM[STREAM.length - 1]);
   const north = [...sp.filter((p) => p[1] > 30), [127.1, 29.22]], south = [[127.6, 19.58], ...sp.filter((p) => p[1] < 19)]; // up to the culvert's walls
-  for (const seg of [north, south]) strip(st, 'water', seg, 2.6, (x, z) => Math.max(groundHeight(x, z) + 0.45, SEA_LEVEL + 0.05));
-  strip(st, 'water', [[-33.8, 19.2], [-22.3, -8.9], [-10.3, -43.1], [-6.9, -54.6], [-4.3, -70], [0.4, -104], [2, -140]], 1.0, (x, z) => groundHeight(x, z) + 0.06); // boundary ditch
-  st.g('concrete').box(-34.6, -33.0, -0.35, 0.45, 19.25, 19.6); // its headwall where it goes under the R336
+  realLevels(st, () => { for (const seg of [north, south]) strip(st, 'water', seg, 2.6, (x, z) => { const s = streamAt(x, z); return siteLevel(s.x, s.z) - 0.65; }); // 0.45 m deep, level across
+    strip(st, 'water', bendLine(DRAIN, 0.02), 0.8, (x, z) => terrainY(x, z) + 0.05); }); // the open drain inside the east wall
   st.build({ cast: false });
   for (let i = 0; i < sp.length; i += 2) {
     const [x, z] = sp[i]; if (Math.abs(z - 24.4) < 8 || z < -400) continue;
@@ -272,7 +259,7 @@ function buildSiteWorks() {
   // Front plaza & paths (buff block paving)
   for (const r of PAVE_RECTS) surf(S, 'paving', rectP(...r), Y_PAVE);
   for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners, the shared path round the east turning head, the yard by the stair tower
-  buildSouthSide(S); // the paved way behind the building, the service yard and the walls beside the car park (47-southside.js)
+  realLevels(S, () => buildSouthSide(S)); // the paved way behind the building, the service yard and the walls beside the car park (47-southside.js)
   surf(S, 'pathConcrete', [[-4.4, 1.6], [-0.5, 1.6], [-0.5, -45.5], [-2.7, -45.5], [-2.7, -38.4], [-4.4, -38.4]], 0.06);       // east footpath (brushed concrete), up to the path round the turning head
   const LE = LANE_ENDS;
   // set-down lane, its half-roundabout ends and the car park (asphalt)
@@ -374,10 +361,10 @@ function buildSiteWorks() {
   // Wastewater treatment: 4 tanks, kiosk, fence; sand polishing filter mound with willows; wildflower meadow
   for (const [x, z] of [[81.5, -98.8], [84.9, -98.8], [81.5, -95.4], [84.9, -95.4]]) S.g('concrete').cyl(x, z, 1.35, Y_PITCH - 0.2, Y_PITCH + 0.35, 20);
   S.g('tank').box(89.2, 90.8, Y_PITCH, Y_PITCH + 1.4, -98, -96.6);
-  fenceLine(S, [[78.6, -101.2], [93.2, -101.2], [93.2, -93], [78.6, -93], [78.6, -101.2]], 1.8, 2.5, false, 'steel');
+  fenceLine(S, [[78.6, -101.2], [93.2, -101.2], [93.2, -93], [78.6, -93], [78.6, -101.2]], 1.8, 2.5);
   // SEN play area: soft surfacing, low fence, play mounds
   slab(S, 'soft', [[86.3, -29.7], [92.3, -21.6], [86.3, -13.8]], -0.03, Y_PAVE + 0.06); // down into the grass
-  fenceLine(S, [[86.3, -29.9], [92.5, -21.6], [86.3, -13.6]], 1.1, 1.2, false, 'white');
+  fenceLine(S, [[86.3, -29.9], [92.5, -21.6], [86.3, -13.6]], 1.1, 1.2, 'white');
   const mound = (g, x, z, r, h, seg = 18, rings = 5) => { // low dome: a smooth play mound
     const P = (i, k) => { const a = (i / seg) * Math.PI * 2, t = k / rings; return V3(x + Math.cos(a) * r * Math.cos(t * Math.PI / 2), Y_PAVE + 0.06 + h * Math.sin(t * Math.PI / 2), z + Math.sin(a) * r * Math.cos(t * Math.PI / 2)); };
     for (let k = 0; k < rings; k++) for (let i = 0; i < seg; i++) g.face([P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1)], 1, V3(x, Y_PAVE - 1, z));

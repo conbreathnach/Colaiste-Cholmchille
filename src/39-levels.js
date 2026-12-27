@@ -254,13 +254,14 @@ function realLevels(part, fn) {
   return r;
 }
 // Lifts the triangles of a part. Long edges are cut where the ground bends, always at the same points for the same edge, so that
-// neighbours stay together; the cut pieces lie within LAY_TOL of the ground.
-const LAY_TOL = 0.0035;
+// neighbours stay together; the cut pieces lie within a few millimetres of the ground, those of upright things within centimetres.
+const LAY_TOL = { asphalt: 0.005, markings: 0.004, yellowPaint: 0.004, tactile: 0.004, paving: 0.006, pathConcrete: 0.006, concrete: 0.006, kerb: 0.01, grass: 0.012, meadow: 0.01, bark: 0.012, soft: 0.01 };
+let layTol = 0.005;
 function bendAt(a, b) { // the point of the edge a-b that the lift moves furthest from a straight line, null where it stays within the tolerance
   if (a[0] > b[0] || (a[0] === b[0] && a[2] > b[2])) { const t = a; a = b; b = t; }
   const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 0.3) return null;
   const la = siteLift(a[0], a[2]), lb = siteLift(b[0], b[2]), off = (t) => Math.abs(siteLift(a[0] + dx * t, a[2] + dz * t) - la - (lb - la) * t);
-  const n = Math.min(400, Math.max(2, Math.ceil(l / 0.45))); let best = LAY_TOL, at = 0; for (let i = 1; i < n; i++) { const o = off(i / n); if (o > best) { best = o; at = i / n; } }
+  const n = Math.min(400, Math.max(2, Math.ceil(l / 0.45))); let best = layTol, at = 0; for (let i = 1; i < n; i++) { const o = off(i / n); if (o > best) { best = o; at = i / n; } }
   if (!at) return null;
   let lo = Math.max(0, at - 1 / n), hi = Math.min(1, at + 1 / n); for (let i = 0; i < 12; i++) { const p = lo + (hi - lo) * 0.382, q = lo + (hi - lo) * 0.618; if (off(p) > off(q)) hi = q; else lo = p; }
   const t = clamp((lo + hi) / 2, 0.02, 0.98); return { o: best, l, p: a.map((v, i) => v + (b[i] - v) * t) };
@@ -271,7 +272,7 @@ function layTriangle(a, b, c, out, deep) {
     if (k >= 0) { const p = E[k].p, [u, v, w] = k === 0 ? [a, b, c] : k === 1 ? [b, c, a] : [c, a, b]; layTriangle(u, p, w, out, deep + 1); layTriangle(p, v, w, out, deep + 1); return; }
     const m = Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - c[0], b[2] - c[2]), Math.hypot(c[0] - a[0], c[2] - a[2])), n = Math.min(24, Math.ceil(m / 0.9));
     if (n > 2) { // its edges fit: does the middle?
-      const L = [a, b, c].map((q) => siteLift(q[0], q[2])); let best = LAY_TOL * 1.6, at = null;
+      const L = [a, b, c].map((q) => siteLift(q[0], q[2])); let best = layTol * 1.6, at = null;
       for (let i = 1; i < n; i++) for (let j = 1; i + j < n; j++) { const u = i / n, v = j / n, w = 1 - u - v, o = Math.abs(siteLift(a[0] * w + b[0] * u + c[0] * v, a[2] * w + b[2] * u + c[2] * v) - L[0] * w - L[1] * u - L[2] * v); if (o > best) { best = o; at = [w, u, v]; } }
       if (at) { const p = a.map((q, i) => q * at[0] + b[i] * at[1] + c[i] * at[2]); layTriangle(a, b, p, out, deep + 1); layTriangle(b, c, p, out, deep + 1); layTriangle(c, a, p, out, deep + 1); return; }
     }
@@ -279,7 +280,8 @@ function layTriangle(a, b, c, out, deep) {
   out.push(a, b, c);
 }
 function liftPart(part) {
-  for (const g of part.gbs.values()) {
+  for (const [key, g] of part.gbs) {
+    layTol = part.parent === G.before ? 0.04 : LAY_TOL[key] || 0.025;
     const P = g.p, N = g.n, U = g.u, C = g.c && g.c.length === P.length ? g.c : null, keep = g.real || [], p = [], n = [], u = [], c = C ? [] : null; let r = 0;
     for (let i = 0; i < P.length; i += 9) {
       while (r < keep.length && i >= keep[r][1]) r++;
@@ -289,6 +291,25 @@ function liftPart(part) {
     }
     g.p = p; g.n = n; g.u = u; if (C) g.c = c;
   }
+}
+// a line [x, z], ... with points added where the ground under it bends by more than tol
+function bendLine(pts, tol = 0.01) {
+  const out = [pts[0]], go = (a, b, deep) => { const m = deep < 9 ? bendAt([a[0], 0, a[1]], [b[0], 0, b[1]]) : null; if (!m) { out.push(b); return; } const p = [m.p[0], m.p[2]]; go(a, p, deep + 1); go(p, b, deep + 1); };
+  layTol = tol; for (let i = 1; i < pts.length; i++) go(pts[i - 1], pts[i], 0); return out;
+}
+// an upright band along a line, level across: kerbs, hedges, walls. y0 and y1 are heights above the flat reference (numbers, or
+// functions of a point and its number); the corners are mitred.
+function groundBand(part, key, pts, w, y0, y1, { s, tol = 0.01, ends = true } = {}) {
+  const L = bendLine(pts, tol), n = L.length, at = (v, p, i) => (v.call ? v(p, i) : v), g = part.g(key);
+  const S = L.map((p, i) => {
+    const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], l1 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, l2 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, d = i ? [(p[0] - a[0]) / l1, (p[1] - a[1]) / l1] : [(b[0] - p[0]) / l2, (b[1] - p[1]) / l2], e = i < n - 1 ? [(b[0] - p[0]) / l2, (b[1] - p[1]) / l2] : d;
+    const l = Math.hypot(d[0] + e[0], d[1] + e[1]) || 1, u = [(d[0] + e[0]) / l, (d[1] + e[1]) / l], m = w / 2 / Math.max(0.5, u[0] * d[0] + u[1] * d[1]), y = siteLift(p[0], p[1]), f = y + at(y0, p, i), t = y + at(y1, p, i);
+    return [V3(p[0] - u[1] * m, f, p[1] + u[0] * m), V3(p[0] - u[1] * m, t, p[1] + u[0] * m), V3(p[0] + u[1] * m, t, p[1] - u[0] * m), V3(p[0] + u[1] * m, f, p[1] - u[0] * m), V3(p[0], (f + t) / 2, p[1])];
+  });
+  const from = g.p.length; for (let i = 1; i < n; i++) { const a = S[i - 1], b = S[i], m = a[4].clone().add(b[4]).multiplyScalar(0.5); for (const k of [0, 1, 2]) g.face([a[k], b[k], b[k + 1], a[k + 1]], s, m); }
+  if (ends) { g.face(S[0].slice(0, 4), s, S[1][4]); g.face(S[n - 1].slice(0, 4), s, S[n - 2][4]); }
+  if (LEVELS.flat) (g.real || (g.real = [])).push([from, g.p.length]);
+  return L;
 }
 function liftMesh(mesh) { // a plane of its own (the pitch, the ballcourt): its corners
   const A = mesh.geometry.attributes.position; for (let i = 0; i < A.count; i++) A.setY(i, A.getY(i) + siteLift(A.getX(i) + mesh.position.x, A.getZ(i) + mesh.position.z)); mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere();

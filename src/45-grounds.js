@@ -171,7 +171,7 @@ function buildSiteDetail() {
   { const x0 = -4.3, x1 = -0.7, z0 = -19.5, z1 = -5.5;
     surf(S, 'concrete', rectP(x0, x1, z0, z1), 0.1);
     for (let z = z0 + 2; z < z1; z += 2) lineMark(S, 'kerb', x0, z, x1, z, 0.03, 0.105);
-    fenceLine(S, [[x0 - 0.05, z0], [x0 - 0.05, z1]], 2.0, 2.5, false, 'steel');
+    fenceLine(S, [[x0 - 0.05, z0], [x0 - 0.05, z1]], 2.0, 2.5);
     for (let z = z0; z < z1 - 0.1; z += 2.5) S.g('netting').face([V3(x0 - 0.05, 0.12, z), V3(x0 - 0.05, 0.12, z + 2.5), V3(x0 - 0.05, 2.0, z + 2.5), V3(x0 - 0.05, 2.0, z)], 1, V3(0, 1, z + 1.25));
     for (const [x, z] of [[x0 + 0.2, -12.0], [x0 + 0.2, -6.2]]) S.g('steel').box(x - 0.05, x + 0.05, 0.1, 2.76, z - 0.05, z + 0.05);
     S.g('steel').box(x0, x1 + 0.2, 2.7, 2.78, -12.2, -6.0);
