@@ -277,7 +277,8 @@ function texSign(text, font, color = '#efe9dc') {
 // ---------------------------------------------------------------------------
 const TEX = {};
 const MAT = {};
-const NO_CAST = new Set(['markings', 'yellowPaint', 'paving', 'pathConcrete', 'tactile', 'bark', 'asphalt', 'grass', 'pitch', 'court', 'water', 'sea', 'soft', 'meadow', 'gravel', 'sign', 'kerb']);
+MAT.plain = MAT.plainFlat = mkMat({ color: 0xffffff, vertexColors: true });     // the shared mesh of the plain colours, see Part.build()
+const NO_CAST = new Set(['plainFlat', 'markings', 'yellowPaint', 'paving', 'pathConcrete', 'tactile', 'bark', 'asphalt', 'grass', 'pitch', 'court', 'water', 'sea', 'soft', 'meadow', 'gravel', 'sign', 'kerb']);
 
 function buildMaterials() {
   TEX.grass = texGrass();
