@@ -591,6 +591,7 @@ function setCut(level) {
   const on = level !== 'all';
   renderer.localClippingEnabled = on;
   CUT.plane.constant = on ? CUT_H[level] : 1000;
+  for (const m of WALL_MATS) { m.side = on ? THREE.DoubleSide : THREE.FrontSide; m.needsUpdate = true; } // dark cut walls
   for (const m of CUT.mats) { const want = on ? [CUT.plane] : null; if (m.clippingPlanes !== want) { m.clippingPlanes = want; m.needsUpdate = true; } }
   document.querySelectorAll('#floorBar [data-floor]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.floor === level)));
   for (const T of roomTags) T.vis = false, T.el.hidden = true;
@@ -786,7 +787,7 @@ async function exportGLB(onStep = () => {}) {
   for (const src of groups) {
     const copy = new THREE.Group(); copy.name = src.name;
     src.traverse((o) => {
-      if (o === src || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
+      if (o === src || o.userData.overlay || (o.isMesh && (o.material === MAT.near || o === landMesh))) return; // these come from surroundingsForFile()
       if (o.isInstancedMesh) {
         const type = Object.keys(lowCrowns).find((t) => o.name.endsWith('_' + t) || o.name === t);
         const baked = bakeInstanced(o, type ? lowCrowns[type] : null);
