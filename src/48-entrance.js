@@ -40,12 +40,12 @@ function bars(part, a, b, y0, y1, first = true) { // a, b: [x, level, z] at both
     for (let k = 0; k < 4; k++) { const p = C[k], q = C[(k + 1) % 4]; g.face([V3(p[0], y + y0, p[1]), V3(q[0], y + y0, q[1]), V3(q[0], y + y1, q[1]), V3(p[0], y + y1, p[1])], undefined, V3(x, y + (y0 + y1) / 2, z)); }
   }
 }
-const postAt = (part, x, z, h = 2.4, r = 0.035, y = walkY(x, z)) => part.g('steel').box(x - r, x + r, y - 0.3, y + h, z - r, z + r);
+const postAt = (part, x, z, h = 2.4, r = 0.035, y = walkY(x, z)) => part.g('steel').box(x - r, x + r, y - 0.02, y + h, z - r, z + r);
 function railOf(part, a, b, h, r = 0.022) { const A = V3(a[0], a[1] + h, a[2]), D = V3(b[0], b[1] + h, b[2]).sub(A), l = D.length(), f = Math.hypot(D.x, D.z); part.g('steel').obox(A.addScaledVector(D, 0.5), D.multiplyScalar(1 / l), V3(-D.z * l / f, 0, D.x * l / f), l / 2, r, r); }
 function railing(part, pts, h = 2.4) {
   for (let i = 1; i < pts.length; i++) {
     const [ax, az] = pts[i - 1], [bx, bz] = pts[i], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(l / 2.8)), P = Array.from({ length: n + 1 }, (_, k) => { const x = lerp(ax, bx, k / n), z = lerp(az, bz, k / n); return [x, walkY(x, z), z]; });
-    P.forEach((p, k) => { if (k || i === 1) postAt(part, p[0], p[2], h, 0.035, p[1]); if (!k) return; const q = P[k - 1]; bars(part, q, p, 0.05, h, false); for (const y of [0.14, h - 0.16]) railOf(part, q, p, y); });
+    P.forEach((p, k) => { if (k || i === 1) postAt(part, p[0], p[2], h, 0.035, p[1]); if (!k) return; const q = P[k - 1]; bars(part, q, p, 0.1, h, false); for (const y of [0.1, h - 0.16]) railOf(part, q, p, y); });
     blockBox((ax + bx) / 2, (az + bz) / 2, (bx - ax) / l, (bz - az) / l, l / 2, 0.04);
   }
 }

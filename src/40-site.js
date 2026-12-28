@@ -61,7 +61,7 @@ const LANE_ENDS = (() => {
     wRoad: joinPts([[85.1, Z1]], wBend, wRound, wIsland.slice().reverse()),
     eIslandPoly: joinPts(eIsland, [[eX, ZR]]), wIslandPoly: joinPts(wIsland, [[wX, ZR]]),
     // paving between the kerb and the stone wall, from the forecourt round the east turning head to the R336
-    ePave: joinPts(eOuter, [[10.25, 10.45], [16.3, 10.45]], GATE_WALL.map((p) => p.slice(0, 2)), [[-26.3, 19.4], [-30.5, 19.4], [-30.5, ZR]]),
+    ePave: joinPts(eOuter, [[10.25, 10.45], [16.3, 10.45]], GATE_WALL.map((p) => p.slice(0, 2)), [[-26.2, 19.12], [-30.5, 19.12], [-30.5, ZR]]),
     wPave: joinPts([[85.1, 9.85], [84, 9.85], [84, 2.7], [95, 2.7], [95, -2.75], [101.9, -2.75]], wBend.slice().reverse()),
     wPath: joinPts(wRound, wOuter.slice().reverse()),
   };
@@ -266,7 +266,7 @@ function buildSiteWorks() {
   realLevels(S, () => buildEntrance(S)); // walls, railings and gates (48-entrance.js)
   const LE = LANE_ENDS;
   // set-down lane, its half-roundabout ends and the car park (asphalt)
-  surf(S, 'asphalt', rectP(10.25, 85.1, LE.Z0, LE.Z1), Y_ROAD);
+  surf(S, 'asphalt', [[9.95, 11], [10.25, LE.Z0], [85.4, LE.Z0], [85.4, LE.Z1], [9.95, LE.Z1]], Y_ROAD); // a foot into both ends, so that no joint shows
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
   surf(S, 'grass', LE.eIslandPoly, 0.04); surf(S, 'grass', LE.wIslandPoly, 0.04);
@@ -508,7 +508,7 @@ function buildCarPark(S) {
   groundQuad(S, 'bark', [[108.15, -11.5], [112.85, -11.5], [112.85, -10.35], [108.15, -10.35]], 0.08);
   // the paths either side of the bays, through the planting
   groundStrip(S, 'paving', [[101.7, -49], [100, -42.9], [98.6, -38.3], [96.9, -32.5], [95, -27.5], [93, -24.2], [92.7, -23], [96, -18.9], [96.2, -13.4]], 1.6, 0.05, 3);
-  groundStrip(S, 'paving', [[108.9, -28.9], [114.05, -27.3], [117.4, -24.3], [118.1, -17.8], [115.1, -8.1], [117.6, -0.7], [108.15, -0.7]], 1.5, 0.05, 3);
+  groundStrip(S, 'paving', [[108.9, -28.9], [114.05, -27.3], [117.4, -24.3], [118.1, -17.8], [115.1, -8.1], [117.6, -0.7], [108.15, -0.7]], 1.5, 0.065, 3);
   // blue wheelchair signs on posts at the head of each accessible bay
   const sym = baySymbolCell('wc');
   for (const zc of ACC_BAYS) {
@@ -523,7 +523,7 @@ function buildCarPark(S) {
 // planning file lists for demolition, and the old open yard.
 function buildBefore() {
   const B = new Part('Before_Works', G.before);
-  surf(B, 'asphalt', rectP(-3, 97, -10, 17.2), Y_ROAD + 0.02);
+  for (let x = -3; x < 97; x += 10) for (let z = -10; z < 17; z += 6.8) surf(B, 'asphalt', rectP(x, x + 10, z, z + 6.8), Y_ROAD + 0.01); // in pieces, so that it follows the ground closely
   surf(B, 'grass', rectP(-3, 47, -50, -10), 0.03);
   surf(B, 'gravel', rectP(47, 85, -50, -10), 0.04);
   B.build();

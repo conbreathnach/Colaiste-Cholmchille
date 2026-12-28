@@ -126,7 +126,7 @@ function buildSiteDetail() {
   // ---- signs: school name at the road, assembly points, notice board, fingerpost, Slí na Sláinte, orienteering ----
   signQuad(schoolSignCell(), 50.6, 0.46, 19.41, -Math.PI / 2, 2.1, 0.75, 'sign', 0, true); // on the road face of the boundary wall
   for (const x of [93.2]) { putX('postSign', x, 0.04, 19.15, -Math.PI / 2, null, [1, 1, 2.67]); signQuad(schoolSignCell(), x, 1.65, 19.15 + 0.002, -Math.PI / 2, 2.36, 0.84, 'sign', 0, true); }
-  for (const [x, y, z, rot] of [[26.8, Y_PAVE, 8.9, -Math.PI / 2], [40.0, Y_PITCH + 0.03, -62.3, -Math.PI / 2]]) { putX('postSign', x, y, z, rot); signQuad(assemblyCell(), x, y + 1.65, z + 0.002, rot, 0.76, 0.87, 'sign', 0, true); }
+  for (const [x, y, z, rot] of [[26.8, Y_PAVE, 8.9, -Math.PI / 2], [40.0, Y_PITCH - 0.01, -62.3, -Math.PI / 2]]) { putX('postSign', x, y, z, rot); signQuad(assemblyCell(), x, y + 1.65, z + 0.002, rot, 0.76, 0.87, 'sign', 0, true); }
   putX('noticeBoardX', 49.6, Y_PAVE, 9.7, -Math.PI / 2); signQuad(noticeCell(), 49.6, Y_PAVE + 1.5, 9.72, -Math.PI / 2, 1.14, 0.88, 'sign', 0, true);
   { // fingerpost pointing at the real destinations
     const px = 37.6, pz = 5.6; putX('signpost', px, Y_PAVE, pz, 0);
@@ -141,7 +141,7 @@ function buildSiteDetail() {
   }
   for (const [x, z, rot] of [[-7.75, -26, 0], [-2.95, -37, 0], [26, terraceZ(26) - 1.0, Math.PI / 2], [57, terraceZ(57) - 1.0, Math.PI / 2], [96.4, -54.3, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
   [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -54.6], [76.6, -66.5], [93.2, -5.6]].forEach(([x, z], i) => { // the orienteering course: six numbered posts
-    const y = Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z), rot = R() * 3;
+    const y = Math.abs(z + 66.5) < 1 ? Y_PITCH - 0.01 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z), rot = R() * 3;
     putX('orienteer', x, y, z, rot); signQuad(controlCell(i + 1), x + Math.cos(rot) * 0.048, y + 0.86, z - Math.sin(rot) * 0.048, rot, 0.085, 0.12, 'sign', 0, true);
   });
 
@@ -154,7 +154,7 @@ function buildSiteDetail() {
   putX('waterButt', 102.4, yG, -60.7, 0); putX('shed', 99.6, yG, -66.9, Math.PI / 2);
   putX('weatherStation', 107.5, yG, -78.2, 0.4); putX('sundial', 101.2, yG, -77.6, 0);
   putX('parkBench', 103.8, yG, -77.8, -Math.PI / 2);
-  surf(S, 'pathConcrete', rectP(98.0, 111.0, -72.7, -71.7), yG + 0.01);
+  groundPoly(S, 'pathConcrete', rectP(98.0, 111.0, -72.7, -71.7), 0.07);
 
   // ---- sensory garden in the SEN secure play area (SDG 02-04 4.6): accessible planters, chimes, bird table, water feature, bench ----
   putX('planterX', 87.0, Y_PAVE + 0.06, -25.4, Math.PI / 2, null, [0.8, 1, 0.8]);

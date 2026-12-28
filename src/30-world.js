@@ -87,7 +87,7 @@ function buildTerrain() {
   const LV = [
     { x: [[-70, 170, 8]], z: [[-140, 100, 8]], rect: SITE_GRID },
     { x: [[-52, 148, 4], [98, 138, 4]], z: [[-124, 36, 2], [17.35, 17.35, 1], [19.4, 19.4, 1], [19.65, 19.8, 0.15], [20.6, 28.2, 3.8], [29, 29.15, 0.15], [29.4, 29.4, 1]], rect: [-52, 148, -124, 36] }, // the lines at 19.7 and 29.1: the walls at the ends of the culvert
-    { x: [[-32, 96, 1]], z: [[-66, 20, 1], [17.35, 17.35, 1], [19.4, 19.4, 1]], rect: [-32, 96, -66, 20.6] },
+    { x: [[-32, -20, 2], [-20, 96, 1]], z: [[-66, 20, 1], [17.35, 17.35, 1], [19.4, 19.4, 1]], rect: [-32, 96, -66, 20.6] },
   ];
   // under the building the ground drops away: just inside the walls to below the ground floor, and well inside
   // them to below the sunken stair bottoms (-1.125), so the terrain never shows through indoors
@@ -137,6 +137,7 @@ function buildTerrain() {
       if (child && xs[i] >= child[0] - 1e-6 && xs[i + 1] <= child[1] + 1e-6 && zs[j] >= child[2] - 1e-6 && zs[j + 1] <= child[3] + 1e-6) continue; // the finer grid covers this cell
       if (L === 0 && fineCell(xs[i] + 0.01, zs[j] + 0.01) >= 0) { fineCellMesh(pos, idx, xs[i], xs[i + 1], zs[j], zs[j + 1]); V(i, j); V(i + 1, j); V(i, j + 1); V(i + 1, j + 1); continue; } // stream banks
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1);
+      if (L > 1 && hiddenGround(xs[i], xs[i + 1], zs[j], zs[j + 1])) continue;
       if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c * 3 + 1], pos[d * 3 + 1]) < -1.699 && dip[j * nx + i] && dip[j * nx + i + nx + 1]) continue; // deep under the building
       idx.push(a, c, b, b, c, d);
     }
