@@ -202,16 +202,21 @@ function doorSignsPass() {
     done.add(key);
     const s = aCirc ? 1 : -1, fx = I.n.x * s, fz = I.n.z * s, rot = rotFacing(fx, fz);
     const d0 = faceDist(circ, I.c, fx, fz);
-    // beside the door on the handle side, clear of the frame
-    for (const k of [1, -1]) {
-      const off = k * (I.w / 2 + 0.22);
+    // beside the door on the handle side, clear of the frame; not in front of a glazed panel next to it and not behind lockers
+    const taken = CLAIMS.get(roomKey(circ) + '|' + (Math.abs(fz) > 0.7 ? (fz > 0 ? 'z0' : 'z1') : fx > 0 ? 'x0' : 'x1')) || [];
+    const plate = (px, pz) => { CUR_FY = circ.y; signQuad(plateCell(nm[0], nm[1], room.code, room.type === 'wc' ? 'wc' : 'room'), px, I.y + 1.5, pz, rot, 0.2, 0.15); CUR_FY = null; };
+    let hung = false;
+    for (const k of [1, -1, 0.88, -0.88, 1.45, -1.45, 1.75, -1.75, 2.05, -2.05]) {
+      const off = Math.sign(k) * (I.w / 2 - 0.78 + Math.abs(k));
       const px = I.c.x + I.u.x * off + fx * d0, pz = I.c.z + I.u.z * off + fz * d0;
-      if (!wallAt(px - fx * 0.08, pz - fz * 0.08, circ.y)) continue;
-      CUR_FY = circ.y;
-      signQuad(plateCell(nm[0], nm[1], room.code, room.type === 'wc' ? 'wc' : 'room'), px + fx * 0.012, I.y + 1.5, pz + fz * 0.012, rot, 0.2, 0.15);
-      CUR_FY = null;
+      if (!wallAt(px - fx * 0.08, pz - fz * 0.08, circ.y) || overWindow(px, pz, I.u, 0.11, I.y + 1.5) || taken.some(([p, q]) => (I.u.x ? px : pz) + 0.1 > p && (I.u.x ? px : pz) - 0.1 < q)) continue;
+      if (Math.abs(k) > 1 && !(circ.rect && (I.u.x ? px > circ.rect[0] + 0.12 && px < circ.rect[1] - 0.12 : pz > circ.rect[2] + 0.12 && pz < circ.rect[3] - 0.12))) continue;
+      plate(px + fx * 0.012, pz + fz * 0.012); hung = true;
       break;
     }
+    // no free wall at all: on the timber of the fixed panel, beside its glass
+    const W = !hung && LEVEL_BY_ID[door.L].windows.find((w) => w.leaf && w.a1 - w.a0 > 0.9 && (w.dir === 'N') === (door.d.ax === 'x') && Math.abs((w.dir === 'N' ? I.c.z : I.c.x) - w.plane) < 0.5 && Math.abs((w.a0 + w.a1) / 2 - (w.dir === 'N' ? I.c.x : I.c.z)) < 1.3);
+    if (W) { const a = W.a0 + 0.225, t = 0.025; plate(I.u.x ? a : I.c.x + fx * t, I.u.x ? I.c.z + fz * t : a); }
   }
   // pupils' toilets have an open entrance without a door: their sign hangs on the wall beside it
   for (const L of BLD.levels) for (const d of L.doors) {
