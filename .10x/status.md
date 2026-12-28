@@ -23,14 +23,15 @@ The owner's newest wish (22 December, evening): focus on the school, compare it 
 | sizes (wt/scale): ceiling and door heights; the special-needs wing's first floor; night light; the 1955 ceilings at 3.6 m | merged (6.11, 1955 in 6.12) |
 | intclass (wt/intclass): all general classrooms (6.10), corridors (6.12), stairs and lesson slides (6.13); stairs closed from below, the atrium's last flight clear, ceiling lines that run on, softer hair (6.15) | merged; second look at the classrooms running |
 | soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
-| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall merged (6.12); library, offices, fitness suite merged (6.13); 1955 ground floor (6.14); its upper rooms | running |
-| intspecial: labs, workshops, art, home economics, music furnished as drawn (6.13); what hangs and stands there (6.14) | merged; second look running |
+| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall merged (6.12); library, offices, fitness suite merged (6.13); 1955 ground floor (6.14); stores, first-aid office, shower rooms (6.16); its upper rooms | running |
+| intspecial: labs, workshops, art, home economics, music furnished as drawn (6.13); what hangs and stands there (6.14); second look: pieces apart, extinguishers, traces of work (6.16) | merged, finished |
 | props2: small objects with floating or missing parts rebuilt (6.13); plants with real leaves, faces nobody can see left out (6.15); kitchen appliances, printer, gym equipment | running |
 | senfacade (wt/senfacade): outside of the special-needs wing as on drawing 2402 (6.14); courtyard side and link | running |
 | big meshes and the land drawn only as far as they are in view (src/88-ring.js, checked by tools/ringcheck.cjs): a fifth fewer triangles | merged (6.14) |
 | finishes, care rooms | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
 | nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |
-| room sweep: every room photographed from two corners (tools/roomsweep.cjs) and looked at; faults go to the strand that has the room | running |
+| room sweep: every room photographed from two corners (tools/roomsweep.cjs) and looked at; faults go to the strand that has the room | ground floor looked at; upper floors photographed |
+| flickering: tools/flicker.cjs finds two colours in one plane between different objects; 55 spots down to a few; switchboard, pump set, bin store rebuilt (6.16) | merged; part of every release check |
 | second swarm: independent checks | after the merges |
 
 **Found by the plan overlays:** the second floor sat 0.51 m too far south (wrong sheet offset), the old stair tower was 5.7 m wide

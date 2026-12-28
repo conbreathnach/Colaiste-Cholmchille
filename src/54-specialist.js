@@ -395,7 +395,7 @@ SPECIAL_ROOMS['FR.112'] = (r) => { // four double cooking islands, each with a t
     for (const x of [3.5, 4.07, 4.69]) { setChair(x, y, c[0], LOOKS.n, col, true, r.code); setChair(x, y, c[1], LOOKS.s, col, true, r.code); }
   });
   baseRun(r, 'z0', 0.1, 6.29, { ...worktop, gaps: [[2.26, 2.87], [5.07, 5.68]] }); baseRun(r, 'z1', 0.25, 7.09, { ...worktop, gaps: [[2.25, 2.87], [4.49, 5.11]] }); baseRun(r, 'x1', -18.18, -15.95, worktop);
-  for (const [s, a] of [['z0', 2.565], ['z0', 5.375], ['z1', 2.56], ['z1', 4.8]]) { atWall(r, s, a, 'cooker', y + 0.003); const [hx, hz] = side(r, s).at(a, 0.26); hood(r, hx, hz, 0.6, 0.5, 1.6, 0.16); }
+  for (const [s, a] of [['z0', 2.565], ['z0', 5.375], ['z1', 2.56], ['z1', 4.8]]) { atWall(r, s, a, 'cooker', y + 0.003, null, 1, 0.008); const [hx, hz] = side(r, s).at(a, 0.26); hood(r, hx, hz, 0.6, 0.5, 1.6, 0.16); }
   for (const [s, a] of [['z0', 1.21], ['z0', 3.99], ['z1', 1.22], ['z1', 3.55], ['x1', -17.64]]) atWall(r, s, a, 'sinkOne', y + 0.9, null, [1.1, 1, 0.93]);
   for (const [s, a, b] of [['z0', 0.1, 2.2], ['z0', 2.93, 5.01], ['z0', 5.75, 6.29], ['z1', 0.25, 2.19], ['z1', 2.93, 4.43]]) wallRun(r, s, a, b, { front: UNIT.sage }); atWall(r, 'z0', 6.72, 'fridge', y); atWall(r, 'z0', 7.34, 'fridge', y);
   for (const z of [-30.05, -23.78, -17.57]) atWall(r, 'x0', z, 'radiator', y, null, [1, 1, 1.15]); board2(r, occ, 'z1', 6.4); doorSafety(r, 'x1', -20.5, occ, null);

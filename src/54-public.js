@@ -321,8 +321,8 @@ HOOK.prefabs.push(() => {
   for (const [n, seed] of [['bookBayA', 11], ['bookBayB', 23]]) prefab(n, 'prop', (P) => { // 1 m of shelves, 0.28 deep and 2.06 high (back on the wall), five rows of books
     const R = mulberry32(seed);
     for (const z of [-0.49, 0.49]) P.box(0, 0.28, 0, 2.06, z - 0.01, z + 0.01, PC.oak);
-    P.box(0, 0.008, 0.08, 2.0, -0.48, 0.48, '#d8b184'); P.box(0.02, 0.25, 0, 0.08, -0.48, 0.48, PC.dark); P.box(0, 0.282, 1.93, 2.06, -0.5, 0.5, PC.oak);
-    for (let k = 0; k < 5; k++) { const y = 0.08 + k * 0.37; P.box(0.008, 0.275, y, y + 0.02, -0.48, 0.48, PC.oak); books(P, R, 1, 0.255, -0.475, 0.475, y + 0.02, (k + seed) % 3 ? 0.02 : 0.16 + R() * 0.12); }
+    P.box(0, 0.008, 0.08, 2.0, -0.48, 0.48, '#d8b184'); P.box(0.02, 0.25, 0, 0.084, -0.48, 0.48, PC.dark); P.box(0, 0.282, 1.93, 2.06, -0.5, 0.5, PC.oak);
+    for (let k = 0; k < 5; k++) { const y = 0.084 + k * 0.37; P.box(0.008, 0.275, y, y + 0.02, -0.48, 0.48, PC.oak); books(P, R, 1, 0.255, -0.475, 0.475, y + 0.02, (k + seed) % 3 ? 0.02 : 0.16 + R() * 0.12); }
   });
   prefab('bookLow', 'prop', (P) => { // free-standing shelves for both sides, 1 m long, 0.52 deep and 1.2 high
     const R = mulberry32(37);

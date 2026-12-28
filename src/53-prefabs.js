@@ -446,7 +446,7 @@ function definePrefabs() {
     P.box(0, 0.06, 0.92, 1.05, -0.6, 0.6, '#cfd5d8');
   });
   prefab('labSink', 'prop', (P) => { // epoxy sink with swan-neck tap and eye-wash tap (sits in a bench top)
-    P.box(0.12, 0.52, 0.88, 0.925, -0.28, 0.28, '#30363b'); P.box(0.17, 0.47, 0.924, 0.926, -0.22, 0.22, '#15191c');
+    P.box(0.12, 0.52, 0.72, 0.925, -0.28, 0.28, '#30363b'); P.box(0.17, 0.47, 0.924, 0.926, -0.22, 0.22, '#15191c');
     P.cyl(0.08, 0, 0.018, 0.92, 1.2, PC.chrome, 6); P.rod(0.08, 1.2, 0, 0.26, 1.24, 0, 0.016, PC.chrome); P.rod(0.26, 1.24, 0, 0.3, 1.12, 0, 0.014, PC.chrome);
     P.cyl(0.08, 0.2, 0.014, 0.92, 1.02, '#2e7d32', 6);
   });
@@ -516,7 +516,7 @@ function definePrefabs() {
   });
   prefab('dryRack', 'prop', (P) => { P.box(-0.28, 0.28, 0, 1.6, -0.33, -0.3, PC.frame); P.box(-0.28, 0.28, 0, 1.6, 0.3, 0.33, PC.frame); for (let k = 0; k < 18; k++) P.box(-0.27, 0.27, 0.2 + k * 0.075, 0.205 + k * 0.075, -0.3, 0.3, PC.chrome); for (let k = 0; k < 6; k++) P.box(-0.2, 0.2, 0.207 + k * 0.225, 0.21 + k * 0.225, -0.28, 0.28, ['#f4e3c1', '#cde0f0', '#f6d3d3'][k % 3]); });
   prefab('planChest', 'prop', (P) => { P.box(0, 0.9, 0, 0.75, -0.65, 0.65, PC.oak); for (let k = 0; k < 6; k++) P.box(0.9, 0.905, 0.07 + k * 0.115, 0.165 + k * 0.115, -0.6, 0.6, PC.ply); for (let k = 0; k < 6; k++) P.box(0.905, 0.92, 0.1 + k * 0.115, 0.13 + k * 0.115, -0.1, 0.1, PC.chrome); });
-  prefab('artSink', 'prop', (P) => { P.box(0, 0.6, 0, 0.82, -0.6, 0.6, PC.off); for (const z of [-0.3, 0.3]) { P.box(0.05, 0.605, 0.62, 0.9, z - 0.27, z + 0.27, PC.ceramic); P.box(0.1, 0.55, 0.899, 0.901, z - 0.22, z + 0.22, '#c3c9c9'); P.cyl(0.08, z, 0.016, 0.9, 1.12, PC.chrome, 6); P.rod(0.08, 1.12, z, 0.25, 1.14, z, 0.014, PC.chrome); } });
+  prefab('artSink', 'prop', (P) => { P.box(0, 0.6, 0, 0.82, -0.6, 0.6, PC.off); for (const z of [-0.3, 0.3]) { P.box(0.05, 0.605, 0.62, 0.896, z - 0.27, z + 0.27, PC.ceramic); P.box(0.1, 0.55, 0.895, 0.897, z - 0.22, z + 0.22, '#c3c9c9'); P.cyl(0.08, z, 0.016, 0.9, 1.12, PC.chrome, 6); P.rod(0.08, 1.12, z, 0.25, 1.14, z, 0.014, PC.chrome); } });
   prefab('kiln', 'prop', (P) => { // front-loading electric kiln (900 x 700) inside a protective mesh cage
     P.box(-0.35, 0.35, 0.1, 1.2, -0.45, 0.45, '#9aa1a6'); P.box(0.35, 0.37, 0.25, 1.1, -0.4, 0.4, '#8a9196'); P.box(0.37, 0.39, 0.6, 0.75, 0.32, 0.38, PC.dark);
     P.box(-0.3, 0.3, 0, 0.1, -0.4, 0.4, PC.dark); P.box(0.36, 0.4, 1.0, 1.15, -0.42, -0.25, PC.black);
@@ -858,9 +858,9 @@ function definePrefabs() {
     P.lathe(0, 0, [[0.098, 1.055], [0.098, 1.105], [0.088, 1.105], [0.088, 1.055]], '#23262a', 7);
   });
   prefab('treeGrate', 'prop', (P) => { // cast iron grille 1500 x 1500 in square rings, bark mulch in the opening
-    P.box(-0.73, 0.73, 0, 0.004, -0.73, 0.73, '#17191c'); P.cyl(0, 0, 0.27, 0.004, 0.012, '#4f3d2e', 12);
-    for (const r of [0.33, 0.44, 0.55, 0.66, 0.75]) { const w = r > 0.7 ? 0.05 : 0.035; for (const s of [-1, 1]) { P.box(s > 0 ? r - w : -r, s > 0 ? r : w - r, 0.004, 0.02, -r, r, '#454a50'); P.box(w - r, r - w, 0.004, 0.02, s > 0 ? r - w : -r, s > 0 ? r : w - r, '#454a50'); } }
-    for (const s of [-1, 1]) { P.box(s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, 0.004, 0.019, -0.025, 0.025, '#454a50'); P.box(-0.025, 0.025, 0.004, 0.019, s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, '#454a50'); }
+    P.box(-0.73, 0.73, 0, 0.01, -0.73, 0.73, '#17191c'); P.cyl(0, 0, 0.27, 0.01, 0.017, '#4f3d2e', 12); // the plate stays clear of paving that lies up to 8 mm higher than reckoned
+    for (const r of [0.33, 0.44, 0.55, 0.66, 0.75]) { const w = r > 0.7 ? 0.05 : 0.035; for (const s of [-1, 1]) { P.box(s > 0 ? r - w : -r, s > 0 ? r : w - r, 0.01, 0.024, -r, r, '#454a50'); P.box(w - r, r - w, 0.01, 0.024, s > 0 ? r - w : -r, s > 0 ? r : w - r, '#454a50'); } }
+    for (const s of [-1, 1]) { P.box(s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, 0.01, 0.023, -0.025, 0.025, '#454a50'); P.box(-0.025, 0.025, 0.01, 0.023, s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, '#454a50'); }
   });
   prefab('planterX', 'prop', (P) => { // outdoor planter 1 x 2 m: two boards high with a cap; grasses, lavender, mounds of thyme and broad leaves
     for (const s of [-1, 1]) {
