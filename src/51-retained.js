@@ -76,6 +76,8 @@ function stoneReveal(P, F, B, a0, a1, y0, y1, set, bottom) {
   for (const [a, sg] of [[a0, 1], [a1, -1]]) {
     const f = [F.p(a + sg * e, -set, y0), F.p(a + sg * e, lean(B, y0), y0), F.p(a + sg * e, lean(B, y1), y1), F.p(a + sg * e, -set, y1)];
     g.face(f, undefined, F.p(a - sg, -set / 2, (y0 + y1) / 2));
+    const o0 = lean(B, y0), o1 = lean(B, y1), b = a + sg * e; // the edge of the dressed stone, flush with the wall: without it the lit room shows as a hairline
+    g.face([F.p(a, o0, y0), F.p(b, o0, y0), F.p(b, o1, y1), F.p(a, o1, y1)], undefined, F.p(a, -1, (y0 + y1) / 2));
   }
   g.face([F.p(a0, -set, y1), F.p(a1, -set, y1), F.p(a1, lean(B, y1), y1), F.p(a0, lean(B, y1), y1)], undefined, m.clone().setY(y1 + 1));
   if (bottom) g.face([F.p(a0, -set, y0 + e), F.p(a1, -set, y0 + e), F.p(a1, lean(B, y0), y0 + e), F.p(a0, lean(B, y0), y0 + e)], undefined, m.clone().setY(y0 - 1));

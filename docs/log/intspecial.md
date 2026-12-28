@@ -38,7 +38,33 @@ Seen on the plan but not changed (not in the agreed list):
   R.109 / R.108 partition x 26.1..26.4 (model 25.4..25.7); R.009 / R.008 partition x 55.0..55.2 (model 55.35..55.6).
 - Engineering south wall: the plan has a window x 3.7..6.9 where the model has an outside double door x 2.1..3.9 (outside walls).
 
+## 2. Furniture as the approved plans draw it
+
+The plans show the Department of Education's standard room layouts without a legend; every piece below was measured on 300 dpi
+crops and placed at those coordinates (`src/54-specialist.js`, one function per room under `SPECIAL_ROOMS`).
+
+| Room | As drawn, now in the model |
+| --- | --- |
+| R.127, R.128 laboratories | six L-shaped places for 4 in two rows (the third of each row turned round), service bench with sink and eye-wash along the west wall, demonstration trolley, teacher's desk, storage wall behind the board, three tall presses, radiators in the two drawn zones |
+| R.019 construction | twelve benches for 24, bandsaw, sander, two lathes, two pillar drills and mortiser in their marked zones, worktop with two sinks, three deep racks |
+| R.018 preparation | planer, bandsaw, cross-cut saw and grinder in their marked zones, dust collector, extract main through both walls, three timber racks |
+| R.017 engineering | six long benches for 24, centre lathes, folder, grinder, hacksaw, mill, sander and two pillar drills in their marked zones, hot metal corner with brazing hearth, forge and anvil bench, bar rack |
+| R.015 technology | eight three-sided benches for 24, worktops along the south and west walls with drills, vacuum formers, strip heaters, scroll saws and a 3D printer, lathe, sander, bandsaw, mill, folder, two laser cutters |
+| R.008 graphics | 24 drawing desks in three rows with both wings turned to the board, teacher's desk with its return, printer bench |
+| R.111, R.102 art | paired tables, worktop with two sinks, computer bench with six places, plan chests, storage wall; clay area with caged kiln under a hood, three wheels, clay table, shelves |
+| R.112 home economics | four double cooking islands (one side of the last at wheelchair height), each with a table for six, units with cookers and sinks along both end walls, two fridges |
+| R.109 textiles | ten sewing machines along the side walls, three groups of tables for cutting and hand work, sink, storage wall |
+| R.005 music | ten trapezium tables in a horseshoe, two rows of chairs before them and two beside them, digital piano, drum kit, storage |
+
+Kept different on purpose: the radiator zones drawn in R.015 where a machine or worktop is drawn as well; the item drawn in the way
+of the double door between R.017 and R.018. The dust collector of R.018 and the bar rack of R.017 stand where drawn when the wall
+there is solid, else beside the outside door that the model has.
+
 ## For others
 
 - Meditation room (second floor): the wall mirror is placed by its foot but the mirror is centred on its position, so it reaches
   1.25 m under the floor and shows under the ceiling of the art room below (R.102, z -41.45). It needs half its height added.
+- `lathe` and `metalLathe` in `src/53-prefabs.js` have the headstock on the operator's right; real ones have it on the left. Mirrored
+  versions are used in the workshops now, the old two are no longer placed anywhere.
+- R.019: the model has a window at the outer wall, z -3.7..-0.6, where the plan has solid wall with the distribution board.
+- R.005: the plan shows one glazed screen x 48.2..54.2 where the model has two outside doors.

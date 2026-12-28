@@ -141,6 +141,30 @@ class PGeo {
   }
   // flat disc facing +x (8 to 20 triangles less than a cylinder seen only from the front)
   disc(x, y, z, r, col, seg = 10) { const g = new THREE.CircleGeometry(r, seg); g.rotateY(Math.PI / 2); g.translate(x, y, z); return this._add(g, col); }
+  // one flat face through three or four points; `to` is a direction it must face (else the points run counter-clockwise seen from its front)
+  quad(p, col, to = null) {
+    if (to) { const u = V3(...p[1]).sub(V3(...p[0])), v = V3(...p[2]).sub(V3(...p[0])); if (u.cross(v).dot(V3(...to)) < 0) p = [...p].reverse(); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3));
+    g.setIndex(p.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]); g.computeVertexNormals();
+    return this._add(g, col);
+  }
+  // lathe about an axis along x through (y, z), for round things on a wall: profile [[r, x]...] from the wall outwards
+  turnX(y, z, prof, col, seg = 14) { this.lathe(0, 0, prof, col, seg); this.geos[this.geos.length - 1].rotateZ(-Math.PI / 2).translate(0, y, z); return this; }
+  // bent sheet: the points [[x, y]...] of its line seen from the side, half its width (one number or one per point), its thickness; 8(n-1)+4 triangles
+  sheet(pts, w, t, col, z = 0) {
+    return this.loft(pts.map(([x, y], k) => {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), h = Array.isArray(w) ? w[k] : w;
+      const nx = ((a[1] - b[1]) / L) * t / 2, ny = ((b[0] - a[0]) / L) * t / 2;
+      return [[x - nx, y - ny, z - h], [x + nx, y + ny, z - h], [x + nx, y + ny, z + h], [x - nx, y - ny, z + h]];
+    }), col);
+  }
+  // parts built in a frame of their own, then turned about z, x and y (in this order) and moved into place
+  sub(x, y, z, rz, rx, ry, fn) {
+    const Q = new PGeo(); fn(Q);
+    for (const g of Q.geos) { if (rz) g.rotateZ(rz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); this.geos.push(g.translate(x, y, z)); }
+    return this;
+  }
   build() { const g = mergeGeometries(this.geos); g.computeBoundingSphere(); return g; }
 }
 // kind: 'prop' (lit, casts), 'small' (walk-only detail), 'glow' (self-lit screens and signs), 'mirror'

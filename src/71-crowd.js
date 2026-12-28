@@ -247,10 +247,10 @@ function buildCrowd() {
   for (const s of STANDS) front[s.room] = s;
   const taught = new Set(), free = new Set(['R.001', 'R.001a', 'ER.003', 'R.203', 'R.203b']);
   for (const s of SEATS) {
-    if (!inClass.has(s.room) || rnd() > fill) continue;
+    if (!s.staff && (!inClass.has(s.room) || rnd() > fill)) continue; // the staff at the issue desk and the reception are always there
     const fx = Math.cos(s.h) * 0.27, fz = -Math.sin(s.h) * 0.27; if (wallAt(s.x - fx, s.z - fz, s.y) || wallAt(s.x + fz, s.z - fx, s.y) || wallAt(s.x - fz, s.z + fx, s.y)) continue; // a chair pushed against a wall
     const I = seatInfo(s); I.bench = s.bench; if (I.top < 0.25) continue;
-    const staff = s.room === 'ER.003' || s.room === 'ER.009', T = front[s.room], q = rnd(); year[s.room] = year[s.room] || 1 + Math.floor(rnd() * 6);
+    const staff = s.staff || s.room === 'ER.003' || s.room === 'ER.009', T = front[s.room], q = rnd(); year[s.room] = year[s.room] || 1 + Math.floor(rnd() * 6);
     const style = I.screen ? 'keys' : !I.desk ? (q < 0.35 ? 'phone' : q < 0.7 ? 'talk' : 'lap') : free.has(s.room) || staff ? (q < 0.45 ? 'talk' : q < 0.7 ? 'listen' : q < 0.85 ? 'write' : 'chin') : q < 0.42 ? 'write' : q < 0.72 ? 'listen' : q < 0.84 ? 'chin' : q < 0.93 ? 'back' : 'talk';
     const A = T && !free.has(s.room) ? Math.atan2(T.x - s.x, T.z - s.z) : null; if (A !== null) I.turn = style === 'write' ? 1 : turnTo(I.h, A) > 0 ? 1 : -1; else if (style === 'write') I.turn = 1;
     const p = addPerson({ kind: 'sit', seat: I, style, x: s.x, z: s.z, h: I.h, y: s.y, student: !staff, noBag: true, year: year[s.room] });
