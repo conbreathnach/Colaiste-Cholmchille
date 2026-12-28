@@ -25,7 +25,7 @@ function buildWalkData() {
   }
   { const g = WK.grids.low = new Uint8Array(nx * nz); for (const r of [...LOW_COLL, ...LVL.G.collLow || []]) fill(g, r); } // under stairs: only in the way of people at the bottom
   for (const r of LVL.G.inner || []) if (r[5] === 'panels') fill(WK.grids.G, r); // parked panels of the movable wall
-  for (const st of BLD.stairs) for (const w of st.walls || []) if (w[1] - w[0] < 0.2) fill(WK.grids.G, w); // walls beside the flights
+  for (const st of BLD.stairs) for (const w of st.walls || []) if (w[1] - w[0] < 0.2) fill(WK.grids.G, w); else (WK.guards ||= []).push([w[0], w[1], w[2] - 0.04, w[3] + 0.04, w[4], Math.max(w[5], w[6])]); // walls beside the flights, and across below them
   const f = new Uint8Array(nx * nz);
   for (const p of LVL.G.foot) fill(f, p);
   for (const C of LVL.G.curved) {

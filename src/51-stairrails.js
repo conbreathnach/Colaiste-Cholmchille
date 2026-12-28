@@ -2,7 +2,7 @@
 // Flights: handrail 0.9 m above the line over the step edges. On an open side it runs from newel to newel over bars 11 cm apart (glass in the
 // atrium); along a wall it sits on brackets, goes on level past the first and last step and is turned into the wall. Landings: 1.1 m.
 // Flight f: f[9] the open side (-1 the low one, 1 the high one, 2 both, 0 none), f[10] the underside of a wall that stands over the open side.
-const stairWallAt = (y, x, z) => { const L = BLD.levels.filter((q) => q.id !== 'E' && q.y <= y + 0.05).pop() || LVL.G; return L.coll.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]); };
+const stairWallAt = (y, x, z) => BLD.levels.some((L) => L.y <= y + 0.05 && y < L.y + 3.9 && L.coll.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]));
 const stairWindowAt = (y, ns, line, a) => BLD.levels.some((L) => (L.windows || []).some((w) => (w.dir === 'N' || w.dir === 'S') === ns && Math.abs(w.plane - line) < 0.8 && a > w.a0 - 0.08 && a < w.a1 + 0.08 && y > w.sill - 0.1 && y < w.head + 0.1));
 function stairRails(P, st) {
   const g = P.g('rail'), sk = P.g('skirting'), glass = st.rails === 'glass', posts = new Map(), R = 0.021;
@@ -50,8 +50,13 @@ function stairRails(P, st) {
       }
     }
   }
-  for (const [ax, az, bx, bz, y] of st.guards || []) { // along the open edge of a landing
+  for (const [ax, az, bx, bz, y, gate] of st.guards || []) { // along the open edge of a landing
     const A = V3(ax, y, az), B = V3(bx, y, bz), len = A.distanceTo(B), m = Math.max(1, Math.ceil(len / 1.25)), U = B.clone().sub(A).normalize(), free = (p, k) => !stairWallAt(y + 0.5, p.x + U.x * k, p.z + U.z * k);
+    if (gate) { // shut gate: its own frame between two posts, latch on the B side
+      const a = A.clone().addScaledVector(U, 0.05), b = B.clone().addScaledVector(U, -0.05), q = b.clone().addScaledVector(U, -0.07); newel(A, y); newel(B, y);
+      for (const p of [a, b]) stick(p.x, p.z, y + 0.09, y + 1.08, 0.015); for (const h of [0.1, 1.07]) tube(g, up(a, h), up(b, h), 0.018, 8); infill(up(a, 0.03), up(b, 0.03), 1.02);
+      g.box(q.x - 0.045, q.x + 0.045, y + 0.9, y + 1.0, q.z - 0.03, q.z + 0.03); continue;
+    }
     if (free(A, -0.08)) newel(A, y); if (free(B, 0.08)) newel(B, y);
     tube(g, up(A, 1.08), up(B, 1.08), R, 8);
     for (let k = 1; k < m; k++) { const p = mix(A, B, k / m); stick(p.x, p.z, y, y + 1.08, 0.018); }
@@ -66,7 +71,7 @@ function stairRails(P, st) {
   }
   // level skirting: along the walls of the landings and the foot of the walls under the flights
   for (const L of BLD.levels) for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-    if (BLD.mats[mi] !== 'int:stair') continue;
+    if (BLD.mats[mi] !== 'int:stair' && BLD.mats[mi] !== 'int:ramp') continue;
     const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
     for (const [x0, x1, z0, z1, y] of st.landings) {
       const [lo, hi, e] = ns ? [x0, x1, nrm > 0 ? z0 : z1] : [z0, z1, nrm > 0 ? x0 : x1], a = Math.max(a0, lo), b = Math.min(a1, hi);

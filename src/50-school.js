@@ -56,12 +56,14 @@ function faceKey(mname) {
   return finishOf(mname.slice(4))[0];
 }
 
+const wayFinish = (L, d) => finishOf((L.rooms.find((r) => d.rooms.includes(r.code)) || { type: 'corridor' }).type)[0]; // paint of the room beside an open doorway
 // ---------------------------------------------------------------- walls
 function buildWalls() {
   for (const L of BLD.levels) {
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-      const key = faceKey(BLD.mats[mi]);
       const mx = dir === 'N' || dir === 'S' ? (a0 + a1) / 2 : line, mz = dir === 'N' || dir === 'S' ? line : (a0 + a1) / 2;
+      const way = BLD.mats[mi] === 'reveal' && L.doors.find((d) => d.kind === 'open' && mx > d.box[0] - 0.02 && mx < d.box[1] + 0.02 && mz > d.box[2] - 0.02 && mz < d.box[3] + 0.02); // an open doorway inside: painted like the room, not rendered
+      const key = way ? wayFinish(L, way) : faceKey(BLD.mats[mi]);
       const P = spart(L.id, mx, mz);
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
@@ -259,7 +261,7 @@ function buildDoors() {
       const H = d.head - d.base;
       if (open) {
         // lined opening: thin linings on the jambs and head
-        P.g('x:reveal').obox(pos(0, d.head - 0.01, 0), u, nrm, w / 2, 0.012, depth / 2);
+        gbFor(P, wayFinish(L, d)).obox(pos(0, d.head - 0.01, 0), u, nrm, w / 2, 0.012, depth / 2);
         continue;
       }
       // frame / architrave: an external door gets a slim frame at its leaf, and the rest of its (often deep) reveal stays rendered like the wall
@@ -609,6 +611,7 @@ function buildStairs() {
         boxAlong(P.g('nosing'), (k - 1) * tread, (k - 1) * tread + 0.05, yb, yb + 0.006);
       }
       boxAlong(P.g('nosing'), run, run + 0.05, y1, y1 + 0.006);     // the edge of the landing is the last step
+      boxAlong(P.g('tread'), run - 0.006, run, y1 - rise, y1 - 0.001);
       // handrails on both sides
       for (const [sd, wv] of st.rails === 0 || own ? [] : [[-1, wid[0] + 0.06], [1, wid[1] - 0.06]]) {
         const pA = ax === 'z' ? V3(wv, y0 + 0.9, sAt(0)) : V3(sAt(0), y0 + 0.9, wv);
@@ -670,7 +673,7 @@ function buildStairs() {
         const solid = foot !== undefined || (y < 0.3 && y > yBase + 0.3);
         // terrazzo on top; the slab's edges and underside are plastered like the flights' soffits
         if (own && solid) { // the same where a room floor covers a part of it
-          for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y);
+          for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y + 0.003);
           gbFor(P, finishOf('stair')[0]).box(x0, x1, yBase, y - 0.006, z0, z1, undefined, { top: false, bottom: false });
         } else if (whole && solid) { // terrazzo top, painted sides
           P.g('tread').box(x0, x1, yBase, y, z0, z1, undefined, { bottom: false, sides: false });
@@ -679,7 +682,7 @@ function buildStairs() {
         else if (pieces.length) {
           // where a room floor covers part of it, drop the coplanar top there
           P.g('c:plaster').box(x0, x1, y - 0.25, y - 0.006, z0, z1, undefined, { top: false, bottom: true });
-          for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y);
+          for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y + 0.003); // over the tops of the wall faces below, which lap 2 mm
         } else if (y > 1) P.g('c:plaster').box(x0 - 0.005, x1 + 0.005, y - 0.306, y - 0.007, z0 - 0.005, z1 + 0.005, undefined, { top: false, bottom: true }); // a casing round the room floor's slab
         SCHOOL.surfaces.push({ x0, x1, z0, z1, y, kind: 'landing' });
       }
