@@ -41,7 +41,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
     const nStatic = nT, items = __PROP.items, ITEM = [], q = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
     items.forEach((it, idx) => {
       const d = __PROP.defs[it.name]; if (!d) { ITEM.push(null); return; }
-      q.setFromAxisAngle(UP, it.rot); m.compose(p.set(it.x, it.y, it.z), q, Array.isArray(it.s) ? sc.set(...it.s) : sc.setScalar(it.s));
+      q.setFromAxisAngle(UP, it.rot); if (it.tilt) q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), it.tilt)); m.compose(p.set(it.x, it.y, it.z), q, Array.isArray(it.s) ? sc.set(...it.s) : sc.setScalar(it.s));
       const P = d.geo.attributes.position, W = new Float32Array(P.count * 3), b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
       for (let k = 0; k < P.count; k++) { va.fromBufferAttribute(P, k).applyMatrix4(m); W.set([va.x, va.y, va.z], k * 3); b[0] = Math.min(b[0], va.x); b[1] = Math.max(b[1], va.x); b[2] = Math.min(b[2], va.y); b[3] = Math.max(b[3], va.y); b[4] = Math.min(b[4], va.z); b[5] = Math.max(b[5], va.z); }
       const cx = (b[0] + b[1]) / 2, cz = (b[4] + b[5]) / 2, low = new Map();

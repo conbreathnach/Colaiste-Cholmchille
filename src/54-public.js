@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // The shared rooms, each furnished where the approved floor plans draw the pieces: entrance hall, atrium and dining space, servery,
-// hall. What the plans leave out (displays, signs, crockery) is kept modest and clear of every door, route and window.
+// hall, offices, fitness suite. The plans show the library and the meditation room empty: these are laid out by use.
+// What the plans leave out elsewhere (displays, signs, crockery) is kept modest and clear of every door, route and window.
 // ---------------------------------------------------------------------------
 const PUBLIC_ROOMS = {};                                  // room code -> function that furnishes it
 const UNIT = { oak: '#b88a5a', oakDark: '#7f5a34', white: '#eeeeea', front: '#e7ecee', sage: '#a9bcb4', steel: '#c3c9cc', dark: '#2b2f33', top: '#f1efe9' };
@@ -294,4 +295,120 @@ PUBLIC_ROOMS['R.027'] = (r) => {
   // lights, goals, net and loudspeakers of the hall are worked from here
   runBox(r, 'x0', -29.6, -29.26, 0, 0.09, 1.2, 1.68, '#d9dcde'); for (let k = 0; k < 6; k++) runBox(r, 'x0', -29.54 + (k % 2) * 0.14, -29.45 + (k % 2) * 0.14, 0.09, 0.1, 1.27 + Math.floor(k / 2) * 0.13, 1.34 + Math.floor(k / 2) * 0.13, ['#2e8b57', '#c0392b', '#2b2f33', '#2b2f33', '#e6c229', '#2b2f33'][k]);
   atWall(r, 'z0', 20.76, 'firstAidBox', y + 1.35); atWall(r, 'x1', -30.1, 'wboard', y + 1.15, null, [1, 0.75, 0.5]);
+};
+
+// ---- library and meditation room: the plan draws their walls, glass and doors only. Shelves on the inside walls, tables at the south
+//      glass, the issue desk facing the door, and 1.2 m of way between them ----------------------------------------------------------
+HOOK.prefabs.push(() => {
+  const COLS = ['#7a3b34', '#2f5d7c', '#c49a3a', '#3f6b45', '#6b4f8a', '#b8643a', '#e4dccb', '#30343a', '#8c2f39', '#46708f', '#d9d2c2', '#2a7f78'];
+  const face = (P, pts, want, col) => { // one-sided rectangle turned to where it is wanted
+    const [a, b, c] = pts, u = b.map((v, i) => v - a[i]), v = c.map((w, i) => w - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+    const Q = n[0] * want[0] + n[1] * want[1] + n[2] * want[2] < 0 ? [pts[0], pts[3], pts[2], pts[1]] : pts, g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(Q.flat()), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([...want, ...want, ...want, ...want]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); P._add(g, col);
+  };
+  // books on a shelf at height y from z a to b, their backs to x f, looking to dir (1 or -1): only the faces that can be seen
+  const books = (P, R, dir, f, a, b, y, gap) => {
+    let z = a; const end = b - gap;
+    while (z < end - 0.05) {
+      const h = 0.2 + R() * 0.095, d = 0.17 + R() * 0.05, x = f - dir * R() * 0.025, n = 2 + Math.floor(R() * 5), z0 = z, set = R() < 0.3 ? COLS[Math.floor(R() * COLS.length)] : null;
+      for (let k = 0; k < n && z < end - 0.02; k++) { const w = 0.022 + R() * 0.03, q = Math.min(end, z + w); face(P, [[x, y, z], [x, y, q - 0.002], [x, y + h, q - 0.002], [x, y + h, z]], [dir, 0, 0], set || COLS[Math.floor(R() * COLS.length)]); z = q; }
+      face(P, [[x, y + h, z0], [x, y + h, z], [x - dir * d, y + h, z], [x - dir * d, y + h, z0]], [0, 1, 0], '#e9e2d2');
+      for (const [q, s] of [[z0, -1], [z, 1]]) face(P, [[x, y, q], [x, y + h, q], [x - dir * d, y + h, q], [x - dir * d, y, q]], [0, 0, s], set || '#5d6b74');
+      if (set) face(P, [[x + dir * 0.001, y + h * 0.7, z0], [x + dir * 0.001, y + h * 0.7, z - 0.002], [x + dir * 0.001, y + h * 0.78, z - 0.002], [x + dir * 0.001, y + h * 0.78, z0]], [dir, 0, 0], '#efe6cf');
+    }
+    if (gap > 0.1) P.rbox(f - dir * 0.1, y + 0.112, end + 0.055, 0.17, 0.22, 0.026, 0, COLS[Math.floor(R() * COLS.length)], 0.3); // one leaning
+  };
+  for (const [n, seed] of [['bookBayA', 11], ['bookBayB', 23]]) prefab(n, 'prop', (P) => { // 1 m of shelves, 0.28 deep and 2.06 high (back on the wall), five rows of books
+    const R = mulberry32(seed);
+    for (const z of [-0.49, 0.49]) P.box(0, 0.28, 0, 2.06, z - 0.01, z + 0.01, PC.oak);
+    P.box(0, 0.008, 0.08, 2.0, -0.48, 0.48, '#d8b184'); P.box(0.02, 0.25, 0, 0.08, -0.48, 0.48, PC.dark); P.box(0, 0.282, 1.93, 2.06, -0.5, 0.5, PC.oak);
+    for (let k = 0; k < 5; k++) { const y = 0.08 + k * 0.37; P.box(0.008, 0.275, y, y + 0.02, -0.48, 0.48, PC.oak); books(P, R, 1, 0.255, -0.475, 0.475, y + 0.02, (k + seed) % 3 ? 0.02 : 0.16 + R() * 0.12); }
+  });
+  prefab('bookLow', 'prop', (P) => { // free-standing shelves for both sides, 1 m long, 0.52 deep and 1.2 high
+    const R = mulberry32(37);
+    for (const z of [-0.49, 0.49]) P.box(-0.26, 0.26, 0, 1.17, z - 0.01, z + 0.01, PC.oak);
+    P.box(-0.004, 0.004, 0.08, 1.17, -0.48, 0.48, '#d8b184'); P.box(-0.22, 0.22, 0, 0.08, -0.48, 0.48, PC.dark); P.box(-0.27, 0.27, 1.17, 1.2, -0.5, 0.5, PC.oak);
+    for (let k = 0; k < 3; k++) { const y = 0.08 + k * 0.365; P.box(-0.25, 0.25, y, y + 0.02, -0.48, 0.48, PC.oak); for (const d of [-1, 1]) books(P, R, d, d * 0.235, -0.475, 0.475, y + 0.02, (k + d) % 2 ? 0.02 : 0.2); }
+  });
+  for (const n of ['bookBayA', 'bookBayB', 'bookLow']) SOLID.add(n);
+});
+const SUBJECTS = ['Tagairt', 'Gaeilge', 'Béarla', 'Ficsean', 'Filíocht · Drámaíocht', 'Stair', 'Tíreolaíocht', 'Eolaíocht', 'Ealaín · Ceol', 'Spórt · Sláinte', 'Iasachtaí · Loans', 'Irisí · Magazines'];
+const subjectCell = (k) => subCell(signCell('leabhair', 720, 96, (c, w, h) => { // twelve headings, three to a line
+  c.fillStyle = '#17324d'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.textAlign = 'center';
+  SUBJECTS.forEach((t, i) => { fitFont(c, t, 224, 17, 600); c.fillText(t, (i % 3) * 240 + 120, Math.floor(i / 3) * 24 + 18); }); c.textAlign = 'left';
+}), (k % 3) / 3, (k % 3 + 1) / 3, 1 - (Math.floor(k / 3) + 1) / 4, 1 - Math.floor(k / 3) / 4);
+// first line of an old Irish poem written in the voice of Colm Cille, the scribe
+const scribeCell = () => signCell('crob', 700, 92, (c, w, h) => { c.clearRect(0, 0, w, h); c.scale(w / 900, w / 900); c.textAlign = 'center'; c.fillStyle = '#17324d'; fitFont(c, 'Is scíth mo chrob ón scríbainn', 880, 62, 600, 'Georgia, "Times New Roman", serif'); c.fillText('Is scíth mo chrob ón scríbainn', 450, 60); fitFont(c, 'Dán a leagtar ar Cholm Cille · My hand is weary with writing', 880, 25, 500); c.fillText('Dán a leagtar ar Cholm Cille · My hand is weary with writing', 450, 100); c.textAlign = 'left'; });
+PUBLIC_ROOMS['R.203b'] = (r) => { // the inner half: shelves, low shelves in the middle, issue desk
+  const y = r.y, bay = (s, a, k) => { atWall(r, s, a, k % 2 ? 'bookBayB' : 'bookBayA', y); wallSign(r, s, a, y + 1.995, subjectCell(k), 0.96, 0.096, 'sign', 0.283); };
+  for (let k = 0; k < 8; k++) bay('z1', 49.8 + k, k);                                                        // clear of the lift lobby door's leaf and of the way in
+  bay('x1', -42.6, 8); bay('x1', -43.6, 9); claim(r, 'z1', 49.2, 57.4); claim(r, 'x1', -43, -42.0);
+  wallSign(r, 'z1', 53.3, y + 2.56, scribeCell(), 4.6, 0.605, 'decal', 0.002);
+  for (const x of [50.45, 51.45, 52.45]) put('bookLow', x, y, -42.92, Math.PI / 2);
+  put('globe', 50.35, y + 1.2, -42.92, 0.6); put('books', 51.5, y + 1.2, -42.92, -Math.PI / 2); plant(52.7, y + 1.2, -42.92, 0.42);
+  put('displayStand', 53.72, y, -42.92, Math.PI / 2);                                                        // magazines, on both sides
+  put('receptionDesk', 55.95, y, -43.4, Math.PI, null, [1, 1, 0.64]); signQuad(subjectCell(10), 56.352, y + 0.86, -43.14, 0, 0.8, 0.08);
+  pcAt(55.78, y + 0.75, -43.2, 0); put('swivel', 55.05, y, -43.2, 0, '#2b3a4a'); SEATS.push({ x: 55.05, y, z: -43.2, h: 0, room: r.code, staff: true });
+  put('copies', 55.95, y + 0.77, -43.95, 0.4); put('phone', 55.8, y + 0.75, -42.75, 0.3);
+};
+PUBLIC_ROOMS['R.203'] = (r) => { // the half at the glass: computers on the end wall, two tables for six, two armchairs
+  const y = r.y, R = mulberry32(203);
+  runBox(r, 'x0', -46.15, -43.08, 0, 0.62, 0.7, 0.73, UNIT.oak); for (const z of [-46.13, -45.13, -44.11, -43.1]) runBox(r, 'x0', z - 0.015, z + 0.015, 0.02, 0.58, 0, 0.7, UNIT.white);
+  for (const z of [-45.62, -44.62, -43.6]) { pcAt(47.79, y + 0.73, z, Math.PI); chair(48.52, y, z, Math.PI, '#3a8f9a', true, r.code); }
+  noticeBoard(r, 'x0', -44.62, '#2c5e8a', [5, 14]);
+  for (const x of [50.7, 53.2]) {
+    table(x, y, -45.1, 1.8, 0.9, Math.PI / 2, C.oak);
+    for (const dz of [-0.6, 0, 0.6]) for (const s of [-1, 1]) { const h = s < 0 ? 0 : Math.PI, cx = x + s * 0.72; chair(cx, y, -45.1 + dz, h, '#3a8f9a', true, r.code); if (R() < 0.6) put('copies', x + s * 0.24, y + 0.73, -45.1 + dz, h + (R() - 0.5) * 0.5); }
+  }
+  put('rug', 57.1, y, -45.15, 0, '#8fa7a3', [2.7, 1, 1.75]); for (const [x, h] of [[56.02, 0], [58.2, Math.PI]]) { put('armchair', x, y, -45.15, h, '#3f7f86'); SEATS.push({ x: x + (h ? -0.19 : 0.19), y, z: -45.15, h, room: r.code }); }
+  put('coffeeTable', 57.1, y, -45.15, 0); put('copies', 57.1, y + 0.42, -44.95, 1.2); plant(58.42, y, -45.88, 1.05);
+  wallSign(r, 'x1', -45.1, y + 1.62, artCell(2), 0.9, 0.67, 'sign', 0.02);
+};
+PUBLIC_ROOMS['R.202'] = (r) => { // meditation: mats and cushions towards the light, the way in and the mirror on the inside wall free
+  const y = r.y;
+  for (const [k, x] of [61.55, 62.85, 64.15, 65.45].entries()) for (const z of [-45.0, -42.9]) { fb(x, y + 0.015, z, 0.7, 0.03, 1.75, 0, k % 2 ? '#8aa79b' : '#7c9a8c'); fc(x, y + 0.095, z + 0.55, 0.2, 0.13, '#c9b48a'); }
+  const run = freeRuns(r, 'z1', { top: 2.8, min: 2.0 })[0], mh = 2.0; if (run) { const a0 = Math.max(run[0], 60.9); atWall(r, 'z1', (a0 + run[1]) / 2, 'unitMirror', y + 0.12 + mh / 2, null, [1, mh, run[1] - a0 - 0.1]); }
+  runBox(r, 'x0', -45.9, -44.3, 0, 0.4, 0, 0.45, UNIT.oak); for (const [k, z] of [-45.6, -45.1, -44.6].entries()) { fc(59.42, y + 0.515, z, 0.18, 0.13, ['#c9b48a', '#8aa79b', '#b88f6a'][k]); }
+  plant(66.35, y, -45.75, 1.3); atWall(r, 'x0', -43.4, 'amp', y + 1.9, null, 0.6, 0.11); atWall(r, 'x1', -43.4, 'amp', y + 1.9, null, 0.6, 0.11);
+  wallSign(r, 'x1', -44.6, y + 1.6, artCell(4), 1.1, 0.82, 'sign', 0.02);
+};
+
+// ---- offices of the new building and the fitness suite, each piece where the first floor plan draws it -----------------------------
+// desk of a top, two end panels and a front panel on the visitors' side ('z1' or 'z0')
+function planDesk(y, x0, x1, z0, z1, front, col = C.oak) {
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, f = front === 'z1' ? z1 - 0.06 : z0 + 0.06;
+  fb(cx, y + 0.725, cz, x1 - x0, 0.03, z1 - z0, 0, col); for (const x of [x0 + 0.02, x1 - 0.02]) fb(x, y + 0.355, cz, 0.03, 0.71, z1 - z0 - 0.05, 0, col);
+  fb(cx, y + 0.44, f, x1 - x0 - 0.07, 0.54, 0.02, 0, col);
+}
+PUBLIC_ROOMS['R.103'] = (r) => { // deputy principal: desk across the room before the window, two visitors facing it
+  const y = r.y, h = rotFacing(0.6, 0.72);
+  planDesk(y, 47.63, 49.78, -46.45, -45.73, 'z1'); pcAt(49.36, y + 0.74, -46.12, h); put('swivel', 48.68, y, -46.95, -Math.PI / 2, '#2b3a4a'); SEATS.push({ x: 48.68, y, z: -46.95, h: -Math.PI / 2, room: r.code });
+  put('phone', 48.05, y + 0.74, -46.2, -Math.PI / 2); put('copies', 48.62, y + 0.74, -46.2, -1.4); put('mug', 48.28, y + 0.74, -45.95, 0, '#2e8b57');
+  chairTo(48.05, y, -45.13, 48.4, -46.4, '#566b7c', r.code); chairTo(49.38, y, -45.13, 49.0, -46.4, '#566b7c', r.code);
+  for (const z of [-47.0, -46.1]) shelf(50.88, y, z, 0.88, 0.32, 1.85, Math.PI / 2, C.oak); atWall(r, 'x1', -45.4, 'filing', y);
+  noticeBoard(r, 'x0', -44.9, '#2e6b4f', [16, 12]); plant(47.75, y, -43.8, 1.0); put('wasteBin', 49.95, y, -46.7, 0, null, 0.85);
+};
+PUBLIC_ROOMS['R.118'] = (r) => { // pastoral office: desk in the far corner with shelves over it, a round table inside the door
+  const y = r.y;
+  visitorTable(r, 12.3, -27.83, 0.465, [[0.33, -0.66], [0.33, 0.72]]);
+  wingDesk(y, [10.57, 11.15, -26.65, -24.67], [11.15, 12.12, -25.45, -24.67]); wingPlace(r, 11.0, -25.35, rotFacing(-0.7, 0.7), 0.9, 1, r.code);
+  wallCase(10.74, y, -25.75, 1.7, -Math.PI / 2); atWall(r, 'z1', 12.36, 'filing', y); shelf(12.79, y, -24.85, 0.38, 0.34, 1.85, 0, WING_TOP);
+  atWall(r, 'x1', -26.2, 'pinboard', y + 1.05, '#8a2c3b'); [10, 16, 13].forEach((q, k) => wallSign(r, 'x1', -26.55 + k * 0.36, y + 1.5 + [0.04, -0.03, 0.02][k], posterCell(q), 0.297, 0.42, 'sign', 0.02));
+  put('wasteBin', 11.6, y, -24.95, 0, null, 0.85);
+};
+PUBLIC_ROOMS['R.122'] = (r) => { // fitness suite: machines and the long wall rig as drawn
+  const y = r.y, up = 2.5, st = '#4a5560';
+  put('exBike', 20.29, y, -32.87, -Math.PI / 2); for (const [x, z] of [[22.68, -32.75], [25.31, -32.12]]) put('treadmill', x, y, z, -Math.PI / 2);
+  for (const x of [19.73, 20.96, 22.16]) put('rower', x, y, -30.5, 0); for (const x of [23.4, 24.67, 25.93]) put('exBike', x, y, -30.4, 0);
+  for (const x of [27.87, 29.2, 30.53]) put('weightBench', x, y, -32.95, 0);
+  const X = [21.4, 22.56, 24.49, 25.67, 27.57, 28.75, 30.65, 31.8]; // uprights of the rig, 1.5 m off the wall and at it
+  for (const x of X) { for (const z of [-36.78, -35.3]) fb(x, y + up / 2, z, 0.07, up, 0.07, 0, st); fb(x, y + up, -36.04, 0.07, 0.07, 1.55, 0, st); }
+  for (const z of [-36.78, -35.3]) fb((X[0] + X[7]) / 2, y + up, z, X[7] - X[0], 0.07, 0.07, 0, st);
+  for (const x of X) fb(x, y + 1.215, -35.22, 0.05, 0.04, 0.11, 0, '#1b1d1f');                                // hooks for the bars
+  for (const [a, b] of [[21.4, 22.56], [24.49, 25.67], [27.57, 28.75], [30.65, 31.8]]) { put('pipeRun', (a + b) / 2, y + 2.3, -35.3, 0, '#c3c8cc', [b - a, 0.034, 0.034]); put('pipeRun', (a + b) / 2, y + 1.25, -35.2, 0, '#c3c8cc', [b - a + 0.7, 0.03, 0.03]); for (const s of [a - 0.2, b + 0.2]) { put('pipeRun', s, y + 1.25, -35.2, 0, PC.black, [0.05, 0.42, 0.42]); } }
+  for (let k = 0; k < 6; k++) fb(26.62, y + 0.35 + k * 0.38, -36.74, 1.83, 0.035, 0.035, 0, '#d9b27c');
+  atWall(r, 'x1', -32.4, 'unitMirror', y + 1.15, null, [1, 1.9, 3.4]); noticeBoard(r, 'x0', -34.6, '#2e6b4f', [8, 11]);
+  atWall(r, 'z1', 29.05, 'dumbbells', y, null, [1, 1, 1.9], 0.33); atWall(r, 'z1', 27.35, 'kettlebells', y); put('swissBall', 31.45, y, -29.75, 0, '#3f7fbf'); put('swissBall', 31.5, y, -30.5, 1, '#5fa36a');
+  for (const [k, x] of [23.05, 29.35].entries()) for (let j = 0; j < 3; j++) fc(x + j * 0.17, y + 0.3, -36.7, 0.075, 0.6, ['#3f5566', '#7c9a8c', '#8a5a7a'][(j + k) % 3]);
+  put('softMat', 23.5, y, -35.95, 0, '#3f5566', [1.6, 0.12, 1.1]); put('softMat', 29.7, y, -35.95, 0, '#3f5566', [1.6, 0.12, 1.1]);
 };

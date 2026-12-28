@@ -18,8 +18,18 @@ function release(f) { if (mine.delete(f)) try { fs.unlinkSync(f); } catch (e) { 
 const releaseAll = () => { for (const f of [...mine]) release(f); };
 process.on('exit', releaseAll);
 for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { releaseAll(); process.exit(1); });
+// The checks of a release (CC_PRIO=1, set by verify.sh) get the next free slot before anybody else: they leave a note while they wait.
+const PRIO = process.env.CC_PRIO ? path.join(DIR, 'prio-' + process.pid) : '';
+function mustWait() {
+  if (PRIO || !fs.existsSync(DIR)) return false;
+  for (const f of fs.readdirSync(DIR)) if (f.startsWith('prio-')) { if (alive(+f.slice(5))) return true; try { fs.unlinkSync(path.join(DIR, f)); } catch (e) { /* gone */ } }
+  return false;
+}
 async function launch(chromium, opts) {
-  let slot; while (!(slot = tryTake())) await new Promise((r) => setTimeout(r, 700 + Math.random() * 600));
+  let slot = mustWait() ? null : tryTake();
+  if (!slot && PRIO) { fs.writeFileSync(PRIO, ''); mine.add(PRIO); }
+  while (!slot) { await new Promise((r) => setTimeout(r, 700 + Math.random() * 600)); slot = mustWait() ? null : tryTake(); }
+  if (PRIO) release(PRIO);
   const b = await chromium.launch(opts);
   b.on('disconnected', () => release(slot));
   // Every check sees the page as visitors on a normal PC do: 16 cores and a full-size screen, whatever this machine has. (This

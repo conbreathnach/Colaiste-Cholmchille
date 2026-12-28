@@ -207,7 +207,7 @@ DOORS = [
    
     (66.05, -38.30, 2.4, 'z', 'double', None, {'sw': 1}), (68.10, -39.6, 1.55, 'x', 'double', None, {'split': 0.65, 'sw': -1}),
     # lobby: under the edge of the first floor, to the yard, and through the old outside wall
-    (69.15, -37.07, 3.7, 'x', 'open', None, {'head': 2.49}), (68.42, -33.88, 2.0, 'x', 'ext2', None, {'head': 2.45, 'split': 0.58, 'sw': -1, 'thick': 0.35}),
+    (69.15, -37.07, 3.7, 'x', 'open', None, {'head': 2.49}),
     (74.9, -34.83, 1.5, 'z', 'open', None, {'head': 2.4}),
     # stair tower
     (75.0, -32.95, 0.8, 'z', 'single', None, {'sw': -1}), (74.0, -30.68, 1.3, 'x', 'ext', None, {'hi': 1, 'thick': 0.35}),

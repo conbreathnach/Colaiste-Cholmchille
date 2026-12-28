@@ -66,7 +66,7 @@ function landings(P, W, spans, o0, o1) {
   }
 }
 // Classroom window: one letter per light from the low coordinate up. c: casement with a top-hung vent over it, v: fixed light over
-// a bottom-hung vent, f: fixed, o: opening light of the full height, n: narrow light with a transom, p: grey panel, d: door of the terrace with a fanlight (its leaf is drawn here)
+// a bottom-hung vent, f: fixed, o: opening light of the full height, n: narrow light with a transom, on the second floor with a vent over it, p: grey panel, e: door leaf, d: door of the terrace with a fanlight (its leaf is drawn here)
 function ribbonWindow(L, P, F, W) {
   const code = W.pat.slice(3), g = P.g('frame'), fw = 0.055, s0 = W.sill, s1 = W.head, o0 = -AL.set - 0.04, o1 = -AL.set + 0.04, V = { top: false }, H = { bottom: true, px: false, nx: false };
   const es = [W.a0, ...W.mu.map((q) => q[0]), W.a1], mid = (W.a0 + W.a1) / 2, h = 0.032;
@@ -81,10 +81,14 @@ function ribbonWindow(L, P, F, W) {
     if (c === 'o') sash(b0, b1, s0 + fw, s1 - fw);
     if (c === 'c') { sash(b0, b1, s0 + fw, yt - h); sash(b0, b1, yt + h, s1 - fw); }
     if (c === 'v') sash(b0, b1, s0 + fw, yt - h);
-    if (c === 'd') sash(b0, b1, s0 + 0.02, yt - h, 0.09);
+    if (c === 'n' && L.id === 'S') sash(b0, b1, yt + h, s1 - fw);
+    if (c === 'd' || c === 'e') { // the hinges are at the end next to the wall
+      const a = i || es.length < 3 ? b0 + 0.045 : b1 - 0.045, t = c === 'd' ? yt - h : s1 - fw; sash(b0, b1, s0 + 0.02, t, 0.09);
+      for (const o of [o0 - 0.05, o1 + 0.02]) F.box(P.g('rail'), a - 0.012, a + 0.012, s0 + 0.95, s0 + 1.09, o, o + 0.025, { bottom: true });
+    }
   });
   P.g('winGlass').face([F.p(W.a0, -AL.set, s0), F.p(W.a1, -AL.set, s0), F.p(W.a1, -AL.set, s1), F.p(W.a0, -AL.set, s1)], 1, F.p(mid, -AL.set - 1, (s0 + s1) / 2));
-  if (s0 - L.y < 0.3) return;
+  if (s0 - L.y < 0.3 || code === 'd' || code === 'e') return;
   F.sweep(g, W.a0 - 0.08, W.a1 + 0.08, [[-0.11, s0 + 0.014], [0.05, s0 - 0.012], [0.05, s0 - 0.08], [0.0, s0 - 0.08]]);       // pressed sill with its drip edge
   F.box(P.g('frameWhite'), W.a0 - 0.04, W.a1 + 0.04, s0, s0 + 0.025, -W.depth - 0.05, o0, { bottom: true });                  // window board
 }

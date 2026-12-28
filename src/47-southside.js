@@ -130,7 +130,7 @@ function buildSouthSide(S) {
 // The corner by the construction workshop: a walk at floor level behind a stone-faced wall, and steps down to the paving.
 function southEastCorner(S) {
   const top = 0.02, lo = -1.7, c = S.g('pathConcrete'), foot = walkY(5.5, -51.2), n = 7, rise = (top - foot) / n;
-  c.face([V3(-2.7, 0.06, -45.5), V3(-0.45, 0.06, -45.5), V3(-0.45, top, -46.7), V3(-2.7, top, -46.7)], undefined, V3(-1.5, -9, -46));
+  const y0 = siteLevel(-1.5, -45.5) + LEVEL_OFF.c; c.face([V3(-2.7, y0, -45.5), V3(-0.45, y0, -45.5), V3(-0.45, top, -46.7), V3(-2.7, top, -46.7)], undefined, V3(-1.5, -9, -46)); // up from the east yard
   for (const [x0, x1, z0, z1] of [[-2.7, -0.45, -50, -46.7], [-0.45, 8.2, -50, -47.9], [8.2, 10.35, -52.1, -47.9], [8.1, 10.15, -47.9, -47.2]]) c.box(x0, x1, lo, top, z0, z1);
   for (let k = 1; k < n; k++) S.g('concrete').box(8.2 - k * 0.3, 8.2 - (k - 1) * 0.3, lo, top - k * rise, -52.1, -50.25);
   S.g('tactile').face([V3(8.3, top + 0.006, -52.05), V3(8.9, top + 0.006, -52.05), V3(8.9, top + 0.006, -50.05), V3(8.3, top + 0.006, -50.05)], 0.5, V3(8.6, -9, -51));
