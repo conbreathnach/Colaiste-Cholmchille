@@ -7,6 +7,7 @@ const WALLS = { X: null, Z: null, H: null, S: null, C: null, n: 0, grid: new Map
 const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], [126.5, -50], [130.5, 20.6]]; // the school's own boundaries are in 40-site.js
 const SCHOOL_WALLS = [ // the old walls round the school (site sections): line, least height, level of the top
   { line: WALL_EAST, low: 0.6, top: (x, z) => lerp(-0.3, -0.05, smoothstep(6, -8, z)) + 0.42 * smoothstep(-12, -50, z) - 0.6 * smoothstep(-62, -104, z) },
+  { line: WALL_SOUTH, low: 0.6, top: (x, z) => siteLevel(x, z + 1) + 1, deep: 0.9 },
   { line: [[-26.1, 18.85], [-31, 18.8], [-37.5, 18.75]], low: 0.3, top: (x) => siteLevel(x, 19.4) + 0.8, deep: 2.2 }, // it holds the verge of the main road at its pier
 ];
 const inHandPlot = (x, z) => typeof NEIGHBOUR_PLOTS !== 'undefined' && NEIGHBOUR_PLOTS.some((p) => inPoly(x, z, p)), inPlot = (x, z) => inPoly(x, z, SCHOOL_PLOT) || inHandPlot(x, z); // plots of the neighbours modelled by hand

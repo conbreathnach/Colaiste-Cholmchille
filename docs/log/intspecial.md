@@ -60,6 +60,20 @@ Kept different on purpose: the radiator zones drawn in R.015 where a machine or 
 of the double door between R.017 and R.018. The dust collector of R.018 and the bar rack of R.017 stand where drawn when the wall
 there is solid, else beside the outside door that the model has.
 
+## 3. What hangs and stands in these rooms
+
+Not on the drawings: chosen as usual in an Irish school, kept modest (`src/54-specialwalls.js`, one function per room under `DRESS`).
+
+- All rooms with machines, gas or cookers: emergency stops with their label, extinguishers, first aid box, "must wear" and warning
+  signs in the standard shapes (Irish first), distribution board with its warning sign.
+- Laboratories: gas stop and water valve beside the board, eye-wash sign, goggle rack, white coats, periodic table, posters on
+  safety, hazard symbols, glassware and the cell, microscopes, burners, test tubes, a skeleton in R.127.
+- Workshops: boards with wood or metal tools, goggles, aprons, small-parts drawers, sheet rack, pupils' work on the benches.
+- Art: pupils' pictures, paints and brushes, drying rack, easel, pots, aprons and a hot-surface sign at the kiln.
+- Home economics, textiles, graphics, music: hand-washing sign, utensils and pans; thread rack, cloth rolls, dressed dummies;
+  pinned drawings and solids; harp, fiddles, bodhráns, button accordion.
+- The lesson on each screen belongs to the subject of the room.
+
 ## For others
 
 - Meditation room (second floor): the wall mirror is placed by its foot but the mirror is centred on its position, so it reaches
