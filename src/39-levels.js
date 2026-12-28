@@ -79,6 +79,9 @@ const LEVEL_LINES = [ // [surface, spacing of the points along the line, [x, z, 
 // the old wall on the east side of the ground behind the school, by z; the field outside and the ground inside meet under it
 const WALL_EAST = [[-28.6, 18.7], [-24.8, 5], [-20.6, -10], [-16.3, -20.8], [-11.1, -30], [-9.4, -34.4], [-7.6, -42], [-5.1, -47.5], [-4.4, -51.7], [-4.1, -62], [-3.2, -73], [-1.2, -84.5], [0.75, -95], [2, -105.2]];
 const alongLine = (pts, z) => { let i = 1; while (i < pts.length - 1 && z < pts[i][1]) i++; const [a, za] = pts[i - 1], [b, zb] = pts[i]; return a + (b - a) * clamp((z - za) / (zb - za), 0, 1); };
+// the old wall on the south side holds the field: the land beyond it lies lower (landscape plan, section A-A)
+const WALL_SOUTH = [[2, -105.2], [22, -104.4], [44, -103.8], [69.5, -103.4], [118.4, -102.2]];
+const southWallZ = (x) => { let i = 1; while (i < WALL_SOUTH.length - 1 && x > WALL_SOUTH[i][0]) i++; const [a, za] = WALL_SOUTH[i - 1], [b, zb] = WALL_SOUTH[i]; return za + (zb - za) * clamp((x - a) / (b - a), 0, 1); };
 const BANK_TOP = [[-0.48, -40], [-0.48, -62], [-0.92, -73], [-1.95, -84.5], [-2.02, -106]]; // [level, z] inside that wall
 
 function levelPoints() {
@@ -154,9 +157,9 @@ function southLevel(x, z) {
   return h;
 }
 function southShare(x, z) { // 1 where that shape counts, 0 where the level points do
-  if (z > -26.5 || z < -104.4 || x > 100) return 0;
+  const s = southWallZ(x); if (z > -26.5 || z < s - 1.6 || x > 100) return 0;
   const e = z < -50.2 ? alongLine(WALL_EAST, z) : lerp(-0.35, -2.8, smoothstep(-45.6, -46.6, z)), w = lerp(92.5, 96, smoothstep(-34, -37, z)), f = smoothstep(-49, -54, z);
-  return smoothstep(e - 0.3, e + 0.3, x) * (1 - smoothstep(lerp(w, 96.7, f), lerp(w + 4, 97.1, f), x)) * smoothstep(-26.5, -28.5, z) * smoothstep(-104.4, -103.6, z);
+  return smoothstep(e - 0.3, e + 0.3, x) * (1 - smoothstep(lerp(w, 96.7, f), lerp(w + 4, 97.1, f), x)) * smoothstep(-26.5, -28.5, z) * smoothstep(s - 1.6, s - 0.5, z);
 }
 // ---- the courtyard as the landscape plan draws it: paving that falls from the glass front and the wing to a straight stone wall; behind
 // the wall the garden, level with the top of three granite steps round a planter. Printed: 28.00 m at the foot of the ramps beside the

@@ -1,6 +1,7 @@
 // ---------------------------------------------------------------------------
 // The courtyard (landscape plan 1020, site layout plan 1010): the straight stone wall in front of the garden, three granite steps to sit on
 // round a planter, and a standing stone in the garden. Outlines and levels: COURTYARD in 39-levels.js; the ramps beside the wing: courtRamps()
+// At the end: the play area of the special needs wing.
 // ---------------------------------------------------------------------------
 const COURT_STONE = [61.9, -9.6];
 function buildCourt(S) { // at real heights
@@ -41,4 +42,29 @@ function courtPeople() {
   const sit = (r, a, top, y, s) => { const [x, z] = COURT_AT(r, a), h = Math.atan2(Math.cos(a * (Math.PI / 180)) * s, Math.sin(a * (Math.PI / 180)) * s); addPerson({ kind: 'sit', seat: { h: 0, top, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z, h, y, student: true, noBag: true }); };
   for (const a of [196, 214, 262]) { const [x, z] = COURT_AT(2.95, a), y = walkY(x, z); sit(COURTYARD.pot[0] - 0.16, a, 0.31 - y, y, 1); }
   for (const [a, i] of [[24, 1], [33, 1], [71, 2], [118, 1]]) sit(COURTYARD.R[i] + 0.17, a, COURTYARD.tread[i] - COURTYARD.tread[i - 1], COURTYARD.tread[i - 1], -1);
+}
+// ---- the play area of the special needs wing (site layout plan, landscape plan): a triangle of poured rubber inside the steel rail of 2.4 m,
+// one even slope away from the two doors of the wing, with four round fields. Seat, planters and logs are not on the drawings ----
+const PLAY_RAIL = [[85.56, -29.6], [92.05, -21.45], [86.95, -9.74]], playY = (x) => 0.02 - 0.0475 * (x - 85.5);
+function buildPlayArea(S) { // at real heights
+  const [a, tip, b] = lineAside(PLAY_RAIL, 0.14), floor = [[85.5, a[1]], a, tip, b, [86.0, -10.95], [85.5, -11.35]], below = V3(88, -9, -20);
+  const lay = (key, pts, up) => S.g(key).face(pts.map(([x, z]) => V3(x, playY(x) + up, z)), undefined, below), field = (key, x, z, r) => lay(key, polyCircle(x, z, r, 28), 0.008);
+  lay('soft', floor, 0);
+  field('softOrange', 87, -25.1, 1.2); field('softRed', 88.35, -18.1, 1.95); field('softRose', 86.85, -13.75, 1.2);
+  lay('softOrange', [[tip[0] - 0.02, tip[1]], ...Array.from({ length: 13 }, (_, i) => { const t = ((114.5 + i * 9.6) * Math.PI) / 180; return [tip[0] + 2.45 * Math.cos(t), tip[1] + 2.45 * Math.sin(t)]; })], 0.008);
+  // its concrete edging along the rail, and the rail
+  const o = lineAside(PLAY_RAIL, 0.06), q = [a, tip, b], k = S.g('kerb');
+  for (let i = 0; i < 2; i++) {
+    const c = [q[i], q[i + 1], o[i + 1], o[i]].map(([x, z]) => V3(x, playY(x) + 0.004, z)), d = c.map((p) => p.clone().setY(siteLevel(p.x, p.z) - 0.25));
+    k.face(c, undefined, below); k.face([c[3], c[2], d[2], d[3]], undefined, below);
+  }
+  railing(S, PLAY_RAIL); railing(S, [[85.56, -11.4], [86.05, -10.9]]);
+  SCHOOL.surfaces.push({ poly: floor, h: playY, x0: 85.5, x1: 92.05, z0: -29.6, z1: -9.7, y: 0.13, kind: 'landing' });
+  // a low dome in the first field, six logs to balance on, seat and planters along the wall between the doors
+  const g = S.g('softOrange'), P = (i, j) => { const t = (i / 18) * Math.PI * 2, u = (j / 4) * (Math.PI / 2), r = Math.cos(u), x = 87 + Math.cos(t) * r; return V3(x, playY(x) + 0.008 + 0.26 * Math.sin(u), -25.1 + Math.sin(t) * r); };
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 18; i++) g.face([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], 1, V3(87, -2, -25.1));
+  [0.2, 0.28, 0.36, 0.3, 0.22, 0.3].forEach((h, i) => { const t = 2.95 + i * 0.36, x = 89 + Math.cos(t) * 1.2; S.g('timber').cyl(x, -20.75 + Math.sin(t) * 1.2, 0.16 + (i % 2) * 0.03, playY(x) - 0.05, playY(x) + h, 9); });
+  const put = (name, x, z, rot, s) => putX(name, x, playY(x), z, rot, null, s);
+  put('parkBench', 86.0, -19.5, 0, [0.9, 1, 0.75]); put('planterX', 86.0, -15.75, 0, [0.8, 1, 0.65]); put('planterX', 86.0, -23.1, 0, [0.8, 1, 0.65]); put('waterFeature', 86.15, -27.5, 0, 0.7); put('birdTable', 89.2, -23.9, 0, 1);
+  const y = playY(88.3); putX('unitBox', 88.3, y + 1, -15, 0, '#8b6b43', [0.08, 2.0, 0.08]); putX('unitBox', 88.05, y + 1.975, -15, 0, '#8b6b43', [0.55, 0.05, 0.05]); putX('windChime', 87.85, y + 1.95, -15, 0); // on the arm of its post
 }

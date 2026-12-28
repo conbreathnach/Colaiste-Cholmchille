@@ -226,10 +226,7 @@ function buildCommon() {
     net.face([V3(gx, y + h, zc - w), V3(gx + dir * 0.5, y + h, zc - w), V3(gx + dir * 0.5, y + h, zc + w), V3(gx, y + h, zc + w)], 1, in0);
   }
   pitch.build({ cast: true });
-  // south boundary: post-and-wire fence and hedgerow
-  const bnd = new Part('Boundaries', G.common);
-  fenceLine(bnd, [[2.5, -104.5], [117, -104.5]], 1.3, 3);
-  bnd.build();
+  // bushes beyond the old walls (63-walls.js)
   for (let x = 6; x < 116; x += rr(5, 9)) tree(TREE_CTX, x, -106.5 + rr(-1, 1), rr(0.55, 0.9), 'shrub');
   for (let z = -100; z < 14; z += rr(7, 12)) tree(TREE_CTX, alongLine(WALL_EAST, z) - 3 + rr(-1, 1), z, rr(0.6, 1.0), z < -60 ? 'shrub' : 'broad'); // hedgerow beyond the old wall
 
@@ -336,19 +333,7 @@ function buildSiteWorks() {
     S.g('white').box(xm - 0.9, xm + 0.9, Y_PITCH + 2.9, Y_PITCH + 3.95, zp + dir * 1.65 - 0.03, zp + dir * 1.65 + 0.03);
     S.g('door').box(xm - 0.23, xm + 0.23, Y_PITCH + 3.04, Y_PITCH + 3.07, zp + dir * 1.91 - 0.23, zp + dir * 1.91 + 0.23);
   }
-  // SEN play area: soft surfacing, low fence, play mounds
-  slab(S, 'soft', [[86.3, -29.7], [92.3, -21.6], [86.3, -13.8]], -0.03, Y_PAVE + 0.06); // down into the grass
-  fenceLine(S, [[86.3, -29.9], [92.5, -21.6], [86.3, -13.6]], 1.1, 1.2, 'white');
-  const mound = (g, x, z, r, h, seg = 18, rings = 5) => { // low dome: a smooth play mound
-    const P = (i, k) => { const a = (i / seg) * Math.PI * 2, t = k / rings; return V3(x + Math.cos(a) * r * Math.cos(t * Math.PI / 2), Y_PAVE + 0.06 + h * Math.sin(t * Math.PI / 2), z + Math.sin(a) * r * Math.cos(t * Math.PI / 2)); };
-    for (let k = 0; k < rings; k++) for (let i = 0; i < seg; i++) g.face([P(i, k), P(i + 1, k), P(i + 1, k + 1), P(i, k + 1)], 1, V3(x, Y_PAVE - 1, z));
-  };
-  mound(S.g('grass'), 87.7, -23.4, 1.5, 0.55);
-  mound(S.g('soft'), 87.2, -26.6, 0.9, 0.3);
-  for (const [k, hh] of [[0, 0.22], [1, 0.3], [2, 0.38], [3, 0.3], [4, 0.24], [5, 0.32]]) { // stepping logs in an arc
-    const a = -0.9 + k * 0.36, x = 88.2 + Math.cos(a) * 1.3, z = -20.2 + Math.sin(a) * 1.3;
-    S.g('timber').cyl(x, z, 0.16 + (k % 2) * 0.03, Y_PAVE + 0.06, Y_PAVE + 0.06 + hh, 9);
-  }
+  realLevels(S, () => buildPlayArea(S)); // of the special needs wing (49-court.js)
 
   // School warning signs on the R336
   for (const [x, z, face] of [[-45, 19.4, 1], [150, 29.4, -1]]) {

@@ -156,17 +156,6 @@ function buildSiteDetail() {
   putX('parkBench', 103.8, yG, -77.8, -Math.PI / 2);
   groundPoly(S, 'pathConcrete', rectP(98.0, 111.0, -72.7, -71.7), 0.07);
 
-  // ---- sensory garden in the SEN secure play area (SDG 02-04 4.6): accessible planters, chimes, bird table, water feature, bench ----
-  putX('planterX', 87.0, Y_PAVE + 0.06, -25.4, Math.PI / 2, null, [0.8, 1, 0.8]);
-  putX('planterX', 87.0, Y_PAVE + 0.06, -18.2, Math.PI / 2, null, [0.8, 1, 0.7]);
-  putX('birdTable', 89.9, Y_PAVE + 0.06, -22.3, 0); putX('waterFeature', 89.0, Y_PAVE + 0.06, -25.0, 0, null, 0.7);
-  putX('parkBench', 87.0, Y_PAVE + 0.06, -21.0, 0, null, [0.9, 1, 0.75]);
-  for (const [x, z] of [[88.4, -17.4], [90.6, -21.0]]) { // wind chimes hang from the arm of a timber post
-    const yb = Y_PAVE + 0.06;
-    putX('unitBox', x, yb + 1.0, z, 0, '#8b6b43', [0.08, 2.0, 0.08]); putX('unitBox', x - 0.25, yb + 1.975, z, 0, '#8b6b43', [0.55, 0.05, 0.05]);
-    putX('windChime', x - 0.45, yb + 1.95, z, 0);
-  }
-
   // ---- construction studies yard (SDG 02-03 11.6): concrete bays, covered area, student block panels, mesh fence ----
   { const x0 = -4.3, x1 = -0.7, z0 = -19.5, z1 = -5.5;
     surf(S, 'concrete', rectP(x0, x1, z0, z1), 0.1);
