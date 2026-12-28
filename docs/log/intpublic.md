@@ -47,7 +47,6 @@ The plans draw nothing in the library and the meditation room; these two are lai
 | Lobby: seats in the narrow way past the hatches | Seats under the window where the lobby is wide, mat at the doors, the story of the building in four steps beside the trophies |
 | Visitors' toilets ER.015 to ER.017: pan, rails and basin in the wrong corner, a blank wall where the plan draws them | Pan, rails, small basin and mirror where they are drawn; the space beside each pan and the drawn turning circle stay free |
 | Porch: hand sanitiser in the swing of the inner door | Sanitiser on the corridor wall beside the door, mat set into the floor; the one in the lobby stands at the outside doors |
-| Leaflet racks: the leaflets were inside the metal box, so the racks looked like blank panels | Back plate and four trays with leaflets (53-prefabs.js) |
 | Legs through table panels in meeting and staff room | Meeting table on feet in its middle, panels at the short ends elsewhere |
 | Glass strips in the doors of toilets and changing rooms, in the whole school | Solid doors there (50-school.js) |
 | Principal, meeting, staff room, kitchenette, cloak room, special needs office, parents' room furnished by rule, boiler inside a wall cupboard | Every piece where the plan draws it: overlay of the model on the plan checked piece by piece |
