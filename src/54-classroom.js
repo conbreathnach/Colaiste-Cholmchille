@@ -175,7 +175,8 @@ function furnishClassroom(r) {
     else for (const s of [dS, ...walls]) { const W = side(r, s), b = fitAlong(r, s, 0.66, 0.32, occ, W.alongX ? doors[0][0] : doors[0][1], 0.5); if (b === null) continue; for (const k of [-1, 1]) atWall(r, s, b + k * 0.17, 'wasteBin', y, k > 0 ? '#2e7d32' : null, 1, 0.17); occ.push(wallBox(r, s, b, 0.66, 0.34)); break; }
     // light switch beside the door at 1.1 m, the fire notice above it; not in front of a glazed panel next to the door
     const lv = LEVEL_BY_ID[r.level].doors.find((d) => d.rooms && d.rooms.includes(r.code) && !d.ext), half = lv ? lv.w / 2 : 0.5, along = V3(Q.alongX ? 1 : 0, 0, Q.alongX ? 0 : 1);
-    const spot = [1, 1.6, 1.8, 2.1, -1, -1.6, -1.8, -2.1].map((k) => a + Math.sign(k) * (half - 0.76 + Math.abs(k))).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !overWindow(...Q.at(q, 0), along, 0.12, y + 1.6) && !occ.slice(doors.length, stood).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));   // above the bins there is room for it
+    const lock = lv && lv.hi ? -1 : 1;      // on the side of the handle, not behind the open leaf
+    const spot = [1, 1.6, 1.8, 2.1, -1, -1.6, -1.8, -2.1].map((k) => a + lock * Math.sign(k) * (half - 0.76 + Math.abs(k))).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !overWindow(...Q.at(q, 0), along, 0.12, y + 1.6) && !occ.slice(doors.length, stood).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));   // above the bins there is room for it
     if (spot !== undefined) { atWall(r, dS, spot, 'lightSwitch', y + 1.1); wallSign(r, dS, spot, y + 1.62, fireNoticeCell(), 0.21, 0.297); }
   }
   for (const s of [T.wall, ...walls]) for (const [p, q] of freeRuns(r, s, { top: 0.6, min: 1.2, margin: 0.1 }).slice(0, 1)) atWall(r, s, p + (q - p) * (0.2 + R() * 0.6), 'socket2', y + 0.45);

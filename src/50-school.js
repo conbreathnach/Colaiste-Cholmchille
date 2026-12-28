@@ -526,7 +526,7 @@ function cutCeiling(L, P, fin, c) {
       if (!M.foot.some((f) => inR(f, x, z))) continue;
       const r = M.rooms.find((rr) => rr.rect && rr.type !== 'void' && inR(rr.rect, x, z));
       if (r && r.type === 'stair' && c.type === 'stair') { y = NaN; top[q] = r.y; break; }
-      if (r) { if (r.y - 0.3 < y) y = Math.min(y, r.y - 0.42); } else if (M.y - 0.3 < y) y = M.y - 0.3;
+      if (r) { if (r.y - 0.3 < y) y = Math.min(y, r.y - 0.42); } else { const o = (M.over || []).find((q2) => inR(q2, x, z)), u = o ? o[4] : M.y - 0.3; if (u < y) y = u; }
     }
     h[q] = y;
   }
@@ -570,6 +570,7 @@ function cutCeiling(L, P, fin, c) {
         g.face([pt(s0, lo), pt(s1, lo), pt(s1, hi), pt(s0, hi)], undefined, ins);
       } else { // downstand on the ceiling side of an open shaft edge
         const y = Number.isNaN(ha) ? hb : ha, tp = Number.isNaN(ha) ? top[a] : top[b];
+        if (y > tp + 0.1) continue; // under a wall that starts at this ceiling
         const side = Number.isNaN(ha) ? 1 : -1, t = 0.12;
         const yl = Math.min(y, tp - 0.3), yh = Math.max(y, tp) - 0.005;
         const bx = ax === 'x' ? [Math.min(line, line + side * t), Math.max(line, line + side * t), s0, s1] : [s0, s1, Math.min(line, line + side * t), Math.max(line, line + side * t)];
@@ -644,6 +645,8 @@ function buildStairs() {
       for (const [wv, out] of [[wid[0] - 0.012, -1], [wid[1] + 0.012, 1]]) { // 12 mm of plaster: clear of the step ends
         if (own && open !== 2 && open !== out) continue; // the wall
         P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(run, wv, sB), ps(run, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
+        if (own) for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [run, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
+          P.g('c:plaster').face([ps(s, wv, lo), ps(s, wv - out * 0.012, lo), ps(s, wv - out * 0.012, hi), ps(s, wv, hi)], undefined, ps(q, wv, (lo + hi) / 2));
       }
     }
     for (const l of st.landings) {
@@ -681,7 +684,8 @@ function buildStairs() {
         }
         else if (pieces.length) {
           // where a room floor covers part of it, drop the coplanar top there
-          P.g('c:plaster').box(x0, x1, y - 0.25, y - 0.006, z0, z1, undefined, { top: false, bottom: true });
+          const g0 = !own ? 0 : st.landings.some((m) => m !== l && m[4] === y && m[0] <= x0 && m[1] >= x1 && m[3] === z0) ? -1 : st.landings.some((m) => m !== l && m[4] === y && m[0] <= x0 && m[1] >= x1 && m[2] === z1) ? 1 : 0; // a strip beside a larger landing laps under it
+          P.g('c:plaster').box(x0, x1, y - 0.25, y - 0.006, z0 - (g0 < 0 ? 0.02 : 0), z1 + (g0 > 0 ? 0.02 : 0), undefined, { top: false, bottom: true });
           for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y + 0.003); // over the tops of the wall faces below, which lap 2 mm
         } else if (y > 1) P.g('c:plaster').box(x0 - 0.005, x1 + 0.005, y - 0.306, y - 0.007, z0 - 0.005, z1 + 0.005, undefined, { top: false, bottom: true }); // a casing round the room floor's slab
         SCHOOL.surfaces.push({ x0, x1, z0, z1, y, kind: 'landing' });

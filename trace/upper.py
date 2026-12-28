@@ -198,6 +198,8 @@ S_FOOT = [
     (43.10, 69.05, -46.45, -37.95, 11.17, 'butterfly'),
     (43.10, 67.20, -37.95, -30.05, 11.17, 'butterfly'),
 ]
+# wall over the open half landing of the atrium stairs: it starts at the ceiling there (at floor height it would hang 1.6 m above the landing)
+S_OVER = [(43.50, 45.00, -46.45, -46.20, 7.85)]
 S_SPACES = [
     ('R.204', 'Atrium stairs', 'stair', 43.50, 45.00, -46.20, -40.80, 0),
     ('LIFT', 'Lift', 'lift', 45.30, 47.05, -44.90, -43.00, 0),
