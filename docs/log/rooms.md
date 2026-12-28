@@ -97,3 +97,51 @@ Atrium stairs: glazed screen z -39.72..-39.57 with single doors x 39.55..40.6 (h
   Flights x 39.6..41.1 and x 43.45..45.0, z -45.8..-42.45, with an open well x 41.1..43.45 between them (model: two flights of 2.5 m and a thin wall).
 R.103 x 47.4..51.05, z -47.5..-43.42 (14.9 m2, printed 15); door in the partition z -43.42..-43.15, x 49.85..50.9, hinge x 50.9. R.104 x 47.4..49.15, z -43.15..-39.8; door in the partition
   x 49.15..49.4, z -41.0..-39.97, hinge z -39.97. Passage R.103l x 49.4..51.05 is open to the corridor (no door).
+
+## What was changed on the ground floor
+All positions are the measured ones above, rounded to 0.05 m.
+- East corridor: inner pair of the porch doors at z -44.10, corridor doors and room doors with the drawn hinge side and swing; the two double doors
+  of the workshops 1.75 wide (z -27.80 opens into Engineering, z -19.85 into Construction Studies).
+- PE stores R.021, R.022: only the double doors to the hall (z -21.1 and -15.9). First aid R.023: door at z about -26.4.
+- PE tutor's room R.027 ends at x 22.35 and has windows to both lobbies and the hall. The space beside it (x 22.65..24.05) is the entrance part of
+  suite 2, code R.031l, open to the suite, with the doors from R.027l and from the hall.
+- Changing suites R.030, R.031: L-shaped privacy walls inside the doors, wall ends at x 31.00..31.30 in front of the showers.
+- Toilets R.024, R.025 with the duct between them, drinking-water niche R.026n off the changing lobby.
+- Hall to atrium: pair of doors z -27.85..-25.55, single door z -16.60..-15.50, between them the opening of the movable wall (z -24.70..-17.45).
+- Stores R.013, R.014 with the drawn outlines, hoist cupboard R.013h (x 38.45..39.25, z -41.10..-39.80).
+- Servery R.002: door, serving hatch z -33.87..-32.03 with counters on both sides; R.004 is entered from R.003, R.003 is open to R.002.
+- Atrium stairs: screen with two single doors at z -45.95 under the half landing; wall between stairs and lift x 45.00..45.30 on all floors.
+- R.008 / R.009: wall at x 54.97..55.30. Switch room R.010 x 47.40..49.70. Corridor R.033 z -39.50..-37.10 up to x 67.20.
+- Glazed screen with a pair of doors between atrium and entrance hall (z -14.2).
+- Short wall pieces beside the tall units and racks: R.019 (z -16.2), R.005 (z -33.55).
+## What was changed on the first floor
+- Fire stairs 2: pair of doors in the wall x 10.4 at z -40.85, end wall z -39.7 solid. Fire stairs 1: pair at z -11.95, no door across the corridor.
+- R.118 / R.117 / R.116: partitions z -24.50 and -17.30; one door each (z -27.92, -18.10, -16.52).
+- R.119, R.120, R.121 and the fitness suite R.122 (x 19.10..32.05, 99 m2) with its wall end at x 21.05..21.30; ducts x 18.20..19.10 and 32.05..32.85.
+- R.123 (9 m2), staff WCs R.124, R.125 with their cubicles and R.124l, recess R.125l, door of the prep room R.126 at (38.05, -33.3).
+- R.104 is entered from the passage R.103l; R.103 begins at z -43.40. R.107: door at x 35.35. Hoist cupboard R.131h.
+- Atrium stairs: glazed screen z -39.65 with a single door at each end, open well with a glass balustrade, lift lobby R.130l with its own door.
+- Doors across the corridor at x 48.25 and 66.05. Thin fixed panels beside eleven room doors.
+- Short wall pieces beside the tall units of the labs R.127, R.128 (z -33.3).
+## Stairs and lift
+- Fire stairs 2 has seven risers down on the west side to the exit at -1.125 (drawn; the sheet says "UNDER REVIEW" there).
+- The lift also stops at the lower ground level (-1.125): doors at both ends of the car are drawn, the south one opens to the lobby R.106r.
+- Both pits have closing walls, the terrain is kept out of rooms below 0.5 m under the ground floor (30-world.js, SUNK).
+
+## Assumptions
+- "Stage" between hall and atrium = movable wall: heights 3.0 m (opening) and 3.4 m (boxed track), five panels parked in a bay at each end, a floor
+  strip on the closing line. It is built open. Nothing in the drawings or texts mentions a raised stage.
+- The partition R.008 / R.009 is drawn as a plain wall without a door, so no folding wall there.
+- Heights of the hatch (0.95..2.25), of the tutor's windows (0.95..2.10), of the entrance screen (3.10) and of the lower stair screen are assumed.
+- Dashed pair between the first-floor toilets = opening under a beam (2.75 m). Thin black panels beside doors = fixed leaf like the door, 2.2 m high.
+- Two ticks in the corridor wall of the prep room (x 41.3 and 42.4) left as solid wall. Floor of the switch room at the lower level.
+- Lifts, stairs and the atrium wall x 39.60 stay in line on all floors although the sheets differ by up to 0.10 m (turn of the scans).
+- Outside windows were not placed by hand. Where the length of a room changed, WIN_KEEP holds them; R.009 has one window now, R.108 and R.109 moved
+  by 0.35 to 0.55 m, a few others by up to 0.15 m.
+
+## New options in the plan data
+- INNER / F_INNER `(x0, x1, z0, z1[, top[, 'panels']])`: wall pieces inside a room. A top below level + 2 m only blocks the lower level.
+- Door extras (7th field, `'hi'` or a dict): `hi` hinge at the higher coordinate, `sw` +1 / -1 opens towards higher / lower coordinate, `split` share of
+  the leaf at the lower coordinate, `top` upper edge of a fanlight, `head` top of the opening. A door without a wall is a door across a corridor.
+- VIEWS extras: `leaf` (fixed panel like a door), `hatch` (serving hatch). LIFTS: `start`, `rear`. STAIRS: `guards`, `walls`.
+- WIN_KEEP only applies to the room its stretch lies in, because R.015 is the code of two rooms (G Technology, F fire stairs 1).

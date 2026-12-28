@@ -54,7 +54,7 @@ function emissiveByColor(m) {
   m.customProgramCacheKey = () => key + '|ecol';
   return m;
 }
-const SMALL_SCREEN = Math.min(window.innerWidth, window.innerHeight) < 600;
+const SMALL_SCREEN = Math.min(window.screen.width || 1920, window.screen.height || 1080) < 600;   // a phone; a small window on a computer is not
 const LOW_POWER = IS_TOUCH || SMALL_SCREEN || (navigator.hardwareConcurrency || 8) <= 4;
 const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -119,6 +119,12 @@ try {
   el.textContent = 'This device could not start 3D graphics (WebGL). Try a recent version of Chrome, Safari, Edge or Firefox.';
   throw e;
 }
+// The graphics card can drop everything it holds (a driver restart, another program that needs the memory). Part of the land is no
+// longer in the page's own memory by then, so the page starts afresh once the card is back, but not over and over again.
+canvas.addEventListener('webglcontextrestored', () => {
+  let last = 0; try { last = +sessionStorage.getItem('cc-restart') || 0; sessionStorage.setItem('cc-restart', String(Date.now())); } catch (e) { last = Date.now(); }
+  if (Date.now() - last > 60000) location.reload();
+});
 // resolution: start modest and let the frame-rate governor raise or lower it
 let PIXEL_RATIO_MAX = Math.min(window.devicePixelRatio || 1, LOW_POWER ? 1.25 : 1.5);
 renderer.setPixelRatio(Math.min(PIXEL_RATIO_MAX, 1.0));
@@ -167,8 +173,8 @@ const _e1 = new THREE.Vector3(), _e2 = new THREE.Vector3(), _c = new THREE.Vecto
 
 // texture tile size in metres for each material key (UV = metres / tile)
 const UVS = {
-  render: 2, render2: 2, stone: 2, granite: 2, fieldStone: 2, slate: 2, tile: 2, metalRoof: 2, metalLight: 2,
-  timber: 1.2, paving: 2, asphalt: 6, pathConcrete: 2, tactile: 0.8, bark: 2, gravel: 2, grass: 8, pv: 2, houseWall: 2, houseWall2: 2, houseRoof: 2,
+  render: 1, render2: 1, stone: 2, granite: 2, fieldStone: 2, slate: 2, tile: 2, metalRoof: 2, metalLight: 2, roofWhite: 2,
+  timber: 1.2, paving: 2, asphalt: 4, pathConcrete: 2, tactile: 0.4, bark: 2, gravel: 2, grass: 8, pv: 2, houseWall: 2, houseWall2: 2, houseRoof: 2,
   houseRoof2: 2, industrial: 2, industrialBlue: 2, industrialRoof: 2, prefab: 2, shed: 2, meadow: 4, soft: 4,
   water: 5, sea: 30,
 };
@@ -314,13 +320,25 @@ function foldInto(grp, roots) {
 // while the sun's shadow camera always sees them.
 const INTERIOR_LAYER = 1;
 const isInteriorKey = (k) => k.startsWith('p:') || k.startsWith('f:') || k.startsWith('c:') || k === 'tread' || k === 'nosing' || k === 'railGlass';
+// Plain colours without a pattern do not need a mesh each: those of one part share one, the colour stands in its corners. Kept
+// apart: what changes at night, what keeps its own material in the new/existing view, glass and the inside of the school.
+const OWN_MESH = new Set(['frameWhite', 'frame', 'glass', 'skirting', 'lamp']);
+const plainColour = (key, m) => m.isMeshLambertMaterial && !m.map && !m.vertexColors && !m.transparent && !m.alphaTest && m.side === THREE.FrontSide && !m.emissive.getHex() && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
+  && !OWN_MESH.has(key) && !isInteriorKey(key) && !INTERIOR_MATS.includes(m);
 // A named model part: one GB per material, turned into meshes at the end.
 class Part {
   constructor(name, parent) { this.name = name; this.parent = parent; this.gbs = new Map(); }
   g(matKey) { if (!this.gbs.has(matKey)) this.gbs.set(matKey, new GB(UVS[matKey] || 1)); return this.gbs.get(matKey); }
   build(opts = {}) {
     const grp = new THREE.Group(); grp.name = this.name;
-    for (const [key, gb] of this.gbs) {
+    const all = new Map(this.gbs);
+    for (const [key, gb] of this.gbs) { // the plain ones move into two shared builders: with and without a shadow
+      const m = MAT[key]; if (gb.empty || !m || !plainColour(key, m)) continue;
+      const k = NO_CAST.has(key) ? 'plainFlat' : 'plain', to = all.get(k) || new GB(1), add = (a, b) => { for (let i = 0; i < b.length; i++) a.push(b[i]); };
+      all.set(k, to); all.delete(key); add(to.p, gb.p); add(to.n, gb.n); add(to.u, gb.u);
+      to.c = to.c || []; for (let i = 0; i < gb.p.length; i += 3) to.c.push(m.color.r, m.color.g, m.color.b);
+    }
+    for (const [key, gb] of all) {
       if (gb.empty) continue;
       const mat = MAT[key];
       if (!mat) { console.warn('missing material', key); continue; }

@@ -65,19 +65,19 @@ function stoneFace(P, L, dir, line, a0, a1, y0, y1) {
   const o0 = lean(B, y0), o1 = lean(B, t), g = P.g('x:stone'), ins = F.p(m, -1, (y0 + t) / 2);
   const A = (y) => a0 - (e0 > 0 ? lean(B, y) : 0), Z = (y) => a1 + (e1 > 0 ? lean(B, y) : 0);
   const piece = (gb, ya, yb) => { if (yb > ya + 0.01) gb.face([F.p(A(ya), lean(B, ya), ya), F.p(Z(ya), lean(B, ya), ya), F.p(Z(yb), lean(B, yb), yb), F.p(A(yb), lean(B, yb), yb)], undefined, ins); };
-  const yp = dir === 'W' && line > 80 ? 0.5 : -9;      // the west faces stand on a smooth base course
+  const yp = (dir === 'W' && line > 80) || (dir === 'N' && line > 6 && a0 > 76.9) ? 0.5 : -9;      // the west faces stand on a smooth base course, which turns the corner of the toilets and runs to the steps
   piece(P.g('x:plinth'), Math.max(y0, 0), Math.min(t, yp)); piece(g, Math.max(y0, 0, yp), t); if (y0 < 0) piece(g, y0, 0);
   if (y1 > t + 0.01) addFace(g, dir, line, a0, a1, t, y1);
   for (const [a, e] of [[a0, e0], [a1, e1]]) if (e < 0) g.face([F.p(a, 0, y0), F.p(a, o0, y0), F.p(a, o1, t), F.p(a, 0, t)], undefined, F.p(m, 0, (y0 + t) / 2));
 }
 // stone returns of an opening, from the leaning wall face in to the frame, and the stone over it
 function stoneReveal(P, F, B, a0, a1, y0, y1, set, bottom) {
-  const g = P.g('x:dress'), e = 0.006, m = F.p((a0 + a1) / 2, -set / 2, (y0 + y1) / 2);
+  const g = P.g('x:dressDark'), e = 0.006, m = F.p((a0 + a1) / 2, -set / 2, (y0 + y1) / 2);
   for (const [a, sg] of [[a0, 1], [a1, -1]]) {
     const f = [F.p(a + sg * e, -set, y0), F.p(a + sg * e, lean(B, y0), y0), F.p(a + sg * e, lean(B, y1), y1), F.p(a + sg * e, -set, y1)];
     g.face(f, undefined, F.p(a - sg, -set / 2, (y0 + y1) / 2));
   }
-  g.face([F.p(a0, -set, y1 - e), F.p(a1, -set, y1 - e), F.p(a1, lean(B, y1), y1 - e), F.p(a0, lean(B, y1), y1 - e)], undefined, m.clone().setY(y1 + 1));
+  g.face([F.p(a0, -set, y1), F.p(a1, -set, y1), F.p(a1, lean(B, y1), y1), F.p(a0, lean(B, y1), y1)], undefined, m.clone().setY(y1 + 1));
   if (bottom) g.face([F.p(a0, -set, y0 + e), F.p(a1, -set, y0 + e), F.p(a1, lean(B, y0), y0 + e), F.p(a0, lean(B, y0), y0 + e)], undefined, m.clone().setY(y0 - 1));
 }
 
@@ -105,7 +105,7 @@ function retainedWindow(L, W) {
   const F = wallAxes(W.dir, W.plane), mid = (W.a0 + W.a1) / 2, P = spart(L.id, F.ns ? mid : W.plane, F.ns ? W.plane : mid);
   if (W.pat.startsWith('sen:')) { casementWindow(P, F, W); return; }
   const clere = W.pat === 'clere', B = clere ? [0, 0] : batter(F.ns ? mid : W.plane, F.ns ? W.plane : mid), set = clere ? 0.16 : setBack(W.depth);
-  const [cols, up, low] = SASH[W.pat], d = P.g('x:dress');
+  const [cols, up, low] = SASH[W.pat], d = P.g('x:dressDark');
   stoneReveal(P, F, B, W.a0, W.a1, W.sill, W.head, set);
   for (const [b0, b1] of W.lights) sashLight(P, F, b0, b1, W.sill + 0.04, W.head, set, cols, up, low, clere ? 0.028 : undefined);
   for (let i = 0; i + 1 < W.lights.length; i++) { // dressed mullions, plastered on the room side
@@ -123,11 +123,11 @@ function retainedWindow(L, W) {
 }
 // plastered soffit of an opening on the room side, from the frame in to the face of the room
 function plasterHead(P, F, a0, a1, y, o0, o1) {
-  P.g('x:reveal').face([F.p(a0, -o1, y - 0.006), F.p(a1, -o1, y - 0.006), F.p(a1, -o0, y - 0.006), F.p(a0, -o0, y - 0.006)], undefined, F.p((a0 + a1) / 2, -o0, y + 1));
+  P.g('x:reveal').face([F.p(a0, -o1, y), F.p(a1, -o1, y), F.p(a1, -o0, y), F.p(a0, -o0, y)], undefined, F.p((a0 + a1) / 2, -o0, y + 1));     // flush with the wall face: gen.py leaves these openings out
 }
 // colours and glazing of the outside doors: [frame material, leaf colour, glazed share of the leaf]
 const DOOR_LOOK = { sen: ['frameWhite', '#eef0ec', 0.8], senplant: ['frame', '#33383b', 0], white: ['frameWhite', '#eef0ec', 0.8], sash: ['frameWhite', '#eef0ec', 0.8], plant: ['frameWhite', '#5b6467', 0], porch: ['frame', '#3a3330', 0.8] };
-const doorSet = (d) => (!d.look || d.look.startsWith('sen') ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
+const doorSet = (d) => d.set || (!d.look || d.look.startsWith('sen') ? 0.12 : d.look === 'sash' ? setBack(d.thick) + 0.06 : Math.min(0.3, d.thick * 0.45)); // leaf behind the wall face
 function retainedDoors() { // stone returns, thresholds and the lights over the doors
   for (const L of BLD.levels) for (const d of L.doors) {
     if (!d.look) continue;
@@ -152,7 +152,7 @@ function retainedDoors() { // stone returns, thresholds and the lights over the 
 // ---- flat roofs: a slab edge that oversails the wall, on a smooth ring beam; no parapet
 function retainedFlatEdge(L, dir, line, a0, a1, tp) {
   const F = wallAxes(dir, line), m = (a0 + a1) / 2, at = (a, o) => (F.ns ? [a, line + F.s * o] : [line + F.s * o, a]);
-  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -11.5) return false;
+  if (!existingAt(L.id, ...at(m, -0.1)) || L.id !== 'G' || (F.ns ? line : m) < -11.7) return false;
   const thin = tp > 3.5, P = spart(L.id, ...at(m, -0.1)), over = thin ? 0.14 : 0.26, y0 = tp - (thin ? 0.13 : 0.28); // the west wing has a thinner edge and no ring beam
   const covered = (x, z, y) => L.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y);
   // an outer corner carries the edge round it; against a wall that rises past the roof it stops
@@ -174,10 +174,23 @@ function retainedSeams(L) {
     if (Math.abs(a[4] - b[3]) < 0.01 && x1 > x0 + 0.05) g.box(x0, x1, y - 0.01, y, a[4] - 0.05, a[4] + 0.05, undefined, { sides: false });
   }
 }
-// ceiling over a door in the kept buildings (the light over a corridor door stops there)
+// the wall pieces of two floors end at different heights along an inner corner, and a hairline there would let the dark inside
+// show: a bead of the same render, 1 to 2 cm wide, closes the corner
+function cornerBeads() {
+  const N = { N: 1, S: -1, W: 1, E: -1 }, fs = [];
+  for (const L of BLD.levels) if (L.id === 'G' || L.id === 'E') for (const f of L.faces) if (BLD.mats[f[5]] === 'ext:sen') fs.push(f);
+  for (const f of fs) if (f[0] === 'N' || f[0] === 'S') for (const g of fs) if (g[0] === 'W' || g[0] === 'E') {
+    const nf = N[f[0]], ng = N[g[0]];
+    if (Math.abs((ng > 0 ? f[2] : f[3]) - g[1]) > 0.01 || Math.abs((nf > 0 ? g[2] : g[3]) - f[1]) > 0.01) continue;
+    for (const [p0, p1] of f[4]) for (const [q0, q1] of g[4]) {
+      const y0 = Math.max(p0, q0, 0), y1 = Math.min(p1, q1), x = g[1] + ng * 0.005, z = f[1] + nf * 0.005, tx = ng * 0.012, tz = -nf * 0.012;
+      if (y1 > y0 + 0.05) spart('G', g[1], f[1]).g('x:sen').face([V3(x - tx, y0, z - tz), V3(x + tx, y0, z + tz), V3(x + tx, y1, z + tz), V3(x - tx, y1, z - tz)], undefined, V3(x - ng, y0, z - nf));
+    }
+  }
+}
+// ceiling over a door (the light over a corridor door stops there)
 function retainedCeiling(L, x, z) {
-  if (!existingAt(L.id, x, z)) return 99;
-  return Math.min(99, ...L.ceils.filter((c) => c.rect && x > c.rect[0] - 0.1 && x < c.rect[1] + 0.1 && z > c.rect[2] - 0.1 && z < c.rect[3] + 0.1).map((c) => c.y));
+  return Math.min(99, ...L.ceils.filter((c) => c.rect && x > c.rect[0] - 0.1 && x < c.rect[1] + 0.1 && z > c.rect[2] - 0.1 && z < c.rect[3] + 0.1).map((c) => ceilAt(c, z)));
 }
 
 // ---- slated roof of the school house: two ranges at one pitch, hipped at the south-east, stone gables north and west
@@ -240,7 +253,7 @@ function retainedStacks(P) {
 // eaves: dark painted board and soffit, and a half-round cast iron gutter on it
 function retainedEaves(P) {
   const R = RETAINED, [wx0, wx1, , wz1] = R.wing, [, , mz0, mz1] = R.main, o = R.over, ye = R.eave - o * (R.ridge - R.eave) / ((mz1 - mz0) / 2), xW = R.gableW + R.verge, g = P.g('fascia');
-  for (const [dir, line, a0, a1] of [['N', mz1, wx1, xW], ['S', mz0, wx0 - o, xW], ['E', wx0, mz0 - o, wz1 + R.verge], ['W', wx1, mz1 + o, wz1 + R.verge]]) {
+  for (const [dir, line, a0, a1] of [['N', mz1, wx1, xW], ['S', mz0, wx0 - o, 38.83], ['S', mz0, 45.32, xW], ['E', wx0, mz0 - o, wz1 + R.verge], ['W', wx1, mz1 + o, wz1 + R.verge]]) {
     const F = wallAxes(dir, line);
     F.box(g, a0, a1, ye - 0.035, ye - 0.015, 0, o - 0.02, { bottom: true });                  // soffit
     F.box(g, a0, a1, ye - 0.15, ye - 0.012, o - 0.02, o, { bottom: true });                   // board
@@ -253,30 +266,32 @@ function windowParts(W) {
   if (!W.segs) return [W];
   return W.segs.map(([room, a0, a1]) => ({ ...W, room, a0, a1, lights: W.lights.filter(([b0, b1]) => b0 > a0 - 0.12 && b1 < a1 + 0.12) }));
 }
-// squared granite brought to courses, some stones split into two thin ones; pale lime joints. The picture covers 4 x 4 m
+// squared granite as on the photograph of the west wing: stones 0.25 to 0.6 m long in courses of 0.15 to 0.28 m, some split
+// into two thin ones; mauve grey to brown, narrow joints that read as a shadow line. The picture covers 4 x 4 m
 function texGranite() {
-  const W = 1024, R = mulberry32(47), [c, x] = mkCanvas(W, W), pal = ['#97897a', '#877b6d', '#a39584', '#7b7066', '#ac9e8b', '#8f8071', '#8b8780', '#9c8675', '#74695e', '#a89a86'];
-  x.fillStyle = '#9b907e'; x.fillRect(0, 0, W, W); speckle(x, W, W, 9000, ['rgba(70,62,50,0.25)', 'rgba(255,248,230,0.2)'], 1, 2, 0.9, R);
+  const W = 1024, M = W / 4, R = mulberry32(47), [c, x] = mkCanvas(W, W);
+  const pal = ['#877b74', '#7f746d', '#90847d', '#786d68', '#998d84', '#837368', '#8a7d78', '#7c716b', '#978c84', '#82777a', '#8b766a', '#79736f'];
+  x.fillStyle = '#7d756b'; x.fillRect(0, 0, W, W); speckle(x, W, W, 9000, ['rgba(60,54,46,0.25)', 'rgba(235,226,208,0.18)'], 1, 2, 0.9, R);
   const stone = (x0, y0, w, h) => {
-    const g = 2 + R() * 1.6, j = () => (R() - 0.5) * 3.4, q = [[x0 + g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + h - g + j()], [x0 + g + j(), y0 + h - g + j()]];
-    const col = pal[Math.floor(R() * pal.length)], k = 0.86 + R() * 0.26, blots = Array.from({ length: 5 }, () => [R(), R(), 8 + R() * 30, R() < 0.5 ? '48,42,36' : '255,246,228']);
+    const g = 1.5 + R() * 1.1, j = () => (R() - 0.5) * 2.6, q = [[x0 + g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + g + j()], [x0 + w - g + j(), y0 + h - g + j()], [x0 + g + j(), y0 + h - g + j()]];
+    const col = pal[Math.floor(R() * pal.length)], k = 0.93 + R() * 0.14, blots = Array.from({ length: 4 }, () => [R(), R(), 5 + R() * 18, R() < 0.5 ? '44,36,32' : '255,244,232']);
     for (const dx of x0 + w > W ? [0, -W] : [0]) {
-      const path = (o) => { x.beginPath(); q.forEach(([a, b], i) => { const [a2, b2] = q[(i + 1) % 4], t = 0.12, u = 0.88, p = [a + (a2 - a) * t + dx, b + (b2 - b) * t + o], r = [a + (a2 - a) * u + dx, b + (b2 - b) * u + o]; if (i) x.lineTo(...p); else x.moveTo(...p); x.lineTo(...r); const n = q[(i + 2) % 4], s = [a2 + (n[0] - a2) * 0.12 + dx, b2 + (n[1] - b2) * 0.12 + o]; x.quadraticCurveTo(a2 + dx, b2 + o, ...s); }); x.closePath(); };
-      x.fillStyle = 'rgba(38,32,26,0.55)'; path(2.2); x.fill();                 // shadow in the joint under the stone
+      const path = (o) => { x.beginPath(); q.forEach(([a, b], i) => { const [a2, b2] = q[(i + 1) % 4], t = 0.1, u = 0.9, p = [a + (a2 - a) * t + dx, b + (b2 - b) * t + o], r = [a + (a2 - a) * u + dx, b + (b2 - b) * u + o]; if (i) x.lineTo(...p); else x.moveTo(...p); x.lineTo(...r); const [a3, b3] = q[(i + 2) % 4]; x.quadraticCurveTo(a2 + dx, b2 + o, a2 + (a3 - a2) * t + dx, b2 + (b3 - b2) * t + o); }); x.closePath(); };
+      x.fillStyle = 'rgba(30,25,21,0.6)'; path(1.8); x.fill();                 // shadow in the joint under the stone
       x.fillStyle = hex(col, k); path(0); x.fill(); x.save(); path(0); x.clip();
-      for (const [u, v, r, f] of blots) { const a = x0 + dx + u * w, b = y0 + v * h, gr = x.createRadialGradient(a, b, 0, a, b, r * 1.6); gr.addColorStop(0, `rgba(${f},0.2)`); gr.addColorStop(1, `rgba(${f},0)`); x.fillStyle = gr; x.fillRect(a - r * 1.6, b - r * 1.6, r * 3.2, r * 3.2); }
-      x.strokeStyle = 'rgba(255,250,238,0.2)'; x.lineWidth = 3; path(1.6); x.stroke(); x.strokeStyle = 'rgba(20,16,12,0.22)'; x.lineWidth = 3; path(-1.6); x.stroke(); x.restore();
+      for (const [u, v, r, f] of blots) { const a = x0 + dx + u * w, b = y0 + v * h, gr = x.createRadialGradient(a, b, 0, a, b, r * 1.6); gr.addColorStop(0, `rgba(${f},0.17)`); gr.addColorStop(1, `rgba(${f},0)`); x.fillStyle = gr; x.fillRect(a - r * 1.6, b - r * 1.6, r * 3.2, r * 3.2); }
+      x.strokeStyle = 'rgba(255,250,240,0.17)'; x.lineWidth = 2.4; path(1.3); x.stroke(); x.strokeStyle = 'rgba(20,15,12,0.22)'; x.lineWidth = 2.4; path(-1.3); x.stroke(); x.restore();
     }
   };
-  const rows = []; for (let t = 0; t < W;) { const h = 44 + R() * 42; rows.push(h); t += h; }
+  const rows = []; for (let t = 0; t < W;) { const h = (0.15 + R() * 0.13) * M; rows.push(h); t += h; }
   const f = W / rows.reduce((a, b) => a + b, 0); let y = 0;
   for (const h0 of rows) {
-    const h = h0 * f, ws = []; for (let t = 0; t < W;) { const w = 66 + R() * R() * 190 + R() * 40; ws.push(w); t += w; }
-    const g = W / ws.reduce((a, b) => a + b, 0); let xx = R() * 180;
-    for (const w0 of ws) { const w = w0 * g, at = xx % W; if (h > 60 && R() < 0.24) { const s = h * (0.38 + R() * 0.24); stone(at, y, w, s); stone(at, y + s, w, h - s); } else stone(at, y, w, h); xx += w; }
+    const h = h0 * f, ws = []; for (let t = 0; t < W;) { const w = (0.24 + R() * 0.24 + R() * R() * 0.16) * M; ws.push(w); t += w; }
+    const g = W / ws.reduce((a, b) => a + b, 0); let xx = R() * 120;
+    for (const w0 of ws) { const w = w0 * g, at = xx % W; if (h > 0.22 * M && R() < 0.3) { const s = h * (0.4 + R() * 0.2); stone(at, y, w, s); stone(at, y + s, w, h - s); } else stone(at, y, w, h); xx += w; }
     y += h;
   }
-  speckle(x, W, W, 26000, ['rgba(30,26,22,0.22)', 'rgba(255,255,255,0.16)', 'rgba(120,84,64,0.2)'], 1, 1.8, 0.9, R);
+  speckle(x, W, W, 30000, ['rgba(26,22,20,0.24)', 'rgba(255,255,255,0.16)', 'rgba(150,104,84,0.2)'], 1, 1.6, 0.9, R);
   return toTex(c);
 }
 function retainedMaterials() {
@@ -284,7 +299,7 @@ function retainedMaterials() {
   TEX.dress = texRender(33);
   MAT['x:dress'] = sectionShade(mkMat({ color: 0x8d8577, map: TEX.dress, roughness: 0.95 }));
   MAT['x:clay'] = mkMat({ color: 0xa0674a, roughness: 0.9 }); MAT['x:lead'] = mkMat({ color: 0x7d8489, roughness: 0.75, side: THREE.DoubleSide });
-  UVS['x:dress'] = 2;
+  UVS['x:dress'] = 2; MAT['x:dressDark'] = sectionShade(mkMat({ color: 0x6b6a67, map: TEX.dress, roughness: 0.9 })); UVS['x:dressDark'] = 2;   // surrounds, mullions and sills are painted dark grey (photograph of the west wing)
   // special needs wing: dark painted base, brown fibre cement boards, grey panel at the floor edge
   MAT['x:plinthDark'] = sectionShade(mkMat({ color: 0x46433f, map: TEX.dress, roughness: 0.95 })); UVS['x:plinthDark'] = 2;
   MAT['x:fibre'] = sectionShade(mkMat({ color: 0x8a6448, map: TEX.dress, roughness: 0.85 })); UVS['x:fibre'] = 1.2;
@@ -302,14 +317,17 @@ function retainedDoorLight(door, fx, fz) {
 }
 // glazed outside doors: white (or dark) stiles and rails round real glass, instanced like the plain leaves
 function glazedLeaves() {
-  const doors = SCHOOL.doors.filter((d) => d.framed); let n = 0; for (const d of doors) for (const lf of d.leaves) lf.fi = n++;
-  if (!n) return;
+  if (!SCHOOL.doors.some((d) => d.framed)) return;
   const g = new GB(1), V = { bottom: true };
   g.box(0, 0.105, 0, 1, -0.5, 0.5, 1, V); g.box(0.895, 1, 0, 1, -0.5, 0.5, 1, V); g.box(0.105, 0.895, 0, 0.11, -0.5, 0.5, 1, V); g.box(0.105, 0.895, 0.952, 1, -0.5, 0.5, 1, V);
-  const im = DOOR_IM.frame = new THREE.InstancedMesh(g.geometry(), MAT.doorLeaf, n), col = new THREE.Color();
-  im.name = 'Doors_frame'; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.receiveShadow = true;
-  for (const d of doors) for (const lf of d.leaves) im.setColorAt(lf.fi, col.set(d.color));
-  G.existing.add(im);
+  const geo = g.geometry(), col = new THREE.Color();
+  for (const [old, grp] of [[true, G.existing], [false, G.newBuild]]) {
+    const list = SCHOOL.doors.filter((d) => d.framed && !!d.d.look === old).flatMap((d) => d.leaves.map((lf) => [d, lf])); if (!list.length) continue;
+    const im = new THREE.InstancedMesh(geo, MAT.doorLeaf, list.length);
+    im.name = 'Doors_frame'; im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.receiveShadow = true;
+    list.forEach(([d, lf], i) => { lf.fm = im; lf.fi = i; im.setColorAt(i, col.set(d.color)); });
+    grp.add(im);
+  }
 }
 // is there a window behind this spot on a room's wall? u = along the wall, half = half the width of the thing hung there
 function overWindow(x, z, u, half, y) {
@@ -344,7 +362,7 @@ function casementWindow(P, F, W) {
   F.sweep(P.g('x:sill'), a0 - 0.04, a1 + 0.04, [[0.05, sill - 0.05], [0.05, sill - 0.012], [0, sill - 0.002], [0, sill - 0.05]]);
   F.box(P.g('x:sill'), a0 + 0.002, a1 - 0.002, sill - 0.03, sill + 0.016, -set - 0.02, 0.001);
   F.box(w, a0 + 0.002, a1 - 0.002, sill + 0.002, sill + 0.03, -W.depth - 0.02, -set - d, { bottom: true });   // window board
-  plasterHead(P, F, a0, a1, head, set + d, W.depth);
+  plasterHead(P, F, a0, a1, head, set + d, W.depth); plasterHead(P, F, a0, a1, head, 0, set);
 }
 // glazed panels beside and over the leaves, threshold
 function doorPanels(P, F, d, a0, a1, set, top, w) { // glazed panels beside the leaves
@@ -433,6 +451,7 @@ function senRoof(L, P) {
   strip(z, zN + 1, xa);
   // gable ends and what closes the roof space
   for (const [x, vis] of [[S[1], true], [S[0], true]]) if (vis) wall.face([V3(x, t, S[2]), V3(x, t, S[3]), V3(x, hS([0, S[3]]) - 0.03, S[3]), V3(x, yR - 0.03, zr), V3(x, hS([0, S[2]]) - 0.03, S[2])], undefined, V3(xr, 6, zr));
+  for (const x of [S[1] - 0.01, S[0] + 0.01]) wall.face([V3(x, t - 0.05, S[2] + 0.02), V3(x, t - 0.05, S[3] - 0.02), V3(x, t + 0.05, S[3] - 0.02), V3(x, t + 0.05, S[2] + 0.02)], undefined, V3(xr, 6, zr)); // behind the joint of wall and gable
   for (const f of own) P.g('x:cap').box(f[0] + 0.1, f[1] - 0.1, t - 0.04, t - 0.02, f[2] + 0.1, f[3] - 0.1);
   // eaves, gutters, bargeboards with a boxed foot
   const deep = 0.34;
@@ -454,24 +473,33 @@ function senRoof(L, P) {
   const cap = P.g('ridgeTile'), at = (q, h, d = 0) => V3(q[0], h(q) + d, q[1]);
   ridgeRun(cap, at([xv0, zr], hS), at([xb, zr], hS)); ridgeRun(cap, at(J, hN), at([xr, zh], hN)); ridgeRun(cap, at([xr, zh], hN), at([xa, zN], hN)); ridgeRun(cap, at([xr, zh], hN), at([xb, zN], hN));
   for (const e of [[xa, zn], [xb, zn]]) {
-    if (e[0] === xa && cuts.some((f) => f[2] < zn + 0.6)) { /* the foot of this valley runs in behind the link */ }
-    const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = at(J, hN, 0.012), B = at(e, hN, 0.012);
-    for (const s of [-1, 1]) { const q = [A.clone(), B.clone(), B.clone().addScaledVector(n, s * 0.14), A.clone().addScaledVector(n, s * 0.14)]; q[2].y = roofAt(q[2].x, q[2].z) + 0.012; q[3].y = roofAt(q[3].x, q[3].z) + 0.012; flash.face(q, undefined, low); }
+    const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = V3(J[0], 0, J[1]).addScaledVector(d, 0.12), B = V3(e[0], 0, e[1]);
+    for (const s of [-1, 1]) { // each half lies on its own slope
+      const onS = s * n.z < 0, q = [A.clone(), B.clone(), B.clone().addScaledVector(n, s * 0.15), A.clone().addScaledVector(n, s * 0.15)];
+      for (const v of q) v.y = 0.013 + (onS ? yR - (v.z - zr) * kS : hN([v.x]));
+      flash.face(q, undefined, low);
+    }
   }
-  function roofAt(x, zz) { return Math.max(hS([x, zz]), hN([x, zz])); }
+  // lead where the slates end over a lower flat roof (the link and the stair tower): an apron down to the felt and a strip up the slope
+  for (const M of BLD.levels) for (const f of M.foot) {
+    const y0 = f[4] + 0.03, y1 = yE + 0.014; if (own.includes(f) || M.y > yE || y0 > yE || y0 < yE - 0.5) continue;
+    const run = (a, b, at, k) => { if (b < a + 0.05) return; flash.face([at(a, -0.008, y0), at(b, -0.008, y0), at(b, -0.008, y1), at(a, -0.008, y1)], undefined, at(a, 1, y0)); flash.face([at(a, -0.008, y1), at(b, -0.008, y1), at(b, 0.16, y1 + 0.16 * k), at(a, 0.16, y1 + 0.16 * k)], undefined, low); };
+    if (f[2] < S[3] + 0.01 && f[3] > zn) run(Math.max(f[0], xv0), Math.min(f[1], xa), (q, d, y) => V3(q, y, zn - d), kS);
+    if (f[0] < xa && f[1] > xa) run(Math.max(f[2], zn), Math.min(f[3], zN), (q, d, y) => V3(xa + d, y, q), kN);
+  }
   // chimney of the boiler house: rendered, concrete cap, two flues
-  const c0 = xr - 0.05, c1 = xr + 1.72, d0 = N[3] - 20.4, d1 = N[3] - 19.2, yb = hN([c1, 0]) - 0.2;
+  const c0 = xr - 0.28, c1 = xr + 1.49, d0 = N[3] - 20.4, d1 = N[3] - 19.2, yb = hN([c1, 0]) - 0.2;
   P.g('x:sen').box(c0, c1, yb, 8.57, d0, d1, undefined, { top: false }); P.g('x:dress').box(c0 - 0.07, c1 + 0.07, 8.57, 8.68, d0 - 0.07, d1 + 0.07, undefined, { bottom: true });
   for (const x of [(c0 * 2 + c1) / 3, (c0 + c1 * 2) / 3]) P.g('fascia').box(x - 0.13, x + 0.13, 8.68, 8.7, (d0 + d1) / 2 - 0.13, (d0 + d1) / 2 + 0.13);
   for (const zz of [d0, d1]) { const s = zz === d0 ? -1 : 1; flash.face([V3(c0 - 0.1, hN([c0 - 0.1]) + 0.015, zz + s * 0.12), V3(xr, yR + 0.015, zz + s * 0.12), V3(xr, yR + 0.015, zz), V3(c0 - 0.1, hN([c0 - 0.1]) + 0.015, zz)], undefined, low); flash.face([V3(xr, yR + 0.015, zz + s * 0.12), V3(c1 + 0.12, hN([c1 + 0.12]) + 0.015, zz + s * 0.12), V3(c1 + 0.12, hN([c1 + 0.12]) + 0.015, zz), V3(xr, yR + 0.015, zz)], undefined, low); }
   flash.face([V3(c1, hN([c1]) + 0.015, d0), V3(c1 + 0.15, hN([c1 + 0.15]) + 0.015, d0), V3(c1 + 0.15, hN([c1 + 0.15]) + 0.015, d1), V3(c1, hN([c1]) + 0.015, d1)], undefined, low);
   // two square rooflights over the classrooms at the south end
-  for (const x of [xr - 5.85, xr + 1.42]) skylight(P, x, S[2] + 8.5, 1.2, (q) => hS(q), kS);
+  for (const x of [xr - 5.85, xr + 1.42]) skylight(P, x, S[2] + 8.13, 1.2, (q) => hS(q), kS);
   // rainwater pipes where the elevations show them
   const FW = wallAxes('W', N[1]), FE = wallAxes('E', N[0]), FN = wallAxes('N', N[3]);
   for (const a of [-12.06, -25.92, -30.72]) rainPipe(P, FW, a, yE - 0.1, 0.1, o + 0.06);
   rainPipe(P, FE, -25.95, yE - 0.1, 0.1, o + 0.06); rainPipe(P, FN, N[0] + 0.2, yE - 0.1, 3.7, o + 0.06);
-  senStair(N[1], L.y);
+  senStair(S[1], L.y);
 }
 // a half-round ridge or hip tile course from A to B
 function ridgeRun(gb, A, B, r = 0.1) {
@@ -512,7 +540,7 @@ function skylight(P, x, z, s, h, k, len = s) {
 const LOW_COLL = [];
 function senStair(X, y2) {
   const P = spart('E', X - 0.5, -38, 'Stair'), con = P.g('concrete'), dark = P.g('x:plinthDark'), wh = P.g('x:sen'), cop = P.g('x:sill'), rail = P.g('rail');
-  const w = 1.36, xi = X + w, xo = xi + 0.3, zA = -34.5, zB = -34.78, zC = -36.19, zD = -39.44, zE = -40.56, y1 = 1.04, y0 = walkY(X + 0.7, -42), gr = -0.4;
+  const w = 1.36, xi = X + w, xo = xi + 0.3, zA = -34.5, zB = -34.78, zC = -36.19, zD = -39.44, zE = -40.56, y1 = 1.04, y0 = walkY(X + 0.7, -44.6), gr = -1.7;
   const n1 = 11, n2 = Math.max(2, Math.round((y1 - y0) / 0.165)), g = 0.295, zF = zE - (n2 - 1) * g, zG = zF - 0.42, zW = -35.95, h = 1.07;
   con.box(X, xi, y2 - 0.2, y2, zC, zB, undefined, { bottom: true });                                                    // landing
   for (let k = 1; k < n1; k++) con.box(X, xi, gr, y2 - (y2 - y1) * k / n1, zC - k * (zC - zD) / n1, zC - (k - 1) * (zC - zD) / n1, undefined, { px: false, nx: false });
@@ -657,15 +685,17 @@ function retainedFittings() {
   }
 }
 function retainedLettering() { // names on the gable and over the windows of the visitor toilets: flat metal letters on the wall
-  const put = (text, font, color, w, h, wide, x, y, wall, name, spacing) => {
-    const [c, g] = mkCanvas(2048, Math.round(2048 * h / w)); g.font = font; if (spacing) g.letterSpacing = spacing; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
-    const s = (wide / w) * 2048 / g.measureText(text).width; g.save(); g.translate(1024, c.height / 2); g.scale(s, s); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 3; g.shadowOffsetX = -2; g.shadowOffsetY = 3; g.fillText(text, 0, 0); g.restore();
+  const put = (text, font, color, w, h, wide, x, y, wall, name, gap = 0) => { // gap: extra space between the letters, in canvas points of the font
+    const [c, g] = mkCanvas(2048, Math.round(2048 * h / w)); g.font = font; g.textAlign = gap ? 'left' : 'center'; g.textBaseline = 'middle'; g.fillStyle = color;
+    const len = g.measureText(text).width + gap * (text.length - 1), s = (wide / w) * 2048 / len; g.save(); g.translate(1024, c.height / 2); g.scale(s, s); g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 3; g.shadowOffsetX = -2; g.shadowOffsetY = 3;
+    if (gap) { let a = -len / 2; for (const c1 of text) { g.fillText(c1, a, 0); a += g.measureText(c1).width + gap; } } else g.fillText(text, 0, 0);
+    g.restore();
     const m = new THREE.MeshStandardMaterial({ map: toTex(c, { repeat: false }), transparent: true, roughness: 0.5, metalness: 0.2, polygonOffset: true, polygonOffsetFactor: -2 }); MAT[name] = m;
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m), B = batter(x, wall), t = B[0] > y ? B[1] : 0;
     mesh.position.set(x, y, wall + lean(B, y) + 0.022); mesh.rotation.x = -Math.atan(t); mesh.name = name; G.existing.add(mesh);
   };
   put('Coláiste Cholmcille', '400 120px "Uncial Antiqua", "Iowan Old Style", Georgia, serif', '#dfe3e6', 4.6, 0.72, 4.1, 41.35, 3.78, RETAINED.wing[3], 'Sign_Colaiste_Cholmcille');
-  const W = onWall('G', 'N', 79.1, 3.0, 5.6, 7.6); if (W) put('GAIRM SCOIL COILM CILLE', '400 110px Arial, Helvetica, sans-serif', '#1f2326', 4.6, 0.3, 4.37, 79.1, 3.0, W.F.p(79.1, 0, 0).z, 'Sign_Gairm_Scoil');
+  const W = onWall('G', 'N', 79.1, 3.0, 5.6, 7.6); if (W) put('GAIRM SCOIL COILM CILLE', '400 110px Arial, Helvetica, sans-serif', '#1f2326', 4.6, 0.3, 4.37, 79.1, 2.997, W.F.p(79.1, 0, 0).z, 'Sign_Gairm_Scoil', 36);   // letters 0.155 m high in the middle of the concrete band (y 2.88 to 3.12)
 }
 
 // ---- staff entrance on the north side (plan 1110, elevation 2400): ramp along the corridor wall, three curved risers round the
@@ -682,9 +712,9 @@ function handrail(g, pts, hs = [1.0, 0.55]) { // pts: [x, height of the floor, z
 function retainedEntrance(d) {
   const P = spart('G', 71.9, 7, 'Steps'), con = P.g('concrete'), nose = P.g('x:nosing'), rib = P.g('x:corduroy'), rail = P.g('rail');
   const wE = onWall('G', 'E', 5.2, 1.6, 71.5, 73.6), wN = onWall('G', 'N', 75.9, 1.6, 5.6, 7.6), wC = onWall('G', 'N', 65.5, 1.6, 3, 4);
-  const xE = wE ? wE.F.plane : 73, zN = wN ? wN.F.plane : 6.9, zC = wC ? wC.F.plane : 3.46, Y0 = d.base, g0 = walkY(70, 10), rise = (Y0 - g0) / 3, Y = [Y0, Y0 - rise, Y0 - 2 * rise], low = g0 - 0.3;
+  const xE = wE ? wE.F.plane : 73, zN = wN ? wN.F.plane : 6.9, zC = wC ? wC.F.plane : 3.46, Y0 = d.base, g0 = walkY(70, 10), gW = walkY(77.7, 7.7), gR = walkY(61.0, 4.4), rise = (Y0 - g0) / 3, Y = [Y0, Y0 - rise, Y0 - 2 * rise], low = Math.min(g0, gW, gR, Y_PAVE) - 0.4;   // ground at the foot of the curved steps, of the straight ones, of the ramp
   const cx = 71.9, cz = 6.95, R = [2.15, 2.6, 3.0], xR = 61.45, xT = 70.15, zU = 6.1, xW = 75.35, xS = [76.2, 76.47, 76.75, 77.1], zS = 8.5, zo = (x) => 5.2 + (x - xR) * 0.15 / (xT - xR), N = 12;
-  const flat = (gb, pts, y) => gb.face(pts.map(([x, z]) => V3(x, y, z)), undefined, V3(pts[0][0], y - 5, pts[0][1]));
+  const flat = (gb, pts, y) => gb.face(pts.map(([x, z]) => V3(x, typeof y === 'function' ? y(x, z) : y, z)), undefined, V3(pts[0][0], -5, pts[0][1]));
   const side = (gb, a, b, y0, y1, q) => gb.face([V3(a[0], y0, a[1]), V3(b[0], y0, b[1]), V3(b[0], y1, b[1]), V3(a[0], y1, a[1])], undefined, V3(q[0], (y0 + y1) / 2, q[1]));
   const arc = (r) => Array.from({ length: N + 1 }, (_, i) => { const t = Math.PI / 2 * (1 + i / N); return [cx + r * Math.cos(t), cz + r * Math.sin(t)]; });
   // a band between two radii: along the porch, round the corner, along the front
@@ -706,30 +736,30 @@ function retainedEntrance(d) {
   });
   // straight flight going west
   for (let k = 0; k < 4; k++) {
-    const y = Y0 - (Y0 - g0) * k / 4; flat(nose, [[xS[k] - 0.055, zN], [xS[k] - 0.001, zN], [xS[k] - 0.001, zS], [xS[k] - 0.055, zS]], y + 0.003);
-    side(con, [xS[k], zN], [xS[k], zS], k < 3 ? Y0 - (Y0 - g0) * (k + 1) / 4 : low, y, [xS[k] - 1, 7]); if (!k) continue;
+    const y = Y0 - (Y0 - gW) * k / 4; flat(nose, [[xS[k] - 0.055, zN], [xS[k] - 0.001, zN], [xS[k] - 0.001, zS], [xS[k] - 0.055, zS]], y + 0.003);
+    side(con, [xS[k], zN], [xS[k], zS], k < 3 ? Y0 - (Y0 - gW) * (k + 1) / 4 : low, y, [xS[k] - 1, 7]); if (!k) continue;
     flat(con, [[xS[k - 1], zN], [xS[k], zN], [xS[k], zS], [xS[k - 1], zS]], y); side(con, [xS[k - 1], zS], [xS[k], zS], low, y, [xS[k], 7]);
   }
   // ramp with a kerb on its open side
-  const s0 = g0 + 0.004, z0 = zo(xR), z1 = zo(xT), K = 0.1, slope = (pts) => con.face(pts, undefined, V3(66, -9, 4.5));
+  const s0 = gR + 0.004, z0 = zo(xR), z1 = zo(xT), K = 0.1, slope = (pts) => con.face(pts, undefined, V3(66, -9, 4.5));
   slope([V3(xR, s0, zC), V3(xT, Y0, zC), V3(xT, Y0, z1 - K), V3(xR, s0, z0 - K)]); slope([V3(xR, s0 + K, z0 - K), V3(xT, Y0 + K, z1 - K), V3(xT, Y0 + K, z1), V3(xR, s0 + K, z0)]);
   con.face([V3(xR, low, z0), V3(xT, low, z1), V3(xT, Y0 + K, z1), V3(xR, s0 + K, z0)], undefined, V3(66, 0, 4)); con.face([V3(xR, s0, z0 - K), V3(xT, Y0, z1 - K), V3(xT, Y0 + K, z1 - K), V3(xR, s0 + K, z0 - K)], undefined, V3(66, 0.4, 6));
   side(con, [xR, z0 - K], [xR, z0], low, s0 + K, [xR + 1, 5]); side(con, [xT, z1 - K], [xT, z1], Y0, Y0 + K, [xT - 1, 5]);
   // handrails
   const h = (...p) => handrail(rail, p), zk = (x) => zo(x) - K / 2;
-  h([xR - 0.3, g0, zk(xR)], [xR, g0, zk(xR)], [xT - 0.05, Y0, zk(xT)], [xT - 0.05, Y0, zU + 0.06], [cx - R[0], Y0, zU + 0.06], [cx - R[2], Y[2], zU + 0.06], [cx - R[2] - 0.28, Y[2], zU + 0.06]);
-  h([xR - 0.3, g0, zC + 0.32], [xR, g0, zC + 0.32], [xT, Y0, zC + 0.32], [xT + 0.3, Y0, zC + 0.32]);
+  h([xR - 0.3, gR, zk(xR)], [xR, gR, zk(xR)], [xT - 0.05, Y0, zk(xT)], [xT - 0.05, Y0, zU + 0.06], [cx - R[0], Y0, zU + 0.06], [cx - R[2], Y[2], zU + 0.06], [cx - R[2] - 0.28, Y[2], zU + 0.06]);
+  h([xR - 0.3, gR, zC + 0.32], [xR, gR, zC + 0.32], [xT, Y0, zC + 0.32], [xT + 0.3, Y0, zC + 0.32]);
   for (const t of [159, 122]) { const c = Math.cos(t * Math.PI / 180), s = Math.sin(t * Math.PI / 180), p = (r, y) => [cx + r * c, y, cz + r * s]; h(p(R[0] - 0.35, Y0), p(R[0], Y0), p(R[2], Y[2]), p(R[2] + 0.28, Y[2])); for (const r of [1.9, 2.3, 2.7, 3.1]) COLLIDERS.push([cx + r * c - 0.02, cx + r * c + 0.02, cz + r * s - 0.02, cz + r * s + 0.02]); }
   for (const x of [72.1, 73.3, xW - 0.07]) { h([x, Y0, cz + R[0] - 0.35], [x, Y0, cz + R[0]], [x, Y[2], cz + R[2]], [x, Y[2], cz + R[2] + 0.28]); COLLIDERS.push([x - 0.02, x + 0.02, cz + R[0] - 0.3, cz + R[2] + 0.2]); }
-  const yL = Y0 - (Y0 - g0) * 0.75;
+  const yL = Y0 - (Y0 - gW) * 0.75;
   h([xS[0] - 0.3, Y0, 7.25], [xS[0], Y0, 7.25], [xS[3], yL, 7.25], [xS[3] + 0.28, yL, 7.25]); h([xW - 0.07, Y0, zS - 0.06], [xS[0], Y0, zS - 0.06], [xS[3], yL, zS - 0.06], [xS[3] + 0.28, yL, zS - 0.06]);
   // warning ribs
-  for (let i = 0; i < 6; i++) { const r = 1.02 + i * 0.13; band(rib, r, r + 0.07, Y0 + 0.004, 5.5, 75.0); const q = 3.36 + i * 0.13; band(rib, q, q + 0.07, g0 + 0.012, 5.75, xW); }
+  for (let i = 0; i < 6; i++) { const r = 1.02 + i * 0.13; band(rib, r, r + 0.07, Y0 + 0.004, 5.5, 75.0); const q = 3.36 + i * 0.13; band(rib, q, q + 0.07, (x, z) => walkY(x, z) + 0.012, 5.75, xW); }
   // walking
   const S = SCHOOL.surfaces, land = (x0, x1, za, zb, y) => S.push({ x0, x1, z0: za, z1: zb, y, kind: 'landing' });
   land(xT, xE, zC, cz, Y0); land(cx - R[0], xT, zU, cz, Y0); land(cx, xW, cz - 0.1, cz + R[0], Y0); land(xW, xS[0], zN, zS, Y0);
   R.forEach((r, k) => { S.push({ circle: [cx, cz, r], y: Y[k], kind: 'landing' }); if (k) { land(cx - r, cx - R[k - 1], zU, cz, Y[k]); land(cx, xW, cz + R[k - 1], cz + r, Y[k]); } });
-  S.push({ x0: xS[0], x1: xS[3] + 0.3, z0: zN, z1: zS, ramp: { ax: 'x', dir: -1, y0: g0, y1: Y0 }, kind: 'flight' }, { x0: xR, x1: xT, z0: zC, z1: 5.3, ramp: { ax: 'x', dir: 1, y0: g0, y1: Y0 }, kind: 'flight' });
+  S.push({ x0: xS[0], x1: xS[3] + 0.3, z0: zN, z1: zS, ramp: { ax: 'x', dir: -1, y0: gW, y1: Y0 }, kind: 'flight' }, { x0: xR, x1: xT, z0: zC, z1: 5.3, ramp: { ax: 'x', dir: 1, y0: gR, y1: Y0 }, kind: 'flight' });
   LVL.G.coll.push([xR - 0.3, xT, 5.1, 5.35], [xT - 0.15, xT, 5.1, zU + 0.12], [cx - R[2] - 0.25, xT, zU, zU + 0.12], [xR - 0.3, xT + 0.3, zC, zC + 0.35], [xW - 0.1, xS[3] + 0.28, zS - 0.1, zS], [xS[0] - 0.3, xS[3] + 0.28, 7.2, 7.3], [xW - 0.1, xW, zS, 9]);
 }
 // kerbed planting beds at the foot of the walls (plan 1110): round the gable of the cross wing, and west of the corridor door

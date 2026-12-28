@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 6.3 (22 December, 12:10 UTC: 6.1 brought the real landscape, walking range, drone and travel list; 6.2 field walls, hedges, trees and the old stair tower) on `main` and the artifact. Work goes on in `dev-v6`; each release goes to `main` only after every check has passed.
+**Live:** Version 6.10 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn; 6.8 real cars, south side and special-needs wing as drawn, outer walls and second floor on their plan lines. each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
@@ -11,22 +11,28 @@
 | Independent checks (second swarm) | after the merge |
 | Verification, export, publish, repository | after the checks |
 
-| Strand | State |
+The owner's newest wish (22 December, evening): focus on the school, compare it with the plans and other reference material, make it feel bigger, publish after every change.
+
+| Strand (worktree in the scratchpad, wt/...) | State |
 |---|---|
-| imagery, dem, vectors, grounds, travel, parking, props (round 1) | merged |
-| nearworld (land, roads, houses, walls, hedges, trees) | merged to f76c47c; 69bff6d (collisions) to merge; polish going on |
-| farworld (sea, islands, mountains, sky) | merged to 6264564; 4a3b3a5 (cliff gaps) to merge; polish going on |
-| ext1955 (outside of the 1955 school and the special-needs wing) | merged to 2311619; entrance ramp, steps, handrails, stone texture going on |
-| shell (walls of the retained building) | merged to 162d407 (stair tower, lobby, link); special-needs wing and front block going on |
-| rooms (inner walls and doors of the new building) | base merged in (0aa7798), toilets being refitted, then to merge |
-| actors (people, vehicles, trees) | running, nothing merged yet |
-| intspecial (plan corrections) | merged; furniture still to do |
-| props2 (second round on the small objects), extnew, intspecial, neighbours | next free places |
-| landmarks, finishes, intclass, intpublic, intcare | next wave, as fresh helpers |
+| rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
+| south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
+| facades (wt/extnew): roof and eaves heights merged (6.9), entrance side merged (6.10); south, courtyard, east, second floor | running |
+| levels (wt/levels): real ground levels of the whole site, entrance wall and rail, then the courtyard as drawn | running |
+| senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor and windows | running |
+| sizes (wt/scale): ceiling and door heights | running |
+| intclass (wt/intclass): all general classrooms merged (6.10); corridors and stairs | running |
+| soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
+| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall, library, 1955 rooms | running |
+| finishes, special rooms, care rooms, small objects (props2) | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
+| garden and play area, fences, stream (measured in docs/log/grounds.md, "For others") | next, after the levels |
+| nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |
 | second swarm: independent checks | after the merges |
 
 **Found by the plan overlays:** the second floor sat 0.51 m too far south (wrong sheet offset), the old stair tower was 5.7 m wide
 instead of 3.4 m, the special-needs wing was only roughly traced, and several inner walls and doors of the new building were wrong.
+**Found by the printed levels (24 December):** the site is modelled flat, the plan falls 2 m along the main road and 1 to 2.7 m to the car park and the lane
+behind it; the 1955 floor is 28.96 m, not 28.79 m; the south wing's eaves and the hall roof are 0.7 to 1.1 m too low.
 
 **Usage limit:** one 5-hour window is about 25 M weighted tokens; ten helpers at once spend it in 20 minutes and every interruption costs
 about 0.5 M per helper to resume. So: five to seven at a time, each finishing its job; wake-ups are scheduled just after each reset.

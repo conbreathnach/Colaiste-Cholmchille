@@ -152,7 +152,7 @@ function put(name, x, y, z, rot = 0, tint = null, s = 1, floorY = CUR_FY ?? y) {
 function putX(name, x, y, z, rot = 0, tint = null, s = 1) { PROP.items.push({ name, x, y, z, rot, tint, s, g: -1 }); }
 
 // ---- signs, posters and screens: one canvas atlas, quads baked like the props --------------------------------
-const SIGN = { canvas: null, ctx: null, tex: null, cells: new Map(), shelf: { x: 0, y: 0, h: 0 }, quads: [], W: 2048, H: 3072, full: false };
+const SIGN = { canvas: null, ctx: null, tex: null, cells: new Map(), shelves: [], top: 0, quads: [], W: 2048, H: 3072, full: false };
 function signAtlas() {
   if (SIGN.canvas) return;
   SIGN.canvas = document.createElement('canvas'); SIGN.canvas.width = SIGN.W; SIGN.canvas.height = SIGN.H;
@@ -164,10 +164,11 @@ function signAtlas() {
 function signCell(id, w, h, draw) {
   if (SIGN.cells.has(id)) return SIGN.cells.get(id);
   signAtlas();
-  const S = SIGN.shelf, pad = 3;
-  if (S.x + w + pad > SIGN.W) { S.x = 0; S.y += S.h + pad; S.h = 0; }
-  if (S.y + h > SIGN.H) { if (!SIGN.full) console.warn('sign atlas full at', id); SIGN.full = true; const b = SIGN.cells.get('__blank'); SIGN.cells.set(id, b); return b; }
-  const x = S.x, y = S.y; S.x += w + pad; S.h = Math.max(S.h, h);
+  const pad = 3, room = (waste) => SIGN.shelves.filter((q) => q.x + w <= SIGN.W && h <= q.h && h > q.h * waste).sort((p, q) => p.h - q.h)[0];
+  let S = room(0.62); // the shelf it fits best, or a new one
+  if (!S && SIGN.top + h <= SIGN.H) { S = { x: 0, y: SIGN.top, h }; SIGN.top += h + pad; SIGN.shelves.push(S); }
+  if (!(S = S || room(0))) { if (!SIGN.full) console.warn('sign atlas full at', id); SIGN.full = true; const b = SIGN.cells.get('__blank'); SIGN.cells.set(id, b); return b; }
+  const x = S.x, y = S.y; S.x += w + pad;
   const c = SIGN.ctx; c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); c.translate(x, y); draw(c, w, h); c.restore();
   const cell = { u0: (x + 0.5) / SIGN.W, u1: (x + w - 0.5) / SIGN.W, v0: 1 - (y + h - 0.5) / SIGN.H, v1: 1 - (y + 0.5) / SIGN.H, w, h };
   SIGN.cells.set(id, cell);
@@ -267,6 +268,8 @@ function buildSigns(grpI, grpX) {
   MAT.signLit = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   MAT.decal = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   MAT.sign2.userData.pbr = { roughness: 0.6, metalness: 0 }; MAT.signLit.userData.exportGlow = 0; MAT.decal.userData.pbr = { roughness: 0.9, metalness: 0 };
+  const indoors = (m) => { const c = m.clone(); c.emissive.setScalar(0.9); c.emissiveMap = tex; c.emissiveIntensity = 0.42 * DUSK; c.userData.em = true; INTERIOR_MATS.push(c); return c; }; // lit like the walls they hang on at night
+  MAT.signIn = indoors(MAT.sign2); MAT.decalIn = indoors(MAT.decal);
   const groups = new Map();
   for (const qd of SIGN.quads) {
     const band = qd.g < 0 ? 0 : BAND(qd.x, qd.z);
@@ -297,7 +300,7 @@ function buildSigns(grpI, grpX) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, L.kind === 'lit' ? MAT.signLit : L.kind === 'decal' ? MAT.decal : MAT.sign2);
+    const mesh = new THREE.Mesh(geo, L.kind === 'lit' ? MAT.signLit : L.kind === 'decal' ? (L.g < 0 ? MAT.decal : MAT.decalIn) : L.g < 0 ? MAT.sign2 : MAT.signIn);
     mesh.name = (L.g < 0 ? 'Site_Signs_' : 'Signs_' + 'GFS'[L.g] + '_') + L.kind + '_' + L.band;
     mesh.receiveShadow = L.kind !== 'lit';
     mesh.userData.lg = L.g; mesh.userData.small = false;

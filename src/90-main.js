@@ -5,13 +5,26 @@ let SKY = null;
 const clock = new THREE.Clock();
 let elapsed = 0, FRAME_NO = 0, lastEnvT = -1;
 
+// Parts the school can do without: if one of them fails, the console says so and everything else carries on.
+// The checks (tools/smoke.cjs, tools/devices.cjs) fail a build as soon as anything is in this list.
+const BROKEN = window.__broken = [];
+function optional(name, fn, a, b) {
+  if (BROKEN.includes(name)) return;
+  try { fn(a, b); } catch (e) { BROKEN.push(name); console.error('left out:', name, e); if (SCHOOL_PARTS[name]) try { SCHOOL_PARTS[name](); } catch (e2) { console.error(e2); } }
+}
+// what has to disappear when a part fails half-way
+const SCHOOL_PARTS = {
+  people: () => { for (const k in PM) PM[k].visible = false; if (PEOPLE.ballMesh) PEOPLE.ballMesh.visible = false; PEOPLE_ON = false; },
+  traffic: () => { if (CARS.group) CARS.group.visible = false; TRAFFIC_ON = false; },
+};
+
 async function init() {
   try {
     progress('Mixing the materials…', 0.05); await nextFrame();
     buildMaterials();
     try { await Promise.race([Promise.all([document.fonts.load('400 80px "Uncial Antiqua"'), document.fonts.load('600 24px "IBM Plex Sans"'), document.fonts.load('400 16px "IBM Plex Sans"')]), new Promise((r) => setTimeout(r, 1800))]); } catch (e) { /* fallback font */ }
     definePrefabs(); for (const f of HOOK.prefabs) f();
-    TEX.sign = texSign('Coláiste Cholmcille', '400 80px "Uncial Antiqua", "Iowan Old Style", Georgia, serif');
+    TEX.sign = texSign('Coláiste Cholmcille', '400 80px "Uncial Antiqua", "Iowan Old Style", Georgia, serif', '#17324d'); // on the white wall of the atrium
     progress('Shaping the land down to Galway Bay…', 0.14); await nextFrame();
     await loadNear(); buildTerrain(); buildLandMesh(); buildNearWater(); nearMaterial(); followViewer(true); buildHorizon(); SKY = buildSky();
     progress('Laying the R336, lane and plaza…', 0.3); await nextFrame();
@@ -22,20 +35,20 @@ async function init() {
     buildExisting();
     buildWalkData();
     progress('Fitting out every room: desks, lockers, toilets, labs…', 0.6); await nextFrame();
-    furnishAll();
-    buildSiteDetail();
-    buildDrainageDetail(); for (const f of HOOK.site) f();
-    buildProps();
-    prepDoors();
+    optional('furniture', furnishAll);
+    optional('site details', buildSiteDetail);
+    optional('drains', buildDrainageDetail); HOOK.site.forEach((f, i) => optional('extra ' + i, f));
+    buildProps(); optional('soft shading', buildContact);
+    optional('doors', prepDoors);
     progress('Building the neighbours and stone walls…', 0.7); await nextFrame();
     progress('Planting trees…', 0.8); await nextFrame();
-    buildTrees();
+    optional('trees', buildTrees);
     progress('Filling the yard with students…', 0.88); await nextFrame();
-    buildActors();
-    applyActorVisibility();
-    buildLabels(); buildPlaceList(); buildRoomTags();
+    optional('people', buildCrowd); optional('traffic', buildTraffic);
+    optional('people switch', applyActorVisibility);
+    optional('labels', buildLabels); optional('place list', buildPlaceList); optional('room names', buildRoomTags);
     applyTime(15);
-    updateEnv(SKY);
+    optional('sky reflections', updateEnv, SKY);
     interiorBox();
     progress('Ready', 1);
     $('nDoors').textContent = SCHOOL.doors.length; $('nWindows').textContent = BLD.levels.reduce((n, L) => n + L.windows.length, 0); // the figures in the About panel
@@ -44,24 +57,33 @@ async function init() {
     renderer.compile(scene, camera); renderer.compile(FAR.scene, FAR.camera);
     setInteriors(true); updateInteriors();
     await nextFrame();
+    clock.start();
+    renderer.setAnimationLoop(frame);
+    await firstPicture();
     document.getElementById('loader').classList.add('done');
     setTimeout(() => { document.getElementById('loader').hidden = true; }, 700);
     window.__ready = true;
-    clock.start();
-    renderer.setAnimationLoop(frame);
     try { for (const f of HOOK.world) await f(); } catch (e) { console.error(e); } // the school stays usable if the wider world fails
     window.__worldReady = true;
   } catch (err) {
     console.error(err); window.__bootError = window.__bootError || String((err && err.message) || err);
     const el = document.getElementById('loadError');
     el.hidden = false;
-    el.textContent = 'Something went wrong while building the model. Reload the page to try again.';
+    el.textContent = `Something went wrong while building the model. Reload the page to try again. (${window.__bootError.slice(0, 120)})`; // the cause, so a picture of this page is enough to find it
   }
 }
 
+// two frames drawn and finished by the graphics card: the loading screen never uncovers an empty sky, however slow the computer
+async function firstPicture() {
+  const t = performance.now(), gl = renderer.getContext(); while (FRAME_NO < 2 && performance.now() - t < 30000) await nextFrame();
+  gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
+}
+// a moving part that fails while the model runs is switched off instead of freezing the picture
+function failed(name, e) { if (!BROKEN.includes(name)) { BROKEN.push(name); console.error('switched off:', name, e); if (SCHOOL_PARTS[name]) SCHOOL_PARTS[name](); } }
 let FPSNOW = 0;
 function frame() {
   const dt0 = clock.getDelta(); FPSNOW = FPSNOW * 0.9 + (1 / Math.max(dt0, 1e-3)) * 0.1;
+  governResolution(dt0); // before anything is drawn: a new size empties the canvas, and after drawing that showed as a blank flash
   const dt = Math.min(dt0, 0.1);
   elapsed += dt; FRAME_NO++;
   if (MODE === 'walk') stepWalk(dt);
@@ -77,24 +99,23 @@ function frame() {
     camera.lookAt(controls.target);
   }
   updateInteriors(); // before the people update, so indoor people are posed before they are drawn
-  updateDoors(dt, walk.x, walk.z, walk.y, MODE === 'walk');
-  updateLifts(dt);
-  if (PEOPLE_ON && !BEFORE) { updatePeople(dt, elapsed); updateBall(dt); }
-  if (TRAFFIC_ON) updateVehicles(dt);
+  try { updateDoors(dt, walk.x, walk.z, walk.y, MODE === 'walk'); updateLifts(dt); } catch (e) { failed('doors', e); }
+  if (PEOPLE_ON && !BEFORE) try { updatePeople(dt, elapsed); updateBall(dt); } catch (e) { failed('people', e); }
+  if (TRAFFIC_ON) try { updateVehicles(dt); } catch (e) { failed('traffic', e); }
   // water and sky
   TEX.waterN.offset.x = elapsed * 0.004; TEX.waterN.offset.y = elapsed * 0.0025;
   skyUniforms.uTime.value = elapsed;
   SKY.position.copy(camera.position);
   // the sky reflection map is rebuilt at most ~3 times a second while the time slider moves
   if (envDirty && elapsed - lastEnvT > 0.3) { updateEnv(SKY); lastEnvT = elapsed; }
-  for (const f of HOOK.frame) f(dt, elapsed);
+  for (let i = 0; i < HOOK.frame.length; i++) if (HOOK.frame[i]) try { HOOK.frame[i](dt, elapsed); } catch (e) { failed('moving part ' + i, e); HOOK.frame[i] = null; }
+  stepViewShift(dt);
   updateLabels();
   updateRoomTags();
   updateCompass();
   // shadows only move with the sun or when the scene changes, so the shadow map is redrawn on demand
   if (SHADOW_FRAMES > 0) { renderer.shadowMap.needsUpdate = true; SHADOW_FRAMES--; }
   renderWorld(); // the school and the wider world (31-far.js)
-  governResolution(dt0);
 }
 
 // ---- interiors: only drawn when you are inside, close by, or a floor is cut away ----
@@ -105,8 +126,6 @@ function setInteriors(on) {
   INTERIOR_ON = on;
   if (on) camera.layers.enable(INTERIOR_LAYER); else camera.layers.disable(INTERIOR_LAYER);
   glassForInteriors();
-  const n = on || PEOPLE.firstIndoor === undefined ? PEOPLE.length : PEOPLE.firstIndoor;
-  for (const k in PM) PM[k].count = n;
 }
 function updateInteriors() {
   const want = MODE === 'walk' || CUT.level !== 'all' || IBOX.distanceToPoint(camera.position) < (INTERIOR_ON ? 46 : 34);
@@ -156,20 +175,19 @@ function governResolution(dt) {
 function onResize() {
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h;
-  camera.fov = w < h ? 62 : 50;
-  camera.updateProjectionMatrix();
+  setLens();
   renderer.setSize(w, h, false);
 }
 window.addEventListener('resize', onResize);
 onResize();
-camera.position.set(...fitCam(PLACES[0].cam, PLACES[0].tgt));
+{ const s = shotOf(PLACES[0]); camera.position.set(...s.cam); controls.target.set(...s.tgt); }
 init();
 for (const [id, m] of [['qSmooth', 'smooth'], ['qAuto', 'auto'], ['qSharp', 'sharp']]) { const b = document.getElementById(id); if (b) b.addEventListener('click', () => setQuality(m)); }
 { let q = null; try { q = localStorage.getItem('cc-quality'); } catch (e) { /* storage unavailable */ } setQuality(q === 'smooth' || q === 'sharp' ? q : 'auto', false); }
 window.__scene = scene; window.__cam = camera; window.__renderer = renderer; window.__THREE = THREE; window.__PROP = PROP;
 window.__renderInfo = () => ({ calls: renderer.info.render.calls, tris: renderer.info.render.triangles, geoms: renderer.info.memory.geometries, tex: renderer.info.memory.textures, dpr: renderer.getPixelRatio() });
 window.__view = (cam, tgt, labels = false) => { setMode('orbit', false); cancelFlight(); controls.autoRotate = false; camera.position.set(...cam); controls.target.set(...tgt); controls.update(); LABELS_ON = labels; };
-window.__dbg = { MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
+window.__dbg = { bakeFigure, propTop, updatePeople, siteBlocked, WALKERS, FIG, MAT, TREE_SITE, TREE_CTX, TREE_LOG, PEOPLE, SEATS, zipFiles, wallAt, heightAt, canStand, insideFoot, walkY, groundHeight, terrainY, roomAt, SCHOOL, BLD, WK, fps: () => FPSNOW,
   fixRatio: (r) => { QUALITY.cap = QUALITY.min = r; RES.stuck = true; setRatio(r); } };
 window.__app = { selectPlace, applyTime, setBefore, startWalk, setMode, closePanels, startTour, setHighlight, setCut, hideCard: () => { document.getElementById('placeCard').hidden = true; },
   walkState: () => ({ x: walk.x, z: walk.z, y: walk.y, room: (roomAt(walk.x, walk.z, walk.y) || {}).name }), press: (code, on) => { walk.keys[code] = on; },
@@ -197,5 +215,5 @@ window.__perf = () => {
     info.shadowList = L;
   }
   let meshes = 0, casters = 0; scene.traverse((o) => { if (o.isMesh && o.visible) { meshes++; if (o.castShadow) casters++; } });
-  return Object.assign(info, { meshes, casters, people: PEOPLE.length, interiors: INTERIOR_ON, peopleDrawn: PM.torso.count });
+  return Object.assign(info, { meshes, casters, people: PEOPLE.length, interiors: INTERIOR_ON, peopleDrawn: FIG.drawn });
 };
