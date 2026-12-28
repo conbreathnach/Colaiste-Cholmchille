@@ -138,7 +138,7 @@ function artCell(k) {
       c.globalAlpha = 1;
     }
     c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
-  });
+  }, 0.58);
 }
 function screenCell(kind) {
   return signCell('screen|' + kind, 200, 114, (c, w, h) => {

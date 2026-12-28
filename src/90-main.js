@@ -28,7 +28,7 @@ async function init() {
     progress('Shaping the land down to Galway Bay…', 0.14); await nextFrame();
     await loadNear(); buildTerrain(); buildLandMesh(); buildNearWater(); nearMaterial(); followViewer(true); buildHorizon(); SKY = buildSky();
     progress('Laying the R336, lane and plaza…', 0.3); await nextFrame();
-    flatLevels(true); buildCommon(); buildSiteWorks(); buildBefore(); flatLevels(false); // built on the flat reference, lifted to the real levels (39-levels.js)
+    flatLevels(true); buildCommon(); buildSiteWorks(); LEVELS.old = true; buildBefore(); LEVELS.old = false; flatLevels(false); // built on the flat reference, lifted to the real levels (39-levels.js)
     progress('Raising the walls of all three floors…', 0.42); await nextFrame();
     buildNewBuild();
     progress('Fitting out the classrooms, labs and hall…', 0.56); await nextFrame();
@@ -50,6 +50,7 @@ async function init() {
     applyTime(15);
     optional('sky reflections', updateEnv, SKY);
     interiorBox();
+    optional('views', ringMeshes); // the big meshes are drawn only as far as they are in view (88-ring.js)
     progress('Ready', 1);
     $('nDoors').textContent = SCHOOL.doors.length; $('nWindows').textContent = BLD.levels.reduce((n, L) => n + L.windows.length, 0); // the figures in the About panel
     // compile every shader up front (interiors included) so nothing stalls when it first appears
