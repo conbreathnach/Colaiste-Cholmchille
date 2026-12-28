@@ -137,7 +137,7 @@ F_DOORS = [
 # SEN wing first floor (existing, refurbished)
 E_FOOT = [
     (71.35, 85.30, -45.95, -36.00, 6.00, 'sen'),
-    (74.60, 85.50, -36.20, -11.35, 6.00, 'sen'),
+    (74.60, 85.30, -36.20, -26.70, 6.00, 'sen'), (74.60, 85.50, -26.70, -11.35, 6.00, 'sen'),     # as on the ground floor
     # link from the new first floor: high over the steps and the platform lift, then a low flat roof (edge at 33.70 m) to the old wall
     (67.25, 71.35, -37.10, -35.55, 7.70, 'edge'),
     (67.25, 74.60, -35.55, -33.70, 5.40, 'edge'), (71.35, 74.60, -36.00, -35.55, 5.40, 'edge'),

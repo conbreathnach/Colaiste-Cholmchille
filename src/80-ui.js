@@ -52,7 +52,7 @@ const PLACES = [
     text: 'The original school is kept and repaired. The planners describe it as an exemplary example of authentic 1950s local dry-stone walling, typical of the Irish Free State school type.',
     facts: ['Listed on the NIAH (reg. 30409201)', 'Becomes the front office: reception, principal, meeting and staff rooms', 'The wrought-iron sign and gate piers are kept'] },
   { id: 'court', name: 'Courtyard & sculpture garden', ga: 'An clós', isNew: true, anchor: [61.5, 3.6, -18.4], cam: [79, 16, -1], tgt: [60, 1.5, -19],
-    walk: { x: 52.0, z: -11.0, y: 0.1, yaw: Math.PI * 0.75 },
+    walk: { x: 50.2, z: -21.4, y: -0.1, yaw: -1.82 },
     text: 'A new outdoor space between the old and new buildings. The student social space and dining area open straight onto it.',
     facts: ['Atrium and dining R.001: 112 m², student social space 34 m²', 'Stepped granite seating around a sculpture garden', 'Granite salvaged from the demolished 1950s outbuildings'] },
   { id: 'sen', name: 'Special needs unit', ga: 'Aonad riachtanas speisialta', isNew: false, anchor: [80, 10.2, -27], cam: [110, 12, -12], tgt: [82, 4, -26],
@@ -283,7 +283,7 @@ function toast(msg, ms = 2600) { const t = $('toast'); t.textContent = msg; t.hi
 
 // ---- settings ----
 function setBefore(b) {
-  BEFORE = b;
+  BEFORE = LEVELS.old = b;
   G.before.visible = b; G.newBuild.visible = !b; G.site.visible = !b;
   $('segBefore').setAttribute('aria-pressed', String(b)); $('segAfter').setAttribute('aria-pressed', String(!b));
   applyActorVisibility();
@@ -738,6 +738,7 @@ function toPBR(m, cache) {
 // needs. The file gets the same shapes as ordinary meshes: only the triangles in use, plain normals and one colour per surface.
 const FLAT_TINT = { 11: [92, 108, 120], 15: [78, 80, 84], 16: [240, 240, 236], 17: [240, 240, 236], 18: [116, 116, 109], 19: [118, 118, 108], 20: [146, 136, 118] }; // layers whose colour is in the texture
 function plainGeometry(g, uvOf) {
+  if (g.userData.ring) g = wholeRing(g);
   const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.aC, X = g.attributes.aX, ix = g.index, all = ix ? ix.count : P.count, s = g.drawRange.start, n = Math.min(all - s, g.drawRange.count);
   if (N instanceof THREE.BufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && !s && n === all && !C) return g;
   const map = new Int32Array(P.count).fill(-1), idx = new Uint32Array(n), used = [];
