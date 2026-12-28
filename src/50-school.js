@@ -78,7 +78,7 @@ function buildWalls() {
     // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already)
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
       const m = BLD.mats[mi];
-      if (!m.startsWith('int:') || a1 - a0 < 0.12) continue;
+      if (!m.startsWith('int:') || a1 - a0 < 0.03) continue;
       const type = m.slice(4);
       if (['void', 'lift', 'plant'].includes(type) || finishOf(type)[0] === 'p:tiles') continue;
       const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;

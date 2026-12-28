@@ -36,14 +36,14 @@ function contactWalls() {
     for (const [y0, y1] of ivs) {
       const f = floors.find((q) => y0 <= q.y + 0.02 && y1 >= q.y + 0.3 && inR(q.rect, px, pz)), ex = existingAt(L.id, px, pz) ? 'x' : 'n';
       if (f) runs.floor.push([ns, line, side, a0, a1, f.y, ex + LVL_GROUP(f.y), finishOf(m.slice(4))[0] === 'p:tiles' ? 0.0075 : 0.1]);
-      const c = ceils.find((q) => y1 >= q.y - 0.03 && y0 <= q.y - 0.45 && inR(q.rect, px, pz));
-      if (c) runs.ceil.push([ns, line, side, a0, a1, c.y, ex + LVL_GROUP(c.y - 2), 0, c.slope && c]);
+      const c = ceils.find((q) => y1 >= q.y - 0.03 && y0 <= q.y - 0.08 && inR(q.rect, px, pz));
+      if (c) runs.ceil.push([ns, line, side, a0, a1, c.y, ex + LVL_GROUP(c.y - 2), 0, c.slope && c, [[a0, a1, Math.min(CONTACT.wall, c.y - y0)]]]); // over a door or window the wall ends sooner
     }
   }
   for (const kind of ['floor', 'ceil']) {
     // pieces of one wall become one run
     const all = runs[kind].sort((p, q) => p[0] - q[0] || p[2] - q[2] || p[5] - q[5] || p[1] - q[1] || p[3] - q[3]), R = [];
-    for (const r of all) { const p = R[R.length - 1]; if (p && p[0] === r[0] && p[2] === r[2] && Math.abs(p[5] - r[5]) < 0.01 && Math.abs(p[1] - r[1]) < 0.004 && p[7] === r[7] && p[8] === r[8] && r[3] - p[4] < 0.03) p[4] = Math.max(p[4], r[4]); else R.push([...r]); }
+    for (const r of all) { const p = R[R.length - 1]; if (p && p[0] === r[0] && p[2] === r[2] && Math.abs(p[5] - r[5]) < 0.01 && Math.abs(p[1] - r[1]) < 0.004 && p[7] === r[7] && p[8] === r[8] && r[3] - p[4] < 0.03) { p[4] = Math.max(p[4], r[4]); if (r[9]) { const q = p[9][p[9].length - 1]; if (Math.abs(q[2] - r[9][0][2]) < 0.01) q[1] = p[4]; else p[9].push(...r[9]); } } else R.push([...r]); }
     const fans = new Set(), floor = kind === 'floor', n = [0, floor ? 1 : -1, 0], K = CONTACT_K[kind], W = CONTACT.w;
     // does another wall stand at this end, facing back along the run?
     const meets = (r, end, y) => { const a = end ? r[4] : r[3], p = r[1] + r[2] * 0.15; return R.some((q) => q[0] !== r[0] && q[2] === (end ? -1 : 1) && Math.abs(q[1] - a) < 0.03 && Math.abs(q[5] - y) < 0.05 && q[3] < p && q[4] > p); };
@@ -54,8 +54,11 @@ function contactWalls() {
       const o0 = floor ? 0 : 0.0045;                             // the bands of two surfaces stop short of each other, or their edge shows as a line
       contactQuad(layer, [at(a0, o0), at(a0, W), at(a1, W), at(a1, o0)], 'strip', [[0, 0.5], [1, 0.5], [1, 0.5], [0, 0.5]], K, n);
       // the wall itself: a band along its foot (over the skirting) or its top
-      const face = ns ? [0, 0, side] : [side, 0, 0], h0 = floor ? y + sk : y - 0.0075, h1 = floor ? h0 + CONTACT.wall : y - CONTACT.wall;
-      contactQuad(layer, [at(a0, 0.004, h0), at(a1, 0.004, h0), at(a1, 0.004, h1), at(a0, 0.004, h1)], 'strip', [[0, 0.5], [0, 0.5], [1, 0.5], [1, 0.5]], floor ? CONTACT_K.foot : CONTACT_K.head, face);
+      const face = ns ? [0, 0, side] : [side, 0, 0], h0 = floor ? y + sk : y - 0.0075;
+      for (const [b0, b1, len] of r[9] || [[a0, a1, CONTACT.wall]]) {
+        const h1 = floor ? h0 + len : y - len, t = len / CONTACT.wall;
+        contactQuad(layer, [at(b0, 0.004, h0), at(b1, 0.004, h0), at(b1, 0.004, h1), at(b0, 0.004, h1)], 'strip', [[0, 0.5], [0, 0.5], [t, 0.5], [t, 0.5]], floor ? CONTACT_K.foot : CONTACT_K.head, face);
+      }
       for (const end of [0, 1]) {
         const a = end ? a1 : a0, s = end ? 1 : -1;
         if (meets(r, end, y)) { // an inner corner: a band up the wall
