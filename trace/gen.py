@@ -76,7 +76,7 @@ for L in LEVELS:
         jj, ii = np.nonzero(lab == k) if q.get('rect') else ((), ())
         if not len(jj): continue
         box = [X0 + ii.min() * R, X0 + (ii.max() + 1) * R, Z0 + jj.min() * R, Z0 + (jj.max() + 1) * R]
-        q['rect'] = [round(b, 3) if abs(b - v) < R else v for b, v in zip(box, q['rect'])]
+        q['rect'] = [round(float(b), 3) if abs(b - v) < R else v for b, v in zip(box, q['rect'])]
     L.update(foot=foot, top=top, roof=roof, circm=circ, lab=lab, sp=sp)
 
 # effective top: walls stop at the floor of any level above
