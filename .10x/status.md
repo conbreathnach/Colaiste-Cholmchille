@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 6.14 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn; 6.8 real cars, south side and special-needs wing as drawn, outer walls and second floor on their plan lines. each release goes to `main` only after every check has passed.
+**Live:** Version 6.15 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn; 6.8 real cars, south side and special-needs wing as drawn, outer walls and second floor on their plan lines. each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
@@ -18,19 +18,19 @@ The owner's newest wish (22 December, evening): focus on the school, compare it 
 | rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
 | south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
 | facades (wt/extnew): roof and eaves heights (6.9), entrance side (6.10), south, courtyard and east (6.12), second floor, flues, link (6.13), copings, second floor roof (6.14) | merged; comparison with the architects' views running |
-| levels (wt/levels): front, lane ends, car park, stone wall, entrance rail and gates on the printed levels (6.13); courtyard, tree grates, treatment plant, service road gates, south wall, play area (6.14) | merged; meadow, stream, west fence running |
+| levels (wt/levels): front, lane ends, car park, stone wall, entrance rail and gates on the printed levels (6.13); courtyard, tree grates, treatment plant, service road gates, south wall, play area (6.14); wildflower meadow with its path in place of an invented school garden (6.15) | merged; stream, west fence running |
 | senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor (6.11); its facade: see senfacade | merged |
 | sizes (wt/scale): ceiling and door heights; the special-needs wing's first floor; night light; the 1955 ceilings at 3.6 m | merged (6.11, 1955 in 6.12) |
-| intclass (wt/intclass): all general classrooms (6.10), corridors (6.12), stairs and lesson slides (6.13) | merged; second look at the classrooms running |
+| intclass (wt/intclass): all general classrooms (6.10), corridors (6.12), stairs and lesson slides (6.13); stairs closed from below, the atrium's last flight clear, ceiling lines that run on, softer hair (6.15) | merged; second look at the classrooms running |
 | soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
 | intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall merged (6.12); library, offices, fitness suite merged (6.13); 1955 ground floor (6.14); its upper rooms | running |
 | intspecial: labs, workshops, art, home economics, music furnished as drawn (6.13); what hangs and stands there (6.14) | merged; second look running |
-| props2: small objects with floating or missing parts rebuilt (6.13); plants, kitchen appliances | running |
+| props2: small objects with floating or missing parts rebuilt (6.13); plants with real leaves, faces nobody can see left out (6.15); kitchen appliances, printer, gym equipment | running |
 | senfacade (wt/senfacade): outside of the special-needs wing as on drawing 2402 (6.14); courtyard side and link | running |
 | big meshes and the land drawn only as far as they are in view (src/88-ring.js, checked by tools/ringcheck.cjs): a fifth fewer triangles | merged (6.14) |
 | finishes, care rooms | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
-| garden and play area, fences, stream (measured in docs/log/grounds.md, "For others") | next, after the levels |
 | nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |
+| room sweep: every room photographed from two corners (tools/roomsweep.cjs) and looked at; faults go to the strand that has the room | running |
 | second swarm: independent checks | after the merges |
 
 **Found by the plan overlays:** the second floor sat 0.51 m too far south (wrong sheet offset), the old stair tower was 5.7 m wide
