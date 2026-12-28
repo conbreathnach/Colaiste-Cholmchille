@@ -28,15 +28,15 @@ function buildFittings() {
 }
 
 // ---- student lockers: the seven rows drawn on the approved plans, all on the south side of the two wide corridors (3.9 m, so 2.4 m
-// stay clear in front of the pupils at their lockers, SDG 02-03 9.5): [first edge x, number of 300 mm units]. No other corridor has any ----
-const LOCKER_ROWS = { 'R.034b': [[14.58, 13], [20.8, 30], [32.14, 6]], 'R.131': [[14.59, 26], [24.72, 22], [33.5, 4], [36.9, 4]] };
+// stay clear in front of the pupils at their lockers, SDG 02-03 9.5): [first edge x, number of 300 mm units, depth]: the last four are shallow, the cupboard door beside them opens along their front. No other corridor has any ----
+const LOCKER_ROWS = { 'R.034b': [[14.58, 13], [20.8, 30], [32.14, 6]], 'R.131': [[14.59, 26], [24.72, 22], [33.5, 4], [36.9, 4, 0.6]] };
 function lockersPass() {
   let n = 0;
   for (const [code, rows] of Object.entries(LOCKER_ROWS)) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     CUR_FY = r.y;
-    for (const [a0, k] of rows) {
-      for (let i = 0; i < k; i++) atWall(r, 'z0', a0 + 0.15 + i * 0.3, r.y > 1 ? 'locker2' : 'locker', r.y); // blue on the ground floor, green upstairs
+    for (const [a0, k, deep = 1] of rows) {
+      for (let i = 0; i < k; i++) atWall(r, 'z0', a0 + 0.15 + i * 0.3, r.y > 1 ? 'locker2' : 'locker', r.y, null, [deep, 1, 1]); // blue on the ground floor, green upstairs
       claim(r, 'z0', a0, a0 + k * 0.3); n += k;
     }
     CUR_FY = null;
