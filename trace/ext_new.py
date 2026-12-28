@@ -8,19 +8,19 @@ def _row(lv, d, band, sill, head, kind, stretches, over=False):
 
 def _win(lv, d, band, a0, a1, code, mu=None, sill=0.875, head=3.10):
     """window of the aluminium system, one letter per light from the low coordinate up: c casement under a top-hung vent, v fixed
-    light over a bottom-hung vent, f fixed, o opening light, n narrow light, d terrace door (ribbonWindow in src/52-newbuild.js).
+    light over a bottom-hung vent, f fixed, o opening light, n narrow light with a transom, p grey panel, d terrace door (ribbonWindow in src/52-newbuild.js).
     mu: mullions, otherwise all lights are equally wide; sill and head above the floor"""
     y = {'G': 0.0, 'F': 3.825, 'S': 7.65}[lv]; n = len(code)
     es = [a0, *(mu or [round(a0 + (a1 - a0) * k / n, 3) for k in range(1, n)]), a1]
     return [dict(lv=lv, dir=d, band=band, a0=a0, a1=a1, sill=round(y + sill, 3), head=round(y + head, 3), kind='group', over=False,
-                 x=dict(pat='al:' + code, mu=[[m] for m in es[1:-1]], lights=[list(q) for q in zip(es, es[1:])]))]
+                 x=dict(pat='al:' + code, mu=[[m] for m in es[1:-1]], lights=[list(q) for c, *q in zip(code, es, es[1:]) if c != 'p']))]
 
 BAR = 0.03          # half the width of a mullion
-def _screen(lv, d, band, a0, a1, y0, y1, mu=(), tr=(), holes=(), grey=(), post='', joint='', over=False):
+def _screen(lv, d, band, a0, a1, y0, y1, mu=(), tr=(), holes=(), grey=(), post='', joint='', over=False, vents=()):
     """glazed screen of the aluminium system. mu: mullions, tr: transoms, each a position (over the whole screen) or
     (position, from, to); holes: doors standing in it (from, to, head); grey: opaque panels (from, to, foot, top[, material]);
     post: glazed corner at the low end ('0') or the high end ('1'); joint: carries on below ('b') or above ('t') without a rail;
-    over: it stands above a door opening of the same wall"""
+    over: it stands above a door opening of the same wall; vents: opening lights and folding leaves (from, to, foot, top[, width of the frame])"""
     M = [list(q) if isinstance(q, tuple) else [q, y0, y1] for q in mu]
     for h in holes:         # a mullion stands on each side of a door, outside its opening
         for e, s in ((h[0], -1), (h[1], 1)):
@@ -30,9 +30,10 @@ def _screen(lv, d, band, a0, a1, y0, y1, mu=(), tr=(), holes=(), grey=(), post='
             else: M.append([round(e + s * BAR, 3), y0, h[2] + 0.03])
     T = [list(q) if isinstance(q, tuple) else [q, a0, a1] for q in tr]
     return [dict(lv=lv, dir=d, band=band, a0=a0, a1=a1, sill=y0, head=y1, kind='curtain', over=over, door=over,
-                 x=dict(pat='al:screen', mu=M, tr=T, holes=[list(h) for h in holes], grey=[list(q) for q in grey], post=post, joint=joint))]
+                 x=dict(pat='al:screen', mu=M, tr=T, holes=[list(h) for h in holes], grey=[list(q) for q in grey], post=post, joint=joint, **({'vents': [list(q) for q in vents]} if vents else {})))]
 
 _S1, _S2, _LG = (-48.3, -47.4), (-49.9, -49.0), -1.125        # planes of the south side, floor of the lower entrances
+_N1, _M5, _M6 = (-29.4, -28.4), [49.30, 50.50, 51.04, 51.39, 51.90, 53.09], [61.05, 62.32, 62.90, 63.14, 63.70, 64.93]       # courtyard face and the mullions of its long windows
 WINDOWS = (
     # clerestory of the hall: four groups on each side, between the brackets of the roof beams
     _row('F', 'N', (-13.6, -12.4), 8.30, 9.60, 'clerestory', [(13.30, 19.57), (19.83, 26.10), (26.37, 32.63), (32.92, 39.25)]) +
@@ -75,7 +76,17 @@ WINDOWS = (
     _screen('G', 'S', (-47.6, -46.9), 8.20, 10.05, 0.0, 3.825, tr=[2.40, 3.08], holes=[(8.20, 10.05, 2.37)], grey=[(8.20, 10.05, 3.08, 3.825, 'x:fibre')], joint='t') +
     _screen('F', 'S', (-47.6, -46.9), 8.20, 10.05, 3.825, 6.97, mu=[9.15], tr=[3.92, 6.25], grey=[(8.20, 10.05, 3.825, 3.92, 'x:fibre')], joint='b') +
     # east wing
-    _win('G', 'S', _S1, 3.81, 7.04, 'fo', [5.83], 1.12, 2.37) + _win('F', 'S', _S1, 3.81, 7.04, 'fo', [5.83], 1.215, 2.425))
+    _win('G', 'S', _S1, 3.81, 7.04, 'fo', [5.83], 1.12, 2.37) + _win('F', 'S', _S1, 3.81, 7.04, 'fo', [5.83], 1.215, 2.425) +
+    # ---- courtyard face of the three-storey wing (B-B): a grey panel in the long windows hides the column behind them
+    _win('F', 'N', _N1, 48.14, 54.32, 'cvnpnvc', _M5) + _win('F', 'N', _N1, 55.91, 58.27, 'cv') + _win('F', 'N', _N1, 59.86, 66.16, 'cvnpnvc', _M6) +
+    _win('G', 'N', _N1, 55.91, 58.27, 'cv') +
+    # music room: folding doors of five leaves, the outer ones to walk through
+    _screen('G', 'N', _N1, 48.14, 54.32, 0.0, 3.10, mu=[49.34, 50.59, 51.84, 53.09], tr=[(0.91, 49.34, 53.09)], holes=[(48.14, 49.31, 3.04), (53.12, 54.32, 3.04)],
+            vents=[(49.37, 50.56, 0.02, 3.04, 0.09), (50.62, 51.81, 0.02, 3.04, 0.09), (51.87, 53.06, 0.02, 3.04, 0.09)]) +
+    # classroom beside it: the window reaches the ground, with grey panels up to the sill height of the others
+    _screen('G', 'N', _N1, 59.86, 66.16, 0.0, 3.10, mu=_M6, tr=[0.91, (2.42, 59.86, 61.05), (1.575, 61.05, 62.90), (1.575, 63.14, 64.93), (2.42, 64.93, 66.16)],
+            grey=[(59.86, 66.16, 0.0, 0.91), (62.90, 63.14, 0.91, 3.10)],
+            vents=[(59.92, 61.02, 0.94, 2.39), (59.92, 61.02, 2.45, 3.04), (61.08, 62.29, 0.94, 1.545), (63.73, 64.90, 0.94, 1.545), (64.96, 66.10, 0.94, 2.39), (64.96, 66.10, 2.45, 3.04)]))
 
 # outside doors: (level, x, z, width, axis, kind, floor, extras); top: the glass over them carries on, set: leaf behind the wall face
 def _door(lv, x, z, w, ax, head, top=None, base=None, kind='ext2', **kw):
@@ -92,6 +103,7 @@ DOORS = [
     _door('G', 46.25, -47.75, 1.10, 'x', 1.20, None, _LG, 'ext', hi=1),                                 # lift lobby
     _door('G', 42.275, -48.75, 2.30, 'x', 1.20, None, _LG, set=0.07, thick=0.4), ('G', (42.275, -47.78, 2.35, 'x', 'open', _LG, dict(head=1.30, thick=0.5))),       # porch of the atrium stairs
     _door('G', 9.125, -47.18, 1.85, 'x', 2.37, 3.825),                                                  # corridor to the pitch
+    _door('G', 48.74, -28.97, 1.16, 'x', 3.04, kind='ext', rail=0.28), _door('G', 53.70, -28.97, 1.18, 'x', 3.04, kind='ext', hi=1, rail=0.28),       # music room, folding doors
 ]
 
 # what is fixed on the walls: brown cladding sheets of the hall front (note 2 on the elevation), granite and grey panels beside
@@ -111,9 +123,13 @@ PANELS = [
     *[dict(lv='F', dir='S', plane=-48.0, a0=x - 0.055, a1=x + 0.055, y0=-1.4, y1=8.40, mat='pipe') for x in (66.95, 59.07, 51.25)],
     *[dict(lv='F', dir='S', plane=z, a0=a, a1=b, y0=3.82, y1=3.84, mat='joint') for z, a, b in
       ((-48.0, 70.05, 71.35), (-48.0, 43.95, 67.80), (-48.0, 39.80, 40.65), (-49.6, 14.05, 39.80), (-48.0, 10.05, 14.05), (-48.0, -0.45, 8.20))],
+    # courtyard face: grey sheets between the windows of the two storeys, downpipes, joint
+    *[dict(lv='G', dir='N', plane=-28.8, a0=a, a1=b, y0=3.10, y1=4.62, mat='clad', col='x:sheet', mu=[round(a + (b - a) * k / 5, 3) for k in (1, 2, 3, 4)]) for a, b in ((48.14, 54.32), (59.86, 66.16))],
+    *[dict(lv='F', dir='N', plane=-28.8, a0=x - 0.055, a1=x + 0.055, y0=-0.2, y1=8.40, mat='pipe') for x in (55.10, 59.05)],
+    *[dict(lv='F', dir='N', plane=-28.8, a0=a, a1=b, y0=3.82, y1=3.84, mat='joint') for a, b in ((47.60, 48.14), (54.32, 59.86), (66.16, 67.25))],
 ]
 # no window rule here any more: (x0, x1, z0, z1) of the finished facades
-_DONE = [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0), (-0.3, 72.0, -50.0, -46.8)]
+_DONE = [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0), (-0.3, 72.0, -50.0, -46.8), (47.5, 67.3, -29.4, -28.4)]
 BLANK = {'G': _DONE, 'F': _DONE}
 
 # ceilings with a printed clear height, and the entrance hall under its pitched roof

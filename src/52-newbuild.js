@@ -8,6 +8,12 @@ function newWindow(L, W) {
   const F = wallAxes(W.dir, W.plane), mid = (W.a0 + W.a1) / 2, P = spart(L.id, F.ns ? mid : W.plane, F.ns ? W.plane : mid);
   if (W.pat === 'al:screen') { glazedScreen(P, F, W); screenEdges(L, P, F, W); } else ribbonWindow(L, P, F, W);
 }
+// frame of an opening light, a little proud of the bars of a window and just behind those of a screen
+function sashFrame(F, g, b0, b1, ya, yb, w = 0.045) {
+  const p0 = -AL.set - 0.03, p1 = -AL.set + 0.054, V = { top: false }, H = { bottom: true, px: false, nx: false };
+  F.box(g, b0, b0 + w, ya, yb, p0, p1, V); F.box(g, b1 - w, b1, ya, yb, p0, p1, V);
+  F.box(g, b0 + w, b1 - w, yb - w, yb, p0, p1, H); F.box(g, b0 + w, b1 - w, ya, ya + w, p0, p1, H);
+}
 // Curtain wall: mullions and transoms where they are drawn. Doors stand in holes of it, opaque panels hide the floor edges
 function glazedScreen(P, F, W) {
   const g = P.g('frame'), gl = P.g('winGlass'), h = AL.bar / 2, o0 = -AL.set - AL.hd, o1 = -AL.set + AL.hd, V = { top: false }, H = { bottom: true, px: false, nx: false };
@@ -19,6 +25,7 @@ function glazedScreen(P, F, W) {
   for (const [y, b0, b1] of W.tr) F.box(g, Math.max(a0, b0), Math.min(a1, b1), y - h, y + h, o0, o1, H);
   if (!W.joint.includes('t')) F.box(g, a0, a1, y1 - AL.bar, y1, o0, o1, H);
   if (!W.joint.includes('b')) { const e = [a0, ...holes.flatMap((q) => [q[0], q[1]]), a1]; for (let i = 0; i < e.length; i += 2) if (e[i + 1] > e[i] + 0.02) F.box(g, e[i], e[i + 1], y0, y0 + AL.bar, o0, o1, H); }
+  for (const [b0, b1, ya, yb, w] of W.vents || []) sashFrame(F, g, b0, b1, ya, yb, w);
   if (W.post && F.ns) for (const [c, a] of [['0', a0], ['1', a1]]) if (W.post.includes(c)) F.box(g, a - 0.075, a + 0.075, y0, y1, -AL.set - 0.075, -AL.set + 0.085, V);   // the corner post, drawn once
   const as = cutsOf([a0, a1, ...holes.flatMap((q) => [q[0], q[1]]), ...grey.flatMap((q) => [q[0], q[1]])], a0, a1), ys = cutsOf([y0, y1, ...holes.map((q) => q[2]), ...grey.flatMap((q) => [q[2], q[3]])], y0, y1);
   for (let i = 0; i + 1 < as.length; i++) {
@@ -59,21 +66,18 @@ function landings(P, W, spans, o0, o1) {
   }
 }
 // Classroom window: one letter per light from the low coordinate up. c: casement with a top-hung vent over it, v: fixed light over
-// a bottom-hung vent, f: fixed, o: opening light of the full height, n: narrow light with a high transom, d: door of the terrace with a fanlight (its leaf is drawn here)
+// a bottom-hung vent, f: fixed, o: opening light of the full height, n: narrow light with a transom, p: grey panel, d: door of the terrace with a fanlight (its leaf is drawn here)
 function ribbonWindow(L, P, F, W) {
   const code = W.pat.slice(3), g = P.g('frame'), fw = 0.055, s0 = W.sill, s1 = W.head, o0 = -AL.set - 0.04, o1 = -AL.set + 0.04, V = { top: false }, H = { bottom: true, px: false, nx: false };
   const es = [W.a0, ...W.mu.map((q) => q[0]), W.a1], mid = (W.a0 + W.a1) / 2, h = 0.032;
   F.box(g, W.a0, W.a0 + fw, s0, s1, o0, o1, V); F.box(g, W.a1 - fw, W.a1, s0, s1, o0, o1, V);
   F.box(g, W.a0 + fw, W.a1 - fw, s1 - fw, s1, o0, o1, H); F.box(g, W.a0 + fw, W.a1 - fw, s0, s0 + fw, o0, o1, H);
   for (const a of es.slice(1, -1)) F.box(g, a - h, a + h, s0 + fw, s1 - fw, o0, o1, V);
-  const sash = (b0, b1, ya, yb, w = 0.045) => { // opening light: its own frame, a little proud
-    const p0 = -AL.set - 0.03, p1 = o1 + 0.014;
-    F.box(g, b0, b0 + w, ya, yb, p0, p1, V); F.box(g, b1 - w, b1, ya, yb, p0, p1, V);
-    F.box(g, b0 + w, b1 - w, yb - w, yb, p0, p1, H); F.box(g, b0 + w, b1 - w, ya, ya + w, p0, p1, H);
-  };
+  const sash = (...q) => sashFrame(F, g, ...q);
   [...code].forEach((c, i) => {
-    const b0 = es[i] + (i ? h : fw), b1 = es[i + 1] - (i + 2 < es.length ? h : fw), yt = c === 'c' ? L.y + 2.42 : c === 'v' ? L.y + 1.575 : c === 'n' ? L.y + 1.75 : c === 'd' ? L.y + 2.41 : 0;
+    const b0 = es[i] + (i ? h : fw), b1 = es[i + 1] - (i + 2 < es.length ? h : fw), yt = c === 'c' ? L.y + 2.42 : c === 'v' ? L.y + 1.575 : c === 'n' ? L.y + (L.id === 'S' ? 1.75 : 1.575) : c === 'd' ? L.y + 2.41 : 0;
     if (yt) F.box(g, b0, b1, yt - h, yt + h, o0, o1, H);
+    if (c === 'p') F.box(P.g('x:spandrel'), b0, b1, s0 + fw, s1 - fw, -AL.set - 0.03, -AL.set + 0.03, V);
     if (c === 'o') sash(b0, b1, s0 + fw, s1 - fw);
     if (c === 'c') { sash(b0, b1, s0 + fw, yt - h); sash(b0, b1, yt + h, s1 - fw); }
     if (c === 'v') sash(b0, b1, s0 + fw, yt - h);
@@ -105,9 +109,10 @@ function besideHoles(a0, a1, y0, y1, holes) {
 const WALL_PANEL = {
   // storey-high cladding sheets with open joints before a dark ground; dark metal lining round the doors
   clad(P, F, p) {
-    const sheet = P.g('x:fibre'), back = P.g('fascia'), holes = p.holes || [], e = 0.006, g = P.g('frame'), as = [p.a0, ...cutsOf(p.mu, p.a0 + 0.1, p.a1 - 0.1), p.a1];
+    const sheet = P.g(p.col || 'x:fibre'), back = P.g('fascia'), holes = p.holes || [], e = 0.006, g = P.g('frame'), as = [p.a0, ...cutsOf(p.mu, p.a0 + 0.1, p.a1 - 0.1), p.a1];
     for (const q of besideHoles(p.a0, p.a1, p.y0, p.y1, holes)) F.box(back, q[0], q[1], q[2], q[3], 0, 0.016, { bottom: true });
     for (let i = 0; i + 1 < as.length; i++) for (const q of besideHoles(as[i], as[i + 1], p.y0, p.y1, holes)) F.box(sheet, q[0] + e * q[4], q[1] - e * q[5], q[2] + (q[2] === p.y0 ? e : 0), q[3] - e, 0.016, 0.036, { bottom: true });
+    if (p.col) F.box(g, p.a0, p.a1, p.y0 - 0.02, p.y0 + 0.012, -0.02, 0.055, { bottom: true });      // drip over the screen below
     for (const [h0, h1, hy] of holes) {
       for (const [b0, b1] of [[h0 - 0.06, h0 + 0.02], [h1 - 0.02, h1 + 0.06]]) F.box(g, b0, b1, 0, hy + 0.06, -0.1, 0.05, { top: false });
       F.box(g, h0 + 0.02, h1 - 0.02, hy - 0.02, hy + 0.06, -0.1, 0.05, { bottom: true });
@@ -158,3 +163,5 @@ function porchRoof() {
   for (const [a, b, h] of [[x0 - 0.03, x0 + 0.1, z1], [x1 - 0.1, x1 + 0.03, z1]]) g.box(a, b, y - 0.03, y + 0.05, z0 + 0.1, h, undefined, { bottom: true });
   for (const a of [x0, x1 - 0.5]) g.box(a - 0.03, a + 0.53, y - 0.03, y + 0.05, -49.58, z0 - 0.03, undefined, { bottom: true });
 }
+// middle rail of a glazed leaf; v: where it lies, as a part of the height (1: as in the kept buildings)
+const leafRail = (v) => (v === 1 ? LEAF_RAIL : new THREE.Matrix4().makeScale(0.79, 0.04, 1).setPosition(0.105, v, 0));

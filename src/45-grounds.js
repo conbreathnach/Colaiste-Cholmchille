@@ -140,7 +140,7 @@ function buildSiteDetail() {
     });
   }
   for (const [x, z, rot] of [[-4.2, -26, 0], [-4.2, -37, 0], [26, terraceZ(26) - 1.0, Math.PI / 2], [57, terraceZ(57) - 1.0, Math.PI / 2], [96.4, -54.3, Math.PI / 2]]) { const y0 = siteY(x, z); putX('unitBox', x, y0 + 0.6, z, rot, '#3a4046', [0.08, 1.2, 0.08]); signQuad(sliCell(), x + Math.cos(rot) * 0.045, y0 + 1.0, z - Math.sin(rot) * 0.045, rot, 0.26, 0.36, 'sign', 0, true); }
-  [[16.0, 1.0], [49.6, -27.6], [96.2, -13.0], [45.0, -54.6], [76.6, -66.5], [93.2, -5.6]].forEach(([x, z], i) => { // the orienteering course: six numbered posts
+  [[16.0, 1.0], [54.72, -28.3], [96.2, -13.0], [45.0, -54.6], [76.6, -66.5], [93.2, -5.6]].forEach(([x, z], i) => { // the orienteering course: six numbered posts
     const y = Math.abs(z + 66.5) < 1 ? Y_PITCH + 0.03 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z), rot = R() * 3;
     putX('orienteer', x, y, z, rot); signQuad(controlCell(i + 1), x + Math.cos(rot) * 0.048, y + 0.86, z - Math.sin(rot) * 0.048, rot, 0.085, 0.12, 'sign', 0, true);
   });

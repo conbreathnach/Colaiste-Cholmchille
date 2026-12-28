@@ -325,7 +325,7 @@ function writeDoor(door) {
     } else ang = door.angle * (door.swing || 1) * (lf.k || 1);
     _dq.setFromAxisAngle(Y, base + ang);
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
-    DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, LEAF_RAIL) : ZERO_M4);
+    DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, leafRail(door.d.rail)) : ZERO_M4);
     if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
     // vision panel / glazing
     const frac = door.glass;

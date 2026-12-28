@@ -49,9 +49,27 @@ draws the aluminium system (mullions, transoms, grey panels, doors that stand in
   east narrow light -12.85 to -12.25, door to -10.04, narrow light to -9.5, then solid. Heights from the elevations: door 2.33, glass up to 4.20.
   Both elevations draw frame lines (mullion -8.15, transom 2.36) where the plan has a solid wall: built as a wall with grey panels in that framing.
 
-## Next: south, courtyard, east, second floor
+## Step 4: south side
+Sheet 2100, elevation D-D, widths from the plans; colours of the panels from the architects' small 3D view of this side.
+- Classroom windows: five or two lights, casements with a top-hung vent at the ends, fixed lights over bottom-hung vents between; sill 0.875,
+  head 3.10. Brown boards between them, three downpipes with hoppers under the terrace, five under the eaves of the south wing.
+- Fire stairs 3: one glazed bay from the door to the first floor ceiling. Atrium stairs: glass over a white rendered porch (plan: door x 41.2 to 43.3 at z -48.8).
+- Bands at the edges of the half landings: white on the elevation, brown in the 3D view; built brown.
+- R.014 boiler room: entered from the lower yard only, louvred double door x 35.6 to 37.9, floor -1.125, no steps (ground floor plan). The boilers
+  stand along the east wall now, flues to the shaft in the corner of R.107 (first floor plan).
+- R.017 engineering: no outside door in the south wall (plan and elevation agree), a window x 3.8 to 7.0 there.
+- Fire stairs 2: only the double door at the foot. The first floor plan draws an opening x 11.4 to 13.45 over it, the elevation and the 3D view show wall: wall.
+- Dark plinth up to the ground floor level, none at the porch; joint in the render at the first floor level.
+
+## Step 5: courtyard face of the three-storey wing
+Elevation B-B, ground floor plan. Music room: five folding leaves x 48.14 to 54.32 (plan: they fold to both sides); the outer two open in the model.
+Classroom R.006: glass to the ground with grey panels up to 0.91. Grey panel in each long window before the column, grey sheets between the storeys.
+Three outside doors that no drawing shows are gone.
+
+## Next: second floor
 All positions, sills, heads and divisions are measured.
 
 ## For others
 - rooms: the plan shows folding partitions between the classrooms R.205, R.206 and R.207, parked at x 50.7 to 51.6 and 58.6 to 59.5, z -31.1 to -30.5.
 - grounds: grass lies in front of the west door of the entrance hall (x 45.3 to 47, z -12 to -10); the plan shows paving there.
+- grounds: the paving behind the building lies at -1.05 to -1.08 (ground -1.125 in `siteHeightF` plus 0.05), 5 to 7 cm above the floors at the lower doors (-1.125).

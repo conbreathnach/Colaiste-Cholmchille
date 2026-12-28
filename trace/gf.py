@@ -205,7 +205,7 @@ DOORS = [
     # three storey wing
     (53.87, -39.62, 1.0, 'x', 'single', None, 'hi'), (57.26, -39.62, 1.0, 'x', 'single'),
     (57.37, -36.95, 1.0, 'x', 'single', None, 'hi'), (60.39, -36.95, 1.0, 'x', 'single'),
-    (49.6, -29.2, 1.8, 'x', 'ext2'), (54.3, -29.2, 1.8, 'x', 'ext2'), (62.0, -29.2, 1.8, 'x', 'ext2'),
+   
     (66.05, -38.30, 2.4, 'z', 'double', None, {'sw': 1}), (68.10, -39.6, 1.55, 'x', 'double', None, {'split': 0.65, 'sw': -1}),
     # lobby: under the edge of the first floor, to the yard, and through the old outside wall
     (69.15, -37.07, 3.7, 'x', 'open', None, {'head': 2.49}), (68.42, -33.88, 2.0, 'x', 'ext2', None, {'head': 2.45, 'split': 0.58, 'sw': -1, 'thick': 0.35}),

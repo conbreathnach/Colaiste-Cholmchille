@@ -60,7 +60,7 @@ function windowsPass(R) {
     const at = (a) => (ns ? [a, W.plane - nz * d] : [W.plane - nx * d, a]);
     const [x, z] = at(mid);
     CUR_FY = r.y;
-    if (!noBlind.has(r.type) && W.kind !== 'clerestory' && W.head - W.sill < 3.2) {
+    if (!noBlind.has(r.type) && W.kind !== 'clerestory' && W.head - W.sill < 3.2 && !(W.holes && W.holes.length)) { // none before a glazed door
       const lab = r.type === 'lab' || r.type === 'sensory', calm = r.type === 'meditation';
       // most blinds are up on a school day, some half down; the fabric is wider than the opening and hangs in front of it, so no light shows beside it
       const h = W.head - W.sill, k = R(), drop = calm ? h * 0.8 : k < 0.72 ? 0.12 + k * 0.14 : h * (0.25 + (k - 0.72) * 1.1);

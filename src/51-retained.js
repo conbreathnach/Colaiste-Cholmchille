@@ -303,7 +303,7 @@ function retainedMaterials() {
   // special needs wing: dark painted base, brown fibre cement boards, grey panel at the floor edge
   MAT['x:plinthDark'] = sectionShade(mkMat({ color: 0x46433f, map: TEX.dress, roughness: 0.95 })); UVS['x:plinthDark'] = 2;
   MAT['x:fibre'] = sectionShade(mkMat({ color: 0x8a6448, map: TEX.dress, roughness: 0.85 })); UVS['x:fibre'] = 1.2;
-  MAT['x:spandrel'] = mkMat({ color: 0x8b9298, roughness: 0.8 });
+  MAT['x:spandrel'] = mkMat({ color: 0x8b9298, roughness: 0.8 }); MAT['x:sheet'] = mkMat({ color: 0xc6c8cc, roughness: 0.8 });       // dark and light grey panels
   MAT['x:nosing'] = mkMat({ color: 0x9a6a48, roughness: 0.9 }); MAT['x:corduroy'] = mkMat({ color: 0xc6af82, roughness: 0.95 });   // step edges and warning ribs of the staff entrance
   MAT.ridgeTile = mkMat({ color: 0x4d4a49, roughness: 0.85 });
 }
