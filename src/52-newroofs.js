@@ -100,5 +100,5 @@ function roofPlant(P) {
   for (const [x0, x1] of [[34.85, 36.07], [37.3, 38.6]]) { const y = top(x0, -36), xm = (x0 + x1) / 2; // extract units of the fume cupboards
     st.box(x0, x1, y + 0.12, y + 1.3, -37.67, -34.93); P.g('fascia').box(x0 + 0.05, x1 - 0.05, y, y + 0.12, -37.6, -35.0); st.cyl(xm, -35.5, 0.2, y + 1.3, y + 2.1, 12); st.cyl(xm, -35.5, 0.26, y + 2.1, y + 2.2, 12); }
   for (const z of [-24.89, -20.78, -16.67]) skylightBox(P, 43.33, z, 1.5, 1.3, top(43.33, z), 0.4);                       // smoke vents over the atrium
-  for (const [x, z] of [[12.37, -45.24], [12.37, -10.76]]) { const y = top(x, z), w = P.g('frameWhite'); w.box(x - 0.55, x + 0.55, y, y + 0.32, z - 0.55, z + 0.55); w.box(x - 0.62, x + 0.62, y + 0.32, y + 0.4, z - 0.62, z + 0.62, undefined, { bottom: true }); } // roof hatches over the fire stairs
+  for (const [x, z] of [[12.39, -45.23], [12.39, -10.76]]) skylightBox(P, x, z, 1.2, 1.2, top(x, z), 0.35);                   // smoke vents over fire stairs 2 and 1: the crossed squares of the roof plan
 }
