@@ -292,52 +292,11 @@ function ductHangers([xa, za], [xb, zb], ceil) {
   const n = Math.max(1, Math.round(Math.hypot(xb - xa, zb - za) / 2));
   for (let k = 0; k <= n; k++) fc(xa + (xb - xa) * k / n, ceil - 0.1, za + (zb - za) * k / n, 0.01, 0.2, '#8d969b');
 }
-function furnishLibrary(r) {
-  const F = roomFrame(r), doors = doorPts(r);
-  if (r.code === 'R.203') { // by the south windows: study tables, soft seats looking at the bay
-    for (let a = -F.L / 2 + 1.6; a < F.L / 2 - 1.0; a += 2.4) {
-      const [x, z] = F.toW(a, -0.1);
-      table(x, F.y, z, 1.4, 0.7, F.rot(0), C.oak);
-      for (const k of [-0.35, 0.35]) { const [cx2, cz2] = F.toW(a + k, 0.55); chair(cx2, F.y, cz2, F.rot(Math.PI / 2), '#3a8f9a', true, r.code); }
-      const [lx, lz] = F.toW(a + 0.3, -0.1); if ((a * 7) % 2 > 1) put('laptop', lx, F.y + 0.73, lz, F.rot(-Math.PI / 2));
-    }
-    for (const a of [-F.L / 2 + 0.7, F.L / 2 - 0.7]) { const [px, pz] = F.toW(a, -F.W / 2 + 0.5); plant(px, F.y, pz, 1.2); }
-    return;
-  }
-  if (r.code === 'R.203b') {
-    for (let a = -F.L / 2 + 0.6; a < F.L / 2 - 0.5; a += 1.0) {
-      const [x, z] = F.toW(a + 0.5, F.W / 2 - 0.2);
-      if (nearDoor(doors, x, z, 1.4)) continue;
-      shelf(x, F.y, z, 0.95, 0.32, 2.0, backTo(F, 1));
-    }
-    for (let a = -F.L / 2 + 1.5; a < F.L / 2 - 1.5; a += 2.8) { const [x, z] = F.toW(a, -0.1); shelf(x, F.y, z, 1.8, 0.45, 1.3, F.rot(0)); }
-    { // issue desk across the end of the room, the librarian between it and the end wall
-      const [x, z] = F.toW(-F.L / 2 + 1.3, 0); put('receptionDesk', x, F.y, z, F.rot(Math.PI), null, [0.9, 1, 0.6]);
-      const [px, pz] = F.toW(-F.L / 2 + 1.12, -0.3); pcAt(px, F.y + 0.75, pz, F.rot(0));
-      const [cx2, cz2] = F.toW(-F.L / 2 + 0.55, -0.3); put('swivel', cx2, F.y, cz2, F.rot(0), '#2b3a4a');
-    }
-    { const [x, z] = F.toW(F.L / 2 - 1.0, -0.8); put('displayStand', x, F.y, z, F.rot(0)); }
-    { const [x, z] = F.toW(F.L / 2 - 2.2, -0.9); put('globe', x, F.y + 0.6, z, 0); fb(x, F.y + 0.3, z, 0.4, 0.6, 0.4, 0, C.oak); }
-    return;
-  }
-  for (let a = -F.L / 2 + 0.8; a < F.L / 2 - 0.8; a += 1.0) { const [x, z] = F.toW(a + 0.5, -(F.W / 2 - 0.2)); if (!nearDoor(doors, x, z, 1.3)) shelf(x, F.y, z, 0.95, 0.32, 2.0, backTo(F, -1)); }
-  for (let a = -F.L / 2 + 2.2; a < F.L / 2 - 2; a += 3.4) {
-    const [x, z] = F.toW(a, 0.6);
-    table(x, F.y, z, 1.8, 0.9, F.rot(0), C.oak);
-    for (const k of [-0.45, 0.45]) for (const s of [-1, 1]) { const [cx2, cz2] = F.toW(a + k, 0.6 + s * 0.75); chair(cx2, F.y, cz2, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), '#3a8f9a', true, r.code); }
-  }
-  const [ax, az] = F.toW(F.L / 2 - 1.2, F.W / 2 - 1.0); put('sofa', ax, F.y, az, F.rot(Math.PI), '#566b7c');
-  { const [qx, qz] = F.toW(-F.L / 2 + 0.5, F.W / 2 - 0.5); plant(qx, F.y, qz, 1.2); }
-}
 function furnishOffice(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 23 + F.cz * 29));
   const principal = /Principal/i.test(r.name) && !/Vice/i.test(r.name);
   if (/DCC/.test(r.name)) { for (const k of [-0.5, 0.5]) { const [x, z] = F.toW(k * 0.9, 0); put('serverRack', x, F.y, z, F.rot(0)); put('serverLeds', x, F.y, z, F.rot(0)); } return; }
   if (/First aid/i.test(r.name)) return furnishFirstAid(r);
-  if (/control/i.test(r.name)) { // PE teacher's control room overlooking the hall
-    const [x, z] = F.toW(0, 0); put('tdesk', x, F.y, z, F.rot(0)); pcAt(...P2(lp(x, z, F.rot(0), 0.12, 0), F.y + 0.75), F.rot(0)); put('swivel', ...P2(lp(x, z, F.rot(0), -0.6, 0), F.y), F.rot(0), '#2b3a4a');
-    return;
-  }
   if (/Parents/i.test(r.name)) { // parents' room: a sitting room, not an office (sofa, armchair, coffee table, leaflets)
     const occ = [frameBox(F, 0, 0, F.L, 1.9)];
     put('sofa', ...P2(F.toW(-F.L / 2 + 0.6, 0), F.y), F.rot(0), '#7c8a6a'); put('coffeeTable', ...P2(F.toW(0.0, 0), F.y), F.rot(0)); put('armchair', ...P2(F.toW(F.L / 2 - 0.7, 0), F.y), F.rot(Math.PI), '#9a7b5c');
@@ -668,94 +627,38 @@ function furnishHall(r) {
   const bracket = (x, z, ns, s) => { for (const [ya, yb, d] of [[7.75, 8.35, 0.12], [8.35, 8.95, 0.2], [8.95, ceil, 0.3]]) fb(ns ? x : x + s * d / 2, (ya + yb) / 2, ns ? z + s * d / 2 : z, ns ? 0.12 : d, yb - ya, ns ? d : 0.12, 0, '#e4e6e6'); };
   for (const x of [18.35, 26.2, 34.1]) { bracket(x, z0, true, 1); bracket(x, z1, true, -1); }
   for (const z of [-25.1, -21.1, -17.1]) { bracket(x0, z, false, 1); bracket(x1, z, false, -1); }
-  // ceiling-mounted, electrically operated basketball goals with transparent backboards, scoreboard, two shot clocks:
-  // the goal stands on the floor datum (rim 3.05 m; it was lifted 0.7 m to reach a 7.6 m ceiling) and its mast carries on
-  // up to the ceiling
+  // electrically operated basketball goals hung from the roof (rim 3.05 m), transparent backboards, scoreboard, two shot clocks above the ring beam
   for (const [x, dir] of [[x0 + 0.05, 1], [x1 - 0.05, -1]]) {
     put('hoop', cx - dir * 10.8, y, cz, dir > 0 ? 0 : Math.PI);
-    put('shotClock', x - dir * 0.05, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
-    signQuad(scoreCell('24'), x + dir * 0.105, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
+    put('shotClock', x - dir * 0.05, y + 5.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
+    signQuad(scoreCell('24'), x + dir * 0.105, y + 5.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
   }
   fg(cx, y + 6.0, z1 - 0.03, 2.4, 1.0, 0.06, 0, '#1b2330');
   signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.066, Math.PI / 2, 2.3, 0.92, 'lit');
-  // divisional net, raised, across the centre; short-throw projectors either side
+  // divisional net, raised, across the centre
   put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.8]);
   for (let zz = z0 + 0.6; zz <= z1 - 0.5; zz += (z1 - z0 - 1.2) / 4) fc(cx, ceil - 0.165, zz, 0.012, 0.33, '#6b7479'); // drop rods to the ceiling
-  for (const [px, s] of [[cx - 5.5, 1], [cx + 5.5, 1]]) { put('stProjector', px, y + 4.0, z0 + 0.02, -Math.PI / 2); void s; }
   // the same on both long walls: nothing stands before a door or the tutor's window; what would is left out or goes to the nearest clear stretch
   const near = (runs, x, w) => runs.filter(([a, b]) => b - a >= w).map(([a, b]) => clamp(x, a + w / 2, b - w / 2)).sort((p, q) => Math.abs(p - x) - Math.abs(q - x))[0];
   const cut = (runs, a0, a1) => runs.flatMap(([a, b]) => (a1 <= a || a0 >= b ? [[a, b]] : [[a, a0], [a1, b]].filter(([p, q]) => q > p)));
   let wallN = freeRuns(r, 'z1', { top: 2.5 }), wallS = freeRuns(r, 'z0', { top: 2.5 }), foot = freeRuns(r, 'z0', { top: 0.5 });
-  for (let x = x0 + 6; x < x0 + 14; x += 1.0) if (wallN.some(([a, b]) => x - 0.45 > a && x + 0.45 < b)) { fb(x, y + 1.25, z1 - 0.1, 0.9, 2.5, 0.08, 0, C.oak); wallN = cut(wallN, x - 0.5, x + 0.5); } // wall bars
+  for (let x = x0 + 6; x < x0 + 14; x += 1.0) if (wallN.some(([a, b]) => x - 0.45 > a && x + 0.45 < b)) { atWall(r, 'z1', x, 'wallBars', y); wallN = cut(wallN, x - 0.5, x + 0.5); }
   for (let k = 0; k < 6; k++) { // six magnetic whiteboards
     const onN = k < 3, x = near(onN ? wallN : wallS, x0 + 4 + (k % 3) * 8.6, 1.9); if (x === undefined) continue;
     put('wboard', x, y + 1.2, onN ? z1 : z0, onN ? Math.PI / 2 : -Math.PI / 2, null, [1, 1, 1.5]);
+    if (k > 3) atWall(r, 'z0', x, 'stProjector', y + 3.2);  // short-throw projectors on the ring beam, over two of the boards
     if (onN) wallN = cut(wallN, x - 1, x + 1); else wallS = cut(wallS, x - 1, x + 1);
   }
   for (let x = x0 + 4; x < x1 - 4; x += 4.2) { const a = near(foot, x, 3.6); if (a === undefined || Math.abs(a - x) > 1.5) continue; put('benchPE', a, y, z0 + 0.35, Math.PI / 2); foot = cut(foot, a - 1.9, a + 1.9); } // PE benches
   // wire-guarded clock, speakers
-  put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.5);
-}
-function furnishPEStore(r) { // PE equipment store: shelving, mat trolley, ball cages, hurley rack (SDG 02-03 10.2)
-  const F = roomFrame(r), occ = [], sides = ['x0', 'x1', 'z0', 'z1'];
-  // the big pieces first, each at the start of the first stretch of wall it fits: [name, width along the wall, origin off the wall, depth, extra turn]
-  for (const [n, w, off, d, turn] of [['matTrolley', 1.8, 0.64, 1.25, 0], ['tableTennis', 1.5, 0.33, 0.65, Math.PI / 2], ['hurleyRack', 1.8, 0.02, 0.4, 0]]) {
-    const spot = sides.flatMap((s) => runsClear(r, s, { top: 2.4, min: w + 0.1 }, occ, d).map((run) => [s, run]))[0];
-    if (!spot) continue;
-    const [s, [a0]] = spot, a = a0 + 0.05 + w / 2, S = side(r, s), [x, z] = S.at(a, off);
-    put(n, x, F.y, z, S.rot + turn); occ.push(wallBox(r, s, a, w, d));
-  }
-  // then ball cages and shelving along what is left
-  const fill = [['ballCage', 0.8, 0.43, 0.85], ['shelving', 1.02, 0.02, 0.47]];
-  let k = 0;
-  for (const s of sides) {
-    const S = side(r, s);
-    for (const [a0, a1] of runsClear(r, s, { top: 2.4, min: 0.85 }, occ, 0.47)) {
-      let a = a0 + 0.05;
-      while (a < a1) {
-        let pick = -1;
-        for (let t = 0; t < fill.length; t++) { const q = (k + t) % fill.length, [, w, , d] = fill[q]; if (a + w <= a1 + 1e-6 && !occ.some((o) => boxHit(o, wallBox(r, s, a + w / 2, w, d)))) { pick = q; break; } }
-        if (pick < 0) { a += 0.1; continue; }
-        const [n, w, off, d] = fill[pick], [x, z] = S.at(a + w / 2, off);
-        put(n, x, F.y, z, S.rot); occ.push(wallBox(r, s, a + w / 2, w, d)); k = pick + 1; a += w + 0.12;
-      }
-    }
-  }
-}
-function furnishFitness(r) { // PE lab / fitness suite: machines with safe operation zones, mirror wall (SDG 02-03 10.4)
-  const F = roomFrame(r);
-  const doors = doorPts(r);
-  // cardio machines in rows along the +b side, long axis along the room: [name, half length]; 0.9 m clear between machines, 1 m between rows
-  const kinds = [['treadmill', 0.9], ['exBike', 0.55], ['rower', 1.28], ['crossTrainer', 0.88]];
-  let k = 0;
-  for (const b of [F.W / 2 - 1.0, F.W / 2 - 2.9]) {
-    if (b - 0.45 < -F.W / 2 + 2.7) break; // keep the mirror side free for mats and weights
-    for (let a = -F.L / 2 + 1.0; ; k++) {
-      const [n, h] = kinds[k % kinds.length];
-      if (a + 2 * h > F.L / 2 - 1.0) break;
-      const [x, z] = F.toW(a + h, b);
-      if (!nearDoor(doors, x, z, 1.6)) put(n, x, F.y, z, F.rot(-Math.PI / 2));
-      a += 2 * h + 0.9;
-    }
-  }
-  // mirror wall with dumbbell and kettlebell racks; a stretching mat, Swiss balls and weight benches in front of it
-  const s = F.alongX ? 'z0' : 'x0';
-  const run = freeRuns(r, s, { top: 2.0, min: 2.0 })[0];
-  if (run) {
-    atWall(r, s, (run[0] + run[1]) / 2, 'unitMirror', F.y + 1.2, null, [1, 2.0, Math.min(6, run[1] - run[0] - 0.4)]);
-    atWall(r, s, run[0] + 0.6, 'dumbbells', F.y, null, 1, 0.3);
-    if (run[1] - run[0] > 3.2) atWall(r, s, run[0] + 1.9, 'kettlebells', F.y);
-  }
-  const [mx, mz] = F.toW(-0.4, -F.W / 2 + 1.6); put('softMat', mx, F.y, mz, F.rot(0), '#3f5566', [3.6, 0.2, 1.8]);
-  for (const a of [F.L / 2 - 1.5, F.L / 2 - 2.7]) { const [x, z] = F.toW(a, -F.W / 2 + 1.5); if (!nearDoor(doors, x, z, 1.4)) put('weightBench', x, F.y, z, F.rot(0)); }
-  for (let j = 0; j < 3; j++) { const [x, z] = F.toW(-2.75, -F.W / 2 + 0.95 + j * 0.72); if (!nearDoor(doors, x, z, 1.2)) put('swissBall', x, F.y, z, j, ['#3f7fbf', '#5fa36a', '#c9573c'][j]); }
+  put('clock', cx + 4, y + 5.2, z1, Math.PI / 2, null, 1.5);
 }
 function furnishSEN(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 3 + F.cz * 5));
   if (r.type === 'sensory') { // multi-sensory room: bubble tube, fibre optics, soft floor and walls, mirror, sensory panel (SDG 02-04 6.5)
     const [x, z] = F.toW(F.L / 2 - 0.7, F.W / 2 - 0.6);
     put('bubbleBase', x, F.y, z, 0); put('bubbleTube', x, F.y, z, 0);
-    const [fx, fz] = F.toW(-F.L / 2 + 0.8, F.W / 2 - 0.8); put('fibreOptic', fx, F.y + Math.min(ceilOf(r) - F.y - 2.65, 0.1), fz, 0);
+    const [fx, fz] = F.toW(-F.L / 2 + 0.8, F.W / 2 - 0.8); put('fibreOptic', fx, F.y, fz, 0, null, [1, (ceilOf(r) - F.y) / 2.6, 1]); // hangs from the ceiling
     const [mx, mz] = F.toW(0, 0); put('softMat', mx, F.y, mz, F.rot(0), '#7e9fd6', [F.L - 1.2, 1, F.W - 0.8]);
     for (const s of ['x0', 'x1', 'z0', 'z1']) for (const a of slots(freeRuns(r, s, { top: 1.0, min: 1.0 }), 1.0, 0.02)) atWall(r, s, a, 'wallPad', F.y + 0.1, ['#f2a65a', '#7ec4a1', '#9fb5e8'][Math.floor(R() * 3)]);
     const ms = F.alongX ? 'z0' : 'x0', run = freeRuns(r, ms, { top: 2.0, min: 1.2 })[0];
@@ -813,7 +716,6 @@ function furnishSEN(r) {
 }
 function furnishStore(r) {
   const F = roomFrame(r);
-  if (/PE equipment/i.test(r.name)) return furnishPEStore(r);
   if (/Chemical/i.test(r.name)) return furnishChemStore(r);
   if (/Cloak/i.test(r.name)) return furnishCloak(r);
   if (/Photocopy/i.test(r.name)) return furnishCopy(r);
@@ -840,19 +742,27 @@ function furnishPlant(r) {
   // cable tray at high level along one long wall, with a drop to the controls
   box(0, B1 - 0.25, top - 0.42, F.L - 0.4, 0.06, 0.3, '#a9b0b4');
   if (/Boiler/i.test(r.name)) {
-    const n = Math.max(1, Math.min(3, Math.floor((F.L - 1.4) / 1.25)));
+    // the boilers stand along the wall of the doors, or round the corner when the doors take that wall up
+    const door = doorPts(r).some(([x, z]) => Math.hypot(...[x, z].map((v, i) => v - F.toW(0, B0)[i])) < 1.2), W = door ? F.W : F.L;
+    const at = (s, t) => (door ? [A0 + t, B0 + s] : [A0 + s, B0 + t]), part = (s, t, h0, l, hh, d, col) => box(...at(s, t), h0, door ? d : l, hh, door ? l : d, col);
+    const pipe = (s0, s1, t, h, d, col) => (door ? across(A0 + t, B0 + s0, B0 + s1, h, d, col) : run(A0 + s0, A0 + s1, B0 + t, h, d, col));
+    const n = Math.max(1, Math.min(3, Math.floor((W - 1.4) / 1.25)));
     for (let k = 0; k < n; k++) {
-      const a = A0 + 1.0 + k * 1.25, b = B0 + 0.7;
-      box(a, b, y, 0.95, 0.1, 0.85, '#8e9498');               // plinth
-      box(a, b, y + 0.1, 0.78, 1.45, 0.66, '#ecebe6');        // condensing boiler casing
-      box(a, b + 0.335, y + 1.2, 0.5, 0.22, 0.012, '#263038'); // controls
-      rise(a, b - 0.08, y + 1.55, top, 0.2, '#c3c8cc');        // flue up through the roof
-      rise(a + 0.24, b - 0.18, y + 1.55, y + 2.5, 0.06, COP);  // flow
-      rise(a - 0.24, b - 0.18, y + 1.55, y + 2.3, 0.06, COP);  // return
-      rise(a, b + 0.36, y + 0.12, y + 0.35, 0.05, '#e8e8e8');  // condensate trap
+      const a = (door ? 1.5 : 1.0) + k * 1.25, b = 0.7, flue = '#c3c8cc';
+      part(a, b, y, 0.95, 0.1, 0.85, '#8e9498');               // plinth
+      part(a, b, y + 0.1, 0.78, 1.45, 0.66, '#ecebe6');        // condensing boiler casing
+      part(a, b + 0.335, y + 1.2, 0.5, 0.22, 0.012, '#263038'); // controls
+      if (door) { // flues along the wall to the shaft in the corner, which carries them up through the room above
+        const h = top - 0.5 - k * 0.28, c = 0.08 + k * 0.3, s0 = 0.37;
+        rise(...at(a, b - 0.08), y + 1.55, h + 0.07, 0.15, flue); part((a + s0) / 2, c, h - 0.075, a - s0 + 0.15, 0.15, 0.15, flue); part(a, (c + b - 0.08) / 2, h - 0.075, 0.15, 0.15, b - 0.08 - c + 0.15, flue);
+        rise(...at(s0, c), h, top, 0.15, flue);
+      } else rise(...at(a, b - 0.08), y + 1.55, top, 0.2, flue);        // flue up through the roof
+      rise(...at(a + 0.24, b - 0.18), y + 1.55, y + 2.5, 0.06, COP);  // flow
+      rise(...at(a - 0.24, b - 0.18), y + 1.55, y + 2.3, 0.06, COP);  // return
+      rise(...at(a, b + 0.36), y + 0.12, y + 0.35, 0.05, '#e8e8e8');  // condensate trap
     }
-    run(A0 + 0.3, A1 - 0.3, B0 + 0.52, y + 2.5, 0.11, LAG);    // insulated flow header
-    run(A0 + 0.3, A1 - 0.3, B0 + 0.52, y + 2.3, 0.11, LAG);    // return header
+    pipe(0.3, W - 0.3, 0.52, y + 2.5, 0.11, LAG);    // insulated flow header
+    pipe(0.3, W - 0.3, 0.52, y + 2.3, 0.11, LAG);    // return header
     // pump set on the end wall: twin circulating pumps between valves, and the pressurisation unit + expansion vessel
     for (const db of [-0.35, 0.35]) { box(A1 - 0.35, db, y + 0.45, 0.25, 0.3, 0.22, '#2f6db0'); rise(A1 - 0.35, db, y + 0.75, y + 2.3, 0.07, COP); }
     rise(A1 - 0.55, B1 - 0.6, y + 0.15, y + 1.0, 0.55, '#c0392b');  // expansion vessel
@@ -916,18 +826,6 @@ function furnishPlant(r) {
     box(0, B1 - 0.06, y + 1.1, 0.6, 0.8, 0.12, PANEL);
   }
 }
-function furnishMeditation(r) { // yoga / dance / meditation: full mirror wall, mats, sound system, dimmable lights (SDG 02-03 7.20)
-  const F = roomFrame(r);
-  for (let a = -F.L / 2 + 1.2; a < F.L / 2 - 1; a += 1.4) for (const b of [-1, 1]) { const [x, z] = F.toW(a, b); fb(x, F.y + 0.015, z, 0.7, 0.03, 1.6, F.rot(0), '#7c9a8c'); fc(x, F.y + 0.08, z, 0.2, 0.12, '#c9b48a'); }
-  const ms = F.alongX ? 'z1' : 'x1';
-  const run = freeRuns(r, ms, { top: 2.8, min: 2.0 })[0];
-  const mh = Math.min(2.4, ceilOf(r) - F.y - 0.2);      // the mirror is placed by its centre
-  if (run) atWall(r, ms, (run[0] + run[1]) / 2, 'unitMirror', F.y + 0.05 + mh / 2, null, [1, mh, run[1] - run[0] - 0.1]);
-  for (const k of [-1, 1]) { const [px, pz] = F.toW(k * (F.L / 2 - 0.5), -F.W / 2 + 0.5); plant(px, F.y, pz, 1.3); }
-  const ss = F.alongX ? 'x0' : 'z0';
-  const sl = slots(freeRuns(r, ss, { top: 2.2, min: 1.2 }), 0.6, 1.4, 2);
-  sl.forEach((a) => atWall(r, ss, a, 'amp', F.y + 1.9, null, 0.6, 0.11)); // the amp body is centred: half its depth off the wall
-}
 function furnishLobby(r) {
   if (r.code === 'ER.013') { // reception / general office: counter with hatches, desk, CCTV and door-entry (SDG 02-03 8.2)
     put('receptionDesk', 41.4, r.y, -1.8, 0, null, [1, 1, 1.4]);       // visitors on the lobby (west) side, staff to the east
@@ -955,18 +853,15 @@ function furnishAll() {
       else if (WING_ROOMS[r.code]) WING_ROOMS[r.code](r);      // 56-wing-rooms.js
       else if (t === 'classroom') furnishClassroom(r);
       else if (t === 'prep') furnishPrep(r);
-      else if (t === 'library') furnishLibrary(r);
       else if (t === 'office') (r.code === 'ER.009' ? furnishMeeting : r.code === 'ER.013' ? furnishLobby : furnishOffice)(r);
       else if (t === 'staff') furnishStaff(r);
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);
       else if (t === 'hall') furnishHall(r);
       else if (t === 'sen' || t === 'sensory') furnishSEN(r);
-      else if (t === 'fitness') furnishFitness(r);
       else if (t === 'store') furnishStore(r);
       else if (t === 'plant') furnishPlant(r);
       else if (t === 'kitchen') furnishKitchenette(r);
-      else if (t === 'meditation') furnishMeditation(r);
       else if (t === 'lobby') furnishLobby(r);
     } catch (e) { console.warn('furnish failed', r.code, e); }
   }
