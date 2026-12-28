@@ -11,6 +11,7 @@ FOOT = [
     (14.05, 39.80, -49.60, -48.00, 3.825, 'none'),   # its returns, south of the walls beside it
     (13.10, 39.60, -29.40, -12.85, 3.825, 'none'),   # GP hall
     (39.20, 47.60, -48.00, -14.00, 3.825, 'none'),   # atrium + stairs
+    (40.60, 43.95, -48.85, -48.00, 1.75, 'none'), (40.60, 41.10, -49.55, -48.85, 1.75, 'none'), (43.45, 43.95, -49.55, -48.85, 1.75, 'none'),     # their porch to the lower yard and its side walls
     (39.20, 45.20, -14.40, -6.80, 4.30, 'none'),     # entrance hall R.037 (pitched roof: 52-newroofs.js)
     (38.95, 39.20, -12.85, -6.80, 4.30, 'none'),     # its road-side wall, clear of the hall
     (47.00, 67.25, -48.00, -28.80, 3.825, 'none'),   # three storey wing
@@ -52,7 +53,7 @@ SPACES = [
     ('R.034b', 'Corridor', 'corridor', 14.55, 33.95, -41.05, -37.15),
     ('R.034c', 'Corridor', 'corridor', 33.95, 39.60, -39.50, -37.15),
     ('R.015', 'Technology room', 'workshop', 14.50, 33.95, -49.20, -41.40),
-    ('R.014', 'Boiler room', 'plant', 34.35, 39.15, -49.20, -44.70),
+    ('R.014', 'Boiler room', 'plant', 34.35, 39.15, -49.20, -44.70, -1.125),   # plan: entered from the lower yard only
     ('R.013', 'GP room store', 'store', 34.25, 39.25, -44.30, -39.80),
     ('R.013h', 'Hoist cupboard', 'store', 38.45, 39.25, -41.10, -39.80),
     ('R.026', 'Changing lobby', 'corridor', 15.85, 18.20, -37.15, -29.20),     # open to the corridor
@@ -75,6 +76,7 @@ SPACES = [
     ('R.037', 'Entrance hall', 'lobby', 39.55, 44.75, -14.00, -6.80),
     # ---------- three storey wing ----------
     ('R.106', 'Atrium stairs', 'stair', 39.60, 45.00, -47.55, -40.00),
+    ('R.106p', 'Porch', 'porch', 41.10, 43.45, -48.65, -48.00, -1.125),   # of the atrium stairs, to the lower yard
     ('LIFT', 'Lift', 'lift', 45.30, 47.05, -44.90, -43.00),
     ('R.106r', 'Lower lift lobby', 'lobby', 45.30, 47.15, -47.55, -45.20, -1.125),   # behind the lift, entered from the yard at the lower level
     ('R.033l', 'Lift lobby', 'corridor', 45.00, 47.15, -42.65, -39.50),
@@ -173,18 +175,18 @@ INNER = [
 ]
 DOORS = [
     # east wing
-    (3.0, -47.95, 1.8, 'x', 'ext2'), (-0.2, -29.0, 1.0, 'z', 'ext'), (-0.2, -13.7, 1.8, 'z', 'ext2'),
+    (-0.2, -29.0, 1.0, 'z', 'ext'), (-0.2, -13.7, 1.8, 'z', 'ext2'),
     (7.80, -43.41, 1.0, 'z', 'single'), (7.87, -32.6, 1.0, 'z', 'single', None, 'hi'), (5.6, -27.8, 1.75, 'x', 'double', None, {'sw': -1}),   # Engineering to its prep room
     (5.6, -19.85, 1.75, 'x', 'double', None, {'sw': 1}), (7.80, -14.97, 1.0, 'z', 'single'),
-    (9.17, -44.10, 1.75, 'x', 'double', None, {'split': 0.58, 'sw': -1}), (9.17, -47.18, 1.65, 'x', 'ext2'), (9.10, -35.95, 2.3, 'x', 'double'), (9.10, -14.10, 2.3, 'x', 'double'),     # held open
+    (9.17, -44.10, 1.75, 'x', 'double', None, {'split': 0.58, 'sw': -1}), (9.10, -35.95, 2.3, 'x', 'double'), (9.10, -14.10, 2.3, 'x', 'double'),     # held open
     # core column
-    (12.4, -48.05, 1.6, 'x', 'ext2', -1.125), (13.22, -39.70, 1.55, 'x', 'double', None, {'split': 0.37}),
+    (13.22, -39.70, 1.55, 'x', 'double', None, {'split': 0.37}),
     (15.74, -34.90, 1.05, 'z', 'open'), (15.74, -31.25, 1.13, 'z', 'open'),     # toilets, off the changing lobby
     (10.4, -26.25, 1.0, 'z', 'single'),
     (13.15, -21.08, 1.77, 'z', 'double', None, {'sw': 1}), (13.15, -15.93, 1.81, 'z', 'double', None, {'sw': 1}),
     # south wing
     (19.28, -41.2, 1.0, 'x', 'single'), (31.43, -41.2, 1.0, 'x', 'single', None, 'hi'),
-    (37.9, -49.4, 1.6, 'x', 'ext2'), (36.0, -39.65, 2.05, 'x', 'double'), (38.35, -40.48, 0.95, 'z', 'single', None, {'hi': 1, 'sw': -1}),     # hall store, hoist cupboard
+    (36.0, -39.65, 2.05, 'x', 'double'), (38.35, -40.48, 0.95, 'z', 'single', None, {'hi': 1, 'sw': -1}),     # hall store, hoist cupboard
     (16.95, -29.05, 1.83, 'x', 'double', None, {'sw': -1}),
     (20.44, -33.3, 1.0, 'x', 'single', None, 'hi'), (22.03, -33.3, 1.05, 'x', 'single'), (21.65, -31.58, 1.0, 'x', 'single', None, 'hi'),     # off the changing lobby
     (24.89, -37.03, 1.0, 'x', 'single'), (25.5, -33.3, 1.0, 'x', 'single', None, 'hi'),     # suite 1: corridor, lobby
@@ -196,15 +198,15 @@ DOORS = [
     (39.42, -21.075, 7.25, 'z', 'open', None, {'head': 3.0}),     # movable wall, drawn parked in its bays on the atrium side
     # atrium / entrance (the outside doors of the finished facades: ext_new.py)
     (42.17, -14.2, 2.25, 'x', 'double', None, {'sw': 1, 'top': 3.1}),
-    (42.35, -40.0, 2.6, 'x', 'open'), (41.0, -47.8, 1.6, 'x', 'ext2', -1.125), (46.15, -42.82, 1.15, 'x', 'lift'),
+    (42.35, -40.0, 2.6, 'x', 'open'), (46.15, -42.82, 1.15, 'x', 'lift'),
     (40.34, -45.95, 1.0, 'x', 'single', -1.125, {'sw': -1}), (44.2, -45.95, 1.0, 'x', 'single', -1.125, {'hi': 1, 'sw': -1}),     # lower level
-    (46.15, -45.05, 1.15, 'x', 'lift', -1.125), (46.25, -47.75, 1.0, 'x', 'ext', -1.125, 'hi'),
+    (46.15, -45.05, 1.15, 'x', 'lift', -1.125),
     (48.30, -38.30, 2.4, 'z', 'double', None, {'sw': 1}),
     # three storey wing
-    (48.53, -47.75, 1.05, 'x', 'ext', -1.125), (53.87, -39.62, 1.0, 'x', 'single', None, 'hi'), (57.26, -39.62, 1.0, 'x', 'single'),
+    (53.87, -39.62, 1.0, 'x', 'single', None, 'hi'), (57.26, -39.62, 1.0, 'x', 'single'),
     (57.37, -36.95, 1.0, 'x', 'single', None, 'hi'), (60.39, -36.95, 1.0, 'x', 'single'),
     (49.6, -29.2, 1.8, 'x', 'ext2'), (54.3, -29.2, 1.8, 'x', 'ext2'), (62.0, -29.2, 1.8, 'x', 'ext2'),
-    (66.05, -38.30, 2.4, 'z', 'double', None, {'sw': 1}), (68.10, -39.6, 1.55, 'x', 'double', None, {'split': 0.65, 'sw': -1}), (69.0, -47.85, 1.6, 'x', 'ext2', -1.125),
+    (66.05, -38.30, 2.4, 'z', 'double', None, {'sw': 1}), (68.10, -39.6, 1.55, 'x', 'double', None, {'split': 0.65, 'sw': -1}),
     # lobby: under the edge of the first floor, to the yard, and through the old outside wall
     (69.15, -37.07, 3.7, 'x', 'open', None, {'head': 2.49}), (68.42, -33.88, 2.0, 'x', 'ext2', None, {'head': 2.45, 'split': 0.58, 'sw': -1, 'thick': 0.35}),
     (74.9, -34.83, 1.5, 'z', 'open', None, {'head': 2.4}),
