@@ -330,6 +330,7 @@ class Part {
   constructor(name, parent) { this.name = name; this.parent = parent; this.gbs = new Map(); }
   g(matKey) { if (!this.gbs.has(matKey)) this.gbs.set(matKey, new GB(UVS[matKey] || 1)); return this.gbs.get(matKey); }
   build(opts = {}) {
+    if (LEVELS.flat) liftPart(this); // from the flat reference to the real levels (39-levels.js)
     const grp = new THREE.Group(); grp.name = this.name;
     const all = new Map(this.gbs);
     for (const [key, gb] of this.gbs) { // the plain ones move into two shared builders: with and without a shadow

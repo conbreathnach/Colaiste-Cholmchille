@@ -4,6 +4,7 @@
 # browsers run at once and the others wait for a free place. The two timing runs come last, alone, so nothing disturbs them.
 # Logs go to the output folder; times.txt lists the seconds and exit code of each; "ALLDONE" in done.txt marks the end.
 cd "$(dirname "$0")/.." || exit 1
+export CC_PRIO=1   # before the other tools in the queue for a browser
 H="${1:-out/test.html}"; O="${2:-out/verify}"
 mkdir -p "$O"; rm -f "$O/done.txt" "$O/times.txt"
 run() { # name, log file, command...

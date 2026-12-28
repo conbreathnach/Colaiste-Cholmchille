@@ -141,6 +141,30 @@ class PGeo {
   }
   // flat disc facing +x (8 to 20 triangles less than a cylinder seen only from the front)
   disc(x, y, z, r, col, seg = 10) { const g = new THREE.CircleGeometry(r, seg); g.rotateY(Math.PI / 2); g.translate(x, y, z); return this._add(g, col); }
+  // one flat face through three or four points; `to` is a direction it must face (else the points run counter-clockwise seen from its front)
+  quad(p, col, to = null) {
+    if (to) { const u = V3(...p[1]).sub(V3(...p[0])), v = V3(...p[2]).sub(V3(...p[0])); if (u.cross(v).dot(V3(...to)) < 0) p = [...p].reverse(); }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3));
+    g.setIndex(p.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]); g.computeVertexNormals();
+    return this._add(g, col);
+  }
+  // lathe about an axis along x through (y, z), for round things on a wall: profile [[r, x]...] from the wall outwards
+  turnX(y, z, prof, col, seg = 14) { this.lathe(0, 0, prof, col, seg); this.geos[this.geos.length - 1].rotateZ(-Math.PI / 2).translate(0, y, z); return this; }
+  // bent sheet: the points [[x, y]...] of its line seen from the side, half its width (one number or one per point), its thickness; 8(n-1)+4 triangles
+  sheet(pts, w, t, col, z = 0) {
+    return this.loft(pts.map(([x, y], k) => {
+      const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], L = Math.hypot(b[0] - a[0], b[1] - a[1]), h = Array.isArray(w) ? w[k] : w;
+      const nx = ((a[1] - b[1]) / L) * t / 2, ny = ((b[0] - a[0]) / L) * t / 2;
+      return [[x - nx, y - ny, z - h], [x + nx, y + ny, z - h], [x + nx, y + ny, z + h], [x - nx, y - ny, z + h]];
+    }), col);
+  }
+  // parts built in a frame of their own, then turned about z, x and y (in this order) and moved into place
+  sub(x, y, z, rz, rx, ry, fn) {
+    const Q = new PGeo(); fn(Q);
+    for (const g of Q.geos) { if (rz) g.rotateZ(rz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); this.geos.push(g.translate(x, y, z)); }
+    return this;
+  }
   build() { const g = mergeGeometries(this.geos); g.computeBoundingSphere(); return g; }
 }
 // kind: 'prop' (lit, casts), 'small' (walk-only detail), 'glow' (self-lit screens and signs), 'mirror'
@@ -149,6 +173,7 @@ const LVL_GROUP = (y) => (y < 1.6 ? 0 : y < 6.2 ? 1 : 2); // ground | first (and
 // place a prefab: rot turns its local +x (its "front") to face (cos rot, -sin rot); s = scale (number or [x,y,z])
 let CUR_FY = null; // floor of the room being furnished (so ceiling fittings stay with their floor)
 function put(name, x, y, z, rot = 0, tint = null, s = 1, floorY = CUR_FY ?? y) { PROP.items.push({ name, x, y, z, rot, tint, s, g: LVL_GROUP(floorY) }); }
+const _tilt = new THREE.Quaternion(), _tiltAxis = new THREE.Vector3(0, 0, 1);
 function putX(name, x, y, z, rot = 0, tint = null, s = 1) { PROP.items.push({ name, x, y, z, rot, tint, s, g: -1 }); }
 
 // ---- signs, posters and screens: one canvas atlas, quads baked like the props --------------------------------
@@ -227,7 +252,7 @@ function buildProps() {
     for (const it of b.list) {
       const g = PROP.defs[it.name].geo, P = g.attributes.position, N = g.attributes.normal, Cc = g.attributes.color, I = g.index;
       const s = it.s;
-      q.setFromAxisAngle(Y, it.rot);
+      q.setFromAxisAngle(Y, it.rot); if (it.tilt) q.multiply(_tilt.setFromAxisAngle(_tiltAxis, it.tilt)); // tilt: its +x end up, on sloping ground
       m.compose(p.set(it.x, it.y, it.z), q, Array.isArray(s) ? sc.set(s[0], s[1], s[2]) : sc.set(s, s, s));
       nm.getNormalMatrix(m);
       tint.set(it.tint === null || it.tint === undefined ? 0xffffff : it.tint);
@@ -287,6 +312,7 @@ function buildSigns(grpI, grpX) {
         const ax = c, az = -s, bx = az, bz = -ax; // b = a turned 90° anticlockwise seen from above
         const hw = qd.w / 2, hh = qd.h / 2;
         corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, bb]) => [qd.x + ax * a + bx * bb, qd.y, qd.z + az * a + bz * bb]);
+        if (qd.laid) for (const p of corners) p[1] += siteLift(p[0], p[2]); // lies on the real ground (39-levels.js)
         N = [0, 1, 0];
       } else { // facing f = (c, 0, -s); the viewer looks along -f, so their right-hand side is u = (fz, 0, -fx)
         const fx = c, fz = -s, ux = fz, uz = -fx;
