@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 5 on `main`. Version 6 is on branch `dev-v6` and goes to `main` only after every check has passed.
+**Live:** Version 6.10 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn; 6.8 real cars, south side and special-needs wing as drawn, outer walls and second floor on their plan lines. each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
@@ -11,17 +11,28 @@
 | Independent checks (second swarm) | after the merge |
 | Verification, export, publish, repository | after the checks |
 
-| Strand | State |
+The owner's newest wish (22 December, evening): focus on the school, compare it with the plans and other reference material, make it feel bigger, publish after every change.
+
+| Strand (worktree in the scratchpad, wt/...) | State |
 |---|---|
-| imagery, dem, vectors, grounds, travel | merged |
-| intspecial (plan corrections) | merged; furniture still to do |
-| nearworld, farworld, ext1955, rooms, parking, props, actors | running (22 December, 06:25) |
-| shell, extnew, intspecial, neighbours | wait for a free place; work so far is on their branches |
-| landmarks (after farworld), finishes, intclass, intpublic, intcare (after rooms and shell) | next wave, as fresh helpers |
+| rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
+| south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
+| facades (wt/extnew): roof and eaves heights merged (6.9), entrance side merged (6.10); south, courtyard, east, second floor | running |
+| levels (wt/levels): real ground levels of the whole site, entrance wall and rail, then the courtyard as drawn | running |
+| senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor and windows | running |
+| sizes (wt/scale): ceiling and door heights | running |
+| intclass (wt/intclass): all general classrooms merged (6.10); corridors and stairs | running |
+| soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
+| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall, library, 1955 rooms | running |
+| finishes, special rooms, care rooms, small objects (props2) | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
+| garden and play area, fences, stream (measured in docs/log/grounds.md, "For others") | next, after the levels |
+| nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |
 | second swarm: independent checks | after the merges |
 
 **Found by the plan overlays:** the second floor sat 0.51 m too far south (wrong sheet offset), the old stair tower was 5.7 m wide
 instead of 3.4 m, the special-needs wing was only roughly traced, and several inner walls and doors of the new building were wrong.
+**Found by the printed levels (24 December):** the site is modelled flat, the plan falls 2 m along the main road and 1 to 2.7 m to the car park and the lane
+behind it; the 1955 floor is 28.96 m, not 28.79 m; the south wing's eaves and the hall roof are 0.7 to 1.1 m too low.
 
 **Usage limit:** one 5-hour window is about 25 M weighted tokens; ten helpers at once spend it in 20 minutes and every interruption costs
 about 0.5 M per helper to resume. So: five to seven at a time, each finishing its job; wake-ups are scheduled just after each reset.

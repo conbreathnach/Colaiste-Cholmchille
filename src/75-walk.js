@@ -2,7 +2,8 @@
 // Walking inside and around the school: floors, stairs, ramps, lifts, doors
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
-const LEVEL_SPAN = { G: [-1.45, 3.9], E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
+const LEVEL_SPAN = { low: [-1.45, 1.5], G: [-1.45, 3.2],   // G: up to the knees of someone on the old building's first floor (2.91): its walls and doors stand elsewhere
+  E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
   const fill = (g, r, v = 1) => {
@@ -15,6 +16,17 @@ function buildWalkData() {
     for (const r of L.coll) fill(g, r);
     WK.grids[L.id] = g;
   }
+  for (const st of BLD.stairs) for (const [ax, az, bx, bz, y] of st.guards || []) { // balustrades round stair wells
+    const L = BLD.levels.find((q) => Math.abs(q.y - y) < 0.02) || [...BLD.levels].filter((q) => q.id !== 'E' && q.y <= y + 0.01).sort((p, q) => q.y - p.y)[0];
+    fill(WK.grids[L.id], [Math.min(ax, bx) - 0.04, Math.max(ax, bx) + 0.04, Math.min(az, bz) - 0.04, Math.max(az, bz) + 0.04]);
+  }
+  for (const L of BLD.levels) for (const [t, , , pts] of L.low || []) for (let k = 0; k < pts.length - 1; k++) { // low walls
+    const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05)), h = Math.max(0.03, t / 2 - 0.05);
+    for (let q = 0; q <= n; q++) { const x = ax + (bx - ax) * q / n, z = az + (bz - az) * q / n; fill(WK.grids[L.id], [x - h, x + h, z - h, z + h]); }
+  }
+  { const g = WK.grids.low = new Uint8Array(nx * nz); for (const r of [...LOW_COLL, ...LVL.G.collLow || []]) fill(g, r); } // under stairs: only in the way of people at the bottom
+  for (const r of LVL.G.inner || []) if (r[5] === 'panels') fill(WK.grids.G, r); // parked panels of the movable wall
+  for (const st of BLD.stairs) for (const w of st.walls || []) if (w[1] - w[0] < 0.2) fill(WK.grids.G, w); // walls beside the flights
   const f = new Uint8Array(nx * nz);
   for (const p of LVL.G.foot) fill(f, p);
   for (const C of LVL.G.curved) {
@@ -54,9 +66,10 @@ function siteBlocked(x, z) {
   if (BEFORE) for (const b of BUILD_COLLIDERS.before) if (x > b[0] - 0.3 && x < b[1] + 0.3 && z > b[2] - 0.3 && z < b[3] + 0.3) return true;
   return false;
 }
-const inSurf = (s, x, z) => (s.circle ? (x - s.circle[0]) ** 2 + (z - s.circle[1]) ** 2 <= s.circle[2] * s.circle[2] && !(s.hole && x > s.hole[0] && x < s.hole[1] && z > s.hole[2] && z < s.hole[3]) : x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1);
+const inSurf = (s, x, z) => (s.poly ? inPoly(x, z, s.poly) : s.circle ? x <= s.circle[0] && (x - s.circle[0]) ** 2 + (z - s.circle[1]) ** 2 <= s.circle[2] * s.circle[2] : x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1);
 function surfH(s, x, z) {
   if (s.liftRef) return s.liftRef.y;
+  if (s.h) return s.h(x, z);
   if (s.ramp) {
     const { ax, dir, y0, y1 } = s.ramp;
     let t = ax === 'z' ? (z - s.z0) / (s.z1 - s.z0) : (x - s.x0) / (s.x1 - s.x0);
@@ -104,7 +117,12 @@ const SITE_BOX = [-40, 140, -130, 60]; // the school grounds: the design surface
 const WALK_EDGE = 25;                   // walking stops this far inside the edge of NEAR
 const WALK_BLOCK = [];                  // more obstacles: functions (x, z) => true where nobody can stand (houses, walls)
 const WALK_WET = -2.5;                  // metres out from the shore: wading depth, no further into sea or lakes
-function walkInBounds(x, z) { return Math.abs(x - NEAR.cx) <= NEAR.h - WALK_EDGE && Math.abs(z - NEAR.cz) <= NEAR.h - WALK_EDGE; }
+// REGION: the real landscape is part of the build. Without it the walk, the drone and the orbit view stay near the school.
+const REGION = typeof worldY === 'function' || typeof farFrame === 'function', SCHOOL_AREA = [-400, 500, -380, 400]; // x0, x1, z0, z1
+function walkInBounds(x, z) {
+  if (!REGION) return x >= SCHOOL_AREA[0] && x <= SCHOOL_AREA[1] && z >= SCHOOL_AREA[2] && z <= SCHOOL_AREA[3];
+  return Math.abs(x - NEAR.cx) <= NEAR.h - WALK_EDGE && Math.abs(z - NEAR.cz) <= NEAR.h - WALK_EDGE;
+}
 const inSiteBox = (x, z) => x > SITE_BOX[0] && x < SITE_BOX[1] && z > SITE_BOX[2] && z < SITE_BOX[3];
 function waterAt(x, z) { // signed distance to the water's edge (negative in water); big on land and where there is no data
   const g = WGRID.near_water;
@@ -150,13 +168,13 @@ function prepDoors() {
 function updateDoors(dt, px, pz, py, active) {
   for (const d of SCHOOL.doors) {
     let want = d.d.screen ? Math.PI * 0.5 : 0;
-    if (d.d.screen && d.angle === 0) d.swing = 1;
+    if (d.d.screen && d.angle === 0) d.swing = d.d.sw || 1;
     if (active && !d.d.screen) {
       const dx = px - d.center.x, dz = pz - d.center.z;
       const along = dx * d.u.x + dz * d.u.z, perp = dx * d.nrm.x + dz * d.nrm.z;
-      if (Math.abs(along) < d.w / 2 + 0.7 && Math.abs(perp) < 2.0 && py > d.d.base - 1.2 && py < d.d.base + 1.2) {
+      if (Math.abs(along) < d.w / 2 + 0.7 && Math.abs(perp) < (perp * (d.d.sw || 0) > 0 ? 2.6 : 2.0) && py > d.d.base - 1.2 && py < d.d.base + 1.2) {
         want = Math.PI * 0.5;
-        if (d.angle < 0.02 && !d.lift) { d.swing = perp >= 0 ? -1 : 1; }
+        if (d.angle < 0.02 && !d.lift) { d.swing = d.d.sw || (perp >= 0 ? -1 : 1); } // as drawn on the plan, else away from the walker
       }
     }
     if (d.lift) {
@@ -183,6 +201,7 @@ function updateLifts(dt) {
       if (Math.abs(L.target - L.y) <= 0.001) { L.y = L.target; L.moving = false; L.hold = 5; }
     } else L.moving = false;
     L.car.position.y = L.y;
+    if (L.rear) L.rear.visible = Math.abs(L.y - L.def.rear) > 0.04;
   }
 }
 function liftContaining(x, z, y) {
