@@ -1001,8 +1001,8 @@ function buildRoofExtras() {
   const LF = BLD.levels.find((M) => M.id === 'F'), ms = LF && LF.special && LF.special.mono_south;
   if (ms) { // boiler flue terminals where the flues from the boiler room below come through the mono-pitch roof
     const [, , mz0, mz1, mt] = ms, hS = (z) => mt + (WING.mono_south.hi - mt) * (z - mz0) / (mz1 - mz0);
-    for (const x of [34.59, 34.95]) {          // over the shaft in the corner of R.107
-      const z = -48.72, h = hS(z);
+    for (const x of [34.43, 34.73]) {          // over the shaft in the corner of R.107
+      const z = -48.83, h = hS(z);
       P.g('rail').cyl(x, z, 0.09, h - 0.1, h + 1.25, 12);
       P.g('rail').cyl(x, z, 0.17, h - 0.08, h + 0.1, 12);                  // weathering collar
       P.g('rail').cyl(x, z, 0.15, h + 1.3, h + 1.38, 12);                  // rain cap on its stays
