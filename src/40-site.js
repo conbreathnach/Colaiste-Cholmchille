@@ -2,8 +2,8 @@
 // Site works (from the site plan, landscape plan and road layout drawings)
 // ---------------------------------------------------------------------------
 const Y_PAVE = 0.1, Y_ROAD = 0.03, Y_PITCH = -1.45;
-const PAVE_RECTS = [[14.75, 37.3, -12.85, 10.45], [37.3, 39.2, -12.85, -6.85], [8.1, 14.75, -4.2, 10.45], [37.3, 45.2, 4.5, 10.45],
-  [45.2, 73.0, 3.46, 10.45], [73.0, 75.4, 6.9, 10.45], [75.4, 84.0, 6.9, 9.85], [82.3, 95, -9.6, 2.7], [95, 100.8, -2.75, 2.7], [47.55, 74.3, -28.85, -6.7], [73.3, 74.8, 17.2, 20.6]];
+const PAVE_RECTS = [[16.3, 37.3, -12.85, 10.45], [37.3, 39.2, -12.85, -6.85], [37.3, 45.2, 4.5, 10.45],
+  [45.2, 73.0, 3.46, 10.45], [73.0, 75.4, 6.9, 10.45], [75.4, 84.0, 6.9, 9.85], [47.55, 74.3, -28.85, -6.7], [73.3, 74.8, 17.2, 20.6]];
 const rectP = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 function polyCircle(cx, cz, r, seg = 40, zMax = Infinity) {
   const pts = [];
@@ -18,6 +18,8 @@ const bez3 = (p0, p1, p2, p3, n = 12) => {
   for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t; o.push([a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0], a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]]); }
   return o;
 };
+// a smooth curve through points of any number of values, n steps from one to the next
+const smoothLine = (K, n) => K.flatMap((b, i) => { if (i === K.length - 1) return [b]; const a = K[Math.max(0, i - 1)], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)]; return Array.from({ length: n }, (_, k) => { const t = k / n; return b.map((v, j) => v + 0.5 * t * (c[j] - a[j] + t * (2 * a[j] - 5 * v + 4 * c[j] - d[j] + t * (3 * (v - c[j]) + d[j] - a[j])))); }); });
 const arcXZ = (cx, cz, rx, rz, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i++) { const a = ((a0 + ((a1 - a0) * i) / n) * Math.PI) / 180; o.push([cx + Math.cos(a) * rx, cz + Math.sin(a) * rz]); } return o; };
 function joinPts(...runs) { const o = []; for (const r of runs) for (const p of r) { const q = o[o.length - 1]; if (!q || Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.03) o.push(p); } return o; }
 function offsetPts(pts, d) { // shift an open polyline sideways by d along (dz, -dx) of its direction of travel
@@ -41,31 +43,34 @@ const LANE_ENDS = (() => {
   const Z0 = 10.7, Z1 = 17.2, ZR = 20.6; // lane edge on the plaza side, lane edge on the verge side, R336 edge
   // east end (entry): outer edge flares out of the R336, runs round the bulb and bends into the plaza kerb
   const eh = { c: [-9.8, 14.6], r: 5.5 }, ef = tailFillet(eh.c, eh.r, 8, Z1, 1);
-  const eOuter = joinPts(bez3([-27.5, ZR], [-24.5, ZR], [-22.31, 16.79], [-22.55, 14.3], 10), arcXZ(-10, 13.3, 12.6, 11.5, 175, 320, 44),
-    bez3([-0.35, 5.91], [1.27, 7.68], [3.9, Z0], [6.5, Z0], 10));
+  const eOuter = joinPts(bez3([-27.5, ZR], [-24.3, ZR], [-22.3, 17.4], [-22.3, 14.6], 10), arcXZ(eh.c[0], eh.c[1], 12.5, 12.5, 180, 292.5, 34),
+    smoothLine([[-5.02, 3.05], [-3.55, 3.77], [-2, 4.6], [-0.4, 5.6], [0.9, 6.9], [1.9, 8.4], [2.7, 9.9], [3.9, 11.45], [5.2, 12.35], [6.7, 13], [7.9, 13]], 3), [[10.25, Z0]]); // round the tip of the stone wall to the first bay
   const eIsland = joinPts(bez3([-10.5, ZR], [-13.0, ZR], [-15.3, 17.1], [-15.3, 14.6], 10), arcXZ(eh.c[0], eh.c[1], eh.r, eh.r, 180, 360 + ef.aHead, 30),
     arcXZ(ef.c[0], ef.c[1], ef.r, ef.r, ef.aFil, 90, 14));
   const eX = ef.c[0];
-  // west end (exit): plaza corner up to the car park road, round the bulb, flare out to the R336
-  const wh = { c: [105.9, 15.3], r: 5.85 }, wf = tailFillet(wh.c, wh.r, 7, Z1, -1);
-  const wBend = bez3([92, Z0], [96.5, Z0], [100.8, 7.0], [100.8, 3.0], 12);
-  const wRound = joinPts(arcXZ(106, 15.5, 14.6, 13.4, -80, -5, 34), bez3([120.54, 14.33], [120.78, 16.82], [120.8, ZR], [122.4, ZR], 10));
-  const wIsland = joinPts(arcXZ(wf.c[0], wf.c[1], wf.r, wf.r, 90, wf.aFil, 12), arcXZ(wh.c[0], wh.c[1], wh.r, wh.r, 360 + wf.aHead, 360, 26),
-    bez3([111.75, 15.3], [111.75, 17.8], [110.0, ZR], [107.5, ZR], 10));
-  const wX = wf.c[0];
+  // west end (exit), as the site layout plan draws it: from the accessible space to the car park gate, the outside of the
+  // turning head from there to the R336, its island, and the path that runs along the outside
+  const wBend = joinPts([[85.1, 10.1]], smoothLine([[87.95, 12.97], [89, 12.76], [90, 12.4], [91, 11.62], [92, 10.6], [93, 8.72], [94, 7.18], [95, 6], [96, 5.18], [97, 4.47], [98, 3.85], [99, 3.3], [100, 2.83], [100.8, 2.16], [101.4, 1.25], [101.8, 0.2], [101.9, -0.4]], 2));
+  const wRound = smoothLine([[108.1, -0.4], [108.25, 0.3], [108.6, 1.29], [109.08, 2.08], [109.88, 3.04], [110.83, 3.75], [111.94, 4.43], [112.9, 5.18], [113.85, 6.09], [114.96, 7.4], [115.9, 8.83], [116.7, 10.42], [117.2, 11.93], [117.5, 13.36], [117.63, 14.63], [117.82, 16.06], [118.14, 17.17], [118.7, 18.2], [119.57, 19.1], [120.6, 19.85], [121.6, 20.3], [122.6, 20.54], [123.6, ZR]], 2);
+  const wIsland = smoothLine([[93.6, Z1], [95.08, 16.98], [96.04, 16.57], [97, 15.9], [97.94, 14.95], [98.66, 13.84], [99.05, 12.73], [99.53, 11.77], [100.17, 10.98], [101.12, 10.22], [102.23, 9.63], [103.5, 9.31], [104.77, 9.26], [105.9, 9.47], [107, 9.9], [107.95, 10.47], [108.9, 11.38], [109.6, 12.33], [110.2, 13.5], [110.45, 14.95], [110.37, 16.06], [110.1, 17.17], [109.6, 18.2], [108.9, 19.1], [107.95, 19.8], [106.84, 20.3], [105.7, 20.54], [104.6, ZR]], 2);
+  const wOuter = smoothLine([[110.1, -0.4], [110.1, 0.1], [110.35, 0.8], [111, 1.77], [111.94, 2.4], [113.05, 3.1], [114.17, 3.9], [115.28, 5], [116.2, 6.3], [117.2, 7.8], [118, 9.15], [118.6, 10.5], [119, 11.9], [119.25, 13.36], [119.36, 14.6], [119.57, 15.75], [119.97, 16.86], [120.7, 17.8], [121.6, 18.6], [122.7, 19.2], [123.6, 19.3]], 2);
+  const wX = 93.6, wGate = -0.4;
   const L = {
-    Z0, Z1, ZR, eX, wX, eHead: eh, wHead: wh, eOuter, eIsland, wBend, wRound, wIsland,
-    eRoad: joinPts(eOuter, [[6.5, Z1]], eIsland.slice().reverse()),                  // asphalt: outer edge, lane joint, island edge
-    wRoad: joinPts([[92, Z1]], wBend, [[100.8, 2.0], [108, 2.0]], wRound, wIsland.slice().reverse()),
+    Z0, Z1, ZR, eX, wX, wGate, eHead: eh, eOuter, eIsland, wBend, wRound, wIsland,
+    eRoad: joinPts(eOuter, [[10.25, Z1]], eIsland.slice().reverse()),                  // asphalt: outer edge, lane joint, island edge
+    wRoad: joinPts([[85.1, Z1]], wBend, wRound, wIsland.slice().reverse()),
     eIslandPoly: joinPts(eIsland, [[eX, ZR]]), wIslandPoly: joinPts(wIsland, [[wX, ZR]]),
-    // paving round the outside of the east bulb (shared path to the R336) joined to the plaza corner
-    ePave: joinPts(eOuter, [[8.1, Z0], [8.1, 0.2], [-3.0, 0.2]], arcXZ(-10, 13.3, 14.6, 13.5, 296, 175, 40), bez3([-24.54, 14.48], [-24.3, 16.97], [-27.5, ZR], [-30.5, ZR], 10)),
-    wPave: joinPts([[85.1, 9.85], [84, 9.85], [84, 2.7], [98, 2.7], [98, -1.8], [100.8, -1.8], [100.8, 2.0]], wBend.slice().reverse(), [[86.5, Z0]]),
+    // paving between the kerb and the stone wall, from the forecourt round the east turning head to the R336
+    ePave: joinPts(eOuter, [[10.25, 10.45], [16.3, 10.45]], GATE_WALL.map((p) => p.slice(0, 2)), [[-26.3, 19.4], [-30.5, 19.4], [-30.5, ZR]]),
+    wPave: joinPts([[85.1, 9.85], [84, 9.85], [84, 2.7], [95, 2.7], [95, -2.75], [101.9, -2.75]], wBend.slice().reverse()),
+    wPath: joinPts(wRound, wOuter.slice().reverse()),
   };
-  L.hard = [L.eRoad, L.wRoad, rectP(6.5, 92, Z0, Z1), L.ePave, L.wPave];
+  L.hard = [L.eRoad, L.wRoad, rectP(10.25, 85.1, Z0, Z1), L.ePave, L.wPave];
   return L;
 })();
-const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave,
+const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave, LANE_ENDS.wPath,
+  [[16.3, -12.85], ...GATE_WALL.slice(0, GATE_PAVED).map((p) => p.slice(0, 2)), [-6, -7.7], [-0.2, -7.7], [-0.2, 0.15], [7.9, 0.15], [7.9, -4.4], [14.55, -4.4], [14.55, -12.85]], // the school's own yard inside that wall
+  [[82.3, -9.6], [87.03, -9.6], [94.4, 0.1], [95, 0.1], [95, 2.7], [82.3, 2.7]], [[93.4, -11.6], [95, -11.6], [95, 0.1], [94.4, 0.1], [93.4, -1.23]], // at the staff entrance as far as the railing; the path beside the accessible bays
   [[67.2, -28.85], [74.7, -28.85], [74.7, -30.6], ...arcXZ(70.55, -32.1, 1.5, 1.5, 90, 270, 12), [70.55, -33.8], [67.2, -33.8]]];   // the yard round the stair tower, up to the link
 const onHard = (x, z, m = 0) => LANE_ENDS.hard.some((p) => inPoly(x, z, p) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inPoly(x + a, z + b, p))));
 function surf(part, key, poly, y) { part.g(key).prism(poly, y - 0.05, y, undefined, { sides: false }); }
@@ -115,7 +120,7 @@ function groundStrip(part, key, pts, width, dy, bands = 3) {
 // (47-southside.js). siteY: the surface a piece of street furniture stands on (east footpath, south side, else paving)
 function southY(x, z) { return terrainY(x, z) + groundLift(x, z); }
 function siteY(x, z) {
-  if (x > (z < -38.4 ? -2.7 : -4.4) && x < -0.5 && z > -45.5 && z < 1.6) return 0.06; // east footpath (brushed concrete)
+  if (x < -0.4 && inPoly(x, z, EAST_YARD)) return LEVEL_OFF.c;
   if (z < -46.5) return southY(x, z);
   return Y_PAVE;
 }
@@ -224,12 +229,9 @@ function buildCommon() {
   // south boundary: post-and-wire fence and hedgerow
   const bnd = new Part('Boundaries', G.common);
   fenceLine(bnd, [[2.5, -104.5], [117, -104.5]], 1.3, 3);
-  const EAST_FENCE = [[-32.0, 19.6], [-20.5, -8.5], [-8.5, -42.6], [-5.1, -54.1], [-2.5, -70], [2.5, -104.5]];
-  fenceLine(bnd, EAST_FENCE, 1.3, 3);
   bnd.build();
-  const fenceX = (z) => { for (let i = 0; i < EAST_FENCE.length - 1; i++) { const [ax, az] = EAST_FENCE[i], [bx, bz] = EAST_FENCE[i + 1]; if (z <= az && z >= bz) return ax + ((bx - ax) * (z - az)) / (bz - az); } return EAST_FENCE[EAST_FENCE.length - 1][0]; };
   for (let x = 6; x < 116; x += rr(5, 9)) tree(TREE_CTX, x, -106.5 + rr(-1, 1), rr(0.55, 0.9), 'shrub');
-  for (let z = -100; z < 14; z += rr(7, 12)) tree(TREE_CTX, fenceX(z) - 3.6 + rr(-1, 1), z, rr(0.6, 1.0), z < -60 ? 'shrub' : 'broad'); // hedgerow beyond the boundary ditch
+  for (let z = -100; z < 14; z += rr(7, 12)) tree(TREE_CTX, alongLine(WALL_EAST, z) - 3 + rr(-1, 1), z, rr(0.6, 1.0), z < -60 ? 'shrub' : 'broad'); // hedgerow beyond the old wall
 
   // Aille stream (water surface in its channel) and the eastern drain
   const st = new Part('Aille_Stream', G.common);
@@ -260,10 +262,11 @@ function buildSiteWorks() {
   for (const r of PAVE_RECTS) surf(S, 'paving', rectP(...r), Y_PAVE);
   for (const p of PAVE_POLYS) surf(S, 'paving', p, Y_PAVE);           // plaza corners, the shared path round the east turning head, the yard by the stair tower
   realLevels(S, () => buildSouthSide(S)); // the paved way behind the building, the service yard and the walls beside the car park (47-southside.js)
-  surf(S, 'pathConcrete', [[-4.4, 1.6], [-0.5, 1.6], [-0.5, -45.5], [-2.7, -45.5], [-2.7, -38.4], [-4.4, -38.4]], 0.06);       // east footpath (brushed concrete), up to the path round the turning head
+  surf(S, 'pathConcrete', EAST_YARD, LEVEL_OFF.c);
+  realLevels(S, () => buildEntrance(S)); // walls, railings and gates (48-entrance.js)
   const LE = LANE_ENDS;
   // set-down lane, its half-roundabout ends and the car park (asphalt)
-  surf(S, 'asphalt', rectP(6.5, 92, LE.Z0, LE.Z1), Y_ROAD);
+  surf(S, 'asphalt', rectP(10.25, 85.1, LE.Z0, LE.Z1), Y_ROAD);
   surf(S, 'asphalt', LE.eRoad, Y_ROAD); surf(S, 'asphalt', LE.wRoad, Y_ROAD);
   // keyhole islands joined to the verge, kerbed along the carriageway; kerbs round the outside of each bulb
   surf(S, 'grass', LE.eIslandPoly, 0.04); surf(S, 'grass', LE.wIslandPoly, 0.04);
@@ -281,17 +284,6 @@ function buildSiteWorks() {
   // verge between lane and R336: grass, hedge, granite boundary wall with the old gate piers
   surf(S, 'grass', rectP(LE.eX, LE.wX, LE.Z1, LE.ZR), 0.04);
   buildRoadWall(S);
-  // New entrance railings and gates (grid 04-06)
-  for (const [a, b] of [[16.7, 22.4], [26.2, 30.0], [33.9, 37.3]]) {
-    fenceLine(S, [[a, 2.9], [b, 2.9]], 1.5, 0.15, false);
-    S.g('steel').box(a - 0.05, b + 0.05, 1.42, 1.5, 2.86, 2.94);
-  }
-  for (const [x, dir] of [[22.4, 1], [26.2, -1], [30.0, 1], [33.9, -1]]) { // open gate leaves, swung inwards
-    const g = S.g('steel');
-    g.box(x - 0.05, x + 0.05, Y_PAVE, 1.6, 2.85, 2.95);
-    for (let k = 0; k <= 12; k++) g.box(x - 0.025, x + 0.025, Y_PAVE + 0.05, 1.45, 2.9 - k * 0.15, 2.9 - k * 0.15 + 0.03);
-    g.box(x - 0.04, x + 0.04, 1.38, 1.46, 1.0, 2.9);
-  }
 
   // Courtyard: sculpture garden (stone ring, stepped granite seats, standing stone)
   const cx = 61.5, cz = -18.4;
@@ -395,16 +387,16 @@ function buildSetDown(S) {
   for (const x of SET_DOWN) line(x, 10.72, x, 13.1);
   line(SET_DOWN[0], 13.1, SET_DOWN[9], 13.1);
   // kerb: straight along the bays, out to the lane edge as a build-out at the crossing, back in for the accessible space
-  kerbBand(S, [[6.5, 10.575], [62.8, 10.575], [64.9, 12.975], [CROSS_X[0], 12.975]], 0.25, 0.16, 0);
+  kerbBand(S, [[10.2, 10.575], [62.8, 10.575], [64.9, 12.975], [CROSS_X[0], 12.975]], 0.25, 0.16, 0);
   kerbBand(S, [[CROSS_X[0], 12.975], [CROSS_X[1], 12.975]], 0.25, 0.11, 0); // dropped at the crossing
-  kerbBand(S, [[CROSS_X[1], 12.975], [75.4, 12.975], [77.7, 9.975], [85.1, 9.975], [86.5, 10.575], [92, 10.575]], 0.25, 0.16, 0);
+  kerbBand(S, [[CROSS_X[1], 12.975], [75.4, 12.975], [77.7, 9.975], [85.17, 9.975]], 0.25, 0.16, 0);
   surf(S, 'paving', [[62.8, 10.45], [64.9, 12.86], [75.4, 12.86], [77.25, 10.45]], Y_PAVE);
   surf(S, 'paving', [[75.4, 9.85], [75.4, 10.45], [77.25, 10.45], [77.7, 9.85]], Y_PAVE);
-  surf(S, 'asphalt', [[75.4, 10.72], [77.7, 10.05], [85.1, 10.05], [86.5, 10.72]], Y_ROAD);
+  surf(S, 'asphalt', [[75.4, 10.72], [77.7, 10.05], [85.1, 10.05], [85.1, 10.72]], Y_ROAD);
   // accessible space with tactile kerb ramps at both ends
   line(78.1, 10.12, 78.1, 13.1); line(85.05, 10.12, 85.05, 13.1); line(78.1, 13.1, 85.05, 13.1);
   surf(S, 'tactile', [[75.6, 12.6], [77.55, 10.15], [78.0, 10.15], [76.3, 12.6]], Y_PAVE + 0.004);
-  surf(S, 'tactile', rectP(85.2, 86.1, 9.0, 9.8), Y_PAVE + 0.012);
+  surf(S, 'tactile', [[85.95, 10.62], [87.55, 12.25], [88.0, 11.8], [86.4, 10.17]], Y_PAVE + 0.004);
   // crossing: two dashed lines over the lane, blister paving each side
   for (const x of CROSS_X) for (let z = 13.25; z < 17.0; z += 0.8) line(x, z, x, z + 0.45);
   surf(S, 'tactile', rectP(CROSS_X[0], CROSS_X[1], 12.2, 12.82), Y_PAVE + 0.012);
@@ -423,20 +415,23 @@ function buildRoadWall(S) {
   wallLine(S, 'hedge', [[-5.0, 17.95], [CROSS_X[0] - 0.1, 17.95]], 1.0, 0.75, 0);
   wallLine(S, 'hedge', [[CROSS_X[1] + 0.1, 17.95], [101.5, 17.95]], 1.0, 0.75, 0);
   for (const [a, b] of [[21.7, 28.4], [34.2, 72.7], [75.4, 82.2]]) wallLine(S, 'granite', [[a, 19.15], [b, 19.15]], 0.9, 0.5, 0);
-  const pier = (x0, x1, h) => { S.g('granite').box(x0, x1, 0, h, 18.82, 19.48); S.g('granite').box(x0 - 0.025, x1 + 0.025, h, h + 0.15, 18.795, 19.505); };
+  realLevels(S, () => roadGates(S));
+  surf(S, 'paving', rectP(CROSS_X[0], CROSS_X[1], 17.2, 20.6), Y_PAVE);  // path through verge
+}
+function roadGates(S) { // upright on the sloping verge, each at the level of the ground in its middle
+  const pier = (x0, x1, h) => { const y = siteLevel((x0 + x1) / 2, 19.15); S.g('granite').box(x0, x1, y - 0.5, y + h, 18.82, 19.48); S.g('granite').box(x0 - 0.025, x1 + 0.025, y + h, y + h + 0.15, 18.795, 19.505); };
   pier(28.0, 28.66, 1.35); pier(33.94, 34.6, 1.35);
-  { const g = S.g('steel'); for (let x = 28.75; x <= 33.9; x += 0.17) g.box(x - 0.015, x + 0.015, 0.1, 1.15, 19.13, 19.17); for (const y of [0.22, 1.05]) g.box(28.66, 33.94, y - 0.03, y + 0.03, 19.12, 19.18); g.box(31.27, 31.33, 0.05, 1.2, 19.11, 19.19); }
+  { const g = S.g('steel'), b = siteLevel(31.3, 19.15); for (let x = 28.75; x <= 33.9; x += 0.17) g.box(x - 0.015, x + 0.015, b + 0.1, b + 1.15, 19.13, 19.17); for (const y of [0.22, 1.05]) g.box(28.66, 33.94, b + y - 0.03, b + y + 0.03, 19.12, 19.18); g.box(31.27, 31.33, b - 0.05, b + 1.2, 19.11, 19.19); }
   pier(CROSS_X[0] - 0.66, CROSS_X[0], 1.9); pier(CROSS_X[1], CROSS_X[1] + 0.66, 1.9);
   { // wrought iron arch over the old pedestrian gate
-    const g = S.g('steel'), xm = (CROSS_X[0] + CROSS_X[1]) / 2, r = (CROSS_X[1] - CROSS_X[0]) / 2 + 0.3;
-    const P = (a, q, z) => V3(xm + Math.cos(a) * q, 2.06 + Math.sin(a) * (q - r + 0.7), z), A = 19.12, B = 19.18;
+    const g = S.g('steel'), xm = (CROSS_X[0] + CROSS_X[1]) / 2, r = (CROSS_X[1] - CROSS_X[0]) / 2 + 0.3, b = siteLevel(xm, 19.15) + 2.06;
+    const P = (a, q, z) => V3(xm + Math.cos(a) * q, b + Math.sin(a) * (q - r + 0.7), z), A = 19.12, B = 19.18;
     for (let i = 0; i < 18; i++) { // a flat iron band: front, back, top and underside
       const a = Math.PI * (i / 18), b = Math.PI * ((i + 1) / 18), m = (a + b) / 2, ctr = P(m, r, 19.15);
       for (const q of [[P(a, r - 0.03, A), P(b, r - 0.03, A), P(b, r + 0.03, A), P(a, r + 0.03, A)], [P(a, r - 0.03, B), P(b, r - 0.03, B), P(b, r + 0.03, B), P(a, r + 0.03, B)],
         [P(a, r + 0.03, A), P(b, r + 0.03, A), P(b, r + 0.03, B), P(a, r + 0.03, B)], [P(a, r - 0.03, A), P(b, r - 0.03, A), P(b, r - 0.03, B), P(a, r - 0.03, B)]]) g.face(q, undefined, ctr);
     }
   }
-  surf(S, 'paving', rectP(CROSS_X[0], CROSS_X[1], 17.2, 20.6), Y_PAVE);  // path through verge
 }
 
 // ---- staff car park (site layout plan 1010, landscape plan 1020): 35 spaces, two of them accessible ----
@@ -473,8 +468,8 @@ function groundKerb(part, pts, w = 0.15, h = 0.13, key = 'kerb') {
 }
 function buildCarPark(S) {
   // aisle, from the gate at the west turning head to the service road (6 m wide)
-  const E = [[100.8, 2.0], [101.6, -2.75], [102.05, -5], [102.05, -26.7], [103.9, -33.6], [106.6, -43.3], [108.4, -49], [109.6, -55.7], [112.2, -67]];
-  const W = [[108.1, 2.0], [108.1, -26.7], [109.05, -29.86], [112.45, -41.8], [113.17, -44.3], [118.2, -66.5], [118.3, -67]];
+  const E = [[101.9, LANE_ENDS.wGate + 0.5], [101.9, -2.75], [102.05, -5], [102.05, -26.7], [103.9, -33.6], [106.6, -43.3], [108.4, -49], [109.6, -55.7], [112.2, -67]];
+  const W = [[108.1, LANE_ENDS.wGate + 0.5], [108.1, -26.7], [109.05, -29.86], [112.45, -41.8], [113.17, -44.3], [118.2, -66.5], [118.3, -67]];
   groundPoly(S, 'asphalt', E.concat([...W].reverse()), 0.045);
   // the mouth of the service road behind the building (its gates are at x 97)
   groundPoly(S, 'asphalt', [[96.9, -53.9], [109.4, -53.9], [108.4, -49], [96.9, -49]], 0.044);
@@ -513,10 +508,7 @@ function buildCarPark(S) {
   groundQuad(S, 'bark', [[108.15, -11.5], [112.85, -11.5], [112.85, -10.35], [108.15, -10.35]], 0.08);
   // the paths either side of the bays, through the planting
   groundStrip(S, 'paving', [[101.7, -49], [100, -42.9], [98.6, -38.3], [96.9, -32.5], [95, -27.5], [93, -24.2], [92.7, -23], [96, -18.9], [96.2, -13.4]], 1.6, 0.05, 3);
-  groundStrip(S, 'paving', [[108.9, -28.9], [114, -27], [117.4, -24], [118.1, -18], [116, -12], [115.2, -8], [116.7, -3.4], [116, -1.5], [113, -1.5]], 1.5, 0.05, 3);
-  groundStrip(S, 'paving', [[113.4, -1.5], [108.2, -1.5]], 1.5, 0.05, 3);
-  // new site fencing west of the sliding gate
-  fenceLine(S, [[108.4, 0.15], [119, 0.15], [119.2, 5.5], [121.5, 10]], 1.8, 2);
+  groundStrip(S, 'paving', [[108.9, -28.9], [114.05, -27.3], [117.4, -24.3], [118.1, -17.8], [115.1, -8.1], [117.6, -0.7], [108.15, -0.7]], 1.5, 0.05, 3);
   // blue wheelchair signs on posts at the head of each accessible bay
   const sym = baySymbolCell('wc');
   for (const zc of ACC_BAYS) {

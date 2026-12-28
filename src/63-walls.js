@@ -5,12 +5,16 @@
 // a wall. Garden fronts beside a drive, bushes along the walls, rushes and stones are illustrative.
 const WALLS = { X: null, Z: null, H: null, S: null, C: null, n: 0, grid: new Map(), piers: [], gates: [] }; // points about every 2.5 m; H: height (0 = gap), S: style, C: number of the wall
 const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], [126.5, -50], [130.5, 20.6]]; // the school's own boundaries are in 40-site.js
+const SCHOOL_WALLS = [ // the old walls round the school (site sections): line, least height, level of the top
+  { line: WALL_EAST, low: 0.6, top: (x, z) => lerp(-0.3, -0.05, smoothstep(6, -8, z)) + 0.42 * smoothstep(-12, -50, z) - 0.6 * smoothstep(-62, -104, z) },
+  { line: [[-26.1, 18.85], [-31, 18.8], [-37.5, 18.75]], low: 0.75, top: () => -9 },
+];
 const inHandPlot = (x, z) => typeof NEIGHBOUR_PLOTS !== 'undefined' && NEIGHBOUR_PLOTS.some((p) => inPoly(x, z, p)), inPlot = (x, z) => inPoly(x, z, SCHOOL_PLOT) || inHandPlot(x, z); // plots of the neighbours modelled by hand
 const WSTYLE = { stone: 0, render: 1, hedge: 2 };
 function* prepWalls() {
   const X = [], Z = [], C = [], S = [], DX = [], DZ = [], occ = new Set(), key = (x, z) => Math.round(x / 3) * 4001 + Math.round(z / 3); let id = 0;
   const add = (p, style) => { let any = false; for (let i = 0; i < p.length - 1; i++) { const [ax, az] = p[i], [bx, bz] = p[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 0.05) continue; const n = Math.max(1, Math.round(l / 2.5)); for (let k = 0; k <= n; k++) { if (k === n && i < p.length - 2) break; X.push(lerp(ax, bx, k / n)); Z.push(lerp(az, bz, k / n)); C.push(id); S.push(style); DX.push((bx - ax) / l); DZ.push((bz - az) / l); any = true; } } if (any) id++; };
-  for (const w of NV.walls) add(w.p, WSTYLE.stone); const mapped = X.length; for (let i = 0; i < mapped; i++) occ.add(key(X[i], Z[i])); yield;
+  for (const w of NV.walls) add(w.p, WSTYLE.stone); const own = X.length; for (const w of SCHOOL_WALLS) add(w.line, WSTYLE.stone); const mapped = X.length; for (let i = 0; i < mapped; i++) occ.add(key(X[i], Z[i])); yield;
   // garden fronts: a low rendered wall or a hedge along the road where a house has a drive and the map shows no wall
   for (const D of DRIVES.list) {
     const R = mulberry32(D.H.i + 333), q = R(); if (q > 0.8) continue; const r = roadNear(D.x + D.ux * D.len, D.z + D.uz * D.len, 12, 3); if (!r) continue; const k = r.k, side = r.side, half = Math.min(D.H.rects[0].area ** 0.5 + 5, 16), style = q < 0.5 ? WSTYLE.render : WSTYLE.hedge, P = [], ch = ROADS.C[k];
@@ -22,6 +26,7 @@ function* prepWalls() {
   const gates = []; for (let i = 0; i < NV.gates.length; i += 2) gates.push([NV.gates[i] / 10, NV.gates[i + 1] / 10, 1.75, null]); const { H } = WALLS, why = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
     let x = X[i], z = Z[i], gap = 0; const r = inNear(x, z) ? roadNear(x, z, 9) : null;
+    if (i >= own && i < mapped) { const w = SCHOOL_WALLS[C[i] - C[own]]; H[i] = Math.max(w.low, w.top(x, z) - landY(x, z)); continue; }
     if (!inNear(x, z) || inPlot(x, z)) gap = 1;
     else if (r && r.d < r.hw + 0.95) { const [dx, dz] = roadDir(r.k); if (Math.abs(dx * DX[i] + dz * DZ[i]) > 0.8 && r.d > r.hw * 0.35) { const f = (r.hw + 1.05) / r.d; WALLS.X[i] = x = r.x + (x - r.x) * f; WALLS.Z[i] = z = r.z + (z - r.z) * f; const o = roadNear(x, z, 9, 9, C[r.k] === undefined ? -1 : ROADS.C[r.k]); if (o && o.d < o.hw + 0.8) gap = 1; } else gap = r.c === 4 ? 3 : 1; }
     if (!gap) { const d = driveAt(x, z, 0.75); if (d) gap = 2; else if (yardAt(x, z, 0.3) || houseAt(x, z, 0.5)) gap = 1; else { const y = landY(x, z); if (y < SEA_Y + 0.6 || (fineCell(x, z) >= 0 && latticeY(x, z) - y > 0.28) || nearRoad(x, z, 0.55)) gap = 1; } }
