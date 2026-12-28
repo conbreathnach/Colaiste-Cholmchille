@@ -34,6 +34,28 @@ function gridLine(a0, a1) {
   return h < 1.6 || (h + TILE_C / 2) % TILE_C > (h % TILE_C) + 0.01 ? c + TILE_C / 2 : c;
 }
 // height of a ceiling at z: the rooms of the second floor have theirs parallel to the roof
+// The grid of one ceiling [x, z]. Where ceilings run on into each other with no wall between, the lines run on too: the longest corridor with
+// one row of lights keeps its lights in the middle, the others follow it (each direction on its own: only lines that cross the joint matter)
+const GRIDS = new Map();
+function ceilGrid(c) {
+  if (!GRIDS.size) {
+    const C = BLD.levels.flatMap((L) => L.ceils.filter((q) => q.rect && !q.slope && finishOf(q.type)[2] === 'c:tile').map((q) => [q, L])), size = (q, k) => q.rect[k * 2 + 1] - q.rect[k * 2];
+    const wall = (L, k, at, u, y) => L.faces.some((f) => (f[0] === 'N' || f[0] === 'S') === (k === 0) && Math.abs(f[1] - at) < 0.35 && f[2] < u && f[3] > u && f[4].some(([y0, y1]) => y0 < y - 0.1 && y1 > y - 0.1));
+    const runsOn = ([p, L], [q, M], k) => Math.abs(p.y - q.y) < 0.01 && [0, 1].some((e) => {
+      const n = 1 - k, at = p.rect[n * 2 + e], a = Math.max(p.rect[k * 2], q.rect[k * 2]), b = Math.min(p.rect[k * 2 + 1], q.rect[k * 2 + 1]);
+      return Math.abs(at - q.rect[n * 2 + 1 - e]) < 0.03 && b - a > 0.3 && [0.2, 0.5, 0.8].some((t) => { const u = a + (b - a) * t; return !wall(L, k, at, u, p.y) && !wall(M, k, at, u, p.y); });
+    });
+    for (const [q] of C) GRIDS.set(q, [gridLine(q.rect[0], q.rect[1]), gridLine(q.rect[2], q.rect[3])]);
+    for (const k of [0, 1]) {
+      const first = ([q]) => (size(q, k) < 3.2 && size(q, 1 - k) >= size(q, k) ? 1000 + size(q, 1 - k) : size(q, 0) * size(q, 1)), done = new Set();
+      for (const s of [...C].sort((p, q) => first(q) - first(p))) if (!done.has(s)) for (const Q = [s]; Q.length;) {
+        const p = Q.shift(); done.add(p);
+        for (const q of C) if (!done.has(q) && runsOn(p, q, k)) { GRIDS.get(q[0])[k] = GRIDS.get(p[0])[k]; done.add(q); Q.push(q); }
+      }
+    }
+  }
+  return GRIDS.get(c) || [gridLine(c.rect[0], c.rect[1]), gridLine(c.rect[2], c.rect[3])];
+}
 const ceilAt = (c, z) => (c.slope ? c.slope[0] + (c.slope[1] - c.slope[0]) * clamp((z - c.rect[2]) / (c.rect[3] - c.rect[2]), 0, 1) : c.y);
 const onTile = (a, line) => line + TILE_C * (Math.floor((a - line) / TILE_C) + 0.5);
 function addFace(gb, dir, line, a0, a1, y0, y1) {
@@ -394,7 +416,7 @@ function buildFloorsCeilings() {
       if (!c.slope && (c.type === 'stair' || ceilCuts(L, c).length)) cutCeiling(L, P, fin, c);
       else {
         const n = LIGHTS.length, [ya, yb] = c.slope || [c.y, c.y]; if (!c.slope) CEILS.push({ x0, x1, z0, z1, y: c.y, P, wall: fin[0], L });
-        P.g(fin[2]).face([V3(x0, ya, z0), V3(x1, ya, z0), V3(x1, yb, z1), V3(x0, yb, z1)], undefined, V3((x0 + x1) / 2, c.y + 1, (z0 + z1) / 2), fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null);
+        P.g(fin[2]).face([V3(x0, ya, z0), V3(x1, ya, z0), V3(x1, yb, z1), V3(x0, yb, z1)], undefined, V3((x0 + x1) / 2, c.y + 1, (z0 + z1) / 2), fin[2] === 'c:tile' ? [-ceilGrid(c)[0] / UVS['c:tile'], ceilGrid(c)[1] / UVS['c:tile']] : null);
         addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile');
         if (c.slope) for (const l of LIGHTS.slice(n)) { l[1] = ceilAt(c, l[2]) - 0.012; l[5] = Math.atan2(ya - yb, z1 - z0); }     // the fittings lie in the slope
         if (c.slope) for (const w of L.windows) if (w.room === c.room) { // a window that reaches higher: the ceiling runs on over its recess to the glass
@@ -441,7 +463,7 @@ function addLights(c, x0, x1, z0, z1, tiled = false) {
   if (c.type === 'hall') return; // lamps on rods: furnishHall
   const w = x1 - x0, d = z1 - z0, y = c.y - 0.012;
   if (tiled) {
-    const gx = gridLine(x0, x1), gz = gridLine(z0, z1), put = (x, z) => LIGHTS.push([onTile(x, gx), y, onTile(z, gz), 0.57, 0.57]);
+    const [gx, gz] = ceilGrid(c), put = (x, z) => LIGHTS.push([onTile(x, gx), y, onTile(z, gz), 0.57, 0.57]);
     if (Math.min(w, d) < 3.2) { // corridors: one line, every 3 m
       const alongX = w >= d, len = alongX ? w : d, n = Math.max(1, Math.round(len / 3.0));
       for (let k = 0; k < n; k++) { const t = (k - (n - 1) / 2) * 3.0 + 1e-4; put((x0 + x1) / 2 + (alongX ? t : 1e-4), (z0 + z1) / 2 + (alongX ? 1e-4 : t)); }
@@ -504,7 +526,11 @@ function ceilingBeams(L) {
         if (Math.abs(at - r.rect[k + 1 - e]) > 0.06 || b - a < 0.3) continue;
         const n0 = e ? at - T : at, n1 = e ? at : at + T, P = spart(L.id, k ? (a + b) / 2 : at, k ? at : (a + b) / 2);
         const top = o && o.slope ? Math.max(ceilAt(o, k ? at : a), ceilAt(o, k ? at : b)) : y1;
-        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, top, k ? n0 : a, k ? n1 : b, undefined, { bottom: false }); BEAMS.push([k ? 'SN'[e] : 'EW'[e], at, a, b, [[c.y, top]]]);
+        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, top, k ? n0 : a, k ? n1 : b, undefined, { bottom: false });
+        for (const M of BLD.levels) for (const f of M.floors) if (f.type === 'threshold' && Math.abs(f.y - 0.32 - top) < 0.01 && at > f.rect[k] - 0.03 && at < f.rect[k + 1] + 0.03) { // a doorway right above: the edge of its floor
+          const u = Math.max(a, f.rect[2 - k]), v = Math.min(b, f.rect[3 - k]); if (v - u > 0.1) gbFor(P, finishOf(r.type)[0]).box(k ? u : n0, k ? v : n1, top, f.y - 0.004, k ? n0 : u, k ? n1 : v, undefined, { top: false, bottom: false });
+        }
+        BEAMS.push([k ? 'SN'[e] : 'EW'[e], at, a, b, [[c.y, top]]]);
       }
     }
   }
@@ -515,7 +541,7 @@ function ceilingBeams(L) {
 function cutCeiling(L, P, fin, c) {
   const [x0, x1, z0, z1] = c.rect, R = 0.05;
   const nx = Math.max(1, Math.round((x1 - x0) / R)), nz = Math.max(1, Math.round((z1 - z0) / R));
-  const h = new Float32Array(nx * nz).fill(c.y), top = new Float32Array(nx * nz).fill(NaN);
+  const h = new Float32Array(nx * nz).fill(c.y), top = new Float32Array(nx * nz).fill(NaN), raised = new Uint8Array(nx * nz);
   const inR = (q, x, z) => x > q[0] && x < q[1] && z > q[2] && z < q[3];
   const ups = BLD.levels.filter((M) => M.y > L.y + 0.3);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -526,7 +552,7 @@ function cutCeiling(L, P, fin, c) {
       if (!M.foot.some((f) => inR(f, x, z))) continue;
       const r = M.rooms.find((rr) => rr.rect && rr.type !== 'void' && inR(rr.rect, x, z));
       if (r && r.type === 'stair' && c.type === 'stair') { y = NaN; top[q] = r.y; break; }
-      if (r) { if (r.y - 0.3 < y) y = Math.min(y, r.y - 0.42); } else { const o = (M.over || []).find((q2) => inR(q2, x, z)), u = o ? o[4] : M.y - 0.3; if (u < y) y = u; }
+      if (r) { if (r.y - 0.3 < y) y = Math.min(y, r.y - 0.42); } else { const o = (M.over || []).find((q2) => inR(q2, x, z)); if (o) { y = o[4]; raised[q] = 1; } else if (M.y - 0.3 < y) y = M.y - 0.3; }     // over: this wall starts at the ceiling
     }
     h[q] = y;
   }
@@ -546,6 +572,7 @@ function cutCeiling(L, P, fin, c) {
   // where neighbouring cells differ: a bulkhead face at a ceiling step, a downstand beam round an open shaft
   const segs = new Map();
   const note = (ax, line, s, a, b) => {
+    if (raised[a] || raised[b]) return;      // the wall over it has faces of its own there
     const key = [ax, line.toFixed(3), h[a], h[b], top[a], top[b]].join('|');
     const l = segs.get(key) || segs.set(key, { ax, line, a, b, runs: [] }).get(key);
     const last = l.runs[l.runs.length - 1];
@@ -570,7 +597,6 @@ function cutCeiling(L, P, fin, c) {
         g.face([pt(s0, lo), pt(s1, lo), pt(s1, hi), pt(s0, hi)], undefined, ins);
       } else { // downstand on the ceiling side of an open shaft edge
         const y = Number.isNaN(ha) ? hb : ha, tp = Number.isNaN(ha) ? top[a] : top[b];
-        if (y > tp + 0.1) continue; // under a wall that starts at this ceiling
         const side = Number.isNaN(ha) ? 1 : -1, t = 0.12;
         const yl = Math.min(y, tp - 0.3), yh = Math.max(y, tp) - 0.005;
         const bx = ax === 'x' ? [Math.min(line, line + side * t), Math.max(line, line + side * t), s0, s1] : [s0, s1, Math.min(line, line + side * t), Math.max(line, line + side * t)];
@@ -637,15 +663,16 @@ function buildStairs() {
       // plastered soffit under the steps (through the back corner of every step, so no step pokes below it),
       // faces closing it up to the landing slabs at both ends, and a plastered string on each side up to the pitch line
       const ps = (s, w, y) => (ax === 'z' ? V3(w, y, sAt(s)) : V3(sAt(s), y, w));
-      const sA = y0 - rise - 0.16, sB = y1 - 2 * rise - 0.16, wm = (wid[0] + wid[1]) / 2;
-      P.g('c:plaster').face([ps(0, wid[0], sA), ps(run, wid[0], sB), ps(run, wid[1], sB), ps(0, wid[1], sA)], undefined, ps(run / 2, wm, (y0 + y1) / 2 + 3));
+      const sA = y0 - rise - 0.17, sB = y1 - 2 * rise - 0.17, wm = (wid[0] + wid[1]) / 2, sE = own ? run + 0.01 : run; // sE: soffit and strings reach the face that closes the top end
+      const [we0, we1] = [-1, 1].map((sd, i) => wid[i] + (own && open !== 2 && open !== sd ? 0 : sd * 0.012));      // as far as the strings, or it leaves a dark slot beside them
+      P.g('c:plaster').face([ps(0, we0, sA), ps(sE, we0, sB), ps(sE, we1, sB), ps(0, we1, sA)], undefined, ps(run / 2, wm, (y0 + y1) / 2 + 3));
       // at the top end, 1 cm proud of the last step's end so the two faces never share a plane
       P.g('c:plaster').face([ps(run + 0.01, wid[0], sB), ps(run + 0.01, wid[1], sB), ps(run + 0.01, wid[1], y1 - 0.25), ps(run + 0.01, wid[0], y1 - 0.25)], undefined, ps(run - 1, wm, y1 - 0.3));
       P.g('c:plaster').face([ps(0, wid[0], sA), ps(0, wid[1], sA), ps(0, wid[1], y0 - 0.25), ps(0, wid[0], y0 - 0.25)], undefined, ps(1, wm, y0 - 0.3));
       for (const [wv, out] of [[wid[0] - 0.012, -1], [wid[1] + 0.012, 1]]) { // 12 mm of plaster: clear of the step ends
         if (own && open !== 2 && open !== out) continue; // the wall
-        P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(run, wv, sB), ps(run, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
-        if (own) for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [run, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
+        P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(sE, wv, sB), ps(sE, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
+        if (own) for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [sE, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
           P.g('c:plaster').face([ps(s, wv, lo), ps(s, wv - out * 0.012, lo), ps(s, wv - out * 0.012, hi), ps(s, wv, hi)], undefined, ps(q, wv, (lo + hi) / 2));
       }
     }

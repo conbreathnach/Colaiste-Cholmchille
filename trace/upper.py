@@ -110,7 +110,7 @@ F_DOORS = [
     (10.4, -40.85, 1.55, 'z', 'double', None, {'split': 0.35}), (10.4, -11.93, 1.6, 'z', 'double', None, {'split': 0.62, 'sw': 1}),
     # south wing, hoist cupboard
     (23.22, -41.2, 1.0, 'x', 'single'), (32.76, -41.2, 1.0, 'x', 'single', None, 'hi'), (35.35, -41.2, 1.0, 'x', 'single'),
-    (38.33, -40.28, 0.95, 'z', 'single', None, {'sw': -1}),
+    (38.33, -40.17, 0.70, 'z', 'single', None, {'sw': -1}),     # hoist cupboard: the door opens in front of the lockers, not into them
     # toilets: open entrances, the accessible WC in a recess, an opening under a beam between the two halves
     (12.225, -37.03, 1.85, 'x', 'open'), (16.58, -37.03, 1.95, 'x', 'open'), (14.40, -31.95, 1.5, 'z', 'open'),
     (14.65, -36.0, 1.1, 'x', 'single', None, {'hi': 1, 'sw': -1}),

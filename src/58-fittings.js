@@ -289,7 +289,7 @@ function ceilingPass() {
     let best = null, bd = 1.7;
     for (const c of CPC.get(key) || []) {
       if (Math.abs(c.y - cy) > 0.05 || !c.rect) continue;
-      const [x0, x1, z0, z1] = c.rect, grid = finishOf(c.type)[2] === 'c:tile', gx = gridLine(x0, x1), gz = gridLine(z0, z1);
+      const [x0, x1, z0, z1] = c.rect, grid = finishOf(c.type)[2] === 'c:tile', [gx, gz] = ceilGrid(c);
       for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) {
         const px = grid ? onTile(x + i * TILE_C, gx) : x + i * 0.4, pz = grid ? onTile(z + k * TILE_C, gz) : z + k * 0.4, d = Math.hypot(px - x, pz - z);
         if (d >= bd || px < x0 + h + 0.05 || px > x1 - h - 0.05 || pz < z0 + h + 0.05 || pz > z1 - h - 0.05) continue;

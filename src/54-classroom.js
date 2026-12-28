@@ -111,7 +111,7 @@ function furnishClassroom(r) {
   const y = r.y, R = mulberry32(Math.round(T.board * 100) + r.code.charCodeAt(r.code.length - 1) * 977), D = DISPLAYS[T.sub], S = side(r, T.wall), rot = S.rot;
   const along = ([x, z]) => (S.alongX ? x : z), clock = Math.min(y + 2.5, ceilOf(r) - 0.22), occ = doorZones(r);
   const box = (x, z, h, k = h) => occ.push([x - h, x + h, z - k, z + k]);
-  if (T.shaft && !LEVEL_BY_ID[r.level].windows.some((w) => w.room === r.code && w.dir === 'S' && w.a0 < T.shaft[1] - 0.02)) { const [a0, a1, b0, b1] = T.shaft, h = ceilOf(r) - y; fb((a0 + a1) / 2, y + h / 2, (b0 + b1) / 2, a1 - a0, h, b1 - b0, 0, '#eceff0'); occ.push(T.shaft); }
+  if (T.shaft) { const [a0, a1, b0, b1] = T.shaft, h = ceilOf(r) - y; fb((a0 + a1) / 2, y + h / 2, (b0 + b1) / 2, a1 - a0, h, b1 - b0, 0, '#eceff0'); occ.push(T.shaft); }
   // ---- teaching wall: panel on the board line drawn, whiteboards beside it where there is room, clock above, the two presses ----
   const [bx, bz] = S.at(T.board), [fx, fz] = facing(rot), runs = freeRuns(r, S, { top: 2.2, min: 1.2 }), fits = (a, h) => runs.some(([p, q]) => a - h > p - 0.13 && a + h < q + 0.13);
   put('ifpd', bx, y + 0.95, bz, rot);
@@ -123,10 +123,8 @@ function furnishClassroom(r) {
     put('cupboard', px, y, pz, rot, i ? '#e6e2d8' : D.press || '#dcc49c', [0.9, 1, 0.9]); occ.push(wallBox(r, T.wall, a, 0.9, 0.45));
     if (ceilOf(r) - y > 2.45) { if (i === 0) put('books', qx, y + 2.0, qz, rot + (R() - 0.5) * 0.1); }
   });
-  // ---- teacher's desk and chair where they are drawn; clear of the outside doors as long as the room has them ----
-  let [dx, dz, end, ux, uz] = T.desk;
-  const ext = SCHOOL.doors.find((d) => d.ext && d.d.rooms && d.d.rooms.includes(r.code));
-  if (ext && Math.hypot(ext.center.x - dx, ext.center.z - dz) < 1.9) { dz -= 1.0; uz -= 1.0; }
+  // ---- teacher's desk and chair where they are drawn ----
+  const [dx, dz, end, ux, uz] = T.desk;
   put(end > 0 ? 'ldeskA' : 'ldeskB', dx, y, dz, rot);
   for (const [a0, a1, b0, b1] of [[-0.41, 0.41, -1.03, 1.03], [-0.81, 0, 0.4 * end, 1.03 * end]]) { const p = lp(dx, dz, rot, a0, b0), q = lp(dx, dz, rot, a1, b1); occ.push([Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1])]); }
   const [mx, mz] = lp(dx, dz, rot, 0.04, 0.44 * end), look = Math.atan2(-(mz - uz), mx - ux);

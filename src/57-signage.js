@@ -32,7 +32,7 @@ function plateCell(ga, en, code, kind = 'room') { // room sign 200 x 150: Irish 
   return signCell('plate|' + ga + '|' + en + '|' + kind, 148, 111, (c) => { // drawn on 168 x 126
     const w = 168, h = 126; c.scale(148 / w, 111 / h);
     const toilet = kind === 'wc', words = ga.split(' '), lines = [ga];
-    roundRect(c, 1, 1, w - 2, h - 2, 8); c.fillStyle = toilet ? '#f4f6f6' : '#17324d'; c.fill();
+    c.fillStyle = toilet ? '#f4f6f6' : '#17324d'; c.fillRect(0, 0, w, h);
     c.textBaseline = 'alphabetic';
     if (toilet) {
       pictoPerson(c, w / 2 - 4, 46, 34, '#17324d', /Cail|Girls/.test(ga + en) ? 'f' : /Buach|Boys/.test(ga + en) ? 'm' : /Inrochtana|Cuidithe|Accessible/.test(ga + en) ? 'wc' : 'u');
