@@ -25,7 +25,7 @@ Metres above the ground floor level (28.200 m OD). "Before" is release 6.6.
 | Hall, edge of the roof | 10170 above the ground | 10.10 | 9.73 | 10.06, ridge 10.33 |
 | Social space, clear height | 6285 | 6.29 | 7.15 | 6.29 |
 | Social space, edge of the roof | 7650 above the floor | 7.65 | 7.80 | 7.68 |
-| Second floor, roof | 39.905; 13030 above the yard | 11.71 | 11.75 | 11.71 |
+| Second floor, roof | 39.905; 13030 above the yard | 11.71 | 11.75 | 11.71, both halves fall 1 in 20 to the gutter |
 | Terrace parapet | 9850 above the yard | 8.53 | 8.67 | 8.58 |
 | Entrance link, ridge | 35.212 | 7.01 | flat, 4.60 | 7.01, eaves 4.20 |
 | South wing, upper rooms, clear | 3150 | 3.15 | 2.62 | 3.15 |

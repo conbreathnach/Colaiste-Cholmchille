@@ -787,7 +787,7 @@ function buildRoofs() {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
-      const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard)
+      const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32, neu = rt === 'edge' || tp > 8, cap = neu ? 0.15 : 0.05, o = neu ? 0.08 : 0.03;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard); cap, o: face and overhang of the coping, on the new building as on the elevations and section F-F
       const inward = dir === 'N' || dir === 'W' ? -1 : 1;
       // same finish as the wall below it, starting where that wall stops (no overlapping band)
       const key = 'x:' + facadeStyle(L.id, ns ? (pa0 + pa1) / 2 : line + inward * 0.1, ns ? line + inward * 0.1 : (pa0 + pa1) / 2);
@@ -803,15 +803,17 @@ function buildRoofs() {
           const a = pa0 + (pa1 - pa0) * (k + 0.5) / n, over = k < n && monoOver(ns ? a : mid, ns ? mid : a, tp + 0.03);
           if (k < n && !over) { if (start === null) start = pa0 + (pa1 - pa0) * k / n; } else if (start !== null) { pieces.push([start, pa0 + (pa1 - pa0) * k / n]); start = null; }
         } }
+      const goesOn = (a, k) => L.parapets.some((q) => q[0] === dir && q[1] === line && Math.abs(q[k] - a) < 0.01);
       for (const [a0, a1] of pieces) {
+        const c0 = a0 - (a0 !== pa0 ? 0.02 : goesOn(a0, 3) ? 0 : neu ? o : 0.02), c1 = a1 + (a1 !== pa1 ? 0.02 : goesOn(a1, 2) ? 0 : neu ? o : 0.02);     // the coping closes the corners
         if (ns) {
           const zA = line - inward * 0.002, zB = line + inward * t;     // laps 5 cm over the wall, 2 mm proud: no seam at the joint
           P.g(key).box(a0, a1, tp - 0.05, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false, bottom: false });
-          P.g('fascia').box(a0 - 0.02, a1 + 0.02, tp + h, tp + h + 0.05, Math.min(zA, zB) - 0.03, Math.max(zA, zB) + 0.03);
+          P.g('fascia').box(c0, c1, tp + h + 0.05 - cap, tp + h + 0.05, Math.min(zA, zB) - (inward > 0 ? o : 0.03), Math.max(zA, zB) + (inward > 0 ? 0.03 : o));
         } else {
           const xA = line - inward * 0.002, xB = line + inward * t;
           P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.05, tp + h, a0, a1, undefined, { top: false, bottom: false });
-          P.g('fascia').box(Math.min(xA, xB) - 0.03, Math.max(xA, xB) + 0.03, tp + h, tp + h + 0.05, a0 - 0.02, a1 + 0.02);
+          P.g('fascia').box(Math.min(xA, xB) - (inward > 0 ? o : 0.03), Math.max(xA, xB) + (inward > 0 ? 0.03 : o), tp + h + 0.05 - cap, tp + h + 0.05, c0, c1);
         }
       }
     }
