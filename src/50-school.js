@@ -383,15 +383,39 @@ function buildFloorsCeilings() {
       const fin = finishOf(c.type);
       const [x0, x1, z0, z1] = c.rect, P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
       if (c.type === 'stair' || ceilCuts(L, c).length) cutCeiling(L, P, fin, c);
-      else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y, fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null); addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile'); }
+      else { CEILS.push({ x0, x1, z0, z1, y: c.y, P, wall: fin[0], L }); quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y, fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null); addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile'); }
     }
   }
+  closeCeilingSteps();
   // light fittings: one instanced mesh
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.lightPanel, LIGHTS.length);
   im.name = 'Light_Fittings'; im.layers.set(INTERIOR_LAYER);
   LIGHTS.forEach((l, i) => { _dm.compose(_dv.set(l[0], l[1], l[2]), _dq.identity(), _ds.set(l[3], 0.02, l[4])); im.setMatrixAt(i, _dm); });
   G.newBuild.add(im);
   SCHOOL.lightCount = LIGHTS.length;
+}
+// Where two ceilings of different height meet with no wall between them: a plastered face from the lower one up to the higher one, less what a
+// wall over the edge covers already. Without it one looks through the slot into the space above the ceilings.
+const CEILS = [];
+function closeCeilingSteps() {
+  const faces = BLD.levels.flatMap((L) => L.faces);
+  for (const A of CEILS) for (const B of CEILS) {
+    if (B.y - A.y < 0.003 || B.y - A.y > (A.L === B.L ? 7 : 1.2) || (A.cut && A.cut === B.cut)) continue;   // not across a floor; the steps inside one cut ceiling have their faces
+    for (const [ax, at, there, dir, inA] of [['z', A.z1, B.z0, 'N', -1], ['z', A.z0, B.z1, 'S', 1], ['x', A.x1, B.x0, 'W', -1], ['x', A.x0, B.x1, 'E', 1]]) {
+      if (Math.abs(at - there) > 0.03) continue;
+      const s0 = ax === 'z' ? Math.max(A.x0, B.x0) : Math.max(A.z0, B.z0), s1 = ax === 'z' ? Math.min(A.x1, B.x1) : Math.min(A.z1, B.z1);
+      if (s1 - s0 < 0.02) continue;
+      const near = faces.filter((f) => f[0] === dir && Math.abs(f[1] - at) < 0.03 && f[2] < s1 && f[3] > s0);
+      const cuts = [s0, s1, ...near.flatMap((f) => [f[2], f[3]]).filter((v) => v > s0 && v < s1)].sort((a, b) => a - b);
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const a = cuts[k], b = cuts[k + 1], m = (a + b) / 2; if (b - a < 0.005) continue;
+        let open = [[A.y, B.y]];
+        for (const f of near) if (f[2] < m && f[3] > m) for (const [y0, y1] of f[4]) open = open.flatMap(([p, q]) => [[p, Math.min(q, y0)], [Math.max(p, y1), q]].filter(([u, v]) => v - u > 0.002));
+        const pt = (u, y) => (ax === 'x' ? V3(at, y, u) : V3(u, y, at));
+        for (const [lo, hi] of open) gbFor(A.P, B.wall).face([pt(a, lo), pt(b, lo), pt(b, hi), pt(a, hi)], undefined, ax === 'x' ? V3(at + inA, (lo + hi) / 2, m) : V3(m, (lo + hi) / 2, at + inA));
+      }
+    }
+  }
 }
 // light fittings: 600 x 600 panels that fill a tile of the grid, 1200 x 300 panels in slatted and plaster ceilings
 function addLights(c, x0, x1, z0, z1, tiled = false) {
@@ -476,7 +500,7 @@ function cutCeiling(L, P, fin, c) {
     let d = 1;
     grow: while (j + d < nz) { for (let t = 0; t < w; t++) { const qq = (j + d) * nx + i + t; if (done[qq] || h[qq] !== y) break grow; } d++; }
     for (let jj = j; jj < j + d; jj++) for (let t = 0; t < w; t++) done[jj * nx + i + t] = 1;
-    quadDown(P.g(fin[2]), X(i), X(i + w), Z(j), Z(j + d), y);
+    quadDown(P.g(fin[2]), X(i), X(i + w), Z(j), Z(j + d), y); CEILS.push({ x0: X(i), x1: X(i + w), z0: Z(j), z1: Z(j + d), y, P, wall: fin[0], L, cut: c });
     LOW_CEIL.push([X(i), X(i + w), Z(j), Z(j + d), y]);
     if (Math.min(X(i + w) - X(i), Z(j + d) - Z(j)) > 0.8) addLights({ ...c, y }, X(i), X(i + w), Z(j), Z(j + d));
   }
