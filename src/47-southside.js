@@ -26,7 +26,7 @@ function groundPoly(part, key, poly, lift) {
   const X = poly.map((p) => p[0]), Z = poly.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z);
   const cut = (P, a, b) => { // the part of the convex outline P to the left of a -> b
     const out = [], side = ([x, z]) => (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
-    P.forEach((p, i) => { const q = P[(i + 1) % P.length], s = side(p), t = side(q); if (s >= 0) out.push(p); if ((s > 1e-9 && t < -1e-9) || (s < -1e-9 && t > 1e-9)) { const k = s / (s - t); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); } });
+    P.forEach((p, i) => { const q = P[(i + 1) % P.length], s = side(p), t = side(q); if (s > -1e-9) out.push(p); if ((s > 1e-9 && t < -1e-9) || (s < -1e-9 && t > 1e-9)) { const k = s / (s - t); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); } });
     return out;
   };
   const crossed = (ax, bx, az, bz) => poly.some((p, i) => { let P = [p, poly[(i + 1) % poly.length]], t0 = 0, t1 = 1; const d = [P[1][0] - P[0][0], P[1][1] - P[0][1]]; // does an edge run through the cell?
