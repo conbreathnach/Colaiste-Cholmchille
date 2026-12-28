@@ -767,8 +767,9 @@ function retainedEntrance(d) {
 }
 // kerbed planting beds at the foot of the walls (plan 1110): round the gable of the cross wing, and west of the corridor door
 function retainedBeds() {
-  const P = spart('G', 48, 5, 'Beds'), k = P.g('kerb'), g = P.g('bark'), y = Y_PAVE, [wx0, wx1, , wz1] = RETAINED.wing, zc = 3.46, w = 0.1, h = 0.1, soil = (x0, x1, z0, z1) => g.box(x0, x1, y, y + 0.055, z0, z1, undefined, { sides: false });
+  const P = spart('G', 48, 5, 'Beds'), k = P.g('kerb'), g = P.g('bark'), y = Y_PAVE, from = [k.p.length, g.p.length], [wx0, wx1, , wz1] = RETAINED.wing, zc = 3.46, w = 0.1, h = 0.1, soil = (x0, x1, z0, z1) => g.box(x0, x1, y, y + 0.055, z0, z1, undefined, { sides: false });
   const run = (x0, x1, z0, z1) => k.box(x0, x1, y - 0.05, y + h, z0, z1);
   soil(36.45, wx0 + 0.05, -2.9, wz1); soil(36.45, 48.1, wz1, 5.7); soil(wx1 - 0.05, 48.1, zc - 0.05, wz1); run(36.35, wx0, -3.0, -2.9); run(36.35, 36.45, -2.9, 5.7); run(36.35, 48.2, 5.7, 5.8); run(48.1, 48.2, zc, 5.7);
   soil(52.2, 59.6, zc - 0.05, 5.75); run(52.1, 52.2, zc, 5.75); run(52.1, 59.7, 5.75, 5.85); run(59.6, 59.7, zc, 5.75);
+  liftGB(k, 0.012, from[0]); liftGB(g, 0.012, from[1]); // on the paving, which falls to the west
 }

@@ -303,7 +303,7 @@ function assemblyCell() {
     c.fillStyle = '#fff';
     for (const [x, y] of [[70, 70], [130, 70], [70, 130], [130, 130]]) { c.beginPath(); c.arc(x, y - 14, 9, 0, 7); c.fill(); c.fillRect(x - 8, y - 4, 16, 26); }
     c.strokeStyle = '#fff'; c.lineWidth = 5; for (const [x0, y0, x1, y1] of [[20, 20, 46, 46], [180, 20, 154, 46], [20, 180, 46, 154], [180, 180, 154, 154]]) { c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
-    c.textAlign = 'center'; fitFont(c, 'Pointe Cruinnithe', w - 16, 20, 700); c.fillText('Pointe Cruinnithe', w / 2, 200); fitFont(c, 'Assembly Point', w - 16, 14, 400); c.fillText('Assembly Point', w / 2, 220); c.textAlign = 'left';
+    c.textAlign = 'center'; fitFont(c, 'Pointe Cruinnithe', w - 48, 20, 700); c.fillText('Pointe Cruinnithe', w / 2, 200); fitFont(c, 'Assembly Point', w - 48, 14, 400); c.fillText('Assembly Point', w / 2, 220); c.textAlign = 'left';
   });
 }
 function controlCell(n) { // control plate of an orienteering post: number above the white and orange square cut from corner to corner

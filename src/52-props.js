@@ -149,6 +149,7 @@ const LVL_GROUP = (y) => (y < 1.6 ? 0 : y < 6.2 ? 1 : 2); // ground | first (and
 // place a prefab: rot turns its local +x (its "front") to face (cos rot, -sin rot); s = scale (number or [x,y,z])
 let CUR_FY = null; // floor of the room being furnished (so ceiling fittings stay with their floor)
 function put(name, x, y, z, rot = 0, tint = null, s = 1, floorY = CUR_FY ?? y) { PROP.items.push({ name, x, y, z, rot, tint, s, g: LVL_GROUP(floorY) }); }
+const _tilt = new THREE.Quaternion(), _tiltAxis = new THREE.Vector3(0, 0, 1);
 function putX(name, x, y, z, rot = 0, tint = null, s = 1) { PROP.items.push({ name, x, y, z, rot, tint, s, g: -1 }); }
 
 // ---- signs, posters and screens: one canvas atlas, quads baked like the props --------------------------------
@@ -227,7 +228,7 @@ function buildProps() {
     for (const it of b.list) {
       const g = PROP.defs[it.name].geo, P = g.attributes.position, N = g.attributes.normal, Cc = g.attributes.color, I = g.index;
       const s = it.s;
-      q.setFromAxisAngle(Y, it.rot);
+      q.setFromAxisAngle(Y, it.rot); if (it.tilt) q.multiply(_tilt.setFromAxisAngle(_tiltAxis, it.tilt)); // tilt: its +x end up, on sloping ground
       m.compose(p.set(it.x, it.y, it.z), q, Array.isArray(s) ? sc.set(s[0], s[1], s[2]) : sc.set(s, s, s));
       nm.getNormalMatrix(m);
       tint.set(it.tint === null || it.tint === undefined ? 0xffffff : it.tint);
@@ -287,6 +288,7 @@ function buildSigns(grpI, grpX) {
         const ax = c, az = -s, bx = az, bz = -ax; // b = a turned 90° anticlockwise seen from above
         const hw = qd.w / 2, hh = qd.h / 2;
         corners = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, bb]) => [qd.x + ax * a + bx * bb, qd.y, qd.z + az * a + bz * bb]);
+        if (qd.laid) for (const p of corners) p[1] += siteLift(p[0], p[2]); // lies on the real ground (39-levels.js)
         N = [0, 1, 0];
       } else { // facing f = (c, 0, -s); the viewer looks along -f, so their right-hand side is u = (fz, 0, -fx)
         const fx = c, fz = -s, ux = fz, uz = -fx;
