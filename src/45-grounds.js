@@ -111,10 +111,10 @@ function buildSiteDetail() {
     if (pad) S.g('pathConcrete').obox(V3(x, (hi + lo - 0.1) / 2 + 0.01, z), V3(c, 0, -s), V3(s, 0, c), 0.42, (hi - lo + 0.12) / 2, 1.1);
     putX('parkBench', x, pad ? hi + 0.02 : Y[1], z, rot);
   }
-  // courtyard benches facing the sculpture garden (outdoor learning)
-  for (const [x, z] of [[50.6, -9.4], [69.2, -15.7], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
-  for (const [x, z] of [[66.2, -9.6], [69.2, -12.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
-  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [98.6, 0.75], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
+  // courtyard: two benches along the garden wall, one by the wing, tables in the open part (outdoor learning)
+  for (const [x, z, rot] of [[50.5, -9.85, 2.28], [53.45, -12.4, 2.28], [57.0, -28.15, -Math.PI / 2]]) putX('parkBench', x, Y_PAVE - 0.01, z, rot);
+  for (const [x, z] of [[53.4, -17.0], [52.6, -20.6], [54.6, -23.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
+  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [98.6, 0.75], [48.15, -14.7], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
   for (const [x, z] of [[-5.4, -3], [-8.6, -10.5], [-8.6, -22], [-5.6, -30], [-2.4, -38], [100.2, 1.2]]) { const yb = siteY(x, z); putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
@@ -208,7 +208,7 @@ function buildSiteDetail() {
     const paved = PAVE_RECTS.some((r) => t.x > r[0] && t.x < r[1] && t.z > r[2] && t.z < r[3]) || PAVE_POLYS.some((p) => inPoly(t.x, t.z, p));
     const court = t.x > 46 && t.x < 74 && t.z < -7 && t.z > -28;
     if (paved && !court) putX('treeGrate', t.x, Y_PAVE + 0.002, t.z, 0);
-    else putX('treeStake', t.x, (court ? Y_PAVE : standY(t.x, t.z)) - 0.025, t.z, t.r);
+    else putX('treeStake', t.x, (court ? 0 : standY(t.x, t.z)) - 0.025, t.z, t.r);
   }
   foldInto(S.build({ cast: false }), [G.site, G.common]);
 }

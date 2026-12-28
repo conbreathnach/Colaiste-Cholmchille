@@ -5,7 +5,7 @@
 // school at -1.45 (30-world.js, 40-site.js). While that code runs (LEVELS.flat = true) every height it asks for is flat, and
 // what it builds is lifted on the way out by siteLift(x, z) = real level - flat level: meshes in Part.build, props, signs and
 // plants as they are registered. Everything else (the land, the buildings, people, cars, the walker) asks for the real level.
-const LEVELS = { flat: false, ready: false, tri: null, cell: null };
+const LEVELS = { flat: false, old: false, ready: false, tri: null, cell: null };
 const LEVEL_OFF = { r: 0.03, p: 0.1, c: 0.06, a: 0.045, g: 0 }; // what the flat reference has there: road, paving, brushed concrete, car park, ground
 // The wall of salvaged stone at the entrance, along its middle: x, z, footpath outside, ground inside. It holds the ground of the turning head.
 const GATE_WALL = [[16.3, 3.2, 0.59, 0.57], [6.64, 11, 0.63, 0.16], [5.5, 10.3, 0.635, 0.14], [4.6, 9.47, 0.64, 0.125], [3.1, 7.04, 0.655, 0.1], [2, 5.9, 0.665, 0.085], [0, 3.9, 0.685, 0.055], [-2, 2.53, 0.7, 0.02], [-4, 1.56, 0.72, -0.01],
@@ -158,11 +158,50 @@ function southShare(x, z) { // 1 where that shape counts, 0 where the level poin
   const e = z < -50.2 ? alongLine(WALL_EAST, z) : lerp(-0.35, -2.8, smoothstep(-45.6, -46.6, z)), w = lerp(92.5, 96, smoothstep(-34, -37, z)), f = smoothstep(-49, -54, z);
   return smoothstep(e - 0.3, e + 0.3, x) * (1 - smoothstep(lerp(w, 96.7, f), lerp(w + 4, 97.1, f), x)) * smoothstep(-26.5, -28.5, z) * smoothstep(-104.4, -103.6, z);
 }
-const COURT_YARD = [47.55, 74.8, -28.85, -6.7];
-const courtLevel = () => 0;
+// ---- the courtyard as the landscape plan draws it: paving that falls from the glass front and the wing to a straight stone wall; behind
+// the wall the garden, level with the top of three granite steps round a planter. Printed: 28.00 m at the foot of the ramps beside the
+// special needs wing, 28.41 m on their landing, 28.79 m in front of the door of the link ----
+const COURT_AT = (r, a) => [61.86 + r * Math.cos((a * Math.PI) / 180), -18.38 + r * Math.sin((a * Math.PI) / 180)]; // round the middle of the planter
+const COURT_ARC = (r, a, b, n) => Array.from({ length: n + 1 }, (_, i) => COURT_AT(r, a + ((b - a) * i) / n));
+function lineAside(pts, d) { // the line moved sideways by d along (-dz, dx), mitred at the corners
+  const dir = (i) => { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  return pts.map((p, k) => { const a = dir(Math.max(0, k - 1)), b = dir(Math.min(pts.length - 2, k)), m = [-(a[1] + b[1]), a[0] + b[0]], c = m[1] * a[0] - m[0] * a[1]; return [p[0] + (m[0] * d) / c, p[1] + (m[1] * d) / c]; });
+}
+const COURTYARD = (() => {
+  const at = COURT_AT, arc = COURT_ARC, A = [[68.45, -23.47], [71.76, -19.23], [72.11, -17.77], [70.63, -11.69], [70.23, -9.86], [74.95, -8.02]], B = [[69.61, -24.44], [72.95, -20.16], [73.89, -18.98], [73.52, -17.47], [72.11, -11.32]]; // both edges of the ramps
+  const mouth = lineAside([at(7.2, -38), ...A.slice(0, 4)], 0.1), north = [[48.07, -6.85], [56.248, -13.868]], wing = lineAside([B[0], at(16.2, -38)], 0.1);
+  // the garden's outline, d further in than the middle of its walls and the outside of the steps
+  const green = (d, z, x) => { const n = lineAside(north, d); return [[n[0][0], z], n[1], ...arc(7.2 + d, 137, 132, 1), ...arc(7.06, 131, -27, 32), ...arc(7.2 + d, -28, -33, 1), ...lineAside(mouth, d), ...lineAside(A.slice(3), d).slice(1, 2), [x, -8.02 + d], [x, z]]; };
+  const bed = (d, x) => { const w = lineAside(wing, d)[0], k = lineAside(B.slice(0, 2), -0.02 - d), z = (x) => w[1] - 0.7803 * (x - w[0]); return [[k[0][0], z(k[0][0])], [x, z(x)], [x, -20.82 - d], [k[1][0], k[1][1] + 0.1 - d]]; }; // beside the wing
+  return {
+    A, B, R: [5.3, 5.9, 6.52, 7.1], a0: -38, tread: [0.063, 0.327, 0.59], pot: [2.53, 1.95], wallTop: 0.65,
+    walls: [[...north, ...arc(7.2, 137, 132, 1)], [...arc(7.2, -28, -33, 1), ...mouth], wing],   // middle lines
+    garden: green(0.05, -6.8, 75), inGarden: green(0.02, -6.7, 75.1), bed: bed(0.05, 74.66), inBed: bed(0.02, 74.8),
+    yard: [[45.15, -6.8], [45.15, -14.05], [47.55, -14.05], [47.55, -28.85], [67.2, -28.85], [67.2, -33.8], [70.55, -33.8], ...Array.from({ length: 13 }, (_, i) => { const a = ((270 - i * 15) * Math.PI) / 180; return [70.55 + 1.5 * Math.cos(a), -32.1 + 1.5 * Math.sin(a)]; }), // round the stair tower
+      [74.7, -30.6], [74.7, wing[1][1]], wing[0], [B[0][0] + 0.02, B[0][1] + 0.02], [A[0][0] + 0.02, A[0][1] + 0.02], mouth[1], mouth[0], ...arc(5.35, -37.2, 141.2, 36), north[1], [north[0][0], -6.8]],
+  };
+})();
+const inCourt = (x, z) => x > 45 && x < 75.2 && z > -33.9 && z < -6.7;
+function courtLevel(x, z) {
+  const dx = x - 61.86, dz = z + 18.38, r = Math.hypot(dx, dz);
+  if (r > 5.355 && r <= 7.04) { // on the steps: each runs round the ends of the next one; the lawn begins under the edge of the top one
+    let a = (Math.atan2(dz, dx) * 180) / Math.PI - COURTYARD.a0; if (a < 0) a += 360;
+    const e = Math.min(a, 180 - a); if (e > 1) return COURTYARD.tread[Math.min(r < 5.9 ? 0 : r < 6.52 ? 1 : 2, Math.floor(e / 5))];
+  }
+  const t = dx * 0.788 - dz * 0.6157, p = dx * 0.6157 + dz * 0.788; // along the wall's line, and across it towards the garden
+  if (p > 0 && r > 5.3 && inPoly(x, z, COURTYARD.inGarden)) { // up to the sills of the 1955 school
+    const w = 0.6516 * (x - 48.07) + 0.7585 * (z + 6.85), q = 0.9317 * (z + 9.86) - 0.3632 * (x - 70.23);
+    return 0.575 + 0.145 * clamp((z + 13) / 6.15, 0, 1) * clamp(w / 2.5, 0, 1) * clamp(q / 2, 0, 1);
+  }
+  if (p > 0 && t > 9 && inPoly(x, z, COURTYARD.inBed)) { // level with the floor of the wing, down to the ramp at its foot
+    const s = 0.615 * (x - 69.61) + 0.788 * (z + 24.44), q = 0.788 * (x - 69.61) - 0.615 * (z + 24.44); return Math.min(-0.04, -0.155 + 0.076 * Math.max(0, s) + 0.3 * Math.max(0, q));
+  }
+  const d1 = x < 47.6 || z < -28.8 ? 0 : Math.min(x - 47.6, z + 28.8), d2 = p < 0 ? (Math.abs(t) > 5.3 ? -p : Math.hypot(p, 5.3 - Math.abs(t))) : Math.max(0, 5.3 - r);
+  return -0.02 - Math.min(0.18, 0.045 * d1, (0.18 * d1) / (d1 + d2 + 1e-6)) - LEVEL_OFF.p;
+}
 // The real level of the ground at a point, less the covering that the flat reference draws on it.
 function siteLevel(x, z) {
-  if (x > COURT_YARD[0] && x < COURT_YARD[1] && z > COURT_YARD[2] && z < COURT_YARD[3]) return courtLevel(x, z);
+  if (inCourt(x, z)) return LEVELS.old ? 0 : courtLevel(x, z); // old: the yard before the works
   const k = southShare(x, z);
   return k >= 1 ? southLevel(x, z) : k <= 0 ? pointLevel(x, z) : lerp(pointLevel(x, z), southLevel(x, z), k);
 }
@@ -206,13 +245,14 @@ function hardAt(A, x, z) { // between the raster's points
   const s = u - i, t = v - j, k = j * nx + i; return (A[k] * (1 - s) + A[k + 1] * s) * (1 - t) + (A[k + nx] * (1 - s) + A[k + nx + 1] * s) * t;
 }
 function exactShare(x, z) { // 1 on and beside those surfaces, 0 where things stand on the drawn ground
-  if (z > 19.2) return 1; if (z < -27) return 0; if (!HARD.out) hardRaster();
+  if (z > 19.2 || inCourt(x, z)) return 1; if (z < -27) return 0; if (!HARD.out) hardRaster();
   const s = clamp(2 - hardAt(HARD.out, x, z), 0, 1); if (s <= 0) return 0;
   return s * smoothstep(-27, -25, z) * (x > 95 ? lerp(1, smoothstep(2, 4, z), clamp(x - 95, 0, 1)) : 1); // the car park is laid on the drawn ground
 }
 // What the ground drawn at a grid point is lowered to: under surfaces, and beside the walls that hold ground, so that no earth
 // shows on their low side.
 function sunkLevel(x, z, y, cell) {
+  if (inCourt(x, z)) return -0.8; // everything there is drawn: paving, steps, garden
   for (const [W, off] of [[GATE_WALL, (i) => (i < GATE_PAVED ? LEVEL_OFF.p : 0)], [YARD_WALL, () => 0]]) for (let i = 1; i < W.length; i++) {
     const a = W[i - 1], b = W[i], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) > cell * 1.45) continue;
     y = Math.min(y, W === GATE_WALL ? lerp(a[3] - off(i - 1), b[3] - off(i), t) : Math.min(lerp(a[2] - (i < 2 ? LEVEL_OFF.p : LEVEL_OFF.c), b[2] - (i < 2 ? LEVEL_OFF.p : LEVEL_OFF.c), t), lerp(a[3], b[3], t)));
@@ -223,7 +263,7 @@ function sunkLevel(x, z, y, cell) {
 }
 // Is a piece of the drawn ground out of sight under one of the new surfaces, and in the view before the works under the old yard?
 function hiddenGround(x0, x1, z0, z1) {
-  if (x0 < -2.7 || x1 > 96.7 || z0 < -9.7 || z1 > 16.9) return false;
+  if (inCourt(x0, z0) && inCourt(x1, z1)) return true; if (x0 < -2.7 || x1 > 96.7 || z0 < -9.7 || z1 > 16.9) return false;
   const K = [[x0 - 0.3, z0 - 0.3], [x1 + 0.3, z0 - 0.3], [x0 - 0.3, z1 + 0.3], [x1 + 0.3, z1 + 0.3]];
   return [...PAVE_RECTS.map((r) => rectP(...r)), ...PAVE_POLYS, ...LANE_ENDS.hard].some((P) => K.every(([x, z]) => inPoly(x, z, P)));
 }
@@ -253,7 +293,12 @@ function flatLevels(on) {
     if (L === TUFTS) q[1] += siteLift(q[0], q[2]);
     else if (L === HEDGE_TOPS) { const y = q[4]; q[4] = (x, z) => y + siteLift(x, z); }
     else if (q.flat) q.laid = true;                   // a sign lying on the ground: each corner is lifted by itself (buildSigns)
-    else { q.y += siteLift(q.x, q.z); if (q.name === 'bicycle') { const c = Math.cos(q.rot) / 2, s = Math.sin(q.rot) / 2; q.tilt = Math.atan(siteLift(q.x + c, q.z - s) - siteLift(q.x - c, q.z + s)); } } // both wheels on the slope
+    else {
+      q.y += siteLift(q.x, q.z);
+      const c = Math.cos(q.rot) / 2, s = Math.sin(q.rot) / 2, slope = (a, b) => Math.atan(siteLift(q.x + a, q.z + b) - siteLift(q.x - a, q.z - b));
+      if (q.name === 'bicycle' || q.name === 'treeGrate') q.tilt = slope(c, -s);   // both wheels on the slope
+      if (q.name === 'treeGrate') { q.lean = slope(s, c); q.y += 0.003; }           // a wide plate lies in it both ways
+    }
   });
 }
 // Runs a piece of the flat code at real heights. What it builds in `part` is then left as it is.

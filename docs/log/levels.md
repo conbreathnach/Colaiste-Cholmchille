@@ -24,3 +24,29 @@ From the site layout plan 1010, the landscape plan 1020, the elevations 2000 and
 ## Checks
 - Smoke log 0. Float check: 109 loose, 16 hover, 2 sunk, 2 off the wall (release 6.10: 141, 15, 1, 1). What hovers are chairs indoors.
 - Overview: no more draw calls; triangles see the commit text.
+
+## Piece B: the courtyard (`src/49-court.js`, `courtRamps` in `56-wing-rooms.js`)
+- Printed levels: yard 28.000 at the stone wall, 28.200 at the doors of the hall and the wing (falls about 1 in 45); garden 28.775; ramps
+  28.000, 28.410, 28.760 (they began on the flat paving before).
+- As drawn: straight stone wall from the 1955 school to the wing, three granite seat steps of a half circle (inner radii 5.3, 5.9, 6.5 m, back
+  7.1 m) that run round their ends, round planter (radius 2.5 m, bed 1.95 m) with three shrubs, garden behind the wall, bed beside the ramps.
+  Block paving also before the west door of the entrance hall. The former stone ring with its mound was on no drawing and is gone.
+- Benches, tables, bin, inspection covers, plants, people and the start point of the tour stand on the new levels, clear of the new doors.
+- The view before the works keeps its old yard (`LEVELS.old`).
+
+## Piece C: treatment plant and service road gates (`src/47-southside.js`)
+- Plant behind the ballcourt as on the site layout plan: four tanks of radius 1.63 m and the pump sump of 0.9 m under level concrete lids 0.3 m
+  above the tarmac, control kiosk 2.35 x 5.4 m, wire mesh fence of 2.2 m (landscape plan, type 8) with a gate on each side.
+- The service road at x 97 has its double gate of 4.2 m: two mesh leaves on square posts, open into the yard as drawn.
+
+## Left
+- Stream Aille: the site plan has its middle at (x, z): (130.9, 48) (133.8, 38) (134.9, 33) (133.8, 29.5) (133.2, 22) (132.9, 18.3) (130, 12) (127.3, 6) (125.5, 2)
+  (124.4, -0.5) (123.7, -4.5) (124.8, -9) (124.1, -14) (125, -21) (125.4, -24.3) (128.2, -28.8) (129.1, -34) (129.7, -41) (128.6, -48) (126.8, -56.4)
+  (125.8, -61.5) (126.7, -64.5) (125.4, -70) (127.2, -78) (128.4, -89) (126.2, -96.5) (125.2, -103). With it go the culvert walls and the end of the
+  west fence (126.15, 14.2) (126.15, 18.9) (131.6, 18.9).
+- Old stone wall along the south edge: (2, -105.2) (22, -104.4) (44, -103.8) (69.5, -103.4) (118.4, -102.2).
+- Play area of the special needs wing: triangle (85.9, -29.4) (92.3, -21.5) (87, -9.4) with three circles (numbers in `grounds.md`).
+
+## For others
+- Wall lights without a wall behind them: (74.55, z -24.15 and -13.6), (74.9, -10), (85.55, -35.38).
+- Chairs hover in R.013 and R.116; call point 0.26 m in front of its wall at (49.65, 1.4, -29.22), where the court face got wider windows.

@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const Y_PAVE = 0.1, Y_ROAD = 0.03, Y_PITCH = -1.45;
 const PAVE_RECTS = [[16.3, 37.3, -12.85, 10.45], [37.3, 39.2, -12.85, -6.85], [37.3, 45.2, 4.5, 10.45],
-  [45.2, 73.0, 3.46, 10.45], [73.0, 75.4, 6.9, 10.45], [75.4, 84.0, 6.9, 9.85], [47.55, 74.3, -28.85, -6.7], [73.3, 74.8, 17.2, 20.6]];
+  [45.2, 73.0, 3.46, 10.45], [73.0, 75.4, 6.9, 10.45], [75.4, 84.0, 6.9, 9.85], [73.3, 74.8, 17.2, 20.6]];
 const rectP = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 function polyCircle(cx, cz, r, seg = 40, zMax = Infinity) {
   const pts = [];
@@ -71,7 +71,7 @@ const LANE_ENDS = (() => {
 const PAVE_POLYS = [LANE_ENDS.ePave, LANE_ENDS.wPave, LANE_ENDS.wPath,
   [[16.3, -12.85], ...GATE_WALL.slice(0, GATE_PAVED).map((p) => p.slice(0, 2)), [-6, -7.7], [-0.2, -7.7], [-0.2, 0.15], [7.9, 0.15], [7.9, -4.4], [14.55, -4.4], [14.55, -12.85]], // the school's own yard inside that wall
   [[82.3, -9.6], [87.03, -9.6], [94.4, 0.1], [95, 0.1], [95, 2.7], [82.3, 2.7]], [[93.4, -11.6], [95, -11.6], [95, 0.1], [94.4, 0.1], [93.4, -1.23]], // at the staff entrance as far as the railing; the path beside the accessible bays
-  [[67.2, -28.85], [74.7, -28.85], [74.7, -30.6], ...arcXZ(70.55, -32.1, 1.5, 1.5, 90, 270, 12), [70.55, -33.8], [67.2, -33.8]]];   // the yard round the stair tower, up to the link
+  COURTYARD.yard];   // the courtyard, round the stair tower up to the link
 const onHard = (x, z, m = 0) => LANE_ENDS.hard.some((p) => inPoly(x, z, p) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inPoly(x + a, z + b, p))));
 function surf(part, key, poly, y) { part.g(key).prism(poly, y - 0.05, y, undefined, { sides: false }); }
 function slab(part, key, poly, y0, y1) { part.g(key).prism(poly, y0, y1); }
@@ -285,22 +285,8 @@ function buildSiteWorks() {
   surf(S, 'grass', rectP(LE.eX, LE.wX, LE.Z1, LE.ZR), 0.04);
   buildRoadWall(S);
 
-  // Courtyard: sculpture garden (stone ring, stepped granite seats, standing stone)
-  const cx = 61.5, cz = -18.4;
-  const ringPts = (r) => polyCircle(cx, cz, r, 40);
-  surf(S, 'grass', ringPts(2.0), 0.5);
-  for (let i = 0; i < 36; i++) { // stone ring wall
-    const a = (i / 36) * Math.PI * 2, a2 = ((i + 1) / 36) * Math.PI * 2, am = (a + a2) / 2;
-    S.g('granite').obox(V3(cx + Math.cos(am) * 2.15, 0.27 + Y_PAVE, cz + Math.sin(am) * 2.15), V3(-Math.sin(am), 0, Math.cos(am)), V3(Math.cos(am), 0, Math.sin(am)), 0.2, 0.27, 0.15);
-  }
-  S.g('granite').obox(V3(cx, 1.525, cz), V3(1, 0, 0.3).normalize(), V3(-0.3, 0, 1).normalize(), 0.32, 1.025, 0.2); // standing stone, set on the mound
-  for (const [r, h] of [[3.6, 0.45], [4.6, 0.9], [5.6, 1.35]]) { // stepped seats on the north-west side
-    for (let i = 0; i < 20; i++) {
-      const a = Math.PI * 0.05 + (i / 20) * Math.PI * 0.95, a2 = Math.PI * 0.05 + ((i + 1) / 20) * Math.PI * 0.95, am = (a + a2) / 2;
-      const mx = cx + Math.cos(am) * r, mz = cz + Math.sin(am) * r;
-      S.g('granite').obox(V3(mx, h / 2 + Y_PAVE, mz), V3(-Math.sin(am), 0, Math.cos(am)), V3(Math.cos(am), 0, Math.sin(am)), (r * (a2 - a)) / 2 + 0.02, h / 2, 0.5);
-    }
-  }
+  surf(S, 'grass', COURTYARD.garden, 0); surf(S, 'grass', COURTYARD.bed, 0);
+  realLevels(S, () => buildCourt(S)); // its walls, steps and planter (49-court.js)
   // bus shelter
   { // glazed bus shelter at the bus set-down
     const g = S.g('steel'); const x0 = 62.3, x1 = 67.2, z0 = 8.4, z1 = 9.9;   // clear of the tree pit and of the curved steps
@@ -342,7 +328,7 @@ function buildSiteWorks() {
   const cg = new THREE.PlaneGeometry(CW, CH); cg.rotateX(-Math.PI / 2);
   const cm = new THREE.Mesh(cg, MAT.court); cm.position.set(cx0 + CW / 2, Y_PITCH + 0.06, cz0 + CH / 2);
   cm.receiveShadow = true; cm.name = 'Ballcourt_Surface'; G.site.add(cm); liftMesh(cm);
-  S.g('kerb').prism(rectP(cx0 - 0.1, cx0 + CW + 0.1, cz0 - 0.1, cz0 + CH + 0.1), Y_PITCH - 0.1, Y_PITCH + 0.055);
+  S.g('kerb').prism(rectP(cx0 - 0.1, cx0 + CW + 0.1, cz0 - 0.1, cz0 + CH + 0.1), Y_PITCH - 0.1, Y_PITCH + 0.04);
   for (const [zp, dir] of [[cz0 + 0.45, 1], [cz0 + CH - 0.45, -1]]) { // the boards hang 1.2 m inside the base lines
     const xm = cx0 + CW / 2;
     S.g('steel').box(xm - 0.08, xm + 0.08, Y_PITCH, Y_PITCH + 3.4, zp - 0.08, zp + 0.08);
@@ -350,10 +336,6 @@ function buildSiteWorks() {
     S.g('white').box(xm - 0.9, xm + 0.9, Y_PITCH + 2.9, Y_PITCH + 3.95, zp + dir * 1.65 - 0.03, zp + dir * 1.65 + 0.03);
     S.g('door').box(xm - 0.23, xm + 0.23, Y_PITCH + 3.04, Y_PITCH + 3.07, zp + dir * 1.91 - 0.23, zp + dir * 1.91 + 0.23);
   }
-  // Wastewater treatment: 4 tanks, kiosk, fence; sand polishing filter mound with willows; wildflower meadow
-  for (const [x, z] of [[81.5, -98.8], [84.9, -98.8], [81.5, -95.4], [84.9, -95.4]]) S.g('concrete').cyl(x, z, 1.35, Y_PITCH - 0.2, Y_PITCH + 0.35, 20);
-  S.g('tank').box(89.2, 90.8, Y_PITCH, Y_PITCH + 1.4, -98, -96.6);
-  fenceLine(S, [[78.6, -101.2], [93.2, -101.2], [93.2, -93], [78.6, -93], [78.6, -101.2]], 1.8, 2.5);
   // SEN play area: soft surfacing, low fence, play mounds
   slab(S, 'soft', [[86.3, -29.7], [92.3, -21.6], [86.3, -13.8]], -0.03, Y_PAVE + 0.06); // down into the grass
   fenceLine(S, [[86.3, -29.9], [92.5, -21.6], [86.3, -13.6]], 1.1, 1.2, 'white');
