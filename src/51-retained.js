@@ -77,7 +77,7 @@ function stoneReveal(P, F, B, a0, a1, y0, y1, set, bottom) {
     const f = [F.p(a + sg * e, -set, y0), F.p(a + sg * e, lean(B, y0), y0), F.p(a + sg * e, lean(B, y1), y1), F.p(a + sg * e, -set, y1)];
     g.face(f, undefined, F.p(a - sg, -set / 2, (y0 + y1) / 2));
   }
-  g.face([F.p(a0, -set, y1 - e), F.p(a1, -set, y1 - e), F.p(a1, lean(B, y1), y1 - e), F.p(a0, lean(B, y1), y1 - e)], undefined, m.clone().setY(y1 + 1));
+  g.face([F.p(a0, -set, y1), F.p(a1, -set, y1), F.p(a1, lean(B, y1), y1), F.p(a0, lean(B, y1), y1)], undefined, m.clone().setY(y1 + 1));
   if (bottom) g.face([F.p(a0, -set, y0 + e), F.p(a1, -set, y0 + e), F.p(a1, lean(B, y0), y0 + e), F.p(a0, lean(B, y0), y0 + e)], undefined, m.clone().setY(y0 - 1));
 }
 
@@ -123,7 +123,7 @@ function retainedWindow(L, W) {
 }
 // plastered soffit of an opening on the room side, from the frame in to the face of the room
 function plasterHead(P, F, a0, a1, y, o0, o1) {
-  P.g('x:reveal').face([F.p(a0, -o1, y - 0.006), F.p(a1, -o1, y - 0.006), F.p(a1, -o0, y - 0.006), F.p(a0, -o0, y - 0.006)], undefined, F.p((a0 + a1) / 2, -o0, y + 1));
+  P.g('x:reveal').face([F.p(a0, -o1, y), F.p(a1, -o1, y), F.p(a1, -o0, y), F.p(a0, -o0, y)], undefined, F.p((a0 + a1) / 2, -o0, y + 1));     // flush with the wall face: gen.py leaves these openings out
 }
 // colours and glazing of the outside doors: [frame material, leaf colour, glazed share of the leaf]
 const DOOR_LOOK = { sen: ['frameWhite', '#eef0ec', 0.8], senplant: ['frame', '#33383b', 0], white: ['frameWhite', '#eef0ec', 0.8], sash: ['frameWhite', '#eef0ec', 0.8], plant: ['frameWhite', '#5b6467', 0], porch: ['frame', '#3a3330', 0.8] };
@@ -188,10 +188,9 @@ function cornerBeads() {
     }
   }
 }
-// ceiling over a door in the kept buildings (the light over a corridor door stops there)
+// ceiling over a door (the light over a corridor door stops there)
 function retainedCeiling(L, x, z) {
-  if (!existingAt(L.id, x, z)) return 99;
-  return Math.min(99, ...L.ceils.filter((c) => c.rect && x > c.rect[0] - 0.1 && x < c.rect[1] + 0.1 && z > c.rect[2] - 0.1 && z < c.rect[3] + 0.1).map((c) => c.y));
+  return Math.min(99, ...L.ceils.filter((c) => c.rect && x > c.rect[0] - 0.1 && x < c.rect[1] + 0.1 && z > c.rect[2] - 0.1 && z < c.rect[3] + 0.1).map((c) => ceilAt(c, z)));
 }
 
 // ---- slated roof of the school house: two ranges at one pitch, hipped at the south-east, stone gables north and west
@@ -363,7 +362,7 @@ function casementWindow(P, F, W) {
   F.sweep(P.g('x:sill'), a0 - 0.04, a1 + 0.04, [[0.05, sill - 0.05], [0.05, sill - 0.012], [0, sill - 0.002], [0, sill - 0.05]]);
   F.box(P.g('x:sill'), a0 + 0.002, a1 - 0.002, sill - 0.03, sill + 0.016, -set - 0.02, 0.001);
   F.box(w, a0 + 0.002, a1 - 0.002, sill + 0.002, sill + 0.03, -W.depth - 0.02, -set - d, { bottom: true });   // window board
-  plasterHead(P, F, a0, a1, head, set + d, W.depth);
+  plasterHead(P, F, a0, a1, head, set + d, W.depth); plasterHead(P, F, a0, a1, head, 0, set);
 }
 // glazed panels beside and over the leaves, threshold
 function doorPanels(P, F, d, a0, a1, set, top, w) { // glazed panels beside the leaves

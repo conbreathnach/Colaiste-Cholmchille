@@ -83,6 +83,14 @@ sheet: a wall face is the CENTRE of its line. The survey sheet of the 1995/2013 
 - Furniture moved only where it stood in a wall, door or on the steps; new: photocopy room, plant room, lockers of the cloak room, armchairs of the waiting area, staff toilets.
 - `tools/walk6.json` walks through every door of the 1955 school. Also: call points no longer hang in front of the side light of a door, pull cords end at low ceilings, two tracks of people and one group keep clear of the outside steps.
 
+## Done: 4. special-needs wing, first floor
+- Walls, doors, swings, glazed screens and windows of `trace/upper.py` were laid over fp-3 (shift -2.9 3.1) again and lie on it within about 0.03 m. The plan has no toilets on this floor (ER.105 is a store).
+- Ceilings 2.62 m above the floor (y 5.53, was 5.50), as in the survey sections.
+- Furniture as the plan draws each piece: multimedia room ER.101 (30 places back to back along screens at x 77.47, 80.5 and 82.7, teacher's desk at the south wall), offices ER.108 and ER.106 and resource room ER.109
+  (L-shaped desk, filing cabinet, bookcase, shelves over the desk, round table with three chairs). The classrooms ER.111, ER.112 and ER.102 are in `src/54-classroom.js`; their pieces agree with the plan within 0.02 m.
+- Assumed: the four boxes on the table at the end wall of ER.101 are printers; what hangs on the walls.
+- `tools/walk5.json` also walks through every door of this floor, into the lift, out to the escape stairs and between the rows of the multimedia room.
+
 ## For others
 - `tools/walk2.json` "lab R.127 door" and `walk3.json` "technology prep (door z-24)" miss their doors since those doors moved to the plan positions (not from this branch).
 - The approved facade of this wing (windows, panels, doors) is on drawing 2402, page 6 of `2361125_plans_sections_elev_a.pdf`.

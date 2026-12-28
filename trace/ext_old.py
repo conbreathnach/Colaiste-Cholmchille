@@ -39,7 +39,7 @@ def tops(lv, foot):
         out.append((x0, x1, z0, z1, tp, rt))
     return out
 # rooms under the slates: the ceiling hangs from the rafters just above the window heads (3.6 m above the floor on the survey)
-CEIL = {'old55': 4.17, 'sen': 5.5}
+CEIL = {'old55': 4.17, 'sen': 5.53}
 
 # ---------------------------------------------------------------- openings
 # glazing patterns: panes across, rows of panes in the upper sash, rows in the lower sash

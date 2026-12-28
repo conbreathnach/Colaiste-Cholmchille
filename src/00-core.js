@@ -320,6 +320,11 @@ function foldInto(grp, roots) {
 // while the sun's shadow camera always sees them.
 const INTERIOR_LAYER = 1;
 const isInteriorKey = (k) => k.startsWith('p:') || k.startsWith('f:') || k.startsWith('c:') || k === 'tread' || k === 'nosing' || k === 'railGlass';
+// Plain colours without a pattern do not need a mesh each: those of one part share one, the colour stands in its corners. Kept
+// apart: what changes at night, what keeps its own material in the new/existing view, glass and the inside of the school.
+const OWN_MESH = new Set(['frameWhite', 'frame', 'glass', 'skirting', 'lamp']);
+const plainColour = (key, m) => m.isMeshLambertMaterial && !m.map && !m.vertexColors && !m.transparent && !m.alphaTest && m.side === THREE.FrontSide && !m.emissive.getHex() && m.onBeforeCompile === THREE.Material.prototype.onBeforeCompile
+  && !OWN_MESH.has(key) && !isInteriorKey(key) && !INTERIOR_MATS.includes(m);
 // A named model part: one GB per material, turned into meshes at the end.
 class Part {
   constructor(name, parent) { this.name = name; this.parent = parent; this.gbs = new Map(); }
@@ -327,7 +332,14 @@ class Part {
   build(opts = {}) {
     if (LEVELS.flat) liftPart(this); // from the flat reference to the real levels (39-levels.js)
     const grp = new THREE.Group(); grp.name = this.name;
-    for (const [key, gb] of this.gbs) {
+    const all = new Map(this.gbs);
+    for (const [key, gb] of this.gbs) { // the plain ones move into two shared builders: with and without a shadow
+      const m = MAT[key]; if (gb.empty || !m || !plainColour(key, m)) continue;
+      const k = NO_CAST.has(key) ? 'plainFlat' : 'plain', to = all.get(k) || new GB(1), add = (a, b) => { for (let i = 0; i < b.length; i++) a.push(b[i]); };
+      all.set(k, to); all.delete(key); add(to.p, gb.p); add(to.n, gb.n); add(to.u, gb.u);
+      to.c = to.c || []; for (let i = 0; i < gb.p.length; i += 3) to.c.push(m.color.r, m.color.g, m.color.b);
+    }
+    for (const [key, gb] of all) {
       if (gb.empty) continue;
       const mat = MAT[key];
       if (!mat) { console.warn('missing material', key); continue; }
