@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// The retained special-needs wing, ground floor: the rooms furnished where the approved ground floor plan draws each piece, the two
+// The retained special-needs wing: the rooms of both floors furnished where the approved floor plans draw each piece, the two
 // 1:14 ramps of its corridor with rails and skirting, and the paved ramps from the court up to the link (landscape plan)
 // ---------------------------------------------------------------------------
 const WING_ROOMS = {};                                    // room code -> function that furnishes it
@@ -129,9 +129,69 @@ WING_ROOMS['ER.026'] = (r) => { // two floor-standing boilers under the chimney,
   fc(82.5, y + 0.62, -35.55, 0.24, 0.72, '#b3261e'); fc(82.5, y + 0.13, -35.55, 0.05, 0.26, '#5b6467');     // expansion vessel
   fb(80.09, y + 1.5, -33.5, 0.17, 0.95, 0.75, 0, '#9aa3a8');                                               // control panel
 };
-WING_ROOMS['ER.109'] = (r) => { // office over the plant room: no chair in the chimney breast
-  furnishOffice(r);
-  for (const L of [PROP.items, SEATS]) for (let k = L.length - 1; k >= 0; k--) { const q = L[k]; if (q.y === r.y && q.x > 80 && q.x < 81.75 && q.z > -31.95 && q.z < -30.4) L.splice(k, 1); }
+// ---- first floor of the wing, as the approved first floor plan draws each piece (its three classrooms: 54-classroom.js) ----
+// L-shaped desk: two tops [x0, x1, z0, z1] that meet, end panels, and a front panel towards the class on one side of the first
+function wingDesk(y, M, W, front, col = C.oak) {
+  const ends = ([a, b, c, d]) => (b - a > d - c ? [[a + 0.015, (c + d) / 2, 0.03, d - c - 0.05], [b - 0.015, (c + d) / 2, 0.03, d - c - 0.05]] : [[(a + b) / 2, c + 0.015, b - a - 0.05, 0.03], [(a + b) / 2, d - 0.015, b - a - 0.05, 0.03]]);
+  const mx = (M[0] + M[1]) / 2, mz = (M[2] + M[3]) / 2, far = ends(W).sort((p, q) => Math.hypot(q[0] - mx, q[1] - mz) - Math.hypot(p[0] - mx, p[1] - mz))[0];
+  for (const [a, b, c, d] of [M, W]) fb((a + b) / 2, y + 0.725, (c + d) / 2, b - a, 0.03, d - c, 0, col);
+  for (const [x, z, sx, sz] of [...ends(M), far]) fb(x, y + 0.355, z, sx, 0.71, sz, 0, col);
+  if (M[1] - M[0] > 2.4) fb(mx, y + 0.355, mz, 0.03, 0.71, M[3] - M[2] - 0.05, 0, col);
+  if (front) { const ax = front[0] === 'x', hi = front[1] === '1', q = hi ? (ax ? M[1] : M[3]) - 0.05 : (ax ? M[0] : M[2]) + 0.05; fb(ax ? q : mx, y + 0.46, ax ? mz : q, ax ? 0.02 : M[1] - M[0] - 0.06, 0.5, ax ? M[3] - M[2] - 0.06 : 0.02, 0, col); }
+}
+// a place at a desk: screen, task chair d behind it, phone and papers beside the keyboard (k = 1 on the left hand, -1 on the right)
+function wingPlace(r, x, z, h, d, k, room) {
+  const y = r.y + 0.74, [cx, cz] = lp(x, z, h, -d, 0); pcAt(x, y, z, h); put('swivel', cx, r.y, cz, h, '#2b3a4a'); if (room) SEATS.push({ x: cx, y: r.y, z: cz, h, room });
+  put('phone', ...P2(lp(x, z, h, 0.02, -0.5 * k), y), h + Math.PI / 2 + 0.3 * k); put('copies', ...P2(lp(x, z, h, -0.18, 0.46 * k), y), h + 0.2 * k); put('mug', ...P2(lp(x, z, h, -0.05, 0.36 * k), y), 0, k > 0 ? '#c0392b' : '#2e8b57');
+}
+const visitorTable = (r, x, z, rad, chairs) => { put('rtable', x, r.y, z, 0.6, null, [rad / 0.5, 1, rad / 0.5]); for (const [dx, dz] of chairs) chairTo(x + dx, r.y, z + dz, x, z, '#3a8f9a', r.code); };
+const switchAt = (r, s, a) => { atWall(r, s, a, 'lightSwitch', r.y + 1.1); wallSign(r, s, a, r.y + 1.62, fireNoticeCell(), 0.21, 0.297); };   // switch and fire notice by the door
+WING_ROOMS['ER.101'] = (r) => { // multimedia room: 30 computers back to back along two screens and on one side of a third, printers at the end wall
+  const y = r.y, z0 = -18.13, z1 = -13.5, zc = (z0 + z1) / 2, R = mulberry32(1101);
+  for (const [x, a, b] of [[77.47, 0.67, 0.67], [80.5, 0.67, 0.67], [82.7, 0.02, 0.67]]) {
+    fb(x + (b - a) / 2, y + 0.715, zc, a + b, 0.03, z1 - z0, 0, '#f4f2ec'); fb(x, y + 0.93, zc, 0.04, 0.4, z1 - z0, 0, '#7f9cab');
+    for (const z of [z0 + 0.03, -16.62, -15.02, z1 - 0.03]) fb(x + (b - a) / 2, y + 0.35, z, a + b - 0.08, 0.7, 0.03, 0, C.grey);
+    for (const z of [-17.8, -17.02, -16.24, -15.44, -14.64, -13.84]) for (const s of [-1, 1]) {
+      if (s < 0 ? a < 0.5 : b < 0.5) continue;
+      const h = s < 0 ? 0 : Math.PI, cx = x + s * (0.86 + R() * 0.05);
+      pcAt(x + s * 0.25, y + 0.73, z, h, R() < 0.35 ? 'cad' : 'desktop'); put('swivel', cx, y, z, h + (R() - 0.5) * 0.3, '#2b3a4a'); SEATS.push({ x: cx, y, z, h, room: r.code });
+    }
+  }
+  wingDesk(y, [83.0, 84.98, -19.33, -18.53], [84.4, 84.98, -20.12, -19.33], 'z1');
+  wingPlace(r, 83.95, -18.98, -Math.PI / 2, 0.74, -1);
+  wingScreen(r, 'z0', 79.9, 15, [78.3, 81.5]);
+  STANDS.push({ x: 81.4, y, z: -19.4, h: -Math.PI / 2, room: r.code });
+  table(76.84, y, -12.15, 3.5, 0.56, 0, WING_TOP); for (const x of [75.4, 76.36, 77.32, 78.28]) put('printer', x, y + 0.72, -12.17, Math.PI / 2);
+  noticeBoard(r, 'z1', 76.2, '#2c5e8a', [7, 10]); noticeBoard(r, 'z1', 77.5, '#a0522d', [3, 14]);
+  switchAt(r, 'z0', 76.8); atWall(r, 'z1', 79.2, 'bins3', y);
+};
+// offices: PC on an L-shaped desk, filing cabinet (K on the plan), bookcase (B), shelves over the desk
+const wallCase = (x, y, z, len, rot) => shelf(x, y + 1.3, z, len, 0.34, 0.76, rot, WING_TOP);
+WING_ROOMS['ER.108'] = (r) => {
+  const y = r.y;
+  wingDesk(y, [78.04, 79.83, -31.7, -30.92], [79.23, 79.83, -32.95, -31.7]);
+  atWall(r, 'z1', 77.79, 'filing', y); wingPlace(r, 78.78, -31.22, -Math.PI / 2, 0.86, 1, r.code);
+  wallCase(79.66, y, -32.0, 1.7, Math.PI / 2);
+  shelf(79.65, y, -33.18, 0.45, 0.36, 1.85, Math.PI / 2, WING_TOP); atWall(r, 'x1', -33.79, 'cupboard', y, '#dcc49c', [1, 1, 0.7]);
+  put('wasteBin', 78.2, y, -31.05, 0, null, 0.85); wallSign(r, 'x0', -33.55, y + 1.5, posterCell(17), 0.42, 0.59, 'sign', 0.02);
+};
+WING_ROOMS['ER.109'] = (r) => { // resource room round the chimney breast of the boiler room
+  const y = r.y;
+  visitorTable(r, 82.25, -33.0, 0.45, [[-0.22, -0.76], [-0.72, 0.2], [0.72, -0.26]]);
+  wingDesk(y, [84.07, 84.88, -32.74, -30.92], [82.86, 84.07, -31.53, -30.92]);
+  atWall(r, 'x1', -32.98, 'filing', y); wingPlace(r, 84.6, -32.02, 0, 0.92, -1, r.code);
+  wallCase(83.75, y, -31.09, 1.78, 0); shelf(82.62, y, -31.1, 0.45, 0.36, 1.85, 0, WING_TOP);
+  atWall(r, 'z0', 83.45, 'wboard', y + 0.9, null, [1, 1, 1.5]); put('wasteBin', 83.7, y, -31.3, 0, null, 0.85);
+};
+WING_ROOMS['ER.106'] = (r) => { // guidance office
+  const y = r.y;
+  wingDesk(y, [81.07, 84.27, -30.38, -29.64], [84.27, 84.88, -30.38, -29.27]);
+  fb(84.58, y + 0.36, -28.83, 0.58, 0.72, 0.84, 0, WING_TOP);
+  atWall(r, 'z0', 80.83, 'filing', y); wingPlace(r, 83.45, -30.08, Math.PI / 2, 0.84, 1, r.code);
+  wallCase(81.97, y, -30.21, 1.76, Math.PI);
+  visitorTable(r, 83.3, -27.08, 0.46, [[-0.2, -0.76], [0.74, -0.22], [-0.74, 0.21]]);
+  shelf(84.63, y, -26.65, 0.48, 0.36, 1.85, 0, WING_TOP); put('wasteBin', 82.9, y, -30.1, 0, null, 0.85);
+  atWall(r, 'z1', 82.6, 'pinboard', y + 1.05, '#2e6b4f', [1, 1, 1.45]); [16, 18, 17, 2].forEach((q, k) => wallSign(r, 'z1', 82.0 + k * 0.4, y + 1.5 + [0.04, -0.03, 0.02, -0.02][k], posterCell(q), 0.297, 0.42, 'sign', 0.02));
 };
 // 1955 school: parts of a room that its main part furnishes, and the waiting area of the plan (two armchairs, a round table)
 for (const c of ['ER.012b', 'ER.003b', 'ER.011b', 'ER.014s', 'ER.014o', 'ER.014p']) WING_ROOMS[c] = () => {};

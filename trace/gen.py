@@ -95,7 +95,17 @@ def floor_at(L, x, z):
     return L['sp'][k], 'space'
 
 # ---------------------------------------------------------------- doors
+# height of openings: kept buildings (and all doors to the outside), and the inner doors of the new building. Approved sections B-B, E-E, F-F:
+# corridor door sets and the pairs of doors of the hall and the entrance hall 2410 (printed); room doors about 2.0 (scaled): usual opening 2.1, leaf 2.04
 KIND_H = dict(single=2.2, double=2.25, ext=2.4, ext2=2.5, open=2.75, lift=2.2)
+NEW_H = dict(single=2.1, double=2.41, open=2.41, lift=2.1)
+NEW = 'GFS'      # levels with rooms of the new building
+def opening_h(L, kind, *sp): return KIND_H[kind] if kind.startswith('ext') or L['id'] not in NEW or any(s and s['code'].startswith('ER') for s in sp) else NEW_H[kind]
+# clear height of the rooms (printed 3150) and of the corridors (scaled 2.70); the rooms of the second floor follow its roof
+CLEAR = dict(G=(3.15, 2.70), F=(3.15, 2.70), S=(None, 2.70))
+# rooms and stair heads of the second floor: the ceiling slopes with the roof (C-C, F-F: 3.33 at the windows to 3.06 at the corridor on the south side, 3.31 to 2.9
+# on the north side, scaled; 3150 printed for the middle). (z of the windows, height), (z of the corridor wall, height)
+TOP_SLOPE = (((-46.25, 3.30), (-41.05, 3.03)), ((-30.45, 3.30), (-38.10, 3.03)))
 for L in LEVELS:
     wall = L['foot'] & (L['lab'] < 0)
     doorid = np.full((NZ, NX), -1, np.int32)
@@ -112,7 +122,7 @@ for L in LEVELS:
             spc, _k = floor_at(L, x, z)
             base = yexp if yexp is not None else (spc['y'] if spc else L['y'])
             box = [x - w / 2, x + w / 2, z - 0.06, z + 0.06] if ax == 'x' else [x - 0.06, x + 0.06, z - w / 2, z + w / 2]
-            doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(xt.get('head', base + KIND_H.get(kind, 2.2)), 3), ext=False, out=0,
+            doors.append(dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(xt.get('head', base + opening_h(L, kind, spc)), 3), ext=False, out=0,
                               box=[round(v, 3) for v in box], level=L['id'], rooms=[spc['code'] if spc else None] * 2, screen=True, **{k: v for k, v in xt.items() if k != 'head'}))
             continue
         jj, ii = np.nonzero(m)
@@ -128,7 +138,7 @@ for L in LEVELS:
         ext = any(k == 'out' for _, k in sides)
         base = yexp if yexp is not None else (max(ys) if ys else L['y'])
         if ext and 'thick' not in xt and O.retained(L['id'], x, z): continue      # the kept buildings' outside doors come from ext_old
-        head = xt.get('head', base + KIND_H.get(kind, 2.2))
+        head = xt.get('head', base + opening_h(L, kind, *(s_ for s_, k in sides)))
         outSide = 0
         if ext: outSide = -1 if sides[0][1] == 'out' else 1
         rec = dict(x=x, z=z, w=w, ax=ax, kind=kind, base=round(base, 3), head=round(head, 3), ext=ext, out=outSide,
@@ -473,16 +483,22 @@ for L in LEVELS:
         for M in LEVELS:
             if M['y'] < L['y'] - 0.3:
                 lowTop = np.where(shift(M['foot'], di, dj, False), np.maximum(lowTop, shift(M['topEff'], di, dj, 0.0)), lowTop)
+        # walls of the levels above on the next cell: what lies behind them is never seen
+        over = [(M['y'], shift(M['foot'] & (M['lab'] < 0) & (M['doorid'] < 0) & (M['winid'] < 0), di, dj, False), shift(M['topEff'], di, dj, 0.0)) for M in LEVELS if M['y'] > L['y'] + 3]
         cand = (sigmap > 0) & (nsig != sigmap) & ~ncurv
         jj, ii = np.nonzero(cand)
         recs = {}
         for j, i in zip(jj, ii):
             a = SIG[sigmap[j, i]]; b = SIG[nsig[j, i]]
             iv = sub_intervals(a, b)
+            for y_, w_, t_ in over:
+                if w_[j, i] and iv and iv[-1][1] > y_ + 0.02: iv = sub_intervals(iv, ((y_, float(t_[j, i])),))
             if not iv: continue
             if nlab[j, i] >= 0:
                 mat = 'int:' + L['sp'][nlab[j, i]]['type']
                 nt = float(ntop[j, i])
+                if iv[-1][1] < nt - 0.05 and abs(iv[-1][1] - float(L['cover'][j, i])) < 0.01 and not L['sp'][nlab[j, i]]['code'].startswith('ER'):
+                    iv = iv[:-1] + ((iv[-1][0], nt),)      # the room is higher than this floor and its wall goes on in the level above (kept buildings: 51-retained.js)
                 lo = tuple((y0, min(y1, nt)) for (y0, y1) in iv if min(y1, nt) - y0 > 0.01)
                 hi = tuple((max(y0, nt), y1) for (y0, y1) in iv if y1 - max(y0, nt) > 0.01)
                 if hi:
@@ -559,7 +575,9 @@ for L in LEVELS:
     for j, i in zip(jj, ii):
         iv = SIG[sigmap[j, i]]
         for k, (y0, y1) in enumerate(iv):
-            if k > 0 or (y0 > float(L['ybmap'][j, i]) + 0.05): keyed.setdefault(('soffit', y0), []).append((j, i))
+            wi, di = L['winid'][j, i], L['doorid'][j, i]      # the old windows and outside doors of the kept buildings bring their own
+            old = wi >= 0 and not (L['winsOut'][wi].get('pat') or 'al:').startswith('al:') or di >= 0 and L['doorsOut'][di].get('look')
+            if not old and (k > 0 or y0 > float(L['ybmap'][j, i]) + 0.05): keyed.setdefault(('soffit', y0), []).append((j, i))
             kind = 'top' if k == len(iv) - 1 else 'sill'
             cv = float(L['cover'][j, i])
             if kind == 'top' and cv < 50 and abs(y1 - cv) < 0.01:
@@ -622,6 +640,7 @@ for L in LEVELS:
                 cy = M['y'] - (0.33 if M['id'] == 'E' else 0.42); break       # the old floors are thinner (survey 0141)
         if stairAbove and cy is None: cy = None
         if s['type'] == 'stair' and stairAbove: continue
+        roofed = cy is None
         if cy is None:
             if s.get('rect'):
                 x0, x1, z0, z1 = s['rect']
@@ -632,10 +651,19 @@ for L in LEVELS:
                 cy = float(L['topEff'][j, i]) - 0.45
             if L['roof'][j, i] == ROOF_TYPES.index('edge'): cy += 0.14      # a thin roof
         if L['cover'][j, i] > 50 and ROOF_TYPES[L['roof'][j, i]] in O.CEIL: cy = O.CEIL[ROOF_TYPES[L['roof'][j, i]]]
+        clear = CLEAR.get(L['id'], (None, None))[s['type'] in ('corridor', 'porch')]
+        if clear and s['type'] not in ('stair', 'hall') and not s['code'].startswith('ER') and cy - s['y'] < 5 and not (roofed and L['id'] == 'G'):
+            # not the kept buildings, the high hall and atrium, or the entrance hall under its own roof: those follow their roofs;
+            # under a low sloping roof just below its underside at the outer wall
+            cy = min(max(s['y'], L['y']) + clear, cy + (0.29 if roofed else 0))
+        if s['code'] == 'R.133s': cy = 3.825 + CLEAR['F'][1]      # the steps go on under the ceiling of the first floor corridor
         if s['type'] == 'stair':
             cy = float(L['topEff'][j, i]) - 0.35
         cy = N.CEIL.get(s['code'], cy)      # printed clear heights
         ceils.append(dict(room=s['code'], type=s['type'], y=round(cy, 3), rect=s.get('rect'), circle=s.get('circle')))
+        if L['id'] == 'S' and s['type'] not in ('corridor', 'store'):      # slope: heights along z0 and z1; y is the lower one
+            (za, ha), (zb, hb) = TOP_SLOPE[s['rect'][2] > -39.6]
+            ceils[-1]['slope'] = [round(L['y'] + ha + (hb - ha) * (z - za) / (zb - za), 3) for z in s['rect'][2:]]; ceils[-1]['y'] = min(ceils[-1]['slope'])
     L['floors'] = floors; L['ceils'] = ceils
     # top cells: foot not covered by a higher level's foot
     covered = L['cover'] < L['top'] + 0.3      # not where the level above only juts out over a lower roof

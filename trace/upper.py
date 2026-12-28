@@ -88,14 +88,15 @@ F_INNER = [
     (43.40, 44.25, -33.45, -33.25), (55.20, 56.00, -33.40, -33.20),      # labs: end wall of the tall units
 ]
 # glazed panels in internal walls: (x, z, width, axis, sill, head), heights above the floor;
-# PANEL = the thin fixed panel drawn beside many room doors: made like a door leaf (assumed: same timber and vision glass)
-PANEL = (0.0, 2.2, {'leaf': 1})
+# PANEL = the thin fixed panel drawn beside many room doors, as high as the door: made like a door leaf (assumed: same timber and vision glass);
+# PANEL_E in the kept building, where the doors are higher
+PANEL, PANEL_E = (0.0, 2.1, {'leaf': 1}), (0.0, 2.2, {'leaf': 1})
 VIEWS = [
     (7.80, -43.15, 1.0, 'z', *PANEL), (7.80, -33.20, 0.9, 'z', *PANEL), (7.80, -28.62, 0.95, 'z', *PANEL), (7.80, -19.72, 0.95, 'z', *PANEL),
     (7.80, -10.24, 0.95, 'z', *PANEL), (7.80, -5.47, 0.95, 'z', *PANEL),
     (24.19, -41.2, 0.93, 'x', *PANEL), (31.78, -41.2, 0.95, 'x', *PANEL), (36.33, -41.2, 0.95, 'x', *PANEL), (20.62, -37.03, 0.85, 'x', *PANEL),
     (45.73, -39.63, 0.65, 'x', *PANEL), (52.16, -37.03, 0.93, 'x', *PANEL), (52.58, -39.63, 0.97, 'x', *PANEL), (62.46, -39.63, 0.98, 'x', *PANEL),
-    (42.25, -39.63, 3.3, 'x', 0.05, 3.1),      # glazed screen between the atrium stairs and the corridor
+    (42.25, -39.63, 3.3, 'x', 0.05, 2.62),      # glazed screen between the atrium stairs and the corridor, up to its ceiling (2.70)
 ]
 # door: (x, z, width, axis, kind[, floor level or None[, extras]]); extras 'hi' or {'hi': 1 hinged at the higher coordinate,
 # 'sw': 1 / -1 the leaf opens towards the higher / lower coordinate (default: into the room), 'split': share of the first of two leaves,
@@ -124,7 +125,7 @@ F_DOORS = [
     (55.1, -30.4, 1.0, 'z', 'single', None, {'hi': 1, 'sw': 1}),   # lab to lab
     (10.4, -27.92, 1.0, 'z', 'single'), (10.4, -18.10, 1.0, 'z', 'single', None, 'hi'), (10.4, -16.52, 1.0, 'z', 'single'),
     # atrium stairs (single doors at both ends of the glazed screen), lift lobby
-    (40.10, -39.63, 1.0, 'x', 'single', None, {'top': 6.925}), (44.43, -39.63, 1.05, 'x', 'single', None, {'hi': 1, 'top': 6.925}),
+    (40.10, -39.63, 1.0, 'x', 'single', None, {'top': 6.445}), (44.43, -39.63, 1.05, 'x', 'single', None, {'hi': 1, 'top': 6.445}),
     (46.55, -39.63, 1.0, 'x', 'single', None, {'hi': 1, 'sw': -1}), (45.15, -41.45, 1.3, 'z', 'open'), (46.15, -42.82, 1.15, 'x', 'lift'),
     # vice principal and store off the passage R.103l, art room
     (50.37, -43.28, 1.05, 'x', 'single', None, 'hi'), (49.28, -40.48, 1.0, 'z', 'single', None, 'hi'),
@@ -180,8 +181,8 @@ E_VIEWS = [
     (68.35, -33.88, 2.1, 'x', 0.0, 2.15, {'kind': 'screen', 'style': 'render'}),      # glazed end of the link
     (73.975, -30.68, 1.25, 'x', 0.9, 2.05, {'kind': 'screen', 'style': 'sen'}),        # stair tower, over the outside door
     (75.0, -31.17, 0.55, 'z', 0.0, 2.2),                                              # beside its door to the corridor
-    (76.62, -36.20, 0.45, 'x', *PANEL), (79.76, -36.20, 0.5, 'x', *PANEL),        # beside the doors of ER.111 and ER.112
-    (78.27, -34.27, 0.5, 'x', *PANEL), (81.17, -34.20, 0.5, 'x', *PANEL),         # beside the doors of ER.108 and ER.109
+    (76.62, -36.20, 0.45, 'x', *PANEL_E), (79.76, -36.20, 0.5, 'x', *PANEL_E),        # beside the doors of ER.111 and ER.112
+    (78.27, -34.27, 0.5, 'x', *PANEL_E), (81.17, -34.20, 0.5, 'x', *PANEL_E),         # beside the doors of ER.108 and ER.109
     (77.02, -31.95, 1.95, 'z', 0.0, 2.2),                                             # ER.108 to the corridor
 ]
 E_INNER = [(80.10, 81.65, -31.80, -30.90)]      # chimney of the boiler room in ER.109
