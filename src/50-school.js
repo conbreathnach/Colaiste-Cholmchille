@@ -33,6 +33,8 @@ function gridLine(a0, a1) {
   const h = (a1 - a0) / 2, c = (a0 + a1) / 2;
   return h < 1.6 || (h + TILE_C / 2) % TILE_C > (h % TILE_C) + 0.01 ? c + TILE_C / 2 : c;
 }
+// height of a ceiling at z: the rooms of the second floor have theirs parallel to the roof
+const ceilAt = (c, z) => (c.slope ? c.slope[0] + (c.slope[1] - c.slope[0]) * clamp((z - c.rect[2]) / (c.rect[3] - c.rect[2]), 0, 1) : c.y);
 const onTile = (a, line) => line + TILE_C * (Math.floor((a - line) / TILE_C) + 0.5);
 function addFace(gb, dir, line, a0, a1, y0, y1) {
   if (dir === 'N' || dir === 'S') {
@@ -76,7 +78,7 @@ function buildWalls() {
     // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already)
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
       const m = BLD.mats[mi];
-      if (!m.startsWith('int:') || a1 - a0 < 0.12) continue;
+      if (!m.startsWith('int:') || a1 - a0 < 0.03) continue;
       const type = m.slice(4);
       if (['void', 'lift', 'plant'].includes(type) || finishOf(type)[0] === 'p:tiles') continue;
       const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
@@ -269,10 +271,13 @@ function buildDoors() {
       P.g(fk).obox(pos(0, d.head - fw / 2, fN), u, nrm, w / 2, fw / 2, frameN);
       if (d.screen || (d.top && !ext)) { // glazed fanlight above corridor fire doors and in glazed screens
         const top = d.top || Math.min(d.base + 3.1, retainedCeiling(L, d.x, d.z));
+        if (!d.top && top - d.head < 0.4 && !existingAt(L.id, d.x, d.z)) gbFor(P, finishOf('corridor')[0]).obox(pos(0, (d.head + top) / 2, 0), u, nrm, w / 2, (top - d.head) / 2, 0.055); // the wall over a corridor door set
+        else {
         P.g('winGlass').face([pos(-w / 2, d.head, 0), pos(w / 2, d.head, 0), pos(w / 2, top, 0), pos(-w / 2, top, 0)], 1, pos(0, d.head + 0.3, 1));
         P.g(fk).obox(pos(0, top, 0), u, nrm, w / 2, 0.04, 0.06);
         P.g(fk).obox(pos(-w / 2 + fw / 2, (d.head + top) / 2, 0), u, nrm, fw / 2, (top - d.head) / 2, 0.06);
         P.g(fk).obox(pos(w / 2 - fw / 2, (d.head + top) / 2, 0), u, nrm, fw / 2, (top - d.head) / 2, 0.06);
+        }
       }
       // leaves (instanced, animated)
       const lw = w - 2 * fw - 0.01, lh = H - fw - 0.01;
@@ -384,16 +389,50 @@ function buildFloorsCeilings() {
     for (const c of L.ceils) {
       const fin = finishOf(c.type);
       const [x0, x1, z0, z1] = c.rect, P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
-      if (c.type === 'stair' || ceilCuts(L, c).length) cutCeiling(L, P, fin, c);
-      else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y, fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null); addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile'); }
+      if (!c.slope && (c.type === 'stair' || ceilCuts(L, c).length)) cutCeiling(L, P, fin, c);
+      else {
+        const n = LIGHTS.length, [ya, yb] = c.slope || [c.y, c.y]; if (!c.slope) CEILS.push({ x0, x1, z0, z1, y: c.y, P, wall: fin[0], L });
+        P.g(fin[2]).face([V3(x0, ya, z0), V3(x1, ya, z0), V3(x1, yb, z1), V3(x0, yb, z1)], undefined, V3((x0 + x1) / 2, c.y + 1, (z0 + z1) / 2), fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null);
+        addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile');
+        if (c.slope) for (const l of LIGHTS.slice(n)) { l[1] = ceilAt(c, l[2]) - 0.012; l[5] = Math.atan2(ya - yb, z1 - z0); }     // the fittings lie in the slope
+        if (c.slope) for (const w of L.windows) if (w.room === c.room) { // a window that reaches higher: the ceiling runs on over its recess to the glass
+          const ns = w.dir === 'N' || w.dir === 'S', o = w.dir === 'N' || w.dir === 'W' ? 1 : -1, p = w.plane - o * w.depth, q = w.plane - o * 0.14, [u0, u1, v0, v1] = ns ? [w.a0, w.a1, Math.min(p, q), Math.max(p, q)] : [Math.min(p, q), Math.max(p, q), w.a0, w.a1];
+          if (w.head > Math.min(ceilAt(c, v0), ceilAt(c, v1))) P.g(fin[2]).face([V3(u0, ceilAt(c, v0), v0), V3(u1, ceilAt(c, v0), v0), V3(u1, ceilAt(c, v1), v1), V3(u0, ceilAt(c, v1), v1)], undefined, V3((u0 + u1) / 2, 99, (v0 + v1) / 2));
+        }
+      }
     }
+    ceilingBeams(L);
   }
+  closeCeilingSteps();
   // light fittings: one instanced mesh
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.lightPanel, LIGHTS.length);
   im.name = 'Light_Fittings'; im.layers.set(INTERIOR_LAYER);
-  LIGHTS.forEach((l, i) => { _dm.compose(_dv.set(l[0], l[1], l[2]), _dq.identity(), _ds.set(l[3], 0.02, l[4])); im.setMatrixAt(i, _dm); });
+  LIGHTS.forEach((l, i) => { _dm.compose(_dv.set(l[0], l[1], l[2]), _dq.setFromAxisAngle(V3(1, 0, 0), l[5] || 0), _ds.set(l[3], 0.02, l[4])); im.setMatrixAt(i, _dm); });
   G.newBuild.add(im);
   SCHOOL.lightCount = LIGHTS.length;
+}
+// Where two ceilings of different height meet with no wall between them: a plastered face from the lower one up to the higher one, less what a
+// wall over the edge covers already. Without it one looks through the slot into the space above the ceilings.
+const CEILS = [], BEAMS = [];   // BEAMS: the faces ceilingBeams has set there already, as in the lists of wall faces
+function closeCeilingSteps() {
+  const faces = [...BLD.levels.flatMap((L) => L.faces), ...BEAMS];
+  for (const A of CEILS) for (const B of CEILS) {
+    if (B.y - A.y < 0.003 || B.y - A.y > (A.L === B.L ? 7 : 1.2) || (A.cut && A.cut === B.cut)) continue;   // not across a floor; the steps inside one cut ceiling have their faces
+    for (const [ax, at, there, dir, inA] of [['z', A.z1, B.z0, 'N', -1], ['z', A.z0, B.z1, 'S', 1], ['x', A.x1, B.x0, 'W', -1], ['x', A.x0, B.x1, 'E', 1]]) {
+      if (Math.abs(at - there) > 0.03) continue;
+      const s0 = ax === 'z' ? Math.max(A.x0, B.x0) : Math.max(A.z0, B.z0), s1 = ax === 'z' ? Math.min(A.x1, B.x1) : Math.min(A.z1, B.z1);
+      if (s1 - s0 < 0.02) continue;
+      const near = faces.filter((f) => f[0] === dir && Math.abs(f[1] - at) < 0.03 && f[2] < s1 && f[3] > s0);
+      const cuts = [s0, s1, ...near.flatMap((f) => [f[2], f[3]]).filter((v) => v > s0 && v < s1)].sort((a, b) => a - b);
+      for (let k = 0; k + 1 < cuts.length; k++) {
+        const a = cuts[k], b = cuts[k + 1], m = (a + b) / 2; if (b - a < 0.005) continue;
+        let open = [[A.y, B.y]];
+        for (const f of near) if (f[2] < m && f[3] > m) for (const [y0, y1] of f[4]) open = open.flatMap(([p, q]) => [[p, Math.min(q, y0)], [Math.max(p, y1), q]].filter(([u, v]) => v - u > 0.002));
+        const pt = (u, y) => (ax === 'x' ? V3(at, y, u) : V3(u, y, at));
+        for (const [lo, hi] of open) gbFor(A.P, B.wall).face([pt(a, lo), pt(b, lo), pt(b, hi), pt(a, hi)], undefined, ax === 'x' ? V3(at + inA, (lo + hi) / 2, m) : V3(m, (lo + hi) / 2, at + inA));
+      }
+    }
+  }
 }
 // light fittings: 600 x 600 panels that fill a tile of the grid, 1200 x 300 panels in slatted and plaster ceilings
 function addLights(c, x0, x1, z0, z1, tiled = false) {
@@ -448,6 +487,26 @@ function ceilCuts(L, c) {
   }
   return cuts;
 }
+// Where a ceiling ends in the open (beside a stair, or a room with a higher ceiling and no wall between) a plastered beam closes the
+// space above it: up to the neighbour's ceiling, or under a stair hall or the high atrium up to the walls of the next floor
+function ceilingBeams(L) {
+  const next = Math.min(99, ...BLD.levels.filter((M) => M.y > L.y + 3.5).map((M) => M.y)) - 0.32, T = 0.3, same = (p, q) => p.every((v, i) => Math.abs(v - q[i]) < 0.01);
+  for (const c of L.ceils) {
+    if (!c.rect || c.slope || c.type === 'stair' || c.room.startsWith('ER')) continue;       // the kept buildings have their own
+    for (const r of L.rooms) {
+      if (!r.rect || r.type === 'lift' || same(r.rect, c.rect)) continue;
+      const o = L.ceils.find((q) => q.room === r.code && q.rect && same(q.rect, r.rect)), y1 = o && o.y < c.y + 1.5 ? o.y : Math.min(next, c.y + 1.2);
+      if (y1 < c.y + 0.03) continue;
+      for (const k of [0, 2]) for (const e of [0, 1]) { // the edge of this ceiling on which the other room begins
+        const at = c.rect[k + e], m = 2 - k, a = Math.max(c.rect[m], r.rect[m]), b = Math.min(c.rect[m + 1], r.rect[m + 1]);
+        if (Math.abs(at - r.rect[k + 1 - e]) > 0.06 || b - a < 0.3) continue;
+        const n0 = e ? at - T : at, n1 = e ? at : at + T, P = spart(L.id, k ? (a + b) / 2 : at, k ? at : (a + b) / 2);
+        const top = o && o.slope ? Math.max(ceilAt(o, k ? at : a), ceilAt(o, k ? at : b)) : y1;
+        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, top, k ? n0 : a, k ? n1 : b, undefined, { bottom: false }); BEAMS.push([k ? 'SN'[e] : 'EW'[e], at, a, b, [[c.y, top]]]);
+      }
+    }
+  }
+}
 // Ceiling height cell by cell (5 cm): a stair's follows the roof of the block over it; under an upper level's
 // room it drops below that room's slab (or, for a stair carrying on up, stays open); under an upper level's wall
 // it is a beam at the slab soffit. Steps between heights get a bulkhead face, open shaft edges a downstand.
@@ -478,7 +537,7 @@ function cutCeiling(L, P, fin, c) {
     let d = 1;
     grow: while (j + d < nz) { for (let t = 0; t < w; t++) { const qq = (j + d) * nx + i + t; if (done[qq] || h[qq] !== y) break grow; } d++; }
     for (let jj = j; jj < j + d; jj++) for (let t = 0; t < w; t++) done[jj * nx + i + t] = 1;
-    quadDown(P.g(fin[2]), X(i), X(i + w), Z(j), Z(j + d), y);
+    quadDown(P.g(fin[2]), X(i), X(i + w), Z(j), Z(j + d), y); CEILS.push({ x0: X(i), x1: X(i + w), z0: Z(j), z1: Z(j + d), y, P, wall: fin[0], L, cut: c });
     LOW_CEIL.push([X(i), X(i + w), Z(j), Z(j + d), y]);
     if (Math.min(X(i + w) - X(i), Z(j + d) - Z(j)) > 0.8) addLights({ ...c, y }, X(i), X(i + w), Z(j), Z(j + d));
   }

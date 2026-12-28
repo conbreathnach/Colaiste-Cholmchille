@@ -277,7 +277,7 @@ function texSign(text, font, color = '#efe9dc') {
 // ---------------------------------------------------------------------------
 const TEX = {};
 const MAT = {};
-MAT.plain = MAT.plainFlat = mkMat({ color: 0xffffff, vertexColors: true });     // the shared mesh of the plain colours, see Part.build()
+MAT.plain = MAT.plainFlat = mkMat({ color: 0xffffff, vertexColors: true }); MAT.plain.shadowSide = THREE.DoubleSide;     // the shared mesh of the plain colours, see Part.build()
 const NO_CAST = new Set(['plainFlat', 'markings', 'yellowPaint', 'paving', 'pathConcrete', 'tactile', 'bark', 'asphalt', 'grass', 'pitch', 'court', 'water', 'sea', 'soft', 'meadow', 'gravel', 'sign', 'kerb']);
 
 function buildMaterials() {
@@ -315,6 +315,7 @@ function buildMaterials() {
   MAT.metalLight = std({ color: 0xb7bcbf, map: TEX.seam, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide });
   MAT.flatRoof = std({ color: 0x3c3f42, roughness: 0.95 });
   MAT.flatRoofLight = std({ color: 0x8c9094, roughness: 0.9 });
+  MAT.flatRoof.shadowSide = MAT.flatRoofLight.shadowSide = THREE.DoubleSide;   // single planes that face up: drawn from both sides in the shadow picture, or the sun shines through them
   MAT.fascia = std({ color: 0x33373b, roughness: 0.55, metalness: 0.5 });
   MAT.timber = std({ color: 0xffffff, map: TEX.timber, roughness: 0.75 });
   MAT.glass = std({ color: 0x6f8994, roughness: 0.06, metalness: 0.75, envMapIntensity: 1.3, emissive: 0xffd8a0, emissiveIntensity: 0 });
