@@ -33,6 +33,10 @@ planning file 22/302, set in its real landscape. three.js r170, no framework, on
 - Ground pieces (`40-site.js`): `surf`, `strip`, `groundStrip` (follows the drawn terrain), `kerbBand`, `wallLine`,
   `lineMark`, `fenceLine`, `lampPost`, `tree`. Heights: `Y_ROAD` 0.03, `Y_PAVE` 0.1, `Y_PITCH` -1.45, `siteY(x,z)` = the surface a
   thing stands on, `terrainY(x,z)` = height of the drawn terrain mesh, `groundHeight(x,z)` = the design surface.
+- Real levels (`39-levels.js`): the site code draws on a flat reference (the heights above); `Part.build` and `flatLevels(false)` then lift
+  everything to the real ground by `siteLift(x,z)`. So give flat heights in site code, or wrap a piece that knows real heights in
+  `realLevels(part, fn)`. Code that runs later (buildings, people, traffic) works at real heights: `walkY(x,z)`, `siteLevel(x,z)`.
+  A new level is one more point or line in `levelPoints`. Walls, rails and gates of the site: `48-entrance.js`.
 - Instanced objects: `prefab(name, kind, (P) => {...})` in `53-prefabs.js`/`52-props.js` define the geometry (vertex colours, one
   shared material), `put(name, x,y,z, rot, tint, scale)` places one indoors, `putX` outdoors. Reuse prefabs: one prefab = one or
   two draw calls however many are placed. `unitBox` is centred on its origin.

@@ -252,49 +252,6 @@ function postersOn(r, s, n, R, kinds = null, occ = null) { // occ: boxes a notic
 }
 
 // ---- room furnishers -------------------------------------------------------------
-function furnishLab(r) {
-  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 31 + F.cz * 7));
-  let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
-  const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
-  teachingWall(r, tSide, 8 + Math.floor(R() * 2));
-  // teacher's demonstration bench with sink
-  const demoRot = F.rot(Math.PI / 2);
-  const [qx, qz] = F.toW(front * (F.L / 2 - 1.55), 0);
-  put('labIsland', qx, F.y, qz, demoRot); put('labSink', ...P2(lp(qx, qz, demoRot + Math.PI / 2, -0.3, 0.8), F.y), demoRot + Math.PI / 2);
-  STANDS.push({ x: F.toW(front * (F.L / 2 - 0.75), 0.4)[0], y: F.y, z: F.toW(front * (F.L / 2 - 0.75), 0.4)[1], h: F.rot(front > 0 ? Math.PI : 0), room: r.code });
-  // student island benches (24 places), long axis pointing at the teaching wall
-  const islRot = F.rot(Math.PI / 2);
-  for (const a of [F.L / 2 - 4.35, F.L / 2 - 7.5]) for (const b of [-1.55, 1.55]) {
-    if (a < -F.L / 2 + 1.5) continue;
-    const [x, z] = F.toW(front * a, b);
-    if (nearDoor(doors, x, z, 1.8)) continue;
-    put('labIsland', x, F.y, z, islRot);
-    for (const s of [-1, 1]) for (const k of [-0.8, 0, 0.8]) {
-      const [sx, sz] = lp(x, z, islRot, s * 0.88, k);
-      stoolSeat(sx, F.y, sz, islRot + (s > 0 ? Math.PI : 0), r.code, '#2e4a62');
-      if (R() < 0.4) { const [bx, bz] = lp(x, z, islRot, s * 0.4, k); put('copies', bx, F.y + 0.92, bz, islRot + 0.3, null); }
-    }
-  }
-  // safety by the door first: eye-wash, gas shut-off and fire blanket on the wall, extinguishers on their own bit of floor
-  const occ = [];
-  let eye = null;
-  if (doors.length) {
-    const dS = doorSide(r), S = side(r, dS), [dx, dz] = doors[0], a = S.alongX ? dx : dz;
-    const sl = slots(freeRuns(r, S, { top: 2.0, min: 0.8 }), 0.8).sort((p, q) => Math.abs(p - a) - Math.abs(q - a));
-    if (sl[0] !== undefined) { atWall(r, dS, sl[0], 'eyewash', F.y + 1.2); atWall(r, dS, sl[0], 'gasStop', F.y + 1.55); atWall(r, dS, sl[0], 'fireBlanket', F.y + 1.75); wallSign(r, dS, sl[0], F.y + 2.18, safetyCell('eyewash'), 0.22, 0.22); eye = wallBox(r, dS, sl[0], 0.8, 0.3); }
-    const ex = sl.slice(1).find((q) => { const [x, z] = S.at(q, 0.24); return !solidNear(x, z, F.y); });
-    if (ex !== undefined) { atWall(r, dS, ex, 'extinguishers', F.y, null, 1, 0.02); occ.push(wallBox(r, dS, ex, 0.8, 0.5)); }
-  }
-  // tall glass cabinets on the back wall, then perimeter benching with sinks on what is left (windows allowed above the worktop)
-  const back = opposite(tSide);
-  slots(runsClear(r, back, { top: 2.2, min: 1.0 }, eye ? occ.concat([eye]) : occ, 0.45), 1.0, 0.1, 2).forEach((a) => { atWall(r, back, a, 'glassCab', F.y); occ.push(wallBox(r, back, a, 1.0, 0.45)); });
-  for (const s of ['x0', 'x1', 'z0', 'z1']) {
-    if (s === tSide) continue;
-    slots(runsClear(r, s, { top: 0.95, min: 1.2 }, occ, 0.62), 1.2).forEach((a, i) => { const p = atWall(r, s, a, 'labBench', F.y); occ.push(wallBox(r, s, a, 1.2, 0.62)); if (i % 2 === 1) put('labSink', p.x, F.y, p.z, p.rot); });
-  }
-  const sideS = ['x0', 'x1', 'z0', 'z1'].find((s) => s !== tSide && s !== back && freeRuns(r, s, { top: 2.4, min: 1.2 }).length);
-  if (sideS) { const run = freeRuns(r, sideS, { top: 2.4, min: 1.2 })[0]; wallSign(r, sideS, (run[0] + run[1]) / 2, F.y + 1.75, periodicCell(), 1.1, 0.68); }
-}
 function furnishPrep(r) {
   if (r.code === 'R.126b') { // plan: beside the chemical store tall cupboards and the fridge, opposite the wet bench
     for (const z of [-36.32, -35.27]) atWall(r, 'x0', z, 'cupboard', r.y, null, [0.72, 1, 1.04]);
@@ -314,21 +271,6 @@ function furnishPrep(r) {
     atWall(r, 'x0', -32.4, 'eyewash', y + 1.2); atWall(r, 'x0', -32.4, 'fireBlanket', y + 1.7);
     return;
   }
-  const F = roomFrame(r), doors = doorPts(r);
-  if (/Technology|Wood/i.test(r.name)) return furnishMachining(r);
-  // science preparation room: fume cupboard (ducted above the roof), benching, sink, fridge, glassware (SDG 02-03 7.10)
-  const sides = ['x0', 'x1', 'z0', 'z1'].sort((a, b) => freeRuns(r, b, { top: 2.4 }).reduce((s, q) => s + q[1] - q[0], 0) - freeRuns(r, a, { top: 2.4 }).reduce((s, q) => s + q[1] - q[0], 0));
-  const fs = sides[0];
-  const fr = freeRuns(r, fs, { top: 2.4, min: 1.6 })[0];
-  if (fr) atWall(r, fs, fr[0] + 0.8, 'fumeCupboard', F.y);
-  for (const s of ['x0', 'x1', 'z0', 'z1']) {
-    const runs = freeRuns(r, s, { top: 0.95, min: 1.2 }).map(([a0, a1]) => (s === fs && fr ? [Math.max(a0, fr[0] + 1.7), a1] : [a0, a1])).filter(([a0, a1]) => a1 - a0 >= 1.2);
-    slots(runs, 1.2).forEach((a, i) => { const p = atWall(r, s, a, 'labBench', F.y); if (i === 0) put('labSink', p.x, F.y, p.z, p.rot); });
-  }
-  const s2 = sides[1], r2 = freeRuns(r, s2, { top: 2.1, min: 0.7 });
-  slots(r2, 0.65, 0.1, 1).forEach((a) => atWall(r, s2, a, 'labFridge', F.y, null, 1, 0.02));
-  table(F.cx, F.y, F.cz, Math.min(2.4, F.L - 2.4), 1.0, F.rot(0), '#30363b', 0.9);
-  if (doors.length) { const dS = doorSide(r); const run = freeRuns(r, dS, { top: 2.0, min: 0.5 })[0]; if (run) { atWall(r, dS, run[0] + 0.3, 'eyewash', F.y + 1.2); atWall(r, dS, run[0] + 0.3, 'fireBlanket', F.y + 1.7); } }
 }
 function furnishChemStore(r) {
   const F = roomFrame(r);
@@ -345,185 +287,10 @@ function furnishChemStore(r) {
     slots(runs, 1.0, 0.05).forEach((a) => { if (!placedCosh) { atWall(r, s, a, 'coshh', F.y); placedCosh = true; } else atWall(r, s, a, 'shelving', F.y); });
   }
 }
-function furnishWorkshop(r, kind) {
-  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 17 + F.cz * 3));
-  const eng = /Engineer/i.test(r.name), constr = /Construction|Wood/i.test(r.name);
-  if (kind === 'art') return furnishArt(r);
-  if (kind === 'homeec') return furnishHomeEc(r);
-  if (kind === 'textiles') return furnishTextiles(r);
-  let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
-  const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
-  teachingWall(r, tSide, 10 + (eng ? 1 : 0));
-  { const deskRot = F.rot(front > 0 ? Math.PI : 0); const [tx, tz] = F.toW(front * (F.L / 2 - 1.3), F.W / 2 - 1.0); put('tdesk', tx, F.y, tz, deskRot); pcAt(...P2(lp(tx, tz, deskRot, 0.1, 0.1), F.y + 0.75), deskRot); put('swivel', ...P2(lp(tx, tz, deskRot, -0.6, 0), F.y), deskRot, '#2b3a4a'); }
-  STANDS.push({ x: F.toW(front * (F.L / 2 - 1.0), 0)[0], y: F.y, z: F.toW(front * (F.L / 2 - 1.0), 0)[1], h: F.rot(front > 0 ? Math.PI : 0), room: r.code });
-  // six 2.4 m benches with vices (24 students), two columns down the room
-  const bRot = F.rot(Math.PI / 2);
-  for (let a = F.L / 2 - 3.6; a > -F.L / 2 + 2.4; a -= 3.2) for (const b of [-1.45, 1.45]) {
-    const [x, z] = F.toW(front * a, b);
-    if (nearDoor(doors, x, z, 1.9)) continue;
-    put('workbench', x, F.y, z, bRot);
-    for (const s of [-1, 1]) for (const k of [-0.6, 0.6]) if (R() < 0.6) { const [sx, sz] = lp(x, z, bRot, s * 0.95, k); stoolSeat(sx, F.y, sz, bRot + (s > 0 ? Math.PI : 0), r.code, '#4a5560'); }
-    if (R() < 0.7) { const [px, pz] = lp(x, z, bRot, 0, (R() - 0.5) * 1.6); fb(px, F.y + 0.9, pz, 0.35, 0.04, 0.12, bRot + R(), constr ? '#d8b787' : '#9aa1a6'); }
-  }
-  // machines along the long walls with yellow safety zones, dust extraction ducts above (TGD-032)
-  const machines = eng ? ['metalLathe', 'pillarDrill', 'metalLathe', 'bandsaw', 'sander'] : constr ? ['lathe', 'pillarDrill', 'bandsaw', 'sander', 'lathe'] : ['pillarDrill', 'bandsaw', 'sander', 'lathe'];
-  const longSides = F.alongX ? ['z0', 'z1'] : ['x0', 'x1'];
-  let mi = 0;
-  const ceil = ceilOf(r);
-  for (const s of longSides) {
-    const S = side(r, s);
-    const runs = freeRuns(r, S, { top: 1.0, min: 1.4 });
-    const pos = slots(runs, 2.3, 0.2, 4);
-    for (const a of pos) {
-      const name = machines[mi++ % machines.length];
-      const off = name.endsWith('athe') ? 0.55 : 0.5;
-      const p = atWall(r, s, a, name, F.y, null, 1, off);
-      const [fx, fz] = facing(S.rot);
-      // yellow floor zone around the machine
-      for (const [la, lb, w, d] of [[0, 1.3, 2.0, 0.06], [-1.0, 0.6, 0.06, 1.5], [1.0, 0.6, 0.06, 1.5]]) { const [zx, zz] = S.at(a + la, lb); fb(zx, F.y + 0.004, zz, S.alongX ? w : d, 0.008, S.alongX ? d : w, 0, '#f2c200'); }
-      put('ductDrop', p.x - fx * 0.1, ceil - 0.35 - 1.2, p.z - fz * 0.1, 0, null, [1, 1.2, 1]);
-      atWall(r, s, a + 0.9, 'eStop', F.y + 1.4);
-      void fx; void fz;
-    }
-    if (pos.length) { const [dx, dz] = S.at((S.a0 + S.a1) / 2, 0.6); put('duct', dx, ceil - 0.35, dz, S.alongX ? 0 : Math.PI / 2, null, [S.a1 - S.a0 - 0.6, 1, 1]); ductHangers(S.at(S.a0 + 0.4, 0.6), S.at(S.a1 - 0.4, 0.6), ceil); }
-    // tool boards on the upper wall where there are no windows
-    const tb = slots(freeRuns(r, S, { top: 2.6, min: 1.9 }), 1.9, 0.4, 2);
-    tb.forEach((a) => atWall(r, s, a, 'toolBoard', F.y + 1.3));
-  }
-  if (eng) { // hot-metal area: brazing hearth and welding screen at the back of the room
-    const back = opposite(tSide), runs = freeRuns(r, back, { top: 2.2, min: 1.4 });
-    const sl = slots(runs, 1.4, 0.6, 2);
-    if (sl[0] !== undefined) atWall(r, back, sl[0], 'hearth', F.y, null, 1, 0.45);
-    if (sl[1] !== undefined) atWall(r, back, sl[1], 'weldScreen', F.y, null, 1, 0.9);
-  }
-  if (constr) { const back = opposite(tSide), run = freeRuns(r, back, { top: 2.3, min: 2.5 })[0]; if (run) atWall(r, back, (run[0] + run[1]) / 2, 'timberRack', F.y); }
-  if (doors.length) { const dS = doorSide(r), run = slots(freeRuns(r, dS, { top: 2.0, min: 0.8 }), 0.8, 0.2).filter((q) => { const [x, z] = side(r, dS).at(q, 0.24); return !solidNear(x, z, F.y); }); if (run[0] !== undefined) atWall(r, dS, run[0], 'extinguishers', F.y, null, 1, 0.02); if (run[1] !== undefined) { atWall(r, dS, run[1], 'firstAidBox', F.y + 1.45); wallSign(r, dS, run[1], F.y + 2.05, safetyCell('goggles'), 0.3, 0.3); } }
-}
 // drop rods every ~2 m from an extract duct (centre 0.35 m below the ceiling, radius 0.15) up to the ceiling
 function ductHangers([xa, za], [xb, zb], ceil) {
   const n = Math.max(1, Math.round(Math.hypot(xb - xa, zb - za) / 2));
   for (let k = 0; k <= n; k++) fc(xa + (xb - xa) * k / n, ceil - 0.1, za + (zb - za) * k / n, 0.01, 0.2, '#8d969b');
-}
-function furnishMachining(r) { // wood machining and preparation room: dust collector, machines, timber (SDG 02-03 7.18)
-  const F = roomFrame(r);
-  const ceil = ceilOf(r);
-  const ss = ['x0', 'x1', 'z0', 'z1'];
-  let placed = 0;
-  for (const s of ss) {
-    const runs = freeRuns(r, s, { top: 2.6, min: 1.0 });
-    for (const a of slots(runs, 2.0, 0.3)) {
-      const name = ['dustUnit', 'bandsaw', 'timberRack', 'pillarDrill', 'sander'][placed++ % 5];
-      atWall(r, s, a, name, F.y, null, 1, name === 'dustUnit' ? 0.5 : name === 'timberRack' ? 0 : 0.45);
-    }
-  }
-  // panel saw / planer table in the middle with a duct overhead
-  fb(F.cx, F.y + 0.45, F.cz, 1.0, 0.9, 2.2, F.rot(0), '#3f6f5f'); fb(F.cx, F.y + 0.92, F.cz, 1.3, 0.04, 2.6, F.rot(0), '#9aa1a6');
-  put('duct', F.cx, ceil - 0.35, F.cz, F.alongX ? 0 : Math.PI / 2, null, [F.L - 1, 1, 1]);
-  ductHangers(F.toW(-F.L / 2 + 0.6, 0), F.toW(F.L / 2 - 0.6, 0), ceil);
-  put('ductDrop', F.cx, ceil - 1.55, F.cz, 0, null, [1, 1.2, 1]);
-}
-function furnishArt(r) { // art room: big tables, stools, easels, drying rack, plan chests, sinks, artwork on the walls (SDG 02-03 7.12)
-  if (r.code.endsWith('k')) return furnishKiln(r); // the clay and kiln area at the end of the room
-  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 11 + F.cz * 5));
-  let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
-  if (r.code === 'R.102') front = -1; // the other end is open to the clay area
-  const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
-  teachingWall(r, tSide, 12);
-  for (let a = F.L / 2 - 3.2; a > -F.L / 2 + 2.0; a -= 3.0) for (const b of (F.W > 6 ? [-1.5, 1.5] : [0])) {
-    const [x, z] = F.toW(front * a, b);
-    if (nearDoor(doors, x, z, 1.9)) continue;
-    const rot = F.rot(0);
-    fb(x, F.y + 0.78, z, 2.4, 0.04, 1.2, rot, '#f1ece0'); // a top on a frame with six legs: one sees the floor under it
-    for (const s of [-1, 1]) {
-      const [rx, rz] = F.toW(front * a, b + s * 0.53); fb(rx, F.y + 0.72, rz, 2.2, 0.08, 0.04, rot, '#e8e2d4');
-      for (const k of [-1.08, 0, 1.08]) { const [lx, lz] = F.toW(front * a + k, b + s * 0.53); fb(lx, F.y + 0.38, lz, 0.05, 0.76, 0.05, rot, '#e8e2d4'); }
-    }
-    for (const k of [-0.7, 0.7]) for (const s of [-1, 1]) { const [sx, sz] = F.toW(front * a + k, b + s * 0.85); stoolSeat(sx, F.y, sz, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), r.code, '#e0a526'); }
-    for (let k = 0; k < 3; k++) { const [px, pz] = F.toW(front * a + (k - 1) * 0.7, b + (R() - 0.5) * 0.6); fb(px, F.y + 0.805, pz, 0.42, 0.01, 0.3, rot + R() * 0.4, ['#f8f4e8', '#d9e8f5', '#f5ddd9'][k]); }
-  }
-  // easels along the windows, drying rack, plan chests, sinks
-  const winSide = ['x0', 'x1', 'z0', 'z1'].find((s) => sideBlocks(r, side(r, s), 1.2).length && s !== tSide) || opposite(tSide);
-  const S = side(r, winSide);
-  for (let a = S.a0 + 1.2; a < S.a1 - 1.0; a += 1.7) { const [x, z] = S.at(a, 1.1); put('easel', x, F.y, z, S.rot + Math.PI); }
-  const back = opposite(tSide);
-  const bs = slots(freeRuns(r, back, { top: 2.2, min: 0.9 }), 1.3, 0.2, 3);
-  if (bs[0] !== undefined) atWall(r, back, bs[0], 'artSink', F.y);
-  if (bs[1] !== undefined) atWall(r, back, bs[1], 'dryRack', F.y, null, 1, 0.35);
-  if (bs[2] !== undefined) atWall(r, back, bs[2], 'planChest', F.y);
-  // student artwork on the walls
-  let k = 0;
-  for (const s of ['x0', 'x1', 'z0', 'z1']) {
-    if (s === tSide) continue;
-    for (const a of slots(freeRuns(r, s, { top: 2.6, min: 0.9 }), 0.8, 0.35, 4)) wallSign(r, s, a, F.y + 1.9 + (k % 2) * 0.08, artCell(k++), 0.62, 0.46, 'sign', 0.02);
-  }
-}
-function furnishKiln(r) {
-  const F = roomFrame(r);
-  const sides = ['x0', 'x1', 'z0', 'z1'].sort((a, b) => freeRuns(r, b, { top: 2.2 }).reduce((s, q) => s + q[1] - q[0], 0) - freeRuns(r, a, { top: 2.2 }).reduce((s, q) => s + q[1] - q[0], 0));
-  const run = freeRuns(r, sides[0], { top: 2.2, min: 1.4 })[0];
-  if (run) atWall(r, sides[0], run[0] + 0.75, 'kiln', F.y, null, 1, 0.7);
-  const run2 = freeRuns(r, sides[1], { top: 2.2, min: 1.0 })[0];
-  if (run2) atWall(r, sides[1], (run2[0] + run2[1]) / 2, 'shelving', F.y);
-  if (/Ceramic/i.test(r.name)) { put('wheel', F.cx, F.y, F.cz, F.rot(0)); stoolSeat(...P2(lp(F.cx, F.cz, F.rot(0), -0.75, 0), F.y), F.rot(0), r.code, '#7b5ea7'); }
-}
-function furnishHomeEc(r) { // six kitchen bays, tables for 24, laundry, extract over every cooker (SDG 02-03 7.13)
-  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 7 + F.cz * 13));
-  let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
-  const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
-  teachingWall(r, tSide, 13);
-  const occ = [], back = opposite(tSide);
-  const low = slots(freeRuns(r, back, { top: 1.95, min: 0.65 }), 0.65, 0.05, 4);
-  ['fridge', 'washer', 'washer', 'dishwasher'].forEach((n, i) => { if (low[i] !== undefined) { atWall(r, back, low[i], n, F.y); occ.push(wallBox(r, back, low[i], 0.65, 0.68)); } });
-  let bays = 0;
-  for (const s of ['x0', 'x1', 'z0', 'z1']) {
-    if (s === tSide) continue;
-    for (const a of slots(runsClear(r, s, { top: 2.25, min: 2.4 }, occ, 0.62), 2.4, 0.1)) { if (bays >= 6) break; atWall(r, s, a, 'kitchenBay', F.y); occ.push(wallBox(r, s, a, 2.4, 0.62)); bays++; }
-  }
-  for (let a = F.L / 2 - 3.0; a > -F.L / 2 + 2.6; a -= 2.6) for (const b of [-1.1, 1.1]) {
-    const [x, z] = F.toW(front * a, b);
-    if (nearDoor(doors, x, z, 1.8)) continue;
-    table(x, F.y, z, 1.4, 0.8, F.rot(0), '#e9e4d8');
-    for (const k of [-0.35, 0.35]) for (const s of [-1, 1]) { const [cx2, cz2] = F.toW(front * a + k, b + s * 0.65); chair(cx2, F.y, cz2, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), '#3a8f9a', true, r.code); }
-    if (R() < 0.6) { const [mx, mz] = F.toW(front * a, b); put('mug', mx + 0.2, F.y + 0.73, mz, 0, '#f2f2ee'); }
-  }
-  STANDS.push({ x: F.toW(front * (F.L / 2 - 1.2), 0)[0], y: F.y, z: F.toW(front * (F.L / 2 - 1.2), 0)[1], h: F.rot(front > 0 ? Math.PI : 0), room: r.code });
-}
-function furnishTextiles(r) {
-  const F = roomFrame(r), doors = doorPts(r);
-  let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
-  const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
-  teachingWall(r, tSide, 14);
-  for (let a = F.L / 2 - 2.8; a > -F.L / 2 + 2.0; a -= 2.4) for (const b of [-1.4, 1.4]) {
-    const [x, z] = F.toW(front * a, b);
-    if (nearDoor(doors, x, z, 1.8)) continue;
-    table(x, F.y, z, 1.6, 0.8, F.rot(0), '#e9e4d8');
-    for (const k of [-0.45, 0.45]) { const [mx, mz] = F.toW(front * a + k, b); put('sewing', mx, F.y + 0.73, mz, F.rot(Math.PI / 2)); }
-    for (const k of [-0.45, 0.45]) for (const s of [-1, 1]) { const [cx2, cz2] = F.toW(front * a + k, b + s * 0.65); chair(cx2, F.y, cz2, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), '#c0392b', true, r.code); }
-  }
-  const back = opposite(tSide);
-  const sl = slots(freeRuns(r, back, { top: 2.2, min: 0.8 }), 0.9, 0.3, 4);
-  sl.forEach((a, i) => { const [x, z] = side(r, back).at(a, 0.6); put(i < 2 ? 'dressForm' : 'ironBoard', x, F.y, z, side(r, back).rot + Math.PI / 2); });
-}
-function furnishComputers(r) { // DCG / multimedia: rows of PC desks facing the front (SDG 02-03 7.6, 7.7)
-  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 19 + F.cz));
-  let front = 1; if (doors.length) { const [dx, dz] = doors[0]; const a = F.alongX ? dx - F.cx : dz - F.cz; front = a > 0 ? -1 : 1; }
-  const tSide = F.alongX ? (front > 0 ? 'x1' : 'x0') : (front > 0 ? 'z1' : 'z0');
-  teachingWall(r, tSide, 15);
-  const rot = F.rot(front > 0 ? 0 : Math.PI);
-  for (let a = F.L / 2 - 2.4; a > -F.L / 2 + 1.0; a -= 1.45) for (let b = -F.W / 2 + 1.2; b <= F.W / 2 - 1.1; b += 2.1) {
-    const [x, z] = F.toW(front * a, b + 0.55);
-    if (nearDoor(doors, x, z, 1.6)) continue;
-    put('table', x, F.y, z, rot, '#f4f2ec', [0.75, 1, 1.6]);
-    for (const k of [-0.4, 0.4]) {
-      const [sx, sz] = F.toW(front * (a + 0.12), b + 0.55 + k);
-      pcAt(sx, F.y + 0.73, sz, rot, R() < 0.5 ? 'cad' : 'desktop');
-      const [cx2, cz2] = F.toW(front * (a - 0.55), b + 0.55 + k);
-      put('swivel', cx2, F.y, cz2, rot, '#2b3a4a'); SEATS.push({ x: cx2, y: F.y, z: cz2, h: rot, room: r.code });
-    }
-  }
-  const back = opposite(tSide);
-  const sl = slots(freeRuns(r, back, { top: 2.2, min: 0.6 }), 0.6, 0.4, 1);
-  if (sl[0] !== undefined) { const p = atWall(r, back, sl[0], 'lowCupboard', F.y, '#e8e4da'); put('printer', ...P2(lp(p.x, p.z, p.rot, 0.26, 0), F.y + 0.91), p.rot); }
 }
 function furnishFirstAid(r) { // first aid / sick room: couch, sink with drinking water, lockable worktop, wheelchair (SDG 02-03 8.6)
   const F = roomFrame(r);
@@ -807,37 +574,12 @@ function furnishHall(r) {
   // wire-guarded clock, speakers
   put('clock', cx + 4, y + 5.2, z1, Math.PI / 2, null, 1.5);
 }
-function furnishMusic(r) { // music room for 30: chairs in arcs with stands, piano, keyboards, drums, guitars (SDG 02-03 7.11)
-  const F = roomFrame(r), R = mulberry32(77);
-  const [cx, cz] = F.toW(-0.5, 0);
-  for (let k = 0; k < 13; k++) {
-    const ang = -Math.PI / 2 + (k / 12) * Math.PI;
-    for (const rad of [2.4, 3.6]) {
-      const x = cx + Math.cos(ang) * rad * (F.alongX ? 1 : 0.8), z = cz + Math.sin(ang) * rad * (F.alongX ? 0.8 : 1);
-      const rot = Math.atan2(-(cz - z), cx - x);
-      chair(x, F.y, z, rot, '#b2423b', true, r.code);
-      if (rad < 3 && k % 2 === 0) put('musicStand', x + Math.cos(rot) * 0.55, F.y, z - Math.sin(rot) * 0.55, rot + Math.PI);
-    }
-  }
-  const tw = F.alongX ? 'x0' : 'z0';
-  teachingWall(r, tw, 17);
-  const ss = ['x0', 'x1', 'z0', 'z1'].filter((s) => s !== tw);
-  let placed = 0;
-  for (const s of ss) {
-    for (const a of slots(freeRuns(r, s, { top: 1.3, min: 1.2 }), 1.5, 0.3, 3)) {
-      const n = ['piano', 'keyboard', 'keyboard', 'drumkit', 'keyboard', 'amp'][placed++];
-      if (!n) break;
-      atWall(r, s, a, n, F.y, null, 1, n === 'piano' ? 0.3 : n === 'drumkit' ? 0.9 : n === 'keyboard' ? 0.5 : 0.2);
-    }
-  }
-  for (let k = 0; k < 3; k++) { const [gx, gz] = F.toW(F.L / 2 - 0.6 - k * 0.45, -F.W / 2 + 0.6); put('guitar', gx, F.y, gz, F.rot(Math.PI / 2 + (R() - 0.5) * 0.4)); }
-}
 function furnishSEN(r) {
   const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 3 + F.cz * 5));
   if (r.type === 'sensory') { // multi-sensory room: bubble tube, fibre optics, soft floor and walls, mirror, sensory panel (SDG 02-04 6.5)
     const [x, z] = F.toW(F.L / 2 - 0.7, F.W / 2 - 0.6);
     put('bubbleBase', x, F.y, z, 0); put('bubbleTube', x, F.y, z, 0);
-    const [fx, fz] = F.toW(-F.L / 2 + 0.8, F.W / 2 - 0.8); put('fibreOptic', fx, F.y + Math.min(ceilOf(r) - F.y - 2.65, 0.1), fz, 0);
+    const [fx, fz] = F.toW(-F.L / 2 + 0.8, F.W / 2 - 0.8); put('fibreOptic', fx, F.y, fz, 0, null, [1, (ceilOf(r) - F.y) / 2.6, 1]); // hangs from the ceiling
     const [mx, mz] = F.toW(0, 0); put('softMat', mx, F.y, mz, F.rot(0), '#7e9fd6', [F.L - 1.2, 1, F.W - 0.8]);
     for (const s of ['x0', 'x1', 'z0', 'z1']) for (const a of slots(freeRuns(r, s, { top: 1.0, min: 1.0 }), 1.0, 0.02)) atWall(r, s, a, 'wallPad', F.y + 0.1, ['#f2a65a', '#7ec4a1', '#9fb5e8'][Math.floor(R() * 3)]);
     const ms = F.alongX ? 'z0' : 'x0', run = freeRuns(r, ms, { top: 2.0, min: 1.2 })[0];
@@ -896,7 +638,6 @@ function furnishSEN(r) {
 function furnishStore(r) {
   const F = roomFrame(r);
   if (/Chemical/i.test(r.name)) return furnishChemStore(r);
-  if (/kiln/i.test(r.name)) return furnishKiln(r);
   if (/Cloak/i.test(r.name)) return furnishCloak(r);
   if (/Photocopy/i.test(r.name)) return furnishCopy(r);
   if (/Hoist/i.test(r.name)) { // goods hoist between the floors: guide rails and platform
@@ -933,9 +674,9 @@ function furnishPlant(r) {
       part(a, b, y + 0.1, 0.78, 1.45, 0.66, '#ecebe6');        // condensing boiler casing
       part(a, b + 0.335, y + 1.2, 0.5, 0.22, 0.012, '#263038'); // controls
       if (door) { // flues along the wall to the shaft in the corner, which carries them up through the room above
-        const h = top - 0.5 - k * 0.28, c = 0.24 + k * 0.36;
-        rise(...at(a, b - 0.08), y + 1.55, h + 0.1, 0.2, flue); part((a + 0.45) / 2, c, h - 0.1, a - 0.45 + 0.2, 0.2, 0.2, flue); part(a, (c + b - 0.08) / 2, h - 0.1, 0.2, 0.2, b - 0.08 - c + 0.2, flue);
-        rise(...at(0.45, c), h, top, 0.2, flue);
+        const h = top - 0.5 - k * 0.28, c = 0.08 + k * 0.3, s0 = 0.37;
+        rise(...at(a, b - 0.08), y + 1.55, h + 0.07, 0.15, flue); part((a + s0) / 2, c, h - 0.075, a - s0 + 0.15, 0.15, 0.15, flue); part(a, (c + b - 0.08) / 2, h - 0.075, 0.15, 0.15, b - 0.08 - c + 0.15, flue);
+        rise(...at(s0, c), h, top, 0.15, flue);
       } else rise(...at(a, b - 0.08), y + 1.55, top, 0.2, flue);        // flue up through the roof
       rise(...at(a + 0.24, b - 0.18), y + 1.55, y + 2.5, 0.06, COP);  // flow
       rise(...at(a - 0.24, b - 0.18), y + 1.55, y + 2.3, 0.06, COP);  // return
@@ -1022,22 +763,16 @@ function furnishAll() {
     const t = r.type;
     CUR_FY = r.y;
     try {
-      if (PUBLIC_ROOMS[r.code]) PUBLIC_ROOMS[r.code](r);       // 54-public.js
+      if (SPECIAL_ROOMS[r.level + r.code]) SPECIAL_ROOMS[r.level + r.code](r); // 54-specialist.js
+      else if (PUBLIC_ROOMS[r.code]) PUBLIC_ROOMS[r.code](r);  // 54-public.js
       else if (WING_ROOMS[r.code]) WING_ROOMS[r.code](r);      // 56-wing-rooms.js
       else if (t === 'classroom') furnishClassroom(r);
-      else if (t === 'lab') furnishLab(r);
       else if (t === 'prep') furnishPrep(r);
-      else if (t === 'workshop') furnishWorkshop(r, 'workshop');
-      else if (t === 'art') furnishWorkshop(r, 'art');
-      else if (t === 'homeec') furnishWorkshop(r, 'homeec');
-      else if (t === 'textiles') furnishWorkshop(r, 'textiles');
-      else if (t === 'graphics' || t === 'media') furnishComputers(r);
       else if (/First aid/i.test(r.name)) furnishFirstAid(r);
       else if (/DCC/.test(r.name)) furnishServers(r);
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);
       else if (t === 'hall') furnishHall(r);
-      else if (t === 'music') furnishMusic(r);
       else if (t === 'sen' || t === 'sensory') furnishSEN(r);
       else if (t === 'store') furnishStore(r);
       else if (t === 'plant') furnishPlant(r);

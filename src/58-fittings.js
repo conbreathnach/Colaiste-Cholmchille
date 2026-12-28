@@ -75,7 +75,7 @@ function windowsPass(R) {
         put('blindChain', cx, top - 0.09, cz, rot, null, [1, Math.max(0.3, Math.min(1.5, top - r.y - 1.0)), 1]);
       }
     }
-    if (!noRad.has(r.type) && !CLASS_PLAN[r.code] && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
+    if (!noRad.has(r.type) && !CLASS_PLAN[r.code] && !SPECIAL_ROOMS[r.level + r.code] && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
     CUR_FY = null;
   }
 }
@@ -116,7 +116,7 @@ function safetyPass() {
     const inRoom = s > 0 ? I.ra : I.rb;
     if (!inRoom) continue;
     const fx = I.n.x * s, fz = I.n.z * s, rot = rotFacing(fx, fz);
-    const d0 = faceDist(inRoom, I.c, fx, fz);
+    const d0 = Math.max(faceDist(inRoom, I.c, fx, fz), I.ra === I.rb && door.d.box ? (door.d.ax === 'x' ? door.d.box[3] - door.d.box[2] : door.d.box[1] - door.d.box[0]) / 2 : 0); // a door in a screen inside a room
     CUR_FY = inRoom.y;
     // illuminated exit sign above the door, on the room-side face of the wall
     const lv = BLD.levels.find((q) => q.id === door.L), clg = retainedCeiling(lv, I.c.x + fx * (d0 + 0.3), I.c.z + fz * (d0 + 0.3)), over = door.d.top && existingAt(door.L, I.c.x, I.c.z) && clg > door.d.top + 0.34;

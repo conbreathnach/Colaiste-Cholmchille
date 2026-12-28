@@ -1,0 +1,325 @@
+// ---------------------------------------------------------------------------
+// The real levels of the site, from the approved site layout plan (spot levels), the landscape plan and the elevations
+// ---------------------------------------------------------------------------
+// The site is drawn by code that knows a flat reference: paving at 0.10, roads at 0.03, grass at 0, the ground behind the
+// school at -1.45 (30-world.js, 40-site.js). While that code runs (LEVELS.flat = true) every height it asks for is flat, and
+// what it builds is lifted on the way out by siteLift(x, z) = real level - flat level: meshes in Part.build, props, signs and
+// plants as they are registered. Everything else (the land, the buildings, people, cars, the walker) asks for the real level.
+const LEVELS = { flat: false, ready: false, tri: null, cell: null };
+const LEVEL_OFF = { r: 0.03, p: 0.1, c: 0.06, a: 0.045, g: 0 }; // what the flat reference has there: road, paving, brushed concrete, car park, ground
+// The wall of salvaged stone at the entrance, along its middle: x, z, footpath outside, ground inside. It holds the ground of the turning head.
+const GATE_WALL = [[16.3, 3.2, 0.59, 0.57], [6.64, 11, 0.63, 0.16], [5.5, 10.3, 0.635, 0.14], [4.6, 9.47, 0.64, 0.125], [3.1, 7.04, 0.655, 0.1], [2, 5.9, 0.665, 0.085], [0, 3.9, 0.685, 0.055], [-2, 2.53, 0.7, 0.02], [-4, 1.56, 0.72, -0.01],
+  [-6, 0.88, 0.737, -0.045], [-8, 0.46, 0.755, -0.09], [-9.4, 0.33, 0.765, -0.12], [-11.3, 0.46, 0.78, -0.2], [-13, 0.8, 0.795, -0.28], [-14.5, 1.36, 0.815, -0.36], [-16.3, 2.27, 0.855, -0.45], [-18, 3.24, 0.91, -0.53], [-19.65, 4.69, 0.97, -0.6],
+  [-20.86, 5.96, 1.02, -0.63], [-22, 7.56, 1.08, -0.65], [-22.78, 9.29, 1.135, -0.63], [-23.44, 11.1, 1.18, -0.6], [-23.84, 12.9, 1.23, -0.52], [-23.96, 15, 1.29, -0.4], [-24.2, 16.4, 1.38, -0.3], [-24.49, 17.15, 1.45, -0.23], [-25.1, 18.1, 1.58, -0.12]];
+const GATE_PAVED = 10; // so many of its points have paving on both sides, the rest the garden inside
+// The wall of the east yard: x, z, yard inside, ground outside.
+const YARD_WALL = [[-6, 0.4, -0.04, -0.12], [-6, -7.4, -0.1, -0.14], [-9.2, -7.7, -0.14, -0.16], [-9.2, -23.9, -0.16, -0.2], [-7.3, -28, -0.14, -0.22], [-2.9, -38.1, -0.06, -0.2]];
+const DRAIN = [[-27.1, 16.7], [-24, 7.4], [-19.4, -4.4], [-14.6, -18.5], [-9.35, -28.2], [-6.1, -34], [-4.8, -39.6], [-4.06, -43.2]]; // open drain inside the east wall
+// Field and strip behind the school: one plane fits the printed levels there within 2 cm
+const fieldPlane = (x, z) => -1.523 + 0.0078 * (z + 62.7) - (x > 77.3 ? 0.01086 : 0.0031) * (x - 77.3);
+const LEVEL_LINES = [ // [surface, spacing of the points along the line, [x, z, level], ...]: straight falls between the points
+  // R336: 29.907 and 27.901 printed on the centre line, 27.853 on the edge at the exit; it eases into the land at both ends
+  ['r', 6, [-60, 24.4, 2.06], [-42, 24.4, 1.97], [-26, 24.4, 1.81], [114.4, 24.4, -0.3], [124, 24.4, -0.43], [136, 24.4, -0.52], [160, 24.4, -0.56]],
+  ['r', 4, [-60, 20.6, 2.06], [-45, 20.6, 1.94], [-26, 20.6, 1.76], [114.4, 20.6, -0.35], [124, 20.6, -0.48], [136, 20.6, -0.565], [150, 20.6, -0.6], [160, 20.6, -0.56]],
+  ['r', 6, [-60, 28.2, 2.06], [-45, 28.2, 1.94], [-26, 28.2, 1.76], [114.4, 28.2, -0.35], [124, 28.2, -0.48], [136, 28.2, -0.565], [150, 28.2, -0.6], [160, 28.2, -0.56]],
+  ['g', 6, [-60, 29.6, 2.03], [-45, 29.6, 1.91], [-26, 29.6, 1.73], [114.4, 29.6, -0.38], [121, 29.6, -0.5], [124.5, 29.6, -0.95], [130, 29.6, -0.95], [134, 29.6, -0.63], [150, 29.6, -0.63], [160, 29.6, -0.59]],
+  ['g', 10, [-60, 36, 1.35], [-40, 36, 1.25], [-20, 36, 1.1], [20, 36, 0.85], [40, 36, 0.75], [60, 36, 0.5], [80, 36, 0.2], [100, 36, -0.05], [118, 36, -0.25], [123, 36, -0.7], [130, 36, -0.7], [136, 36, -0.35], [160, 36, -0.3]],
+  // the verge between the R336 and the lane falls from the one to the other between z 19.4 and the kerb
+  ['g', 4, [-60, 19.08, 2.01], [-45, 19.08, 1.89], [-38, 19.08, 1.82]], ['g', 0.9, [-38, 19.08, 1.82], [-28.6, 19.08, 1.73]], ['p', 1, [-28.6, 19.08, 1.83], [-26.4, 19.2, 1.79], [-25.6, 19.4, 1.76], [-25, 19.2, 1.7], [-24.75, 18.6, 1.63]],
+  ['g', 1, [-25.5, 18.25, -0.15], [-26.4, 18.35, -0.2], [-27.4, 18.35, -0.2], [-28, 18.4, 0], [-28.7, 18.4, 0.75], [-29.4, 18.4, 1.15], [-33, 18.4, 1.5], [-37.5, 18.4, 1.62]], // the ground south of the pier and of the old wall along the road
+  ['g', 2, [-4, 19.4, 1.4], [2, 19.4, 1.31], [43, 19.4, 0.693], [90.7, 19.4, -0.025], [94, 19.4, -0.075], [101, 19.4, -0.18]],
+  ['g', 2, [2, 17.35, 0.573], [43, 17.35, 0.68], [90.7, 17.35, 0.37], [94, 17.35, 0.31]],
+  // the east turning head: way in from the main road (29.418 printed) and way out to the lane
+  ['r', 3, [-24.4, 19.6, 1.65], [-12.4, 20, 1.51]], ['r', 3, [-23, 17.6, 1.43], [-14.8, 17.4, 1.39]], ['r', 3, [-22.6, 15.3, 1.22], [-15.25, 15.3, 1.22]],
+  ['r', 2, [-4.63, 12.7, 0.595], [-4.3, 14.6, 0.58], [-3.4, 16.2, 0.585], [-1.2, 17, 0.59], [1.9, 17.2, 0.6]], ['r', 2, [-0.4, 5.6, 0.62], [2.7, 9.9, 0.58], [5.2, 12.35, 0.548], [7.9, 13, 0.55]], ['g', 4, [-9.8, 14.6, 1.05], [-9, 18.4, 1.34]],
+  // the set-down lane: 28.763, 28.879 and 28.568 printed, falling a little to the bays; the paving along it
+  ['r', 6, [3.1, 17.2, 0.605], [43, 17.2, 0.7085], [90.7, 17.2, 0.4], [92, 17.2, 0.385]],
+  ['r', 6, [10.25, 10.7, 0.53], [43, 10.7, 0.611], [86, 10.7, 0.335], [90, 10.7, 0.305]],
+  ['p', 6, [7.9, 13, 0.62], [10.25, 10.45, 0.6], [43, 10.45, 0.68], [62.8, 10.45, 0.55], [75.4, 9.85, 0.46], [85, 9.85, 0.405]],
+  ['p', 3, [16.7, 7.6, 0.6], [23, 7.6, 0.59], [35.2, 7.6, 0.547], [45.2, 7.6, 0.52], [61, 7.6, 0.41], [70, 7.6, 0.32]],
+  // the line of the entrance rail and the fronts of the 1955 school (section A-A)
+  ['p', 3, [16.6, 3.2, 0.57], [23, 3.2, 0.55], [30, 3.2, 0.52], [37.3, 3.2, 0.5]],
+  ['p', 3, [37.3, 5, 0.5], [45.2, 5, 0.48]], ['p', 3, [45.2, 3.46, 0.475], [50, 3.46, 0.47], [61, 3.46, 0.33], [70, 3.46, 0.22], [73, 3.46, 0.18]],
+  ['p', 2, [73, 6.9, 0.17], [77, 6.9, 0.13], [83.4, 6.9, 0.11]],
+  // the school's own yard: down to the main entrance (28.221) and along the east wing
+  ['p', 3, [14.75, -8.8, 0], [25, -8.8, 0.02], [37.3, -8.8, 0.02]], ['p', 4, [14.75, -12.85, -0.02], [39.2, -12.85, -0.02]],
+  ['p', 3, [8.1, -4.2, -0.02], [14.75, -4.2, -0.01], [14.75, -8.8, 0]], ['p', 3, [-0.4, 0.35, -0.02], [8.1, 0.35, -0.02], [8.1, -4.2, -0.02]],
+  ['p', 2, [37.3, 3.2, 0.5], [37.3, -1, 0.31], [37.3, -6.85, 0.06], [39.2, -6.85, 0], [39.2, -9, -0.01]],
+  // the east yard (28.05) and the way along the east wing
+  ['p', 3, [-0.4, 0.35, -0.02], [-0.4, -7.7, -0.02]], ['c', 4, [-0.4, -7.7, -0.02], [-0.4, -46, -0.02]], ['c', 4, [-7.6, -9, -0.13], [-7.6, -21.7, -0.15]],
+  // staff entrance, west side of the 1955 school and the way to the car park gate (27.755)
+  ['p', 2, [83.4, 6.9, 0.11], [83.4, 2.7, -0.03], [82.3, 2.7, -0.03], [82.3, -9.6, -0.05]], ['p', 2, [86, 3.7, -0.12], [90, 3.7, -0.24], [94, 3.2, -0.31], [98, 2.2, -0.4]], ['p', 2, [85.2, -8.65, -0.05], [93, 0, -0.45], [98, -1.2, -0.54]],
+  ['g', 3, [85.45, -9.6, -0.12], [85.45, -28, -0.14]], ['g', 3, [89.2, -14, -0.24], [92.4, -21.6, -0.36], [87, -28.8, -0.2]],
+  // west turning head
+  ['r', 2, [92, 17.2, 0.385], [95.08, 17, 0.25], [97, 15.9, 0.13], [98.66, 13.84, 0], [99.53, 11.77, -0.1], [101.12, 10.22, -0.2], [103.5, 9.31, -0.32], [105.9, 9.47, -0.41], [108.9, 11.38, -0.43], [110.45, 14.95, -0.4]],
+  ['r', 2, [85.1, 10.7, 0.34], [87.95, 12.97, 0.365], [90, 12.4, 0.33], [91.8, 10.85, 0.22], [93, 8.72, 0.08], [94.3, 6.8, -0.08], [96, 5.18, -0.21], [98, 3.85, -0.34], [100, 2.83, -0.45], [101.4, 1.25, -0.51], [101.9, -0.4, -0.555]], ['r', 3, [102.1, 5, -0.45], [105, 4.5, -0.47], [108.25, 0.3, -0.555]],
+  ['r', 2, [108.25, 0.3, -0.555], [109.1, 2.1, -0.54], [110.83, 3.75, -0.53], [112.9, 5.18, -0.52], [114.96, 7.4, -0.505], [116.7, 10.42, -0.49], [117.5, 13.36, -0.48], [117.82, 16.06, -0.465], [118.7, 18.2, -0.45], [120.6, 19.85, -0.44]],
+  ['p', 2, [110.2, 0.1, -0.47], [111.94, 2.4, -0.45], [115.28, 5, -0.43], [118, 9.15, -0.41], [119.25, 13.36, -0.39], [119.97, 16.86, -0.37], [122.7, 19.2, -0.39]], ['g', 2, [111.4, 0.8, -0.62], [115.9, 4.4, -0.6], [118.7, 8.8, -0.57], [120, 13.3, -0.55], [120.7, 16.5, -0.54], [123.2, 18.4, -0.58]],
+  // car park (27.240, 26.713, 26.399) and right of way (26.124, 25.541)
+  ['a', 3, [101.9, -0.4, -0.54], [101.9, -2.75, -0.645], [102.05, -5, -0.71], [102.05, -13.1, -0.95], [102.05, -26.7, -1.25], [103.9, -33.6, -1.4], [106.6, -43.3, -1.61], [108.4, -49, -1.74], [109.6, -55.7, -1.85], [112.2, -67, -2]],
+  ['a', 4, [105, 0, -0.545], [105.1, -13.1, -0.96], [105.1, -26.7, -1.265], [107.8, -36.9, -1.49], [112, -51.6, -1.81], [115.3, -67, -2]],
+  ['a', 3, [108.1, -0.4, -0.555], [108.1, -13.1, -0.97], [108.1, -26.7, -1.28], [109.05, -29.86, -1.345], [112.45, -41.8, -1.6], [113.17, -44.3, -1.655], [118.2, -66.5, -2.01]],
+  ['g', 3, [96, -2.75, -0.67], [96, -11.6, -0.93], [97.15, -11.7, -0.94], [97.15, -26.8, -1.28], [99.2, -32.4, -1.42], [101.9, -42.1, -1.63], [103.6, -48.9, -1.76]],
+  ['g', 3, [113, -2.6, -0.76], [113, -26.8, -1.36], [113.8, -28.6, -1.4], [117.2, -40.8, -1.66], [118, -43.2, -1.71], [123, -65.5, -2.12]],
+  ['g', 3, [95, -2.75, -0.6], [95, -11.6, -0.85], [94.6, -18.5, -0.85], [92.7, -24.2, -0.5], [94.9, -27.8, -0.75]], ['g', 3, [96.9, -49, -1.63], [96.9, -53.9, -1.68], [96.9, -61, -1.74]],
+  ['a', 4, [112.2, -67, -2], [110.9, -69.9, -2.01], [112.55, -75, -2.08], [115.45, -88.6, -2.45], [118.5, -102.4, -2.88]], ['a', 4, [118.3, -67, -2.02], [120.4, -75, -2.12], [121.9, -85, -2.4], [122.9, -95, -2.7], [123.2, -102.6, -2.9]],
+  // the walk beside the bays, the banks and the stream on the west side
+  ['g', 5, [116.7, -2.5, -0.82], [116.5, -12, -1.02], [118.9, -20, -1.25], [117.6, -28, -1.42]], ['g', 5, [116.5, 1, -1.05], [119.5, 4.5, -1.4], [122.2, 9.5, -1.4], [123.5, 15, -1.1]],
+  ['g', 5, [124.3, 18.9, -1.1], [124.4, 13, -1.8], [124.6, 5, -2.2], [124.4, -13, -2.1], [123.4, -30, -2.1], [122.7, -50, -2.15], [124.2, -66, -2.35], [123.8, -75, -2.45], [124.6, -95, -2.85], [122.5, -106, -3], [121.4, -113, -3.1], [123, -125, -3.3]],
+  ['g', 5, [131.4, 18.9, -1.1], [131, 13, -1.8], [131.2, 4, -2.5], [131, -13, -2.45], [130, -50, -2.45], [130, -75, -2.6], [131, -95, -2.9], [129, -106, -3.05], [128, -113, -3.15], [131, -125, -3.3]],
+  ['g', 12, [140, 14, -1], [140, 0, -1.3], [140, -20, -1.6], [140, -60, -2], [140, -100, -2.6], [140, -125, -3]], ['g', 12, [160, 12, -0.85], [160, 0, -1], [160, -20, -1.3], [160, -40, -1.6], [160, -60, -1.8], [160, -80, -2], [160, -100, -2.3], [160, -125, -2.75]],
+  // outside the old wall to the east: the fields as sections A-A, B-B, D-D and G-G cut them
+  ['g', 5, [-29.3, 18, 1.1], [-28.3, 14, 0.2], [-26, 6, -0.5], [-21.4, -10, -0.62], [-17.1, -20.8, -0.7], [-11.9, -30, -0.72], [-10.2, -34.4, -0.4], [-8.4, -42, -0.5], [-5.9, -47.5, -0.55], [-5.2, -51.7, -0.45], [-4.9, -62, -0.45], [-4, -73, -0.85], [-2, -84.5, -1.95], [0, -95, -2.4], [1.2, -106, -2.7]],
+  ['g', 5, [-27.2, 17.6, -0.35], [-26.2, 14, -0.6], [-24.2, 5.5, -0.65], [-19.8, -10, -0.65], [-15.4, -20.8, -0.66], [-10.2, -30, -0.66], [-8.6, -34.4, -0.6], [-6.8, -42, -0.5], [-4.6, -47, -0.45], [-3.6, -51.7, -0.42]],
+  ['g', 5, [-24.6, 12.5, -0.62], [-21.4, 3, -0.65], [-17.2, -5, -0.62], [-12.8, -18.5, -0.6], [-7.9, -28.6, -0.45], [-4.6, -35, -0.4], [-3.6, -40, -0.4], [-3.1, -45.5, -0.4], [-3.2, -50.4, -0.42]],
+  ['g', 12, [-44, 14, 0.75], [-40, 0, 0.1], [-32, -20, -0.5], [-30, -30, -0.7], [-28, -37, -0.2], [-24.6, -51.7, -0.55], [-20, -62, -0.2], [-20, -70, -0.7], [-20, -77, -0.95], [-20, -81, -1.38], [-20, -84.4, -2.1], [-20, -101, -2.6], [-20, -125, -2.9]],
+  ['g', 12, [-60, 14, 1.3], [-60, 0, 0.75], [-60, -20, 0.35], [-60, -40, -0.25], [-60, -60, -0.9], [-60, -80, -1.7], [-60, -100, -2.45], [-60, -125, -3.05]],
+  ['g', 12, [1, -107, -2.6], [40, -107, -2.45], [80, -107, -2.7], [112, -106, -2.85]], ['g', 14, [-40, -125, -2.95], [0, -125, -2.8], [40, -125, -2.85], [80, -125, -3.1], [104, -125, -3.35]],
+];
+// the old wall on the east side of the ground behind the school, by z; the field outside and the ground inside meet under it
+const WALL_EAST = [[-28.6, 18.7], [-24.8, 5], [-20.6, -10], [-16.3, -20.8], [-11.1, -30], [-9.4, -34.4], [-7.6, -42], [-5.1, -47.5], [-4.4, -51.7], [-4.1, -62], [-3.2, -73], [-1.2, -84.5], [0.75, -95], [2, -105.2]];
+const alongLine = (pts, z) => { let i = 1; while (i < pts.length - 1 && z < pts[i][1]) i++; const [a, za] = pts[i - 1], [b, zb] = pts[i]; return a + (b - a) * clamp((z - za) / (zb - za), 0, 1); };
+const BANK_TOP = [[-0.48, -40], [-0.48, -62], [-0.92, -73], [-1.95, -84.5], [-2.02, -106]]; // [level, z] inside that wall
+
+function levelPoints() {
+  const P = [], run = (pts, step) => pts.forEach(([x, z, y], i) => {
+    if (!i) { P.push([x, z, y]); return; }
+    const [u, w, v] = pts[i - 1], n = Math.max(1, Math.round(Math.hypot(x - u, z - w) / step)); for (let k = 1; k <= n; k++) P.push([u + ((x - u) * k) / n, w + ((z - w) * k) / n, v + ((y - v) * k) / n]);
+  });
+  // a line of points beside another line, `o` metres to the left of its direction as seen on the plan, with the level that applies there
+  const beside = (pts, o, level) => pts.map((p, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1;
+    let nx = u[1] / lu + v[1] / lv, nz = -(u[0] / lu + v[0] / lv); const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+    const m = 1 / Math.max(0.6, i && i < pts.length - 1 ? Math.abs(nx * v[1] - nz * v[0]) / lv : 1); return [p[0] + nx * o * m, p[1] + nz * o * m, level(p, i)];
+  });
+  // walls that hold ground: two lines close together, so that the steep piece between them stays inside the wall
+  run(beside(GATE_WALL, 0.2, (p) => p[2] - LEVEL_OFF.p), 0.6); run(beside(GATE_WALL, -0.2, (p, i) => p[3] - (i < GATE_PAVED ? LEVEL_OFF.p : 0)), 0.6);
+  run(beside(YARD_WALL, 0.2, (p) => p[3]), 1.2); run(beside(YARD_WALL, -0.2, (p, i) => p[2] - (i < 2 ? LEVEL_OFF.p : LEVEL_OFF.c)), 1.2);
+  for (const o of [-0.45, 0.45]) run(beside(DRAIN, o, (p) => -1.02 - 0.05 * clamp((18 - p[1]) / 60, 0, 1)), 1.4);
+  for (const [kind, step, ...pts] of LEVEL_LINES) run(pts.map(([x, z, y]) => [x, z, y - LEVEL_OFF[kind]]), step);
+  // the east turning head, level across: from the main road down to the lane, round its island by angle
+  for (const [a, y] of [[180, 1.15], [195, 1.06], [215, 0.955], [235, 0.83], [252, 0.73], [275, 0.68], [300, 0.645], [320, 0.62]]) {
+    const c = Math.cos((a * Math.PI) / 180), n = Math.sin((a * Math.PI) / 180); run([[-9.8 + 12.5 * c, 14.6 + 12.5 * n, y - 0.03], [-9.8 + 5.5 * c, 14.6 + 5.5 * n, y - 0.03]], 3);
+  }
+  for (let z = -61; z > -104; z -= 6) P.push([96.9, z, fieldPlane(96.9, z) - 0.05]); // the meadow meets the field there
+  return P;
+}
+// Delaunay triangles over the points [x, z, y] (Bourke's sweep); between three points the ground is even
+function levelTriangles(P) {
+  const n = P.length, R = mulberry32(77), X = P.map((p) => p[0] + (R() - 0.5) * 2e-4), Z = P.map((p) => p[1] + (R() - 0.5) * 2e-4); X.push(-4000, 4000, 0); Z.push(-3000, -3000, 5000);
+  const circ = (i, j, k) => {
+    const ax = X[j] - X[i], az = Z[j] - Z[i], bx = X[k] - X[i], bz = Z[k] - Z[i], d = 2 * (ax * bz - az * bx), a = ax * ax + az * az, b = bx * bx + bz * bz, x = (bz * a - az * b) / d, z = (ax * b - bx * a) / d;
+    return { i, j, k, x: X[i] + x, z: Z[i] + z, r: x * x + z * z };
+  };
+  let open = [circ(n, n + 1, n + 2)]; const done = [];
+  for (const c of P.map((_, i) => i).sort((a, b) => X[a] - X[b])) {
+    const keep = [], E = new Map(), side = (a, b) => { const k = a < b ? a * 8192 + b : b * 8192 + a; if (E.has(k)) E.delete(k); else E.set(k, [a, b]); };
+    for (const t of open) { const dx = X[c] - t.x, dz = Z[c] - t.z; if (dx > 0 && dx * dx > t.r) done.push(t); else if (dx * dx + dz * dz < t.r) { side(t.i, t.j); side(t.j, t.k); side(t.k, t.i); } else keep.push(t); }
+    for (const [a, b] of E.values()) keep.push(circ(a, b, c)); open = keep;
+  }
+  return done.concat(open).filter((t) => t.i < n && t.j < n && t.k < n).map((t) => [t.i, t.j, t.k]);
+}
+const LEVEL_BOX = [-60, 160, -125, 36], LEVEL_CELL = 4;
+function buildLevels() {
+  const seen = new Set(), P = levelPoints().filter(([x, z]) => { const k = Math.round(x * 10) + ':' + Math.round(z * 10); return !seen.has(k) && seen.add(k); }), nx = Math.ceil((LEVEL_BOX[1] - LEVEL_BOX[0]) / LEVEL_CELL);
+  const cell = Array.from({ length: nx * Math.ceil((LEVEL_BOX[3] - LEVEL_BOX[2]) / LEVEL_CELL) }, () => []), T = [];
+  for (const t of levelTriangles(P)) { // for each triangle: one corner, and the two weights and the level as planes over x and z
+    const [a, b, c] = t.map((i) => P[i]), d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]); if (Math.abs(d) < 1e-7) continue;
+    const k = T.length; T.push(a[0], a[1], a[2], (c[1] - a[1]) / d, -(c[0] - a[0]) / d, -(b[1] - a[1]) / d, (b[0] - a[0]) / d, b[2] - a[2], c[2] - a[2]);
+    const [i0, i1, j0, j1] = [Math.min(a[0], b[0], c[0]) - LEVEL_BOX[0], Math.max(a[0], b[0], c[0]) - LEVEL_BOX[0], Math.min(a[1], b[1], c[1]) - LEVEL_BOX[2], Math.max(a[1], b[1], c[1]) - LEVEL_BOX[2]].map((v) => Math.floor(v / LEVEL_CELL));
+    for (let j = j0; j <= Math.min(j1, cell.length / nx - 1); j++) for (let i = i0; i <= Math.min(i1, nx - 1); i++) cell[j * nx + i].push(k);
+  }
+  LEVELS.tri = new Float64Array(T); LEVELS.cell = cell; LEVELS.nx = nx; LEVELS.ready = true; LEVELS.last = 0; LEVELS.points = P;
+}
+// level between the points
+function pointLevel(x, z) {
+  if (!LEVELS.ready) buildLevels();
+  x = clamp(x, LEVEL_BOX[0] + 1e-3, LEVEL_BOX[1] - 1e-3); z = clamp(z, LEVEL_BOX[2] + 1e-3, LEVEL_BOX[3] - 1e-3);
+  const T = LEVELS.tri, at = (k, e) => { const dx = x - T[k], dz = z - T[k + 1], u = dx * T[k + 3] + dz * T[k + 4], v = dx * T[k + 5] + dz * T[k + 6]; return u >= -e && v >= -e && u + v <= 1 + e ? T[k + 2] + u * T[k + 7] + v * T[k + 8] : NaN; };
+  let y = at(LEVELS.last, 0); if (y === y) return y;
+  const C = LEVELS.cell[Math.floor((z - LEVEL_BOX[2]) / LEVEL_CELL) * LEVELS.nx + Math.floor((x - LEVEL_BOX[0]) / LEVEL_CELL)];
+  for (const e of [1e-9, 1e-4, 0.05]) for (const k of C) { y = at(k, e); if (y === y) { LEVELS.last = k; return y; } }
+  return 0;
+}
+// the ground behind the school: its shape is that of the flat reference (30-world.js), on the levels of the field
+const YARD_FALL = [[-27.5, -0.15], [-29.5, -0.15], [-34.5, -0.8], [-40, -0.94], [-46.4, -1.33], [-50, -1.45]];
+function southLevel(x, z) {
+  const Q = fieldPlane(x, z) - 0.05 + 0.05 * smoothstep(-58, -52, z) * smoothstep(60, 80, x);
+  let h = -1.125 * smoothstep(-46.2, -48.3, z) + (Q + 1.125) * smoothstep(-51.4, -53.6, z);
+  if (x > 70 && z < -27.5 && (x > 70.5 || z < -47.5)) {
+    let y = Q; for (let i = 1; i < YARD_FALL.length; i++) { const [za, ya] = YARD_FALL[i - 1], [zb, yb] = YARD_FALL[i]; if (z > zb) { y = ya + (((i === YARD_FALL.length - 1 ? Q : yb) - ya) * (z - za)) / (zb - za); break; } }
+    h = lerp(h, y, z > -45 ? smoothstep(84.2, 85.4, x) : z > -47.5 ? 1 : smoothstep(70, 73.4, x));
+  }
+  if (z < -50.2 && x < 2.85) h = lerp(h, alongLine(BANK_TOP, z), smoothstep(-50.2, -50.4, z) * clamp((2.85 - x) / 4.65, 0, 1)); // it runs up to the old wall
+  return h;
+}
+function southShare(x, z) { // 1 where that shape counts, 0 where the level points do
+  if (z > -26.5 || z < -104.4 || x > 100) return 0;
+  const e = z < -50.2 ? alongLine(WALL_EAST, z) : lerp(-0.35, -2.8, smoothstep(-45.6, -46.6, z)), w = lerp(92.5, 96, smoothstep(-34, -37, z)), f = smoothstep(-49, -54, z);
+  return smoothstep(e - 0.3, e + 0.3, x) * (1 - smoothstep(lerp(w, 96.7, f), lerp(w + 4, 97.1, f), x)) * smoothstep(-26.5, -28.5, z) * smoothstep(-104.4, -103.6, z);
+}
+const COURT_YARD = [47.55, 74.8, -28.85, -6.7];
+const courtLevel = () => 0;
+// The real level of the ground at a point, less the covering that the flat reference draws on it.
+function siteLevel(x, z) {
+  if (x > COURT_YARD[0] && x < COURT_YARD[1] && z > COURT_YARD[2] && z < COURT_YARD[3]) return courtLevel(x, z);
+  const k = southShare(x, z);
+  return k >= 1 ? southLevel(x, z) : k <= 0 ? pointLevel(x, z) : lerp(pointLevel(x, z), southLevel(x, z), k);
+}
+// ==== THREE below ====
+// ---- the flat reference, and the lift from it to the real levels ----
+const siteHeightF = (x, z) => (LEVELS.flat ? flatHeightF(x, z) : siteLevel(x, z)); // the ground without the stream's channel
+const _bed = { x: 0, z: 0, d: 0 };
+function streamAt(x, z) { // nearest point of the stream's centre line, and how far it is
+  let best = 1e9; const o = _bed;
+  for (let i = 0; i < STREAM.length - 1; i++) {
+    const [ax, az] = STREAM[i], [bx, bz] = STREAM[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), px = ax + dx * t, pz = az + dz * t, d = Math.hypot(x - px, z - pz);
+    if (d < best) { best = d; o.x = px; o.z = pz; o.d = d; }
+  }
+  return o;
+}
+function channelLevel(x, z) { // with the channel: 1.1 m deep between the banks, level across, not inside the culvert under the road
+  const h = siteLevel(x, z); if (x < 118 || Math.abs(z - 24.4) <= 4.7) return h;
+  const s = streamAt(x, z); return s.d < 3.6 ? lerp(h, siteLevel(s.x, s.z) - 1.1, 1 - smoothstep(1.2, 3.6, s.d)) : h;
+}
+// Where the front of the school is surfaced (paving, roads, verges, islands), on a half-metre raster: how far a point is from
+// a surface, and how deep inside one. There things stand on the exact level and the drawn ground is sunk a little below it;
+// everywhere else they stand on the drawn ground, whose triangles are straight between its grid points.
+const HARD = { x0: -34, z0: -28, d: 0.5, nx: 324, nz: 98, out: null, inn: null };
+function hardRaster() {
+  const { x0, z0, d, nx, nz } = HARD, on = new Uint8Array(nx * nz), E = LANE_ENDS;
+  for (const P of [...PAVE_RECTS.map((r) => rectP(...r)), ...PAVE_POLYS, ...E.hard, E.eIslandPoly, E.wIslandPoly, rectP(E.eX, E.wX, E.Z1, E.ZR)]) for (let j = 0; j < nz; j++) {
+    const z = z0 + (j + 0.5) * d, X = []; P.forEach(([ax, az], i) => { const [bx, bz] = P[(i + 1) % P.length]; if ((az > z) !== (bz > z)) X.push(ax + ((bx - ax) * (z - az)) / (bz - az)); }); X.sort((a, b) => a - b);
+    for (let k = 0; k + 1 < X.length; k += 2) for (let i = Math.max(0, Math.ceil((X[k] - x0) / d - 0.5)); i < nx && x0 + (i + 0.5) * d <= X[k + 1]; i++) on[j * nx + i] = 1;
+  }
+  const far = (v) => { // distance in metres to the nearest cell that is `v`
+    const D = new Float32Array(nx * nz).fill(99), s = d * Math.SQRT2, see = (k, i, j, a, b, w) => { const u = i + a, t = j + b; if (u >= 0 && t >= 0 && u < nx && t < nz) D[k] = Math.min(D[k], D[t * nx + u] + w); };
+    for (let k = 0; k < on.length; k++) if (on[k] === v) D[k] = 0;
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * nx + i; see(k, i, j, -1, 0, d); see(k, i, j, 0, -1, d); see(k, i, j, -1, -1, s); see(k, i, j, 1, -1, s); }
+    for (let j = nz - 1; j >= 0; j--) for (let i = nx - 1; i >= 0; i--) { const k = j * nx + i; see(k, i, j, 1, 0, d); see(k, i, j, 0, 1, d); see(k, i, j, 1, 1, s); see(k, i, j, -1, 1, s); }
+    return D;
+  };
+  HARD.out = far(1); HARD.inn = far(0);
+}
+function hardAt(A, x, z) { // between the raster's points
+  const { x0, z0, d, nx, nz } = HARD, u = (x - x0) / d - 0.5, v = (z - z0) / d - 0.5, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > nx - 2 || j > nz - 2) return A === HARD.out ? 99 : 0;
+  const s = u - i, t = v - j, k = j * nx + i; return (A[k] * (1 - s) + A[k + 1] * s) * (1 - t) + (A[k + nx] * (1 - s) + A[k + nx + 1] * s) * t;
+}
+function exactShare(x, z) { // 1 on and beside those surfaces, 0 where things stand on the drawn ground
+  if (z > 19.2) return 1; if (z < -27) return 0; if (!HARD.out) hardRaster();
+  const s = clamp(2 - hardAt(HARD.out, x, z), 0, 1); if (s <= 0) return 0;
+  return s * smoothstep(-27, -25, z) * (x > 95 ? lerp(1, smoothstep(2, 4, z), clamp(x - 95, 0, 1)) : 1); // the car park is laid on the drawn ground
+}
+// What the ground drawn at a grid point is lowered to: under surfaces, and beside the walls that hold ground, so that no earth
+// shows on their low side.
+function sunkLevel(x, z, y, cell) {
+  for (const [W, off] of [[GATE_WALL, (i) => (i < GATE_PAVED ? LEVEL_OFF.p : 0)], [YARD_WALL, () => 0]]) for (let i = 1; i < W.length; i++) {
+    const a = W[i - 1], b = W[i], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) > cell * 1.45) continue;
+    y = Math.min(y, W === GATE_WALL ? lerp(a[3] - off(i - 1), b[3] - off(i), t) : Math.min(lerp(a[2] - (i < 2 ? LEVEL_OFF.p : LEVEL_OFF.c), b[2] - (i < 2 ? LEVEL_OFF.p : LEVEL_OFF.c), t), lerp(a[3], b[3], t)));
+  }
+  const road = z > 20.6 && z < 28.2; if (!road && (z <= -25 || x < HARD.x0 || x > HARD.x0 + HARD.nx * HARD.d)) return y; if (!HARD.inn) hardRaster();
+  const deep = road ? Math.min(z - 20.6, 28.2 - z) + 0.4 : hardAt(HARD.inn, x, z);
+  return deep > 0.3 && exactShare(x, z) >= 1 ? y - Math.min(0.09, (deep - 0.3) * 0.06) : y; // by and by, so that the ground beside them stays where it is
+}
+// Is a piece of the drawn ground out of sight under one of the new surfaces, and in the view before the works under the old yard?
+function hiddenGround(x0, x1, z0, z1) {
+  if (x0 < -2.7 || x1 > 96.7 || z0 < -9.7 || z1 > 16.9) return false;
+  const K = [[x0 - 0.3, z0 - 0.3], [x1 + 0.3, z0 - 0.3], [x0 - 0.3, z1 + 0.3], [x1 + 0.3, z1 + 0.3]];
+  return [...PAVE_RECTS.map((r) => rectP(...r)), ...PAVE_POLYS, ...LANE_ENDS.hard].some((P) => K.every(([x, z]) => inPoly(x, z, P)));
+}
+function drawnLift(x, z) { // from the flat reference's drawn ground to the real one
+  for (let L = TERRAIN_LV.length - 1; L >= 0; L--) {
+    const T = TERRAIN_LV[L], R = T.rect; if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
+    const i = gridCell(T.xs, x), j = gridCell(T.zs, z), n = T.xs.length, k = j * n + i, m = k + n, A = T.real, B = T.flat;
+    const a = A[k] - B[k], b = A[k + 1] - B[k + 1], c = A[m] - B[m], d = A[m + 1] - B[m + 1]; if (!(a + b + c + d < 1e9)) continue;
+    if (T.dip[k] || T.dip[k + 1] || T.dip[m] || T.dip[m + 1]) return siteLevel(x, z) - flatHeightF(x, z); // beside the building the ground dips under the walls
+    const u = (x - T.xs[i]) / (T.xs[i + 1] - T.xs[i]), v = (z - T.zs[j]) / (T.zs[j + 1] - T.zs[j]);
+    return u + v <= 1 ? a + u * (b - a) + v * (c - a) : d + (1 - u) * (c - d) + (1 - v) * (b - d);
+  }
+  return z > 19.2 ? siteLevel(x, z) - flatHeightF(x, z) : 0;
+}
+function siteLift(x, z) {
+  const s = exactShare(x, z); if (s <= 0) return drawnLift(x, z);
+  const e = siteLevel(x, z) - flatHeightF(x, z); return s >= 1 ? e : lerp(drawnLift(x, z), e, s);
+}
+// Switches between the two. On the way out of the flat reference all that was registered in it meanwhile is lifted.
+const LEVELLED = new WeakSet();
+function flatLevels(on) {
+  if (on === LEVELS.flat) return;
+  const each = (fn) => { for (const L of [PROP.items, SIGN.quads, TREE_SITE, TREE_CTX, TUFTS, HEDGE_TOPS, LAMPS]) for (const q of L) if (!LEVELLED.has(q)) { LEVELLED.add(q); if (fn) fn(q, L); } };
+  if (on) each(null);
+  LEVELS.flat = on; for (const T of TERRAIN_LV) T.h = on ? T.flat : T.real;
+  if (!on) each((q, L) => {
+    if (L === TUFTS) q[1] += siteLift(q[0], q[2]);
+    else if (L === HEDGE_TOPS) { const y = q[4]; q[4] = (x, z) => y + siteLift(x, z); }
+    else if (q.flat) q.laid = true;                   // a sign lying on the ground: each corner is lifted by itself (buildSigns)
+    else { q.y += siteLift(q.x, q.z); if (q.name === 'bicycle') { const c = Math.cos(q.rot) / 2, s = Math.sin(q.rot) / 2; q.tilt = Math.atan(siteLift(q.x + c, q.z - s) - siteLift(q.x - c, q.z + s)); } } // both wheels on the slope
+  });
+}
+// Runs a piece of the flat code at real heights. What it builds in `part` is then left as it is.
+function realLevels(part, fn) {
+  if (!LEVELS.flat) return fn();
+  const from = new Map(); if (part) for (const [k, g] of part.gbs) from.set(k, g.p.length);
+  flatLevels(false); const r = fn(); flatLevels(true);
+  if (part) for (const [k, g] of part.gbs) { const a = from.get(k) || 0; if (g.p.length > a) (g.real || (g.real = [])).push([a, g.p.length]); }
+  return r;
+}
+// Lifts the triangles of a part. Long edges are cut where the ground bends, always at the same points for the same edge, so that
+// neighbours stay together; the cut pieces lie within a few millimetres of the ground, those of upright things within centimetres.
+const LAY_TOL = { asphalt: 0.005, markings: 0.004, yellowPaint: 0.004, tactile: 0.004, paving: 0.008, pathConcrete: 0.008, concrete: 0.008, kerb: 0.01, grass: 0.012, meadow: 0.01, bark: 0.012, soft: 0.01 };
+let layTol = 0.005;
+function bendAt(a, b) { // the point of the edge a-b that the lift moves furthest from a straight line, null where it stays within the tolerance
+  if (a[0] > b[0] || (a[0] === b[0] && a[2] > b[2])) { const t = a; a = b; b = t; }
+  const dx = b[0] - a[0], dz = b[2] - a[2], l = Math.hypot(dx, dz); if (l < 0.3) return null;
+  const la = siteLift(a[0], a[2]), lb = siteLift(b[0], b[2]), off = (t) => Math.abs(siteLift(a[0] + dx * t, a[2] + dz * t) - la - (lb - la) * t);
+  const n = Math.min(400, Math.max(2, Math.ceil(l / 0.45))); let best = layTol, at = 0; for (let i = 1; i < n; i++) { const o = off(i / n); if (o > best) { best = o; at = i / n; } }
+  if (!at) return null;
+  let lo = Math.max(0, at - 1 / n), hi = Math.min(1, at + 1 / n); for (let i = 0; i < 12; i++) { const p = lo + (hi - lo) * 0.382, q = lo + (hi - lo) * 0.618; if (off(p) > off(q)) hi = q; else lo = p; }
+  const t = clamp((lo + hi) / 2, 0.02, 0.98); return { o: best, l, p: a.map((v, i) => v + (b[i] - v) * t) };
+}
+function layTriangle(a, b, c, out, deep) {
+  if (deep < 16) {
+    const E = [bendAt(a, b), bendAt(b, c), bendAt(c, a)]; let k = -1; for (let i = 0; i < 3; i++) if (E[i] && (k < 0 || E[i].o * E[i].l > E[k].o * E[k].l)) k = i;
+    if (k >= 0) { const p = E[k].p, [u, v, w] = k === 0 ? [a, b, c] : k === 1 ? [b, c, a] : [c, a, b]; layTriangle(u, p, w, out, deep + 1); layTriangle(p, v, w, out, deep + 1); return; }
+    const m = Math.max(Math.hypot(a[0] - b[0], a[2] - b[2]), Math.hypot(b[0] - c[0], b[2] - c[2]), Math.hypot(c[0] - a[0], c[2] - a[2])), n = Math.min(60, Math.ceil(m / 0.9));
+    if (n > 2) { // its edges fit: does the middle?
+      const L = [a, b, c].map((q) => siteLift(q[0], q[2])); let best = layTol * 1.6, at = null;
+      for (let i = 1; i < n; i++) for (let j = 1; i + j < n; j++) { const u = i / n, v = j / n, w = 1 - u - v, o = Math.abs(siteLift(a[0] * w + b[0] * u + c[0] * v, a[2] * w + b[2] * u + c[2] * v) - L[0] * w - L[1] * u - L[2] * v); if (o > best) { best = o; at = [w, u, v]; } }
+      if (at) { const p = a.map((q, i) => q * at[0] + b[i] * at[1] + c[i] * at[2]); layTriangle(a, b, p, out, deep + 1); layTriangle(b, c, p, out, deep + 1); layTriangle(c, a, p, out, deep + 1); return; }
+    }
+  }
+  out.push(a, b, c);
+}
+function liftGB(g, tol, from = 0) { // from: number in g.p; what was built before it, or at real heights, is left as it is
+  const P = g.p, N = g.n, U = g.u, C = g.c && g.c.length === P.length ? g.c : null, keep = g.real || [], p = [], n = [], u = [], c = C ? [] : null; let r = 0; layTol = tol;
+  for (let i = 0; i < P.length; i += 9) {
+    while (r < keep.length && i >= keep[r][1]) r++;
+    const V = [0, 3, 6].map((k) => { const q = [P[i + k], P[i + k + 1], P[i + k + 2], U[((i + k) / 3) * 2], U[((i + k) / 3) * 2 + 1]]; if (C) q.push(C[i + k], C[i + k + 1], C[i + k + 2]); return q; }), out = [], real = i < from || (r < keep.length && i >= keep[r][0]);
+    if (real) out.push(...V); else layTriangle(...V, out, 0);
+    for (const q of out) { p.push(q[0], q[1] + (real ? 0 : siteLift(q[0], q[2])), q[2]); n.push(N[i], N[i + 1], N[i + 2]); u.push(q[3], q[4]); if (C) c.push(q[5], q[6], q[7]); }
+  }
+  g.p = p; g.n = n; g.u = u; if (C) g.c = c;
+}
+const liftPart = (part) => { for (const [key, g] of part.gbs) liftGB(g, part.parent === G.before ? 0.02 : LAY_TOL[key] || 0.025); };
+// a line [x, z], ... with points added where the ground under it bends by more than tol
+function bendLine(pts, tol = 0.01) {
+  const out = [pts[0]], go = (a, b, deep) => { const m = deep < 9 ? bendAt([a[0], 0, a[1]], [b[0], 0, b[1]]) : null; if (!m) { out.push(b); return; } const p = [m.p[0], m.p[2]]; go(a, p, deep + 1); go(p, b, deep + 1); };
+  layTol = tol; for (let i = 1; i < pts.length; i++) go(pts[i - 1], pts[i], 0); return out;
+}
+// an upright band along a line, level across: kerbs, hedges, walls. y0 and y1 are heights above the flat reference (numbers, or
+// functions of a point and its number); the corners are mitred.
+function groundBand(part, key, pts, w, y0, y1, { s, tol = 0.01, ends = true } = {}) {
+  const L = bendLine(pts, tol), n = L.length, at = (v, p, i) => (v.call ? v(p, i) : v), g = part.g(key);
+  const S = L.map((p, i) => {
+    const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], l1 = Math.hypot(p[0] - a[0], p[1] - a[1]) || 1, l2 = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1, d = i ? [(p[0] - a[0]) / l1, (p[1] - a[1]) / l1] : [(b[0] - p[0]) / l2, (b[1] - p[1]) / l2], e = i < n - 1 ? [(b[0] - p[0]) / l2, (b[1] - p[1]) / l2] : d;
+    const l = Math.hypot(d[0] + e[0], d[1] + e[1]) || 1, u = [(d[0] + e[0]) / l, (d[1] + e[1]) / l], m = w / 2 / Math.max(0.5, u[0] * d[0] + u[1] * d[1]), y = siteLift(p[0], p[1]), f = y + at(y0, p, i), t = y + at(y1, p, i);
+    return [V3(p[0] - u[1] * m, f, p[1] + u[0] * m), V3(p[0] - u[1] * m, t, p[1] + u[0] * m), V3(p[0] + u[1] * m, t, p[1] - u[0] * m), V3(p[0] + u[1] * m, f, p[1] - u[0] * m), V3(p[0], (f + t) / 2, p[1])];
+  });
+  const from = g.p.length; for (let i = 1; i < n; i++) { const a = S[i - 1], b = S[i], m = a[4].clone().add(b[4]).multiplyScalar(0.5); for (const k of [0, 1, 2]) g.face([a[k], b[k], b[k + 1], a[k + 1]], s, m); }
+  if (ends) { g.face(S[0].slice(0, 4), s, S[1][4]); g.face(S[n - 1].slice(0, 4), s, S[n - 2][4]); }
+  if (LEVELS.flat) (g.real || (g.real = [])).push([from, g.p.length]);
+  return L;
+}
+function liftMesh(mesh) { // a plane of its own (the pitch, the ballcourt): its corners, at their exact level: the drawn ground falls away right beside them
+  const A = mesh.geometry.attributes.position, up = (x, z) => siteLevel(Math.max(x, 2.9), z) - flatHeightF(x, z); for (let i = 0; i < A.count; i++) A.setY(i, A.getY(i) + up(A.getX(i) + mesh.position.x, A.getZ(i) + mesh.position.z)); mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere();
+}

@@ -3,7 +3,8 @@
 // ---------------------------------------------------------------------------
 function walkY(x, z) {
   let y = groundHeight(x, z);
-  if (PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p))) y = Math.max(y, Y_PAVE);
+  if (PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p))) y = LEVELS.flat ? Math.max(y, Y_PAVE) : y + Y_PAVE;
+  else if (x < -0.4 && x > -9.2 && inPoly(x, z, EAST_YARD)) y += LEVEL_OFF.c;
   else y += groundLift(x, z);
   return y;
 }
@@ -35,10 +36,10 @@ const LANE_W = 22.6, LANE_E = 26.2, ROUTE_END = 1500;    // vehicles run this fa
 let SCHOOL_ROUTE = null, BUS_STOP_S = 0, GIVE_WAY_S = 0, SETDOWN_S = [];
 function buildRoutes() {
   // in by the outer leg of the east half roundabout, round its island, along the lane, round the west island and out
-  const eh = LANE_ENDS.eHead.c, X = 123; // the way out is a bend of 8 m on to the R336
+  const eh = LANE_ENDS.eHead.c, X = 122; // the way out is a bend of 8 m on to the R336
   const way = new Path([[-ROUTE_END, LANE_W], [-60, LANE_W], [-36, LANE_W], [-29.5, 22.6], [-25.6, 22.1], [-22.2, 20.3], [-19.9, 17.6], [-19.1, 15.2],
-    ...arcPts(eh[0], eh[1], 9.15, 180, 330, 16), [3, 12.6], [12, 15.1], [60, 15.1], [84, 15.1],
-    [90, 15.0], [93.6, 14.8], [96.5, 13.9], [99, 12], [101.2, 9.5], [103.6, 7.2], [106.6, 5.9], [109.8, 6.1], [112.6, 7.9], [114.5, 11], ...arcPts(X, LANE_W - 8, 8, 180, 90, 12), [X + 8, LANE_W], [ROUTE_END, LANE_W]]);
+    ...arcPts(eh[0], eh[1], 9.15, 180, 325, 16), [2.2, 13.2], [6, 15.1], [60, 15.1], [84, 15.1],
+    [88, 15.05], [91, 14.6], [93.6, 13.4], [95.7, 11.5], [97.4, 9.3], [99.6, 7.4], [102.3, 6.3], [105, 6], [107.8, 6.5], [110.3, 7.9], [112.3, 10.1], [113.5, 12.5], ...arcPts(X, LANE_W - 8, 8, 180, 90, 12), [X + 8, LANE_W], [ROUTE_END, LANE_W]]);
   // a line a vehicle can steer: near the school a point every half metre, each the mean of the four metres round it, twice over
   const from = ROUTE_END - 62, to = way.length - ROUTE_END + X + 12; let pts = []; for (let d = from; d <= to; d += 0.5) { way.at(d, _pt); pts.push([_pt.x, _pt.z]); }
   for (let k = 0; k < 2; k++) pts = pts.map((q, i) => { const w = Math.min(4, i, pts.length - 1 - i); let x = 0, z = 0; for (let e = -w; e <= w; e++) { x += pts[i + e][0]; z += pts[i + e][1]; } return [x / (2 * w + 1), z / (2 * w + 1)]; });
@@ -143,7 +144,7 @@ function poseVehicle(v) { // the points of the road under its two axles give its
   }
   placeVehicle(v, _fa, _ba);
 }
-const parkY = (x, z) => (x > 95 && z < 2.15 ? terrainY(x, z) + 0.044 : Y_ROAD); // the car park follows the slope
+const parkY = (x, z) => (x > 95 && z < 2.15 ? terrainY(x, z) + 0.044 : siteLevel(x, z) + Y_ROAD); // the car park is laid on the drawn ground
 function parkVehicle(v) { // on its four wheels, whichever way the ground leans
   const T = VT[v.type], c = Math.cos(v.h), n = -Math.sin(v.h), t = (T.B - T.tw) / 2, at = (a) => { const x = v.x + c * a, z = v.z + n * a, l = parkY(x + n * t, z - c * t), r = parkY(x - n * t, z + c * t); return { x, y: (l + r) / 2, z, roll: (r - l) / (2 * t) }; }, A = at(T.ax[0]), B = at(T.ax[1]);
   const m = Math.abs(A.roll - B.roll) * t / 2; A.y -= m; B.y -= m; placeVehicle(v, A, B, (A.roll + B.roll) / 2); return m; // on twisted ground a tyre rather sinks in a little than floats
