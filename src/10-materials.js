@@ -256,9 +256,7 @@ function texHedge() { // clipped hedge: dense small leaves in several greens, da
 function texSoftPlay() {
   const R = mulberry32(91);
   const [c, x] = mkCanvas(256, 256);
-  x.fillStyle = '#5d8f62'; x.fillRect(0, 0, 256, 256);
-  const cols = ['#4f86b0', '#d9bd6a', '#86b07a', '#c7774f'];
-  for (let i = 0; i < 6; i++) { x.fillStyle = cols[i % cols.length]; x.beginPath(); x.arc(R() * 256, R() * 256, 25 + R() * 35, 0, 7); x.fill(); }
+  x.fillStyle = '#b9756d'; x.fillRect(0, 0, 256, 256);
   speckle(x, 256, 256, 3000, ['rgba(0,0,0,0.08)', 'rgba(255,255,255,0.1)'], 1, 2, 1, R);
   return toTex(c);
 }
@@ -278,7 +276,7 @@ function texSign(text, font, color = '#efe9dc') {
 const TEX = {};
 const MAT = {};
 MAT.plain = MAT.plainFlat = mkMat({ color: 0xffffff, vertexColors: true }); MAT.plain.shadowSide = THREE.DoubleSide;     // the shared mesh of the plain colours, see Part.build()
-const NO_CAST = new Set(['plainFlat', 'markings', 'yellowPaint', 'paving', 'pathConcrete', 'tactile', 'bark', 'asphalt', 'grass', 'pitch', 'court', 'water', 'sea', 'soft', 'meadow', 'gravel', 'sign', 'kerb']);
+const NO_CAST = new Set(['plainFlat', 'markings', 'yellowPaint', 'paving', 'pathConcrete', 'tactile', 'bark', 'asphalt', 'grass', 'pitch', 'court', 'water', 'sea', 'soft', 'softOrange', 'softRed', 'softRose', 'meadow', 'gravel', 'sign', 'kerb']);
 
 function buildMaterials() {
   TEX.grass = texGrass();
@@ -341,6 +339,7 @@ function buildMaterials() {
   MAT.white = std({ color: 0xf5f5f2, roughness: 0.6 });
   MAT.esbGreen = std({ color: 0x3f6b4a, roughness: 0.7 });
   MAT.soft = std({ color: 0xffffff, map: TEX.soft, roughness: 0.9 });
+  MAT.softOrange = std({ color: 0xcc8347, roughness: 0.9 }); MAT.softRed = std({ color: 0x9a5054, roughness: 0.9 }); MAT.softRose = std({ color: 0xd6a59c, roughness: 0.9 });
   MAT.meadow = std({ color: 0xffffff, map: TEX.meadow, roughness: 1 });
   MAT.hedge = std({ color: 0xffffff, map: TEX.hedge, roughness: 1 });
   MAT.houseWall = std({ color: 0xf2efe6, map: TEX.render, roughness: 0.95 });

@@ -111,10 +111,10 @@ function buildSiteDetail() {
     if (pad) S.g('pathConcrete').obox(V3(x, (hi + lo - 0.1) / 2 + 0.01, z), V3(c, 0, -s), V3(s, 0, c), 0.42, (hi - lo + 0.12) / 2, 1.1);
     putX('parkBench', x, pad ? hi + 0.02 : Y[1], z, rot);
   }
-  // courtyard benches facing the sculpture garden (outdoor learning)
-  for (const [x, z] of [[50.6, -9.4], [69.2, -15.7], [66.8, -27.2]]) putX('parkBench', x, Y_PAVE, z, Math.atan2(-(-18.4 - z), 61.5 - x));
-  for (const [x, z] of [[66.2, -9.6], [69.2, -12.8], [50.6, -15.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
-  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [98.6, 0.75], [49.2, -7.4], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
+  // courtyard: two benches along the garden wall, one by the wing, tables in the open part (outdoor learning)
+  for (const [x, z, rot] of [[50.5, -9.85, 2.28], [53.45, -12.4, 2.28], [57.0, -28.15, -Math.PI / 2]]) putX('parkBench', x, Y_PAVE - 0.01, z, rot);
+  for (const [x, z] of [[53.4, -17.0], [52.6, -20.6], [54.6, -23.8]]) putX('picnic', x, Y_PAVE, z, R() * 0.4);
+  for (const [x, z] of [[38.6, 8.6], [14.9, 9.4], [54.0, 9.6], [24.2, terraceZ(24.2) - 1.0], [55.0, terraceZ(55) - 1.0], [98.6, 0.75], [48.15, -14.7], [86.5, -0.5]]) putX('litterBin', x, siteY(x, z), z, 0);
   [['#2e7d32', 0], ['#1565c0', 0.7], ['#6d4c41', 1.4]].forEach(([col, dx]) => putX('recycleBinX', 43.0 + dx, Y_PAVE, 9.4, -Math.PI / 2, col));
   for (let x = 15.4; x < 37.0; x += 2.4) if (Math.abs(x - 24.3) > 1.3 && Math.abs(x - 32.0) > 1.3) putX('bollard', x, Y_PAVE, 10.3, 0);
   for (const [x, z] of [[-5.4, -3], [-8.6, -10.5], [-8.6, -22], [-5.6, -30], [-2.4, -38], [100.2, 1.2]]) { const yb = siteY(x, z); putX('litBollard', x, yb, z, 0); putX('litBollardLamp', x, yb, z, 0); }
@@ -155,17 +155,6 @@ function buildSiteDetail() {
   putX('weatherStation', 107.5, yG, -78.2, 0.4); putX('sundial', 101.2, yG, -77.6, 0);
   putX('parkBench', 103.8, yG, -77.8, -Math.PI / 2);
   groundPoly(S, 'pathConcrete', rectP(98.0, 111.0, -72.7, -71.7), 0.07);
-
-  // ---- sensory garden in the SEN secure play area (SDG 02-04 4.6): accessible planters, chimes, bird table, water feature, bench ----
-  putX('planterX', 87.0, Y_PAVE + 0.06, -25.4, Math.PI / 2, null, [0.8, 1, 0.8]);
-  putX('planterX', 87.0, Y_PAVE + 0.06, -18.2, Math.PI / 2, null, [0.8, 1, 0.7]);
-  putX('birdTable', 89.9, Y_PAVE + 0.06, -22.3, 0); putX('waterFeature', 89.0, Y_PAVE + 0.06, -25.0, 0, null, 0.7);
-  putX('parkBench', 87.0, Y_PAVE + 0.06, -21.0, 0, null, [0.9, 1, 0.75]);
-  for (const [x, z] of [[88.4, -17.4], [90.6, -21.0]]) { // wind chimes hang from the arm of a timber post
-    const yb = Y_PAVE + 0.06;
-    putX('unitBox', x, yb + 1.0, z, 0, '#8b6b43', [0.08, 2.0, 0.08]); putX('unitBox', x - 0.25, yb + 1.975, z, 0, '#8b6b43', [0.55, 0.05, 0.05]);
-    putX('windChime', x - 0.45, yb + 1.95, z, 0);
-  }
 
   // ---- construction studies yard (SDG 02-03 11.6): concrete bays, covered area, student block panels, mesh fence ----
   { const x0 = -4.3, x1 = -0.7, z0 = -19.5, z1 = -5.5;
@@ -208,7 +197,7 @@ function buildSiteDetail() {
     const paved = PAVE_RECTS.some((r) => t.x > r[0] && t.x < r[1] && t.z > r[2] && t.z < r[3]) || PAVE_POLYS.some((p) => inPoly(t.x, t.z, p));
     const court = t.x > 46 && t.x < 74 && t.z < -7 && t.z > -28;
     if (paved && !court) putX('treeGrate', t.x, Y_PAVE + 0.002, t.z, 0);
-    else putX('treeStake', t.x, (court ? Y_PAVE : standY(t.x, t.z)) - 0.025, t.z, t.r);
+    else putX('treeStake', t.x, (court ? 0 : standY(t.x, t.z)) - 0.025, t.z, t.r);
   }
   foldInto(S.build({ cast: false }), [G.site, G.common]);
 }
