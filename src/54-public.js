@@ -428,7 +428,7 @@ PUBLIC_ROOMS['R.013'] = (r) => { // store beside the hall: chairs and exam desks
 };
 PUBLIC_ROOMS['R.023'] = (r) => { // first-aid office: worktop with the sink on the long wall, desk across the end, tall press in the corner, an easy chair for whoever is not well
   const y = r.y, wt = y + 0.9;
-  atWall(r, 'x1', -26.53, 'cupboard', y, '#dfe6e4', [1.16, 1, 0.66]); baseRun(r, 'x1', -26.18, -24.09, { d: 0.58, front: '#a9bcb4' }); atWall(r, 'x1', -24.86, 'sinkTwin', wt, null, [1, 1, 0.72], 0.02);
+  atWall(r, 'x1', -26.53, 'cupboard', y, '#dfe6e4', [1.16, 1, 0.66]); baseRun(r, 'x1', -26.18, -24.09, { d: 0.58, front: '#a9bcb4' }); atWall(r, 'x1', -24.86, 'sinkTwin', wt, null, [0.92, 1, 0.72], 0.02);
   atWall(r, 'x1', -25.42, 'soapDisp', y + 1.12); atWall(r, 'x1', -24.27, 'towelDisp', y + 1.24); atWall(r, 'x1', -25.86, 'firstAidBox', y + 1.3);
   deskRun(r, 'z1', 10.57, 12.98, 0.72, [10.59, 12.36, 12.96], [11.1]); wingPlace(r, 11.87, -23.72, -Math.PI / 2, 0.7, -1);
   put('armchair', 10.95, y, -25.2, 0, '#6f9a8d', [0.72, 0.95, 0.72]); put('wasteBin', 12.62, y, -23.74, 0, '#e9e9e4', 0.8);
@@ -512,7 +512,7 @@ PUBLIC_ROOMS['ER.003'] = (r) => { // staff room: two groups of easy chairs at lo
   deskRun(r, 'z1', 67.9, 73.3, 0.88, [67.92, 69.72, 71.5, 73.28]);
   for (const [k, x] of [68.38, 69.24, 70.17, 71.05, 71.94, 72.84].entries()) { if (k % 5) pcAt(x, y + 0.74, 0.0, -Math.PI / 2); else put('laptop', x, y + 0.74, -0.15, Math.PI / 2); put('swivel', x, y, -0.82, -Math.PI / 2 + (R() - 0.5) * 0.4, '#2b3a4a'); if (k % 3 === 1) SEATS.push({ x, y, z: -0.82, h: -Math.PI / 2, room: r.code }); }
   atWall(r, 'x0', -2.38, 'pigeonholes', y, null, [0.94, 1, 1.18]); noticeBoard(r, 'z1', 69.7, '#2c5e8a', [17, 12, 16]); noticeBoard(r, 'z1', 71.5, '#a0522d', [10, 9, 14]);
-  plant(72.9, y, -5.53, 1.1); put('wasteBin', 67.4, y, 0.12, 0);
+  plant(72.92, y, -5.5, 0.8); put('wasteBin', 67.4, y, 0.12, 0);
 };
 PUBLIC_ROOMS['ER.S01'] = (r) => { // special needs office: worktops on two sides, low cupboards under the window
   const y = r.y;

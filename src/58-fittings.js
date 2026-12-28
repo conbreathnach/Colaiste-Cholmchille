@@ -29,7 +29,7 @@ function buildFittings() {
 
 // ---- student lockers: the seven rows drawn on the approved plans, all on the south side of the two wide corridors (3.9 m, so 2.4 m
 // stay clear in front of the pupils at their lockers, SDG 02-03 9.5): [first edge x, number of 300 mm units, depth]: the last four are shallow, the cupboard door beside them opens along their front. No other corridor has any ----
-const LOCKER_ROWS = { 'R.034b': [[14.58, 13], [20.8, 30], [32.14, 6]], 'R.131': [[14.59, 26], [24.72, 22], [33.5, 4], [36.9, 4, 0.6]] };
+const LOCKER_ROWS = { 'R.034b': [[14.58, 13], [20.8, 30], [32.14, 6]], 'R.131': [[14.59, 26], [24.72, 22], [33.5, 4], [36.9, 4, 0.5]] };
 function lockersPass() {
   let n = 0;
   for (const [code, rows] of Object.entries(LOCKER_ROWS)) {
@@ -57,7 +57,8 @@ function windowsPass(R) {
       if (sg) { if (ns) nz = -sg; else nx = -sg; }
     }
     const rot = rotFacing(-nx, -nz);
-    const len = W.a1 - W.a0, mid = (W.a0 + W.a1) / 2, d = W.depth || 0.35;
+    const len = W.a1 - W.a0, mid = (W.a0 + W.a1) / 2, own = r.rect ? Math.abs(W.plane - r.rect[ns ? (nz > 0 ? 3 : 2) : nx > 0 ? 1 : 0]) : 0, dep = W.depth || 0.35;
+    const d = own > dep && own < dep + 0.1 ? own : dep; // a window across two rooms: each has its own wall face
     const at = (a) => (ns ? [a, W.plane - nz * d] : [W.plane - nx * d, a]);
     const [x, z] = at(mid);
     CUR_FY = r.y;

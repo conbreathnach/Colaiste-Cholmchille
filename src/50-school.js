@@ -60,9 +60,19 @@ const wayFinish = (L, d) => finishOf((L.rooms.find((r) => d.rooms.includes(r.cod
 // ---------------------------------------------------------------- walls
 const openWay = (L, x, z) => L.doors.find((d) => d.kind === 'open' && x > d.box[0] - 0.02 && x < d.box[1] + 0.02 && z > d.box[2] - 0.02 && z < d.box[3] + 0.02);
 function buildWalls() {
-  // a wall that ends under a floor of the storey above stops 1 mm short of it: lapped like the other pieces its edge drew a light line across that floor
-  const upper = BLD.levels.flatMap((L) => L.floors.filter((f) => f.rect && f.y > 2));
-  const underFloor = (ns, line, a0, a1, y) => upper.some((f) => { const [x0, x1, z0, z1] = f.rect; return Math.abs(f.y - y) < 0.003 && (ns ? line > z0 && line < z1 && a0 < x1 && a1 > x0 : line > x0 && line < x1 && a0 < z1 && a1 > z0); });
+  // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines. Where a piece
+  // ends under a floor of the storey above it stops a centimetre short of it, or its edge draws a light line across that floor
+  const upper = BLD.levels.flatMap((L) => L.floors.filter((f) => f.rect && f.y > 2)), e = 0.002;
+  const wallPiece = (gb, dir, line, a0, a1, y0, y1) => {
+    const ns = dir === 'N' || dir === 'S', low = []; let rest = [[a0, a1]];
+    for (const { y, rect: [x0, x1, z0, z1] } of upper) {
+      if (Math.abs(y - y1) > 0.003 || !(ns ? line > z0 && line < z1 : line > x0 && line < x1)) continue;
+      const s = Math.max(a0, ns ? x0 : z0), t = Math.min(a1, ns ? x1 : z1); if (t - s < 0.001) continue;
+      low.push([s, t]); rest = rest.flatMap(([p, q]) => [[p, Math.min(q, s)], [Math.max(p, t), q]]).filter(([p, q]) => q - p > 0.001);
+    }
+    for (const [p, q] of low) addFace(gb, dir, line, p - e, q + e, y0, y1 - 0.01);
+    for (const [p, q] of rest) addFace(gb, dir, line, p - e, q + e, y0, y1 + e);
+  };
   for (const L of BLD.levels) {
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
       const mx = dir === 'N' || dir === 'S' ? (a0 + a1) / 2 : line, mz = dir === 'N' || dir === 'S' ? line : (a0 + a1) / 2;
@@ -72,13 +82,11 @@ function buildWalls() {
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
-        // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines
-        const e = 0.002, top = y1 + (underFloor(dir === 'N' || dir === 'S', line, a0, a1, y1) ? -0.001 : e), face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
         const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : plinthTop(dir, mx, mz);
         if (plinth) {
-          face(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), y0, Math.min(y1, ptop));
-          if (y1 > ptop) face(gbFor(P, key), ptop, top);
-        } else face(gbFor(P, key), y0 - e, top);
+          addFace(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), dir, line, a0 - e, a1 + e, y0, Math.min(y1, ptop));
+          if (y1 > ptop) wallPiece(gbFor(P, key), dir, line, a0, a1, ptop, y1);
+        } else wallPiece(gbFor(P, key), dir, line, a0, a1, y0 - e, y1);
       }
     }
     // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already), returned round the wall ends of open passages
