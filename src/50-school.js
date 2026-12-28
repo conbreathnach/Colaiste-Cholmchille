@@ -292,7 +292,8 @@ function buildDoors() {
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
       door.framed = look ? look[2] > 0 : !!(ext && d.set && !d.solid);      // d.set: aluminium door of the new building (trace/ext_new.py)
-      door.glass = d.louvre ? 0 : look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
+      const shut = !ext && L.rooms.some((q) => (q.type === 'wc' || q.type === 'changing') && (d.rooms || []).includes(q.code)); // toilets and changing rooms: no glass in the door
+      door.glass = d.louvre || shut ? 0 : look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
   }

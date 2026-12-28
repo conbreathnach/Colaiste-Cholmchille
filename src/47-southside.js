@@ -189,12 +189,7 @@ function serviceYard(S) {
   co.g('render').box(90.5, 97, -1.6, H, -37.7, -34.4); flatRoof(co, 90.5, 97, -37.7, -34.4, H); door(co, W.E, 0.8, 1.7, 2.1, false, yF); win(co, W.W, 1.0, yF + 1.0, 1.3, 1.1, { mull: 1 }); win(co, W.S, 3.2, yF + 1.0, 1.5, 1.1, { mull: 1 }); co.build();
   COLLIDERS.push([90.5, 97, -37.7, -34.4]);
   // mesh fencing 2.2 m: round the compound and across the way in from the car park, whose gates stand open
-<<<<<<< HEAD
   meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.46, -34.5]]);
-  meshFence(S, [[96.95, -47.055], [96.95, -48.045]], 2.0, true); st.box(96.92, 96.98, -1.75, 0.8, -53.53, -53.47);
-  for (const p of [[[96.9, -49.36], [94.9, -49.36]], [[96.9, -53.41], [94.9, -53.41]], [[89.57, -43.16], [89.57, -44.11]], [[87.63, -43.16], [87.63, -44.11]]]) meshFence(S, p, 2.0, true);
-=======
-  meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.35, -34.5]]);
   meshFence(S, [[96.95, -47.055], [96.95, -48.045]], 2.0, true);
   for (const p of [[[89.57, -43.16], [89.57, -44.11]], [[87.63, -43.16], [87.63, -44.11]]]) meshFence(S, p, 2.0, true);
   // the double gate of the service road, 4.2 m wide, open into the yard: square posts, leaves of framed mesh with a brace, on hinges
@@ -206,7 +201,6 @@ function serviceYard(S) {
     st.obox(at(1.99, 0.28), U, W, 0.012, 0.27, 0.035);  // drop bolt
     blockBox(96.95, z, 1, 0, 0.08, 0.08);
   }
->>>>>>> 13075a4
   // walled and covered bin store (SDG 02-03 11.6 c) against the fence, open to the yard
   { const x0 = 92.6, x1 = 96.4, z0 = -45, z1 = -43.3, g = S.g('render'), y = walkY(94.5, z0) + 0.02, h = 1.9;
     con.box(x0, x1, y - 0.5, y, z0 - 0.1, z1); g.box(x0, x0 + 0.2, y, y + h, z0, z1 - 0.2); g.box(x1 - 0.2, x1, y, y + h, z0, z1 - 0.2); g.box(x0, x1, y, y + h, z1 - 0.2, z1);
