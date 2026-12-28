@@ -17,16 +17,17 @@ The owner's newest wish (22 December, evening): focus on the school, compare it 
 |---|---|
 | rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
 | south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
-| facades (wt/extnew): roof and eaves heights (6.9), entrance side (6.10), south, courtyard and east (6.12), second floor, flues, link (6.13) | merged; copings and west end being measured |
-| levels (wt/levels): front, lane ends, car park, stone wall, entrance rail and gates on the printed levels | merged (6.13); courtyard, tree grates, treatment plant, fences running |
+| facades (wt/extnew): roof and eaves heights (6.9), entrance side (6.10), south, courtyard and east (6.12), second floor, flues, link (6.13), copings, second floor roof (6.14) | merged; comparison with the architects' views running |
+| levels (wt/levels): front, lane ends, car park, stone wall, entrance rail and gates on the printed levels (6.13); courtyard, tree grates, treatment plant, service road gates, south wall, play area (6.14) | merged; meadow, stream, west fence running |
 | senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor (6.11); its facade: see senfacade | merged |
 | sizes (wt/scale): ceiling and door heights; the special-needs wing's first floor; night light; the 1955 ceilings at 3.6 m | merged (6.11, 1955 in 6.12) |
 | intclass (wt/intclass): all general classrooms (6.10), corridors (6.12), stairs and lesson slides (6.13) | merged; second look at the classrooms running |
 | soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
-| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall merged (6.12); library, offices, fitness suite merged (6.13); 1955 rooms | running |
-| intspecial: labs, workshops, art, home economics, music furnished as drawn (6.13); what hangs and stands there | running |
+| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall merged (6.12); library, offices, fitness suite merged (6.13); 1955 ground floor (6.14); its upper rooms | running |
+| intspecial: labs, workshops, art, home economics, music furnished as drawn (6.13); what hangs and stands there (6.14) | merged; second look running |
 | props2: small objects with floating or missing parts rebuilt (6.13); plants, kitchen appliances | running |
-| senfacade (wt/senfacade): outside of the special-needs wing as on drawing 2402 | running |
+| senfacade (wt/senfacade): outside of the special-needs wing as on drawing 2402 (6.14); courtyard side and link | running |
+| big meshes and the land drawn only as far as they are in view (src/88-ring.js, checked by tools/ringcheck.cjs): a fifth fewer triangles | merged (6.14) |
 | finishes, care rooms | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
 | garden and play area, fences, stream (measured in docs/log/grounds.md, "For others") | next, after the levels |
 | nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |

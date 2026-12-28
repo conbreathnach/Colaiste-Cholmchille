@@ -483,7 +483,7 @@ PUBLIC_ROOMS['ER.004'] = (r) => { // kitchenette: worktop with dishwasher and fr
 PUBLIC_ROOMS['ER.003'] = (r) => { // staff room: two groups of easy chairs at low tables, two small tables, six places at a worktop along the road side
   const y = r.y, R = mulberry32(1955);
   for (const [z, col] of [[-4.5, '#8a6d5a'], [-2.42, '#566b7c']]) {
-    fb(67.98, y + 0.4, z, 0.44, 0.04, 1.04, 0, C.oak); fb(67.98, y + 0.19, z, 0.16, 0.38, 0.5, 0, C.grey); put('mug', 67.95, y + 0.42, z + 0.2, 0, '#f2f2ee'); put('copies', 68.0, y + 0.42, z - 0.15, 1.3);
+    fb(67.98, y + 0.4, z, 0.44, 0.04, 1.04, 0, C.oak); fc(67.98, y + 0.198, z, 0.04, 0.364, C.grey); fb(67.98, y + 0.008, z, 0.3, 0.016, 0.62, 0, C.grey); put('mug', 67.95, y + 0.42, z + 0.2, 0, '#f2f2ee'); put('copies', 68.0, y + 0.42, z - 0.15, 1.3);
     for (const dz of [-0.31, 0.31]) for (const [x, h] of [[67.16, 0], [68.8, Math.PI]]) { put('armchair', x, y, z + dz, h, col, [0.86, 1, 0.74]); SEATS.push({ x: x + (h ? -0.15 : 0.15), y, z: z + dz, h, room: r.code }); }
     table(70.15, y, z, 1.22, 0.7, Math.PI / 2, C.oak); for (const s of [-1, 1]) chair(70.15 + s * 0.68, y, z, s < 0 ? 0 : Math.PI, '#2e8b57', true, r.code);
   }

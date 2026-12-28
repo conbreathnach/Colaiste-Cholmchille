@@ -51,6 +51,7 @@ The plans draw nothing in the library and the meditation room; these two are lai
 | Glass strips in the doors of toilets and changing rooms, in the whole school | Solid doors there (50-school.js) |
 | Principal, meeting, staff room, kitchenette, cloak room, special needs office, parents' room furnished by rule, boiler inside a wall cupboard | Every piece where the plan draws it: overlay of the model on the plan checked piece by piece |
 
+The first-floor plan (1111) draws only the roof over this building: it has no upper rooms. The rooms of the wing north of it (ER.101 to ER.112) lie on the plan piece by piece.
 Staff toilets ER.007 and ER.008 already matched the plan. The plan names the plant room ER.012 "existing plant" and draws nothing in it: boiler, cylinder, vessel and panel stay as they were.
 
 Dates on the panel in the lobby (1955, 1995, 2013) come from the planning file and the buildings survey (reg. 30409201).
