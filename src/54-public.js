@@ -153,7 +153,7 @@ function dinerAt(r, x, z) {
 PUBLIC_ROOMS['R.001'] = (r) => {
   const y = r.y, top = 3.4; // of the boxed-in track of the movable wall
   for (const x of [43.13, 45.68]) for (const z of [-27.42, -23.82, -21.02, -18.28]) dinerAt(r, x, z);
-  const h = Math.min(1.6, ceilOf(r) - y - top - 0.7); signQuad(proverbCell(), 39.612, y + (top + ceilOf(r)) / 2, -21.07, 0, h * (960 / 236), h, 'decal');
+  const h = Math.min(1.6, ceilOf(r) - y - top - 0.7); signQuad(proverbCell(), 39.612, ceilOf(r) - 0.22 - h / 2, -21.07, 0, h * (960 / 236), h, 'decal');   // high up: from the entrance the bay of the parked panels stands before the lower part of the wall
   atWall(r, 'x0', -14.96, 'bins3', y); atWall(r, 'x1', -28.87, 'bins3', y); // by the way out to the entrance hall, and by the doors to the court
   atWall(r, 'x0', -28.36, 'fountain', y); wallSign(r, 'x0', -28.36, y + 1.62, safetyCell('water'), 0.16, 0.19);
   plant(46.72, y, -14.86, 1.4);
