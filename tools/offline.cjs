@@ -17,8 +17,9 @@ const ROOT = path.join(__dirname, '..'), PAGE = path.resolve(process.argv[2] || 
   console.log('started on its own copy:', JSON.stringify(e), 'other servers asked for:', [...new Set(out.map((u) => new URL(u).host))].join(', ') || 'none');
   if (e.exporter !== 'function' || e.message || (e.broken.length || Object.keys(e.broken).length)) bad.push('not clean');
   if (out.some((u) => /jsdelivr/.test(u))) bad.push('asked the public copy although its own is there');
-  await p.context().close(); bare = true; out.length = 0; p = await open(); let loads = 0; p.on('domcontentloaded', () => loads++);
+  await p.context().close(); bare = true; out.length = 0; p = await open(); asked.length = 0; // counted where the page is served: a reload may come before the first load is reported as done
   await p.goto(at).catch(() => {}); await p.waitForFunction(() => !document.getElementById('loadError').hidden, null, { timeout: 60000 });
+  const loads = asked.filter((u) => u === '/').length;
   console.log('without the copy: loaded', loads, 'times, asked', [...new Set(out.map((u) => new URL(u).host))].join(', '), '| message:', await p.evaluate(() => document.getElementById('loadError').textContent));
   if (loads !== 2 || !out.some((u) => /jsdelivr/.test(u))) bad.push('did not turn to the public copy once');
   await browser.close(); server.close(); console.log(bad.length ? 'FAILED: ' + bad.join(' | ') : 'offline ok'); process.exit(bad.length ? 1 : 0);

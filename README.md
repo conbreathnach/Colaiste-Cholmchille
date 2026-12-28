@@ -2,7 +2,7 @@
 
 ## Files
 
-- **`index.html`** is the interactive website: one self-contained page. This repository serves it with GitHub Pages; you can also download it and open it in a browser. It needs an internet connection, because it loads three.js and fonts from public CDNs.
+- **`index.html`** is the interactive website: one self-contained page. This repository serves it with GitHub Pages; you can also download it and open it in a browser. On the website everything comes with the page; opened from disk it takes the 3D library (three.js) from a public server, so that way it needs an internet connection.
   - The site adjusts its resolution to keep moving smoothly. If it still feels slow, open **View > Graphics** and choose **Smooth**. Choose **Sharp** for full resolution on a fast computer.
 - **The 3D model** (glTF 2.0, for Blender, Windows 3D Viewer, macOS Preview and others) comes from the website's download button, as a zip of about 27 MB (88 MB unpacked).
 
@@ -107,6 +107,7 @@ The main parts are named:
   - roads, buildings, water and place names: map data © OpenStreetMap contributors (https://www.openstreetmap.org/copyright) and Microsoft, through the Overture Maps Foundation, under the Open Database License (ODbL). The files in `world/data` that come from it are available under the same licence;
   - land heights: Copernicus DEM GLO-30, © DLR/Airbus, provided under COPERNICUS by the European Union and ESA;
   - ground colours: contains modified Copernicus Sentinel data 2025.
+- Built with three.js (MIT licence); typefaces IBM Plex Sans, IBM Plex Mono and Uncial Antiqua (SIL Open Font License, texts in `vendor/fonts`).
 - eTenders contract notice 20-043 (GRETB, estimated €12m ex VAT, 22-month contract).
 - The school's video "An scoil nua": https://youtu.be/oQEZoQRiLYI
 - News coverage from the Connacht Tribune, Galway Bay FM and Galway Daily.
