@@ -22,13 +22,15 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
       let p = o, inBuild = false, inProps = false;
       while (p) { if (/^(New_Building|Existing_Buildings|School_New|School_Existing)/.test(p.name) || p.name === 'G_newBuild' || p.name === 'G_existing') inBuild = true; if (/Fittings|Props|Signs/i.test(p.name)) inProps = true; p = p.parent; }
       const nm = o.name || (o.parent && o.parent.name) || '';
+      // the view 'before the works' hides the new building and its site works, so those pairs are never on the screen together
+      let only = ''; for (let q = o; q; q = q.parent) { if (q.name === 'Before_Works_Removed') only = 'before'; if (q.name === 'New_Site_Works' || q.name === 'New_Build') only = 'after'; }
       if (mode === 'arch' && inProps) return;
       const g = o.geometry; const pos = g.attributes.position; if (!pos) return;
       const idx = g.index; const mats = Array.isArray(o.material) ? o.material : [o.material];
       const groups = g.groups && g.groups.length ? g.groups : [{ start: 0, count: idx ? idx.count : pos.count, materialIndex: 0 }];
       for (const gr of groups) {
         const m = mats[gr.materialIndex || 0]; if (!m || m.visible === false) continue;
-        const s = srcs.length; srcs.push({ mesh: nm, mat: matName(m), dbl: m.side === T.DoubleSide, transp: !!m.transparent, poff: !!m.polygonOffset });
+        const s = srcs.length; srcs.push({ mesh: nm, only, mat: matName(m), dbl: m.side === T.DoubleSide, transp: !!m.transparent, poff: !!m.polygonOffset });
         const col = m === MAT.plain ? g.attributes.color : null, byCol = new Map();     // plain colours share one mesh: tell them apart by their colour
         const srcOf = (i) => { if (!col) return s; const c = [col.getX(i), col.getY(i), col.getZ(i)].map((v) => v.toFixed(3)).join(); if (!byCol.has(c)) { byCol.set(c, srcs.length); srcs.push({ ...srcs[s], mat: 'plain ' + c }); } return byCol.get(c); };
         for (let k = gr.start; k < gr.start + gr.count; k += 3) {
@@ -81,7 +83,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
         for (let a = 0; a < cell.length; a++) for (let b = a + 1; b < cell.length; b++) {
           const la = cell[a], lb = cell[b]; const ta = tris[list[la]], tb = tris[list[lb]];
           if (ta[9] === tb[9]) continue;
-          const sa = srcs[ta[9]], sb = srcs[tb[9]];
+          const sa = srcs[ta[9]], sb = srcs[tb[9]]; if (sa.only && sb.only && sa.only !== sb.only) continue;
           if (sa.mat === sb.mat && !sa.dbl) continue; // same material, same colour: invisible
           const pk = la < lb ? la * 1e7 + lb : lb * 1e7 + la; if (seen.has(pk)) continue; seen.add(pk);
           const dot = ta[10] * tb[10] + ta[11] * tb[11] + ta[12] * tb[12];
