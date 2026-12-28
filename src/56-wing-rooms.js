@@ -32,7 +32,7 @@ function wingScreen(r, s, a, lesson, boards) {
   const p = atWall(r, s, a, 'ifpd', r.y + 0.95), [fx, fz] = facing(p.rot);
   signQuad(lessonCell(lesson), p.x + fx * 0.093, r.y + 1.45, p.z + fz * 0.093, p.rot, 1.66, 0.94, 'lit');
   for (const b of boards) atWall(r, s, b, 'wboard', r.y + 0.9);
-  atWall(r, s, a, 'clock', r.y + 2.3);
+  atWall(r, s, a, 'clock', Math.min(r.y + 2.3, ceilOf(r) - 0.2));
 }
 const chairTo = (x, y, z, tx, tz, col, room) => chair(x, y, z, rotFacing(tx - x, tz - z), col, true, room);
 

@@ -704,7 +704,7 @@ def far_places():
         ('Trá an Dóilín', 'Coral Strand', -9.63, 53.249, 'strand', 4, 0), ('Trá Fhánórach', 'Fanore Beach', -9.29, 53.119, 'strand', 4, 0),
         ('Trá na Leithinse', 'Lahinch Beach', -9.357, 52.938, 'strand', 4, 0), ('Trá na Sáile', 'Salthill Beach', -9.079, 53.258, 'strand', 4, 0),
         ('Caisleán Dhún Guaire', 'Dunguaire Castle', -8.926, 53.142, 'castle', 4, 0), ('Caisleán Uí Bhriain', "O'Brien's Castle", -9.513, 53.061, 'castle', 4, 0),
-        ('Dún Aonghasa', 'Dún Aonghasa', -9.7663, 53.1236, 'castle', 3, 0), ('Caisleán Bhaile na hInse', 'Ballynahinch Castle', -9.862, 53.46, 'castle', 4, 0),
+        ('Dún Aonghasa', 'Dún Aonghasa', -9.7670, 53.1255, 'castle', 3, 0), ('Caisleán Bhaile na hInse', 'Ballynahinch Castle', -9.862, 53.46, 'castle', 4, 0),
         ('Caisleán Aill na Brón', 'Ballinalacken Castle', -9.339, 53.046, 'castle', 4, 0),
         ('', 'Slyne Head Lighthouse', -10.234, 53.4, 'lighthouse', 3, 0), ('Teach Solais Inis Oírr', 'Inisheer Lighthouse', -9.5156, 53.0606, 'lighthouse', 4, 0),
         ('Loch Coirib', 'Lough Corrib', -9.31, 53.45, 'lake', 2, 0), ('Loch an Leicín', 'Lickeen Lough', -9.19, 53.04, 'lake', 4, 0),
