@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 const PROP = { defs: {}, items: [], meshes: [], visKey: '' };
 const _pcol = new THREE.Color();
+const LEAF_LINE = [[0, 0.12], [0.45, 1], [1, 0]]; // plain outline of a leaf: narrow foot, widest near the middle, pointed
 class PGeo {
   constructor() { this.geos = []; }
   _add(g, col) {
@@ -165,10 +166,52 @@ class PGeo {
     for (const g of Q.geos) { if (rz) g.rotateZ(rz); if (rx) g.rotateX(rx); if (ry) g.rotateY(ry); this.geos.push(g.translate(x, y, z)); }
     return this;
   }
-  build() { const g = mergeGeometries(this.geos); g.computeBoundingSphere(); return g; }
+  // leaves, all in one shape: fn gets leaf(x, y, z, a, up, bend, L, w, c0, c1, line, fold, edge): from its foot at (x, y, z) a flat strip
+  // of the length L and the half width w runs towards the heading a, climbs at the angle up and has bent down by bend at its tip. line is
+  // its outline [[share of L, share of w]...], fold lowers the midrib by this share of the width, the colour runs from c0 to c1 (its
+  // edges: edge). Drawn on both sides: 6 triangles for the plain outline, 16 with a midrib
+  foliage(fn) {
+    const pos = [], col = [], idx = [], c0 = new THREE.Color(), c1 = new THREE.Color(), ce = new THREE.Color(), c = new THREE.Color();
+    fn((x, y, z, a, up, bend, L, w, from, to = from, line = LEAF_LINE, fold = 0, edge = null) => {
+      const hx = Math.cos(a), hz = -Math.sin(a), R = []; let u = 0, v = 0, t0 = 0;
+      c0.set(from); c1.set(to); if (edge) ce.set(edge);
+      for (const [t, s] of line) {
+        const m = up - bend * (t + t0) / 2, d = (t - t0) * L, e = up - bend * t, h = w * s, f = h * fold; u += Math.cos(m) * d; v += Math.sin(m) * d; t0 = t;
+        const X = x + hx * u, Z = z + hz * u;
+        R.push({ t, s, mid: [X + hx * Math.sin(e) * f, y + v - Math.cos(e) * f, Z + hz * Math.sin(e) * f], l: [X - hz * h, y + v, Z + hx * h], r: [X + hz * h, y + v, Z - hx * h] });
+      }
+      for (const [p, q, o] of fold ? [['mid', 'l', 1], ['mid', 'r', -1]] : [['r', 'l', 1]]) for (const side of [1, -1]) {
+        const b = pos.length / 3;
+        for (const k of R) for (const n of [p, q]) { pos.push(...k[n]); c.copy(c0).lerp(c1, k.t); if (edge && n !== 'mid') c.copy(ce); col.push(c.r, c.g, c.b); }
+        for (let i = 0; i < R.length - 1; i++) {
+          const j = b + i * 2, T = []; if (R[i].s) T.push([j, j + 1, j + 2]); if (R[i + 1].s) T.push([j + 1, j + 3, j + 2]);
+          for (const t of T) idx.push(...(o * side > 0 ? t : [t[0], t[2], t[1]]));
+        }
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx); g.computeVertexNormals(); this.geos.push(g);
+    return this;
+  }
+  build(unseen = []) { // unseen: planes 'y' (y = 0, the object stands on it) and 'x' (x = 0, it is fixed to it) whose faces are left out
+    const g = mergeGeometries(this.geos);
+    if (unseen.length) {
+      const P = g.attributes.position, N = g.attributes.normal, I = g.index, at = { x: 'getX', y: 'getY' }, keep = [];
+      for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (!unseen.some((a) => t.every((k) => Math.abs(P[at[a]](k)) < 0.0015 && N[at[a]](k) < -0.99))) keep.push(...t); }
+      g.setIndex(keep);
+    }
+    g.computeBoundingSphere(); return g;
+  }
 }
 // kind: 'prop' (lit, casts), 'small' (walk-only detail), 'glow' (self-lit screens and signs), 'mirror'
-function prefab(name, kind, fn) { const P = new PGeo(); fn(P); PROP.defs[name] = { geo: P.build(), kind }; }
+// objects placed so often that the faces nobody ever sees are left out: undersides of what always stands on a floor or a table (y), backs of
+// what is always fixed to a wall (x)
+const UNSEEN = {
+  y: 'copies swivel monitor pencilCase bag shelving workbench desk1 table tdesk showerKit parkBench changingBench armchair sofa locker locker2 cupboard filing eurobin bollard litBollard bins3 sewing extinguishers flagpole copier wc wcUA labBench phone'.split(' '),
+  x: 'pinboard wboard grabRail grabRailV blindBox sounder basin basinUA towelDisp soapDisp callPoint emLight hooks'.split(' '),
+};
+function prefab(name, kind, fn) { const P = new PGeo(); fn(P); PROP.defs[name] = { geo: P.build(['x', 'y'].filter((a) => UNSEEN[a].includes(name))), kind }; }
 const LVL_GROUP = (y) => (y < 1.6 ? 0 : y < 6.2 ? 1 : 2); // ground | first (and the SEN wing's mezzanine) | second
 // place a prefab: rot turns its local +x (its "front") to face (cos rot, -sin rot); s = scale (number or [x,y,z])
 let CUR_FY = null; // floor of the room being furnished (so ceiling fittings stay with their floor)
@@ -216,6 +259,9 @@ function flatDecal(cell, x, y, z, rot, w, h) { if (cell) SIGN.quads.push({ cell,
 // ---- baking -------------------------------------------------------------------------------------------------------
 // spatial cells (15 m east-west x two north-south halves) so the frustum and the walker's position can drop far ones
 const BAND = (x, z = 0) => Math.max(0, Math.min(6, Math.floor((x + 3) / 15))) * 2 + (z < -25 ? 0 : 1);
+// objects that come in several looks: which one stands at a place follows from the place; the items keep the first name
+const PROP_LOOKS = { plantPot: ['plantPot', 'plantDragon', 'plantLeaf'], raisedBed: ['raisedBed', 'raisedBedB', 'raisedBedC'] };
+const propLook = (it) => { const L = PROP_LOOKS[it.name]; return L ? { ...it, name: L[(((Math.round(it.x / 2.6) + Math.round(it.z / 3.6)) % L.length) + L.length) % L.length] } : it; };
 function buildProps() {
   MAT.prop = emissiveByColor(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }));
   MAT.prop.userData.pbr = { roughness: 0.7, metalness: 0 };
@@ -229,8 +275,8 @@ function buildProps() {
   const grpX = new THREE.Group(); grpX.name = 'Street_Furniture';
   // group instances into buckets: (floor group, band, kind)
   const buckets = new Map();
-  for (const it of PROP.items) {
-    const d = PROP.defs[it.name];
+  for (const it0 of PROP.items) {
+    const it = propLook(it0), d = PROP.defs[it.name];
     if (!d) { console.warn('missing prefab', it.name); continue; }
     const kind = it.g < 0 ? (d.kind === 'glow' ? 'glowX' : d.kind === 'mirror' ? 'mirror' : 'ext') : d.kind;
     const band = it.g < 0 ? 0 : BAND(it.x, it.z); // outdoors: one mesh per kind
