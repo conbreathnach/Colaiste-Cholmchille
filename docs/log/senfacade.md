@@ -14,6 +14,12 @@ north corner a place on the elevation is up to 0.3 m nearer than on the plan. Op
 - Mast with two dishes at the screen wall, box on the fascia, boxes and vents as on the sheet; fibre cement boards 0.32 wide.
 - South: the dark base stands 0.24 out and ends in a sill course at 0.58..0.66.
 - Courtyard doors: leaves 0.59 / 0.41 and 0.40 / 0.60, each with two rails and a solid foot; one light over both. Window by the link 4 x 2 panes over 4 x 2.
+- Courtyard side: the base has the colour of the wall down to the ground, only its upper edge shows as a line at 0.26..0.30 (2402 and section C-C on 2102; the dark base is on the west and south sides).
+- Stair tower: blank wall with a light coping 0.17 high that stands 0.08 out on both sides, top at 5.89.
+- Panel between the two lights beside the tall boards: light grey, in the one frame that runs through both floors.
+- Lamps over the two courtyard doors 0.36 x 0.115, centre at 2.78 and 2.64; white box beside the first one 0.66 x 0.45 (z -22.72..-22.05).
+- The rainwater pipe of the north eaves stands in the recess beside the link (x 74.73) and runs down to the landing.
+- Stone wall south of the main range: starts at z -8.41 towards the courtyard (-8.78 on the west side), leans like the rest of the west wing; small window z -8.12..-6.96, 1.47..2.61.
 - The door in the north wall upstairs is walled up on the first floor plan: not built. The mast on the east gable is not on the approved south elevation: not built.
 
 ## Uncertain
@@ -21,6 +27,12 @@ north corner a place on the elevation is up to 0.3 m nearer than on the plan. Op
   tiers. Left as it was (four low steps between two planters).
 - The two-light window upstairs at z -31.5..-33.15 is on every elevation but not on the first floor plan: kept.
 
+- Second courtyard door: drawn as high as the first one, with its foot dotted behind the outside ramp; here it stands on the ramp (0.42 to 2.28, no light over it).
+- First courtyard door: threshold drawn at -0.17 (hall floor 28.11 on section B-B), here at the floor of the wing (0).
+- A low wall 0.5 high under the courtyard windows (z -22.3..-14.7 on 2402 and 2102) is not on the ground floor plan: not built.
+- The door of the stair tower (x 73.35..74.6, one wide leaf that opens out) is on the plan only: built like the other doors of the wing.
+- Roof edge of the link towards the courtyard: only a thin line at 3.63..3.68 on the sheet; the edge of the neighbouring roof (0.13) runs on.
+
 ## For others
 - Ground west of the wing (30-world.js YARD_LEVEL): drawn it falls from 0 at z -25 to about -0.75 at z -27.1; the model keeps 0 to z -29.5. A low hatch (z -27.73..-28.40,
-  y -0.88..-0.12) is under the ground there for that reason.
+  y -0.88..-0.12) is under the ground there for that reason. (Taken over with the levels of the yards.)

@@ -67,7 +67,8 @@ function buildWalls() {
       const P = spart(L.id, mx, mz);
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
-        const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
+        if (key === 'x:sen' && inPanelBay(dir, line, a0, a1, y0, y1)) continue;     // a panel stands in the frame of the window there
+        const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25 && !(key === 'x:sen' && plainFoot(mx, mz));
         // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines
         const e = 0.002, face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
         const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : plinthTop(dir, mx, mz);
@@ -100,21 +101,21 @@ function buildWalls() {
     }
     // the round end of the stair tower, smooth: a blank wall (plans and survey), at the top its parapet, coping and roof
     for (const C of L.curved) {
-      const P = spart(L.id, C.cx - 1, C.cz), roof = !BLD.levels.some((M) => M.y > L.y + 0.3 && M.curved.length), rim = C.y1 + (roof ? 0.42 : 0);
+      const P = spart(L.id, C.cx - 1, C.cz), roof = !BLD.levels.some((M) => M.y > L.y + 0.3 && M.curved.length), cope = TOWER_COPE, rim = C.y1 + (roof ? cope.h : 0);
       const ring = (g, ra, ya, rb, yb, inR, inY) => {
         for (const [s0, s1] of C.segs) for (let k = 0, n = Math.max(2, Math.round((s1 - s0) / 6)); k < n; k++) {
           const at = (q, r, y) => { const a = ((s0 + ((s1 - s0) * q) / n) * Math.PI) / 180; return V3(C.cx + Math.cos(a) * r, y, C.cz + Math.sin(a) * r); };
           g.face([at(k, ra, ya), at(k + 1, ra, ya), at(k + 1, rb, yb), at(k, rb, yb)], undefined, at(k + 0.5, inR, inY));
         }
       };
-      const wall = (g, r, ya, yb, inR) => ring(g, r, ya, r, yb, inR, (ya + yb) / 2), foot = L.id === 'G' ? 0.3 : C.y0;
-      if (foot > C.y0) wall(P.g('x:plinth'), C.r1, C.y0, foot, 0);
-      wall(P.g('x:sen'), C.r1, foot, rim, 0);
+      const wall = (g, r, ya, yb, inR) => ring(g, r, ya, r, yb, inR, (ya + yb) / 2);
+      wall(P.g('x:sen'), C.r1, C.y0, rim, 0);
+      if (L.id === 'G') { const [[, ya], [o, yb], [, yc]] = FOOT_BEAD; ring(P.g('x:sen'), C.r1, ya, C.r1 + o, yb, 0, 0); ring(P.g('x:sen'), C.r1 + o, yb, C.r1, yc, 0, 9); }
       wall(gbFor(P, finishOf('stair')[0]), C.r0, C.y0, C.y1, 9);
       if (!roof) continue;
-      const g = P.g('fascia'), a = C.r1 + 0.03, b = C.r1 - 0.35;
+      const g = P.g(cope.mat), a = C.r1 + cope.o, b = C.r1 - 0.32 - cope.o;
       wall(P.g('x:sen'), C.r1 - 0.32, C.y1, rim, 9);
-      wall(g, a, rim, rim + 0.05, 0); ring(g, a, rim + 0.05, b, rim + 0.05, C.r1, 0); wall(g, b, rim, rim + 0.05, 9); ring(g, a, rim, C.r1, rim, C.r1, 99);
+      wall(g, a, rim, rim + cope.t, 0); ring(g, a, rim + cope.t, b, rim + cope.t, C.r1, 0); wall(g, b, rim, rim + cope.t, 9); ring(g, a, rim, C.r1, rim, C.r1, 99);
       halfDisc(P.g('flatRoof'), C.cx, C.cz, C.r1 - 0.32, C.y1 + 0.03); halfDisc(P.g(finishOf('stair')[2]), C.cx, C.cz, C.r0, C.y1 - 0.35, false);
     }
   }
@@ -769,7 +770,7 @@ function buildLifts() {
 // facade finish by level and position (mirrors the plan generator)
 function facadeStyle(lv, x, z) {
   if (lv === 'S') return 'metal';
-  if (lv === 'G' && ((x > 72.5 && x < 83 && z > -8.78) || (x > 36.9 && z > -6.95))) return 'stone';
+  if (lv === 'G' && ((x > 72.5 && x < 83 && z > (x < 77 ? -8.41 : -8.78)) || (x > 36.9 && z > -6.95))) return 'stone';
   if (oldWing(x, z)) return 'sen';
   return 'render';
 }
@@ -798,7 +799,8 @@ function buildRoofs() {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
-      const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard)
+      const cope = L.id === 'E' && rt === 'flat' && onTower(ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2) ? TOWER_COPE : { t: 0.05, o: 0.03, e: 0.02, mat: 'fascia' };
+      const h = cope.h || (rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42), t = 0.32;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard)
       const inward = dir === 'N' || dir === 'W' ? -1 : 1;
       // same finish as the wall below it, starting where that wall stops (no overlapping band)
       const key = 'x:' + facadeStyle(L.id, ns ? (pa0 + pa1) / 2 : line + inward * 0.1, ns ? line + inward * 0.1 : (pa0 + pa1) / 2);
@@ -818,11 +820,11 @@ function buildRoofs() {
         if (ns) {
           const zA = line - inward * 0.002, zB = line + inward * t;     // laps 5 cm over the wall, 2 mm proud: no seam at the joint
           P.g(key).box(a0, a1, tp - 0.05, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false, bottom: false });
-          P.g('fascia').box(a0 - 0.02, a1 + 0.02, tp + h, tp + h + 0.05, Math.min(zA, zB) - 0.03, Math.max(zA, zB) + 0.03);
+          P.g(cope.mat).box(a0 - cope.e, a1 + cope.e, tp + h, tp + h + cope.t, Math.min(zA, zB) - cope.o, Math.max(zA, zB) + cope.o, undefined, { bottom: cope === TOWER_COPE });
         } else {
           const xA = line - inward * 0.002, xB = line + inward * t;
           P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.05, tp + h, a0, a1, undefined, { top: false, bottom: false });
-          P.g('fascia').box(Math.min(xA, xB) - 0.03, Math.max(xA, xB) + 0.03, tp + h, tp + h + 0.05, a0 - 0.02, a1 + 0.02);
+          P.g(cope.mat).box(Math.min(xA, xB) - cope.o, Math.max(xA, xB) + cope.o, tp + h, tp + h + cope.t, a0 - cope.e, a1 + cope.e, undefined, { bottom: cope === TOWER_COPE });
         }
       }
     }
@@ -1144,7 +1146,7 @@ function buildNewBuild() {
 }
 function buildExisting() {
   retainedDoors();
-  retainedFittings(); cornerBeads();
+  retainedFittings(); cornerBeads(); courtFoot();
   retainedBeds();
   for (const key of Object.keys(SPARTS)) SPARTS[key].build();
 }

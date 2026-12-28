@@ -44,7 +44,8 @@ const RETAINED = (() => {
 // the stone walls lean: vertical at the top, 0.15 to 0.2 m further out at the ground. [height where the lean starts, m per m]
 function batter(x, z) {
   const R = RETAINED, on = (f) => x > f[0] - 0.3 && x < f[1] + 0.3 && z > f[2] - 0.3 && z < f[3] + 0.3;
-  return on(R.wing) || (on(R.main) && z < 0) ? [R.wallTop, 0.04] : [2.85, 0.085];
+  const lobby = x > R.main[1] - 0.1 && z < R.main[2] - 0.02;       // the low wall between the main range and the link leans like the rest of the west wing
+  return on(R.wing) || (on(R.main) && z < 0 && !lobby) ? [R.wallTop, 0.04] : [2.85, 0.085];
 }
 const lean = (b, y) => Math.max(0, b[0] - Math.max(y, 0)) * b[1];
 const isStone = (f) => BLD.mats[f[5]] === 'ext:stone';
@@ -66,9 +67,10 @@ function stoneFace(P, L, dir, line, a0, a1, y0, y1) {
   const A = (y) => a0 - (e0 > 0 ? lean(B, y) : 0), Z = (y) => a1 + (e1 > 0 ? lean(B, y) : 0);
   const piece = (gb, ya, yb) => { if (yb > ya + 0.01) gb.face([F.p(A(ya), lean(B, ya), ya), F.p(Z(ya), lean(B, ya), ya), F.p(Z(yb), lean(B, yb), yb), F.p(A(yb), lean(B, yb), yb)], undefined, ins); };
   const yp = (dir === 'W' && line > 80) || (dir === 'N' && line > 6 && a0 > 76.9) ? 0.5 : -9;      // the west faces stand on a smooth base course, which turns the corner of the toilets and runs to the steps
-  piece(P.g('x:plinth'), Math.max(y0, 0), Math.min(t, yp)); piece(g, Math.max(y0, 0, yp), t); if (y0 < 0) piece(g, y0, 0);
+  piece(P.g('x:plinth'), Math.max(y0, 0), Math.min(t, yp)); piece(g, Math.max(y0, 0, yp), t); if (y0 < 0) piece(yp > 0 ? P.g('x:plinth') : g, y0, 0);
   if (y1 > t + 0.01) addFace(g, dir, line, a0, a1, t, y1);
-  for (const [a, e] of [[a0, e0], [a1, e1]]) if (e < 0) g.face([F.p(a, 0, y0), F.p(a, o0, y0), F.p(a, o1, t), F.p(a, 0, t)], undefined, F.p(m, 0, (y0 + t) / 2));
+  const side = [[0, y0], [o0, y0]]; if (y0 < 0 && t > 0) side.push([lean(B, 0), 0]); if (o1 > 0.001) side.push([o1, t]); side.push([0, t]);       // the open end follows the bend at the ground
+  for (const [a, e] of [[a0, e0], [a1, e1]]) if (e < 0) g.face(side.map(([o, y]) => F.p(a, o, y)), undefined, F.p(m, 0, (y0 + t) / 2));
 }
 // stone returns of an opening, from the leaning wall face in to the frame, and the stone over it
 function stoneReveal(P, F, B, a0, a1, y0, y1, set, bottom) {
@@ -314,7 +316,7 @@ function retainedMaterials() {
 function retainedDoorLight(door, fx, fz) {
   const d = door.d; if (!d.look) return null;
   const f = fx > 0 && door.center.x > 84 && door.center.z > -26 ? 0.17 : 0.12;      // on the boards over the classroom doors, on the plain wall elsewhere; over the plant room door close to its frame (elevation 3)
-  if (d.look.startsWith('sen')) return door.L === 'E' ? [0, null, 0] : [door.center.x + fx * f, (d.top || d.head) + (d.look === 'senplant' ? 0.1 : 0.36), door.center.z + fz * f];
+  if (d.look.startsWith('sen')) return door.L === 'E' ? [0, null, 0] : [door.center.x + fx * f, (d.top || d.head) + (d.look === 'senplant' ? 0.1 : d.top ? 0.5 : 0.36), door.center.z + fz * f, [1, 0.72, 1.5]];     // 0.36 by 0.115, as drawn over the courtyard doors
   const y = (d.top || d.head) + 0.14; if (y > RETAINED.wallTop - 0.3) return [0, null, 0];   // a light under the eaves: no room for a lamp
   const o = doorSet(d) + 0.012 + lean(batter(door.center.x, door.center.z), y);
   return [door.center.x + fx * o, y, door.center.z + fz * o];
@@ -363,10 +365,12 @@ function casementWindow(P, F, W) {
       gl.face([F.p(x0 + e, -set - 0.035, q0 + e), F.p(x1 - e, -set - 0.035, q0 + e), F.p(x1 - e, -set - 0.035, q1 - e), F.p(x0 + e, -set - 0.035, q1 - e)], undefined, F.p((x0 + x1) / 2, -9, (q0 + q1) / 2));
     }
   });
-  F.sweep(P.g('x:sill'), a0 - 0.04, a1 + 0.04, [[0.05, sill - 0.05], [0.05, sill - 0.012], [0, sill - 0.002], [0, sill - 0.05]]);
-  F.box(P.g('x:sill'), a0 + 0.002, a1 - 0.002, sill - 0.03, sill + 0.016, -set - 0.02, 0.001);
+  if (code !== 'q') { // the upper part of the tall window stands on the panel
+    F.sweep(P.g('x:sill'), a0 - 0.04, a1 + 0.04, [[0.05, sill - 0.05], [0.05, sill - 0.012], [0, sill - 0.002], [0, sill - 0.05]]);
+    F.box(P.g('x:sill'), a0 + 0.002, a1 - 0.002, sill - 0.03, sill + 0.016, -set - 0.02, 0.001);
+  }
   F.box(w, a0 + 0.002, a1 - 0.002, sill + 0.002, sill + 0.03, -W.depth - 0.02, -set - d, { bottom: true });   // window board
-  plasterHead(P, F, a0, a1, head, set + d, W.depth); plasterHead(P, F, a0, a1, head, 0, set);
+  plasterHead(P, F, a0, a1, head, set + d, W.depth); if (code !== 'p') plasterHead(P, F, a0, a1, head, 0, set);
 }
 // glazed panels beside and over the leaves, threshold
 function doorPanels(P, F, d, a0, a1, set, top, w) { // glazed panels beside the leaves
@@ -398,17 +402,35 @@ function senDoor(L, d) {
 }
 const LEAF_RAIL = new THREE.Matrix4().makeScale(0.79, 0.055, 1).setPosition(0.105, 0.4, 0), _dm3 = new THREE.Matrix4();
 const LEAF_MID = new THREE.Matrix4().makeScale(0.79, 0.055, 1.36).setPosition(0.105, 0.433, 0), LEAF_KICK = new THREE.Matrix4().makeScale(0.79, 0.14, 1.36).setPosition(0.105, 0.105, 0);   // court doors: middle rail, solid panel at the foot
-// height of the dark painted base on each side of the wing (none on the courtyard side)
+// towards the courtyard the wall is painted down to the ground (2402 and 2102, against the dark base on the other sides): only the line of the base shows, [out, height]
+const plainFoot = (x, z) => x < 76 && z > -36.3, FOOT_BEAD = [[0, 0.3], [0.014, 0.286], [0, 0.262]];
+function courtFoot() {
+  for (const f of LVL.G.faces) {
+    const ns = f[0] === 'N' || f[0] === 'S', m = (f[2] + f[3]) / 2, x = ns ? m : f[1], z = ns ? f[1] : m;
+    if (BLD.mats[f[5]] !== 'ext:sen' || !plainFoot(x, z) || !f[4].some((q) => q[0] < 0 && q[1] > 0.3)) continue;
+    const F = wallAxes(f[0], f[1]), g = spart('G', x, z).g('x:sen'), [a, b, c] = FOOT_BEAD, back = F.p(m, -1, b[1]);
+    for (const [p, q] of [[a, b], [b, c]]) g.face([F.p(f[2], ...p), F.p(f[3], ...p), F.p(f[3], ...q), F.p(f[2], ...q)], undefined, back);
+  }
+}
+// the stair tower ends in a coping slab 0.17 high that stands 0.08 out on both sides (survey 0141 and 2402, elevation 1), top at 34.09 m
+const TOWER_COPE = { h: 0.26, t: 0.17, o: 0.08, e: 0, mat: 'x:sill' }, onTower = (x, z) => x > 68.5 && x < 74.7 && z > -33.9 && z < -30.3;
+// height of the dark painted base on the other sides of the wing
 const senPlinth = (dir, x, z) => (z < -11.3 && x > 74.9 && dir !== 'E' && !(dir === 'W' && x < 80) ? (dir === 'S' && z < -45 ? 0.62 : 0.74) : dir === 'S' && z < -45 ? 0.62 : 0.3);
 // fibre cement boards with open joints on a dark ground; a plain grey panel at the floor edge between two windows
 function fibrePanel(L, p) {
   const F = wallAxes(p.dir, p.plane), mid = (p.a0 + p.a1) / 2, P = spart(L.id, F.ns ? mid : p.plane, F.ns ? p.plane : mid), H = { bottom: true };
-  if (p.mat !== 'fibre') { F.box(P.g('x:spandrel'), p.a0, p.a1, p.y0, p.y1, 0, 0.012, H); return; }
+  if (p.mat !== 'fibre') { // light grey, in the frame that runs through both floors: no wall stands in front of it (inPanelBay)
+    const w = P.g('frameWhite'), ft = 0.05, y1 = p.y1 + 0.016, V = { top: false };
+    F.box(w, p.a0, p.a0 + ft, p.y0, y1, -0.17, -0.1, V); F.box(w, p.a1 - ft, p.a1, p.y0, y1, -0.17, -0.1, V); F.box(P.g('x:sheet'), p.a0 + ft, p.a1 - ft, p.y0, y1, -0.16, -0.125, V);
+    for (const [a, s] of [[p.a0, -1], [p.a1, 1]]) P.g('x:reveal').face([F.p(a, 0, p.y0), F.p(a, -0.17, p.y0), F.p(a, -0.17, p.y1), F.p(a, 0, p.y1)], undefined, F.p(a + s, -0.1, p.y0));
+    return;
+  }
   const n = Math.max(1, Math.round((p.a1 - p.a0) / 0.32)), w = (p.a1 - p.a0) / n, g = P.g('x:fibre');
   F.box(P.g('fascia'), p.a0 + 0.004, p.a1 - 0.004, p.y0 + 0.004, p.y1 - 0.004, 0, 0.014);
   for (let k = 0; k < n; k++) F.box(g, p.a0 + k * w + (k ? 0.004 : 0), p.a0 + (k + 1) * w - (k + 1 < n ? 0.004 : 0), p.y0, p.y1, 0.014, 0.034, H);
 }
 
+const inPanelBay = (dir, line, a0, a1, y0, y1) => LVL.G.panels.some((p) => p.mat === 'spandrel' && p.dir === dir && Math.abs(p.plane - line) < 0.01 && a0 > p.a0 - 0.03 && a1 < p.a1 + 0.03 && y0 > p.y0 - 0.03 && y1 < p.y1 + 0.03);
 // is there a building part standing at (x, z) that rises past y? `not` leaves out the roof's own footprints
 const standsAt = (x, z, y, not) => BLD.levels.some((L) => L.y < y && L.foot.some((f) => !(not && not.includes(f)) && x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y));
 // one line of eaves: boxed soffit and board, half-round gutter; it stops at whatever rises past it
@@ -513,7 +535,7 @@ function senRoof(L, P) {
   down(FW, [[-11.75], [-12.06, on, 4.7]]); down(FW, [[-25.6], [-25.9, on, 4.7]]);
   down(FW, [[-26.66], [-26.42, on, 4.7], [-26.42, on, 4.14], [-26.8, on, 3.66], [-26.84, back, 3.5]]);      // round the corner of the wall, clear of the window
   down(FW, [[-30.3], [-30.58, back, 4.7], [-30.58, back, 3.2], [-30.42, back, 2.98]]);
-  down(FE, [[-26], [-25.71, on, 4.74]]); down(FN, [[N[0] + 0.2], [N[0] + 0.2, on, 4.7]], 3.7);
+  down(FE, [[-26], [-25.71, on, 4.74]]); down(FN, [[N[0] + 0.13], [N[0] + 0.13, on, 4.7]]);        // the last one in the recess beside the link, down to its landing
   senStair(S[1], L.y); senBase(S); senMast(S[1]); P.g('metalLight').box(xb, xb + 0.14, 4.99, 5.6, -34.64, -34.38, undefined, { bottom: true });     // cable box on the fascia beside the mast
 }
 // a rainwater pipe along any line of points [along the wall, out from it, height], the last one repeated at the ground as a shoe
@@ -724,7 +746,7 @@ function retainedFittings() {
     ['G', 'W', -45, 2.49, 84.9, 86.6, 'vent'], ['E', 'W', -45.37, 4.8, 84.9, 86.6, 'box', 0.16, 0.24], ['E', 'W', -30.96, 4.99, 84.9, 86.6, 'box'],
     ['E', 'W', -36.33, 4.85, 84.9, 86.6, 'box', 0.26, 0.26, 0.1], ['G', 'W', -45.29, 0.32, 84.9, 86.6, 'vent', 0.25, 0.13], ['E', 'W', -12.26, 4.83, 84.9, 86.6, 'box', 0.16, 0.24], ['E', 'E', -30.3, 5.0, 73.9, 75.2, 'box', 0.15, 0.13], ['G', 'W', -35.38, 2.37, 84.9, 86.6, 'vent', 0.25],     // over the first lamp, by the foot of the stair, beside the first pipe, beside the tower, over the plant room door
     ['G', 'S', 'xW-1.03', 2.48, -46.6, -45.2, 'vent'], ['G', 'S', 78.4, 2.52, -46.6, -45.2, 'vent', 0.12], ['E', 'S', 71.7, 4.86, -46.6, -45.2, 'box', 0.19, 0.25], ['E', 'S', 71.48, 4.86, -46.6, -45.2, 'box', 0.17, 0.25],
-    ['E', 'E', -26.08, 3.71, 73.9, 75.2, 'vent'], ['E', 'E', -11.88, 3.8, 73.9, 75.2, 'vent'], ['E', 'E', -13.74, 3.54, 73.9, 75.2, 'box', 0.15, 0.13], ['G', 'E', -22.43, 2.21, 73.9, 75.2, 'box', 0.56, 0.46, 0.14, 'metalLight'],
+    ['E', 'E', -26.08, 3.71, 73.9, 75.2, 'vent'], ['E', 'E', -11.88, 3.8, 73.9, 75.2, 'vent'], ['E', 'E', -13.74, 3.54, 73.9, 75.2, 'box', 0.15, 0.13], ['G', 'E', -22.385, 2.225, 73.9, 75.2, 'box', 0.66, 0.45, 0.14, 'metalLight'],
     ...[76.8, 79.4, 82.25].map((x) => ['E', 'N', x, 4.4, -12.2, -10.8, 'vent', 0.18]), ['E', 'N', 79.3, 3.8, -12.2, -10.8, 'vent', 0.33, 0.1], ['E', 'N', 82.1, 4.97, -12.2, -10.8, 'vent', 0.33, 0.1],
   ];
   const west = LVL.G.faces.reduce((m, f) => (f[0] === 'W' && f[1] > 84.9 && f[1] < 86.6 && f[2] < -40 && BLD.mats[f[5]] === 'ext:sen' ? Math.max(m, f[1]) : m), 0);
