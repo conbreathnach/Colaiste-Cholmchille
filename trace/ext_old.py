@@ -38,8 +38,10 @@ def tops(lv, foot):
                 out.append((x0, x1, zs, z1, y, rt)); z1 = zs
         out.append((x0, x1, z0, z1, tp, rt))
     return out
-# rooms under the slates: the ceiling hangs from the rafters just above the window heads (3.6 m above the floor on the survey)
-CEIL = {'old55': 4.17, 'sen': 5.53}
+# rooms under the slates: 3.6 m high on the survey (ceiling at 32.60 m OD), a little above the window heads; corridor, porch and
+# toilets under the flat roofs: 2.4 m (ceiling at 31.36), one level through to the west wing
+CEIL = {'old55': 4.40, 'sen': 5.53}
+ROOM_CEIL = {c: 3.17 for c in ('ER.002', 'ER.002b', 'ER.002d', 'ER.001', 'ER.015', 'ER.016', 'ER.017', 'ER.018', 'ER.019')}
 
 # ---------------------------------------------------------------- openings
 # glazing patterns: panes across, rows of panes in the upper sash, rows in the lower sash

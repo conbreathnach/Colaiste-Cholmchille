@@ -71,6 +71,12 @@ for L in LEVELS:
             typ = 'stair' if L['id'] == 'G' else 'corridor'
             sp.append(dict(code=code, name='Stairs' if typ == 'stair' else 'Stair landing', type=typ, circle=[cx, cz, r], off=0.0, y=L['y'])); base = len(sp) - 1
         lab[((XX - cx) ** 2 + (ZZ - cz) ** 2 <= r * r)] = base
+    # a room is drawn to the faces of its walls, which stand on the raster: without this its floor and ceiling stop up to 5 cm short of them
+    for k, q in enumerate(sp):
+        jj, ii = np.nonzero(lab == k) if q.get('rect') else ((), ())
+        if not len(jj): continue
+        box = [X0 + ii.min() * R, X0 + (ii.max() + 1) * R, Z0 + jj.min() * R, Z0 + (jj.max() + 1) * R]
+        q['rect'] = [round(b, 3) if abs(b - v) < R else v for b, v in zip(box, q['rect'])]
     L.update(foot=foot, top=top, roof=roof, circm=circ, lab=lab, sp=sp)
 
 # effective top: walls stop at the floor of any level above
@@ -497,6 +503,8 @@ for L in LEVELS:
             if nlab[j, i] >= 0:
                 mat = 'int:' + L['sp'][nlab[j, i]]['type']
                 nt = float(ntop[j, i])
+                if L['id'] == 'G' and ROOF_TYPES[shift(L['roof'], di, dj, 0)[j, i]] == 'old55' and iv[-1][1] > 4.1:
+                    nt = max(nt, O.CEIL['old55'] + 0.02); iv = iv[:-1] + ((iv[-1][0], nt),)      # the ceiling is above the top of the outer wall, under the slates
                 if iv[-1][1] < nt - 0.05 and abs(iv[-1][1] - float(L['cover'][j, i])) < 0.01 and not L['sp'][nlab[j, i]]['code'].startswith('ER'):
                     iv = iv[:-1] + ((iv[-1][0], nt),)      # the room is higher than this floor and its wall goes on in the level above (kept buildings: 51-retained.js)
                 lo = tuple((y0, min(y1, nt)) for (y0, y1) in iv if min(y1, nt) - y0 > 0.01)
@@ -659,7 +667,7 @@ for L in LEVELS:
         if s['code'] == 'R.133s': cy = 3.825 + CLEAR['F'][1]      # the steps go on under the ceiling of the first floor corridor
         if s['type'] == 'stair':
             cy = float(L['topEff'][j, i]) - 0.35
-        cy = N.CEIL.get(s['code'], cy)      # printed clear heights
+        cy = O.ROOM_CEIL.get(s['code'], N.CEIL.get(s['code'], cy))      # printed clear heights
         ceils.append(dict(room=s['code'], type=s['type'], y=round(cy, 3), rect=s.get('rect'), circle=s.get('circle')))
         if L['id'] == 'S' and s['type'] not in ('corridor', 'store'):      # slope: heights along z0 and z1; y is the lower one
             (za, ha), (zb, hb) = TOP_SLOPE[s['rect'][2] > -39.6]
