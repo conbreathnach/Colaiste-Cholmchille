@@ -33,6 +33,8 @@ function gridLine(a0, a1) {
   const h = (a1 - a0) / 2, c = (a0 + a1) / 2;
   return h < 1.6 || (h + TILE_C / 2) % TILE_C > (h % TILE_C) + 0.01 ? c + TILE_C / 2 : c;
 }
+// height of a ceiling at z: the rooms of the second floor have theirs parallel to the roof
+const ceilAt = (c, z) => (c.slope ? c.slope[0] + (c.slope[1] - c.slope[0]) * clamp((z - c.rect[2]) / (c.rect[3] - c.rect[2]), 0, 1) : c.y);
 const onTile = (a, line) => line + TILE_C * (Math.floor((a - line) / TILE_C) + 0.5);
 function addFace(gb, dir, line, a0, a1, y0, y1) {
   if (dir === 'N' || dir === 'S') {
@@ -385,15 +387,24 @@ function buildFloorsCeilings() {
     for (const c of L.ceils) {
       const fin = finishOf(c.type);
       const [x0, x1, z0, z1] = c.rect, P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
-      if (c.type === 'stair' || ceilCuts(L, c).length) cutCeiling(L, P, fin, c);
-      else { quadDown(P.g(fin[2]), x0, x1, z0, z1, c.y, fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null); addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile'); }
+      if (!c.slope && (c.type === 'stair' || ceilCuts(L, c).length)) cutCeiling(L, P, fin, c);
+      else {
+        const n = LIGHTS.length, [ya, yb] = c.slope || [c.y, c.y];
+        P.g(fin[2]).face([V3(x0, ya, z0), V3(x1, ya, z0), V3(x1, yb, z1), V3(x0, yb, z1)], undefined, V3((x0 + x1) / 2, c.y + 1, (z0 + z1) / 2), fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null);
+        addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile');
+        if (c.slope) for (const l of LIGHTS.slice(n)) { l[1] = ceilAt(c, l[2]) - 0.012; l[5] = Math.atan2(ya - yb, z1 - z0); }     // the fittings lie in the slope
+        if (c.slope) for (const w of L.windows) if (w.room === c.room) { // a window that reaches higher: the ceiling runs on over its recess to the glass
+          const ns = w.dir === 'N' || w.dir === 'S', o = w.dir === 'N' || w.dir === 'W' ? 1 : -1, p = w.plane - o * w.depth, q = w.plane - o * 0.14, [u0, u1, v0, v1] = ns ? [w.a0, w.a1, Math.min(p, q), Math.max(p, q)] : [Math.min(p, q), Math.max(p, q), w.a0, w.a1];
+          if (w.head > Math.min(ceilAt(c, v0), ceilAt(c, v1))) P.g(fin[2]).face([V3(u0, ceilAt(c, v0), v0), V3(u1, ceilAt(c, v0), v0), V3(u1, ceilAt(c, v1), v1), V3(u0, ceilAt(c, v1), v1)], undefined, V3((u0 + u1) / 2, 99, (v0 + v1) / 2));
+        }
+      }
     }
     ceilingBeams(L);
   }
   // light fittings: one instanced mesh
   const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.lightPanel, LIGHTS.length);
   im.name = 'Light_Fittings'; im.layers.set(INTERIOR_LAYER);
-  LIGHTS.forEach((l, i) => { _dm.compose(_dv.set(l[0], l[1], l[2]), _dq.identity(), _ds.set(l[3], 0.02, l[4])); im.setMatrixAt(i, _dm); });
+  LIGHTS.forEach((l, i) => { _dm.compose(_dv.set(l[0], l[1], l[2]), _dq.setFromAxisAngle(V3(1, 0, 0), l[5] || 0), _ds.set(l[3], 0.02, l[4])); im.setMatrixAt(i, _dm); });
   G.newBuild.add(im);
   SCHOOL.lightCount = LIGHTS.length;
 }
@@ -455,7 +466,7 @@ function ceilCuts(L, c) {
 function ceilingBeams(L) {
   const next = Math.min(99, ...BLD.levels.filter((M) => M.y > L.y + 3.5).map((M) => M.y)) - 0.32, T = 0.3, same = (p, q) => p.every((v, i) => Math.abs(v - q[i]) < 0.01);
   for (const c of L.ceils) {
-    if (!c.rect || c.type === 'stair' || c.room.startsWith('ER')) continue;       // the kept buildings have their own
+    if (!c.rect || c.slope || c.type === 'stair' || c.room.startsWith('ER')) continue;       // the kept buildings have their own
     for (const r of L.rooms) {
       if (!r.rect || r.type === 'lift' || same(r.rect, c.rect)) continue;
       const o = L.ceils.find((q) => q.room === r.code && q.rect && same(q.rect, r.rect)), y1 = o && o.y < c.y + 1.5 ? o.y : Math.min(next, c.y + 1.2);
@@ -464,7 +475,7 @@ function ceilingBeams(L) {
         const at = c.rect[k + e], m = 2 - k, a = Math.max(c.rect[m], r.rect[m]), b = Math.min(c.rect[m + 1], r.rect[m + 1]);
         if (Math.abs(at - r.rect[k + 1 - e]) > 0.06 || b - a < 0.3) continue;
         const n0 = e ? at - T : at, n1 = e ? at : at + T, P = spart(L.id, k ? (a + b) / 2 : at, k ? at : (a + b) / 2);
-        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, y1, k ? n0 : a, k ? n1 : b, undefined, { bottom: false });
+        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, o && o.slope ? Math.max(ceilAt(o, k ? at : a), ceilAt(o, k ? at : b)) : y1, k ? n0 : a, k ? n1 : b, undefined, { bottom: false });
       }
     }
   }

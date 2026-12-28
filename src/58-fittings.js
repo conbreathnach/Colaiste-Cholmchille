@@ -282,11 +282,11 @@ function ceilingPass() {
       for (let i = -3; i <= 3; i++) for (let k = -3; k <= 3; k++) {
         const px = grid ? onTile(x + i * TILE_C, gx) : x + i * 0.4, pz = grid ? onTile(z + k * TILE_C, gz) : z + k * 0.4, d = Math.hypot(px - x, pz - z);
         if (d >= bd || px < x0 + h + 0.05 || px > x1 - h - 0.05 || pz < z0 + h + 0.05 || pz > z1 - h - 0.05) continue;
-        if (taken.some((t) => Math.abs(t[2] - cy) < 0.3 && Math.abs(t[0] - px) < t[3] + h && Math.abs(t[1] - pz) < t[4] + h)) continue;
-        bd = d; best = [px, pz];
+        if (taken.some((t) => Math.abs(t[2] - ceilAt(c, pz)) < 0.3 && Math.abs(t[0] - px) < t[3] + h && Math.abs(t[1] - pz) < t[4] + h)) continue;
+        bd = d; best = [px, pz, ceilAt(c, pz)];
       }
     }
-    if (best) taken.push([best[0], best[1], cy, h, h]);
+    if (best) taken.push([...best, h, h]);
     return best;
   };
   for (const r of SCHOOL.rooms) {
@@ -300,7 +300,7 @@ function ceilingPass() {
     const n = Math.max(1, Math.round(F.L / step));
     for (let k = 0; k < n; k++) {
       const a = -F.L / 2 + (k + 0.5) * (F.L / n);
-      const hang = (name, a, b, h) => { const [x, z] = F.toW(a, b), q = spot(key, x, z, cy, h); if (q && !(name !== 'smoke' && wallAt(q[0], q[1], r.y))) put(name, q[0], cy, q[1], 0); };
+      const hang = (name, a, b, h) => { const [x, z] = F.toW(a, b), q = spot(key, x, z, cy, h); if (q && !(name !== 'smoke' && wallAt(q[0], q[1], r.y))) put(name, q[0], q[2], q[1], 0); };
       hang('smoke', a, 0, 0.06);
       if ((circ && k % 2 === 1) || (!circ && k === 0 && r.area > 20)) hang('speaker', a + 1.2, F.W / 4, 0.15);
       if ((circ && k % 2 === 0) || (!circ && k === n - 1 && r.area > 25 && r.type !== 'stair')) hang('wifi', a - 1.0, -F.W / 4, 0.12);

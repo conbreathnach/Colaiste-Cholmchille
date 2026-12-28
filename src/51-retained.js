@@ -190,7 +190,7 @@ function cornerBeads() {
 }
 // ceiling over a door (the light over a corridor door stops there)
 function retainedCeiling(L, x, z) {
-  return Math.min(99, ...L.ceils.filter((c) => c.rect && x > c.rect[0] - 0.1 && x < c.rect[1] + 0.1 && z > c.rect[2] - 0.1 && z < c.rect[3] + 0.1).map((c) => c.y));
+  return Math.min(99, ...L.ceils.filter((c) => c.rect && x > c.rect[0] - 0.1 && x < c.rect[1] + 0.1 && z > c.rect[2] - 0.1 && z < c.rect[3] + 0.1).map((c) => ceilAt(c, z)));
 }
 
 // ---- slated roof of the school house: two ranges at one pitch, hipped at the south-east, stone gables north and west

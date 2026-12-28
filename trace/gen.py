@@ -103,6 +103,9 @@ NEW = 'GFS'      # levels with rooms of the new building
 def opening_h(L, kind, *sp): return KIND_H[kind] if kind.startswith('ext') or L['id'] not in NEW or any(s and s['code'].startswith('ER') for s in sp) else NEW_H[kind]
 # clear height of the rooms (printed 3150) and of the corridors (scaled 2.70); the rooms of the second floor follow its roof
 CLEAR = dict(G=(3.15, 2.70), F=(3.15, 2.70), S=(None, 2.70))
+# rooms and stair heads of the second floor: the ceiling slopes with the roof (C-C, F-F: 3.33 at the windows to 3.06 at the corridor on the south side, 3.31 to 2.9
+# on the north side, scaled; 3150 printed for the middle). (z of the windows, height), (z of the corridor wall, height)
+TOP_SLOPE = (((-46.25, 3.30), (-41.05, 3.03)), ((-30.45, 3.30), (-38.10, 3.03)))
 for L in LEVELS:
     wall = L['foot'] & (L['lab'] < 0)
     doorid = np.full((NZ, NX), -1, np.int32)
@@ -573,7 +576,7 @@ for L in LEVELS:
         iv = SIG[sigmap[j, i]]
         for k, (y0, y1) in enumerate(iv):
             wi, di = L['winid'][j, i], L['doorid'][j, i]      # the old windows and outside doors of the kept buildings bring their own
-            old = wi >= 0 and L['winsOut'][wi].get('pat') or di >= 0 and L['doorsOut'][di].get('look')
+            old = wi >= 0 and not (L['winsOut'][wi].get('pat') or 'al:').startswith('al:') or di >= 0 and L['doorsOut'][di].get('look')
             if not old and (k > 0 or y0 > float(L['ybmap'][j, i]) + 0.05): keyed.setdefault(('soffit', y0), []).append((j, i))
             kind = 'top' if k == len(iv) - 1 else 'sill'
             cv = float(L['cover'][j, i])
@@ -658,6 +661,9 @@ for L in LEVELS:
             cy = float(L['topEff'][j, i]) - 0.35
         cy = N.CEIL.get(s['code'], cy)      # printed clear heights
         ceils.append(dict(room=s['code'], type=s['type'], y=round(cy, 3), rect=s.get('rect'), circle=s.get('circle')))
+        if L['id'] == 'S' and s['type'] not in ('corridor', 'store'):      # slope: heights along z0 and z1; y is the lower one
+            (za, ha), (zb, hb) = TOP_SLOPE[s['rect'][2] > -39.6]
+            ceils[-1]['slope'] = [round(L['y'] + ha + (hb - ha) * (z - za) / (zb - za), 3) for z in s['rect'][2:]]; ceils[-1]['y'] = min(ceils[-1]['slope'])
     L['floors'] = floors; L['ceils'] = ceils
     # top cells: foot not covered by a higher level's foot
     covered = L['cover'] < L['top'] + 0.3      # not where the level above only juts out over a lower roof
