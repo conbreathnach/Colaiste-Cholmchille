@@ -292,16 +292,6 @@ function ductHangers([xa, za], [xb, zb], ceil) {
   const n = Math.max(1, Math.round(Math.hypot(xb - xa, zb - za) / 2));
   for (let k = 0; k <= n; k++) fc(xa + (xb - xa) * k / n, ceil - 0.1, za + (zb - za) * k / n, 0.01, 0.2, '#8d969b');
 }
-function furnishFirstAid(r) { // first aid / sick room: couch, sink with drinking water, lockable worktop, wheelchair (SDG 02-03 8.6)
-  const F = roomFrame(r);
-  const [x, z] = F.toW(0, F.W / 2 - 0.45); put('couch', x, F.y, z, F.rot(Math.PI / 2)); // long side along the wall
-  const runs = freeRuns(r, F.alongX ? 'z0' : 'x0', { top: 0.95, min: 0.6 });
-  const sl = slots(runs, 1.0, 0.05, 2);
-  if (sl[0] !== undefined) { const p = atWall(r, F.alongX ? 'z0' : 'x0', sl[0], 'kitchenRun', F.y); atWall(r, F.alongX ? 'z0' : 'x0', sl[0] + 0.5, 'firstAidBox', F.y + 1.25); void p; }
-  if (sl[1] !== undefined) atWall(r, F.alongX ? 'z0' : 'x0', sl[1], 'lowCupboard', F.y);
-  { const [wx, wz] = F.toW(-F.L / 2 + 0.6, -0.3); put('wheelchair', wx, F.y, wz, F.rot(0.5)); }
-  { const [cx2, cz2] = F.toW(F.L / 2 - 0.6, -0.4); chair(cx2, F.y, cz2, F.rot(Math.PI), '#3a8f9a', false); }
-}
 function furnishKitchenette(r, maxRuns = 6) { // kitchens: staff kitchenette, GP servery kitchenette (cooker, boiler, fridge, dishwasher, sink)
   const F = roomFrame(r), occ = [];
   let n = 0;
@@ -579,8 +569,8 @@ function furnishSEN(r) {
   if (r.type === 'sensory') { // multi-sensory room: bubble tube, fibre optics, soft floor and walls, mirror, sensory panel (SDG 02-04 6.5)
     const [x, z] = F.toW(F.L / 2 - 0.7, F.W / 2 - 0.6);
     put('bubbleBase', x, F.y, z, 0); put('bubbleTube', x, F.y, z, 0);
-    const [fx, fz] = F.toW(-F.L / 2 + 0.8, F.W / 2 - 0.8); put('fibreOptic', fx, F.y, fz, 0, null, [1, (ceilOf(r) - F.y) / 2.6, 1]); // hangs from the ceiling
-    const [mx, mz] = F.toW(0, 0); put('softMat', mx, F.y, mz, F.rot(0), '#7e9fd6', [F.L - 1.2, 1, F.W - 0.8]);
+    const [fx, fz] = F.toW(-F.L / 2 + 1.35, F.W / 2 - 0.8); put('fibreOptic', fx, F.y, fz, 0, null, [1, (ceilOf(r) - F.y) / 2.6, 1]); // hangs from the ceiling
+    const [mx, mz] = F.toW(0.2, 0); put('softMat', mx, F.y, mz, F.rot(0), '#7e9fd6', [F.L - 1.6, 1, F.W - 0.8]); // clear of the door leaf
     for (const s of ['x0', 'x1', 'z0', 'z1']) for (const a of slots(freeRuns(r, s, { top: 1.0, min: 1.0 }), 1.0, 0.02)) atWall(r, s, a, 'wallPad', F.y + 0.1, ['#f2a65a', '#7ec4a1', '#9fb5e8'][Math.floor(R() * 3)]);
     const ms = F.alongX ? 'z0' : 'x0', run = freeRuns(r, ms, { top: 2.0, min: 1.2 })[0];
     if (run) { atWall(r, ms, (run[0] + run[1]) / 2, 'unitMirror', F.y + 1.1, null, [1, 1.1, Math.min(2.0, run[1] - run[0] - 0.2)], 0.06); atWall(r, ms, run[0] + 0.5, 'sensoryPanel', F.y, null, 1, 0.06); }
@@ -644,11 +634,7 @@ function furnishStore(r) {
     for (const s of [-1, 1]) fb(F.cx + 0.3, r.y + 1.3, F.cz + s * 0.35, 0.06, 2.6, 0.08, 0, C.grey);
     fb(F.cx, r.y + 0.06, F.cz, 0.62, 0.12, 1.1, 0, C.steel); return;
   }
-  const occ = [], doors = doorPts(r);
-  if (/GP room store|General storage/i.test(r.name)) { // stacked exam desks and chairs
-    for (let k = 0; k < 5 && -F.L / 2 + 0.6 + k * 0.7 < F.L / 2 - 1.4; k++) { const a = -F.L / 2 + 0.6 + k * 0.7, [x, z] = F.toW(a, -F.W / 2 + 0.6); if (nearDoor(doors, x, z, 1.0)) continue; for (let j = 0; j < 6; j++) put('chair', x, F.y + j * 0.08, z, F.rot(0), CHAIR_COLS[k % 6]); occ.push(frameBox(F, a, -F.W / 2 + 0.6, 0.55, 0.5)); }
-    for (let k = 0; k < 3 && -F.W / 2 + 0.7 + k * 0.8 + 0.45 < F.W / 2; k++) { const b = -F.W / 2 + 0.7 + k * 0.8, [x, z] = F.toW(F.L / 2 - 0.8, b); if (nearDoor(doors, x, z, 1.0)) continue; for (let j = 0; j < 4; j++) put('desk1', x, F.y + j * 0.04, z, F.rot(0.02 * j)); occ.push(frameBox(F, F.L / 2 - 0.8, b, 0.6, 0.78)); }
-  }
+  const occ = [];
   for (const s of ['x0', 'x1', 'z0', 'z1']) for (const a of slots(runsClear(r, s, { top: 2.3, min: 1.0 }, occ, 0.47), 1.02, 0.05)) { atWall(r, s, a, 'shelving', F.y); occ.push(wallBox(r, s, a, 1.02, 0.47)); }
 }
 function furnishPlant(r) {
@@ -768,7 +754,6 @@ function furnishAll() {
       else if (WING_ROOMS[r.code]) WING_ROOMS[r.code](r);      // 56-wing-rooms.js
       else if (t === 'classroom') furnishClassroom(r);
       else if (t === 'prep') furnishPrep(r);
-      else if (/First aid/i.test(r.name)) furnishFirstAid(r);
       else if (/DCC/.test(r.name)) furnishServers(r);
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);

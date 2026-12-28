@@ -208,7 +208,7 @@ PUBLIC_ROOMS['R.002'] = (r) => {
   baseRun(r, 'z1', 34.9, 35.98, { d: 0.55, front }); baseRun(r, 'z1', 37.22, 39.2, { d: 0.55, front });
   for (const x of [36.3, 36.9]) atWall(r, 'z1', x, 'fridge', y, null, [0.92, 1, 0.98]);
   { const S = side(r, 'z1'), at = (n, a, d) => { const [x, z] = S.at(a, d); put(n, x, wt, z, S.rot); }; at('plates', 37.75, 0.24); at('trayStack', 38.7, 0.26); at('fruitBowl', 35.5, 0.28); }
-  baseRun(r, 'x1', -34.4, -31.2, { d: 0.57, front, up: false }); atWall(r, 'x1', -32.95, 'hotWell', wt, null, 1, 0.03); atWall(r, 'x1', -33.98, 'plates', wt, null, 1, 0.3);
+  baseRun(r, 'x1', -34.4, -31.2, { d: 0.57, front, up: false }); atWall(r, 'x1', -32.86, 'hotWell', wt, null, 1, 0.03); atWall(r, 'x1', -33.99, 'plates', wt, null, 1, 0.3);
 };
 
 // ---- sports hall -----------------------------------------------------------------------------------------------------------------
@@ -353,7 +353,7 @@ PUBLIC_ROOMS['R.203b'] = (r) => { // the inner half: shelves, low shelves in the
 };
 PUBLIC_ROOMS['R.203'] = (r) => { // the half at the glass: computers on the end wall, two tables for six, two armchairs
   const y = r.y, R = mulberry32(203);
-  runBox(r, 'x0', -46.15, -43.08, 0, 0.62, 0.7, 0.73, UNIT.oak); for (const z of [-46.13, -45.13, -44.11, -43.1]) runBox(r, 'x0', z - 0.015, z + 0.015, 0.02, 0.58, 0, 0.7, UNIT.white);
+  runBox(r, 'x0', -46.09, -43.08, 0, 0.62, 0.7, 0.73, UNIT.oak); for (const z of [-46.07, -45.13, -44.11, -43.1]) runBox(r, 'x0', z - 0.015, z + 0.015, 0.02, 0.58, 0, 0.7, UNIT.white);
   for (const z of [-45.62, -44.62, -43.6]) { pcAt(47.79, y + 0.73, z, Math.PI); chair(48.52, y, z, Math.PI, '#3a8f9a', true, r.code); }
   noticeBoard(r, 'x0', -44.62, '#2c5e8a', [5, 14]);
   for (const x of [50.7, 53.2]) {
@@ -413,6 +413,28 @@ PUBLIC_ROOMS['R.122'] = (r) => { // fitness suite: machines and the long wall ri
   put('softMat', 23.5, y, -35.95, 0, '#3f5566', [1.6, 0.12, 1.1]); put('softMat', 29.7, y, -35.95, 0, '#3f5566', [1.6, 0.12, 1.1]);
 };
 
+// ---- stores: shelving about 1 m a piece, side by side from a0 to a1. R.003, R.116 and R.117 have the shelves the plans draw;
+//      ER.105 and R.104 draw none, theirs keep clear of the door ----
+function shelfRun(r, s, a0, a1, d) {
+  const n = Math.ceil((a1 - a0) / 1.2), w = (a1 - a0) / n;
+  for (let k = 0; k < n; k++) atWall(r, s, a0 + (k + 0.5) * w, 'shelving', r.y, null, [d / 0.45, 1, (w - 0.012) / 1.03]);
+}
+for (const [code, d, ...runs] of [['R.003', 0.55, ['x0', -36.83, -34.52]], ['R.116', 0.6, ['x1', -17.13, -13.27], ['z1', 10.57, 12.38]], ['R.117', 0.6, ['z0', 10.57, 12.98], ['x1', -23.73, -17.47]],
+  ['ER.105', 0.45, ['z0', 78.57, 79.98], ['x0', -29.93, -28.45]], ['R.104', 0.45, ['x0', -43.13, -39.8], ['x1', -43.13, -41.2]]]) PUBLIC_ROOMS[code] = (r) => { for (const [s, a0, a1] of runs) shelfRun(r, s, a0, a1, d); };
+PUBLIC_ROOMS['R.013'] = (r) => { // store beside the hall: chairs and exam desks stacked against the walls, the floor inside the doors free
+  for (let k = 0; k < 5; k++) for (let j = 0; j < 6; j++) put('chair', 35.2 + k * 0.6, r.y + j * 0.08, -44.0, -Math.PI / 2, CHAIR_COLS[k]);
+  for (let k = 0; k < 3; k++) for (let j = 0; j < 4; j++) put('desk1', 38.95, r.y + j * 0.04, -43.6 + k * 0.8, 0.02 * j);
+  shelfRun(r, 'x0', -44.28, -41.0, 0.45);
+};
+PUBLIC_ROOMS['R.023'] = (r) => { // first-aid office: worktop with the sink on the long wall, desk across the end, tall press in the corner, an easy chair for whoever is not well
+  const y = r.y, wt = y + 0.9;
+  atWall(r, 'x1', -26.53, 'cupboard', y, '#dfe6e4', [1.16, 1, 0.66]); baseRun(r, 'x1', -26.18, -24.09, { d: 0.58, front: '#a9bcb4' }); atWall(r, 'x1', -24.86, 'sinkTwin', wt, null, [1, 1, 0.72], 0.02);
+  atWall(r, 'x1', -25.42, 'soapDisp', y + 1.12); atWall(r, 'x1', -24.27, 'towelDisp', y + 1.24); atWall(r, 'x1', -25.86, 'firstAidBox', y + 1.3);
+  deskRun(r, 'z1', 10.57, 12.98, 0.72, [10.59, 12.36, 12.96], [11.1]); wingPlace(r, 11.87, -23.72, -Math.PI / 2, 0.7, -1);
+  put('armchair', 10.95, y, -25.2, 0, '#6f9a8d', [0.72, 0.95, 0.72]); put('wasteBin', 12.62, y, -23.74, 0, '#e9e9e4', 0.8);
+  noticeBoard(r, 'z1', 11.7, '#2e6f73', [10, 9]); wallSign(r, 'z0', 11.98, y + 1.5, posterCell(11), 0.42, 0.59, 'sign', 0.03);
+};
+
 // ---- 1955 school, ground floor: reception, lobby, offices, meeting, staff room and kitchenette, each piece as plan 1110 draws it ---
 // office worktop along a wall: the top, panels that carry it (at a) and drawer units under it
 function deskRun(r, s, a0, a1, d, panels, drawers = [], h = 0.74) {
@@ -466,7 +488,7 @@ PUBLIC_ROOMS['ER.009'] = (r) => { // meeting: two tables together with twelve ch
   deskRun(r, 'x1', -5.98, -3.3, 0.85, [-5.96, -4.55, -3.32], [-4.1]); deskRun(r, 'x1', -3.3, 0.38, 0.55, [-2.1, -0.85, 0.36]);
   pcAt(57.5, y + 0.74, -5.3, 0); put('swivel', 56.74, y, -5.3, 0, '#2b3a4a'); put('printer', 57.5, y + 0.74, -3.95, Math.PI);
   { const p = atWall(r, 'x1', -2.0, 'ifpd', y + 1.0), [fx, fz] = facing(p.rot); signQuad(lessonCell(16), p.x + fx * 0.093, y + 1.5, p.z + fz * 0.093, p.rot, 1.66, 0.94, 'lit'); }
-  put('tableJug', 55.3, y + 0.73, -2.75, 0.4); wallSign(r, 'x0', -3.4, y + 1.6, artCell(2), 1.1, 0.82, 'sign', 0.02); wallSign(r, 'x0', -1.9, y + 1.6, artCell(4), 1.1, 0.82, 'sign', 0.02); plant(54.02, y, -5.55, 1.0);
+  put('tableJug', 55.3, y + 0.73, -2.75, 0.4); wallSign(r, 'x0', -3.4, y + 1.6, artCell(2), 1.1, 0.82, 'sign', 0.02); wallSign(r, 'x0', -1.9, y + 1.6, artCell(4), 1.1, 0.82, 'sign', 0.02); plant(54.02, y, -5.48, 1.0);
 };
 PUBLIC_ROOMS['ER.005'] = (r) => { // cloak room: lockers along the south wall and on both sides of the way to the staff room
   for (let k = 0; k < 6; k++) atWall(r, 'z0', 62.45 + k * 0.3, 'staffLocker', r.y, null, [1, 0.64, 1]); // below the sill of the window
@@ -490,7 +512,7 @@ PUBLIC_ROOMS['ER.003'] = (r) => { // staff room: two groups of easy chairs at lo
   deskRun(r, 'z1', 67.9, 73.3, 0.88, [67.92, 69.72, 71.5, 73.28]);
   for (const [k, x] of [68.38, 69.24, 70.17, 71.05, 71.94, 72.84].entries()) { if (k % 5) pcAt(x, y + 0.74, 0.0, -Math.PI / 2); else put('laptop', x, y + 0.74, -0.15, Math.PI / 2); put('swivel', x, y, -0.82, -Math.PI / 2 + (R() - 0.5) * 0.4, '#2b3a4a'); if (k % 3 === 1) SEATS.push({ x, y, z: -0.82, h: -Math.PI / 2, room: r.code }); }
   atWall(r, 'x0', -2.38, 'pigeonholes', y, null, [0.94, 1, 1.18]); noticeBoard(r, 'z1', 69.7, '#2c5e8a', [17, 12, 16]); noticeBoard(r, 'z1', 71.5, '#a0522d', [10, 9, 14]);
-  plant(72.9, y, -5.6, 1.1); put('wasteBin', 67.4, y, 0.12, 0);
+  plant(72.9, y, -5.53, 1.1); put('wasteBin', 67.4, y, 0.12, 0);
 };
 PUBLIC_ROOMS['ER.S01'] = (r) => { // special needs office: worktops on two sides, low cupboards under the window
   const y = r.y;
@@ -516,4 +538,18 @@ function visitorWC(r, s, a, near, [bs, ba], { bin, hook, towel, soap, mirror }) 
 PUBLIC_ROOMS['ER.015'] = (r) => visitorWC(r, 'x1', 4.75, 'z0', ['z0', 77.6], { mirror: ['z0', 77.6], soap: ['z0', 77.24, 1.05], towel: ['z0', 78.2], hook: ['x0', 5.6], bin: [76.2, 5.85] });
 PUBLIC_ROOMS['ER.016'] = (r) => visitorWC(r, 'x1', 5.65, 'z1', ['z1', 80.28], { mirror: ['x0', 5.25], soap: ['z1', 79.93, 0.56], towel: ['x1', 4.85], hook: ['z0', 80.6], bin: [79.05, 5.85] }); // the basin stands below the window sill
 PUBLIC_ROOMS['ER.017'] = (r) => visitorWC(r, 'z1', 82.0, 'x0', ['x0', 5.02], { mirror: ['x0', 5.02], soap: ['x0', 4.66, 1.05], towel: ['x0', 5.62], hook: ['z0', 82.75], bin: [81.72, 4.1] });
+// shower rooms for visitors and for the PE staff, mirror images of each other (plan 1110): on wall s the shower with its fold-down seat and the basin, the pan between two drop-down rails
+const hallShower = (s) => (r) => {
+  const y = r.y, top = ceilOf(r), X = (d) => (s === 'x0' ? r.rect[0] + d : r.rect[1] - d), B = side(r, 'z0');
+  atWall(r, 'z0', X(1.8), 'wcUA', y); for (const d of [1.47, 2.13]) atWall(r, 'z0', X(d), 'dropRail', y + 0.75, RAIL_BLUE, 1, 0.2); put('rollHolder', ...P2(B.at(X(2.3), 0), y + 0.62), B.rot);
+  atWall(r, s, -36.1, 'levelShower', y, null, [0.8, 1, 1.28], 0.48); atWall(r, s, -34.5, 'basinUA', y, null, [0.9, 1, 1]);
+  atWall(r, s, -34.5, 'unitMirror', y + 1.3, null, [1, 0.7, 0.45]); atWall(r, s, -34.95, 'soapDisp', y + 1.05); atWall(r, s, -33.95, 'towelDisp', y + 1.05); atWall(r, 'z1', X(0.75), 'hooks', y + 1.35, null, [1, 1, 0.5]);
+  put('wasteBin', X(0.24), y, -33.92, 0, '#e9e9e4', 0.8);
+  const px = X(1.2), pz = -36.55; put('pullCord', px, y, pz, 0, null, [1, Math.min(1, (top - y) / 2.4), 1]); if (top - y > 2.45) { put('pullCordTop', px, top, pz, 0, null, [1, top - y - 2.4, 1]); put('ceilRose', px, top, pz, 0); } // in reach of the pan and of the shower
+};
+PUBLIC_ROOMS['R.028'] = hallShower('x0'); PUBLIC_ROOMS['R.029'] = hallShower('x1');
+PUBLIC_ROOMS['R.004'] = (r) => { // toilet and changing place of the servery staff
+  visitorWC(r, 'x1', -36.35, 'z0', ['z0', 37.6], { mirror: ['z0', 37.6], soap: ['z0', 37.22, 1.05], towel: ['z0', 38.05], hook: ['x1', -35.3], bin: [38.05, -36.62] });
+  atWall(r, 'z1', 38.45, 'changingBench', r.y, null, [0.95, 1, 0.72], 0.2);
+};
 PUBLIC_ROOMS['ER.001'] = (r) => matWell(74.2, r.y, 5.18, 2.1, 1.6);
