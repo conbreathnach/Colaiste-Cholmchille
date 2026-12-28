@@ -186,6 +186,7 @@ function buildSky() {
       varying vec3 vDir;
       ${HAZE_GLSL}
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
         return mix(mix(hash(i), hash(i+vec2(1.,0.)), u.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), u.x), u.y); }
       float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++){ s += a*noise(p); p = p*2.03 + 7.1; a *= .5; } return s + a * 0.5; }
@@ -196,6 +197,7 @@ function buildSky() {
         vec3 col = h > 0. ? skyCol(d, uTop) : mix(uGround, horizonCol(d), smoothstep(-0.3, -0.05, h)); // horizonCol: also the colour distant land and sea fade to
         float s = max(dot(d, normalize(uSunDir)), 0.);
         col += uHaze[4].rgb * pow(s, 900.) * 9. + sunGlow(s);
+        float clear = 1.;
         if (h > 0.) {
           vec2 uv = d.xz / (h + 0.09) * 1.25 + vec2(uTime * 0.006, uTime * 0.0025);
           float n = fbm(uv);
@@ -203,13 +205,15 @@ function buildSky() {
           float shade = smoothstep(0.4, 0.95, fbm2(uv * 1.7 + 3.));
           vec3 cc = mix(uCloudCol, uCloudShade, shade * 0.75);
           cc += uHaze[4].rgb * pow(s, 6.) * 0.35;
-          col = mix(col, cc, c * smoothstep(0.0, 0.18, h) * 0.92);
+          c *= smoothstep(0.0, 0.18, h) * 0.92; clear = 1. - c;
+          col = mix(col, cc, c);
         }
-        // stars
-        if (uNight > 0.01 && h > 0.05) {
-          vec2 g = floor(d.xz / (h + 0.3) * 260.);
-          float st = step(0.9975, hash(g));
-          col += vec3(st) * uNight * 0.9;
+        // stars: about 1,500 over the whole sky, each a round point of a pixel or two whatever the size of the screen, hidden by the clouds
+        if (uNight > 0.01 && h > 0.) {
+          vec2 q = d.xz / (1. + h) * 40., g = floor(q), f = q - g;
+          float w = max(length(dFdx(q)), length(dFdy(q))), m = hash12(g + 91.);
+          float st = step(0.7, hash12(g)) * smoothstep(1.3 + m * m, 0.2, length(f - 0.15 - 0.7 * vec2(hash12(g + 17.), hash12(g + 53.))) / w);
+          col += vec3(1., 0.97, 0.92) * st * (0.12 + 0.88 * m * m * m) * uNight * clear * clear * smoothstep(0.01, 0.2, h);
         }
         gl_FragColor = vec4(col, 1.);
         #include <colorspace_fragment>

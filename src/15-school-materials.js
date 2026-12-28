@@ -77,7 +77,7 @@ function texSlats() {
   return toTex(c);
 }
 function texSportsFloor(W, H) {
-  const PX = 40;
+  const PX = 64;
   const [c, x] = mkCanvas(Math.round(W * PX), Math.round(H * PX));
   const R = mulberry32(251), bh = 0.0645 * PX, shade = Array.from({ length: 9 }, (_, k) => hex('#d7b27b', 0.91 + k * 0.0125)); // beech staves 65 mm wide, 0.35 to 0.85 m long
   for (let i = 0; i * bh < c.height; i++) {
@@ -94,13 +94,15 @@ function texSportsFloor(W, H) {
   x.beginPath(); x.arc(ox + w / 2, oy + h / 2, 1.8 * PX, 0, 7); x.stroke();
   for (const side of [0, 1]) {
     const gx = side ? ox + w : ox, dir = side ? -1 : 1;
-    x.fillStyle = 'rgba(43,93,156,0.25)';
-    x.fillRect(side ? gx - 5.8 * PX : gx, oy + h / 2 - 2.45 * PX, 5.8 * PX, 4.9 * PX);
-    x.strokeRect(side ? gx - 5.8 * PX : gx, oy + h / 2 - 2.45 * PX, 5.8 * PX, 4.9 * PX);
-    x.beginPath(); x.arc(gx + dir * 5.8 * PX, oy + h / 2, 1.8 * PX, 0, 7); x.stroke();
-    x.beginPath(); const a = Math.asin(Math.min(1, (ch / 2 - 0.9) / 6.75));
-    if (side) x.arc(gx - 1.575 * PX, oy + h / 2, 6.75 * PX, Math.PI - a, Math.PI + a); else x.arc(gx + 1.575 * PX, oy + h / 2, 6.75 * PX, -a, a);
-    x.stroke();
+    const cy = oy + h / 2, at = (d) => gx + dir * d * PX, seg = (d0, e0, d1, e1) => { x.beginPath(); x.moveTo(at(d0), cy + e0 * PX); x.lineTo(at(d1), cy + e1 * PX); x.stroke(); };
+    const half = (d, r, a) => { x.beginPath(); if (side) x.arc(at(d), cy, r * PX, Math.PI - a, Math.PI + a); else x.arc(at(d), cy, r * PX, -a, a); x.stroke(); };
+    x.fillStyle = 'rgba(58,106,160,0.82)'; x.fillRect(Math.min(at(0), at(5.8)), cy - 2.45 * PX, 5.8 * PX, 4.9 * PX);
+    for (const e of [-1, 1]) {
+      seg(0, e * 2.45, 5.825, e * 2.45); for (const d of [1.75, 2.6, 3.0, 3.85, 4.7]) seg(d, e * 2.45, d, e * 2.57); // key with the places for the rebound
+      const a3 = ch / 2 - 0.9; seg(0, e * a3, 1.575 + Math.sqrt(6.75 ** 2 - a3 ** 2), e * a3);                          // straight ends of the three-point line
+      seg(1.2, e * 1.25, 1.575, e * 1.25);
+    }
+    seg(5.8, -2.45, 5.8, 2.45); half(5.8, 1.8, Math.PI / 2); half(1.575, 1.25, Math.PI / 2); half(1.575, 6.75, Math.asin((ch / 2 - 0.9) / 6.75));
   }
   line('#c43c3c', 0.04); // three badminton courts across the hall, 12.6 x 6.1 m, 1.85 m between them (SDG 02-03 10.1, hall of 406 m2)
   for (const k of [-1, 0, 1]) {
@@ -145,7 +147,7 @@ function buildSchoolMaterials() {
   TEX.woodFloor = texWoodFloor();
   TEX.ceiling = texCeiling();
   TEX.slats = texSlats();
-  TEX.sports = texSportsFloor(25.85, 15.8);
+  TEX.sports = texSportsFloor(25.95, 15.6);
 
   const std = mkMat;
   // wall paints (interior): one material, colour per face
@@ -203,8 +205,9 @@ function buildSchoolMaterials() {
     'f:carpetWarm': 2, 'f:wood': 2, 'f:concrete': 1.5, 'c:tile': 2.4, 'c:plaster': 1.5, 'c:slats': 1.6, tread: 2.4, bronze: 2,
   });
   retainedMaterials();
-  for (const k of ['p:paint', 'p:tiles',
-    'x:cap', 'x:sill', 'f:slab', 'nosing', 'skirting', 'rail', 'railGlass', 'winGlass', 'doorGlass', 'lightPanel', 'c:tile', 'c:plaster', 'c:slats']) NO_CAST.add(k);
+  // the inner walls and the undersides of the floors do cast: the sun of an upper window must not reach the corridor below
+  for (const k of [
+    'x:cap', 'x:sill', 'nosing', 'skirting', 'rail', 'railGlass', 'winGlass', 'doorGlass', 'lightPanel', 'c:tile', 'c:plaster', 'c:slats']) NO_CAST.add(k);
 }
 // room type -> wall paint, floor and ceiling
 const ROOM_FINISH = {

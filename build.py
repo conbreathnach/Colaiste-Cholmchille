@@ -23,6 +23,14 @@ def block(path):
     print(f'  data {name}{ext}: {len(raw)} -> {len(z)} bytes')
     return f'<script type="text/plain" id="w-{name}" data-mime="{MIME[ext]}"{flag}>{base64.b64encode(z).decode()}</script>\n'
 
+# the typefaces travel in the page (vendor/fonts, SIL Open Font License): no visitor's browser has to ask another server for them,
+# and the tests see the same lettering as everybody else. The first one is variable, from light to bold.
+FONTS = [('IBM Plex Sans', '100 700', 'ibm-plex-sans-latin'), ('IBM Plex Mono', '400', 'ibm-plex-mono-latin-400'), ('IBM Plex Mono', '500', 'ibm-plex-mono-latin-500'),
+         ('Uncial Antiqua', '400', 'uncial-antiqua-latin')]
+def fonts():
+    rule = "@font-face { font-family: '%s'; font-style: normal; font-weight: %s; font-display: swap; src: url(data:font/woff2;base64,%s) format('woff2'); }"
+    return '\n'.join(rule % (fam, w, base64.b64encode(open(os.path.join(HERE, 'vendor', 'fonts', f + '.woff2'), 'rb').read()).decode()) for fam, w, f in FONTS)
+
 def page():
     src = ''.join(open(f, encoding='utf-8').read() + '\n' for f in sorted(glob.glob(os.path.join(HERE, 'src', '*.js'))))
     assert '/*__BLD__*/null' in src
@@ -34,8 +42,9 @@ def page():
     t = open(os.path.join(HERE, 'template.html'), encoding='utf-8').read()
     data = [f for f in sorted(glob.glob(os.path.join(HERE, 'world', 'data', '*'))) if os.path.splitext(f)[1] in MIME and '--no-world' not in sys.argv]
     near = [f for f in data if os.path.basename(f).startswith('near')]
-    for tag in ('/*__APP__*/', '<!--__WORLD_NEAR__-->', '<!--__WORLD_FAR__-->'):
+    for tag in ('/*__APP__*/', '/*__FONTS__*/', '<!--__WORLD_NEAR__-->', '<!--__WORLD_FAR__-->'):
         assert t.count(tag) == 1, tag
+    t = t.replace('/*__FONTS__*/', fonts())
     t = t.replace('<!--__WORLD_NEAR__-->', ''.join(block(f) for f in near)).replace('<!--__WORLD_FAR__-->', ''.join(block(f) for f in data if f not in near))
     return t.replace('/*__APP__*/', src), src
 

@@ -11,6 +11,14 @@
   panels of 850 (`foldingWalls`); only paper hangs on them.
 - Signs and pictures share one atlas; `signCell` now fills several shelves, because the displays need more room.
 
+## Corridors, lobbies and lift lobbies (src/54-corridors.js)
+- `CORRIDORS` lists per room what hangs where: side, wanted middle, kind, argument. `hangSpot` looks for the free stretch next to it (no window, door, open leaf of a corridor door,
+  or other piece); a kind with `!` in front goes exactly there. `HANG` says how each kind is hung; heights come from `r.y`, `ceilOf(r)` and `door.d.head`.
+- Widths, door places and swings of the corridors agree with the plans within 5 cm. Refuge places (`REFUGES`) are the dashed boxes on the plans; the rest is modest school furniture:
+  subject boards, framed pictures, an escape plan per floor drawn from the model (`planCell`), hose reels, water points in the niches, lift call plates, mats at the outside doors.
+- Exit signs of corridor door sets, clocks and sounders stay under the 2.70 ceiling and off the door heads. Checked with rays: nothing hangs without a wall behind it or behind a leaf.
+- The sign atlas was full (five outdoor signs came out blank): door plates and arrow signs now use smaller cells, everything fits again with about 30 rows to spare.
+
 ## For others
 - Outside openings: the double door from R.006 to the court (trace/gf.py, x 62.0, z -29.2) is on neither the ground floor plan nor section B-B (2100): both draw one
   six-light window x 59.9 to 66.1. R.005 is drawn with one glazed screen of five panels x 48.2 to 54.2 where the model has two double doors. First floor, south side:
