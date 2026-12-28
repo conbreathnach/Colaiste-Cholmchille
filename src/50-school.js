@@ -292,7 +292,8 @@ function buildDoors() {
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
       door.framed = look ? look[2] > 0 : !!(ext && d.set && !d.solid);      // d.set: aluminium door of the new building (trace/ext_new.py)
-      door.glass = d.louvre ? 0 : look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
+      const shut = !ext && L.rooms.some((q) => (q.type === 'wc' || q.type === 'changing') && (d.rooms || []).includes(q.code)); // toilets and changing rooms: no glass in the door
+      door.glass = d.louvre || shut ? 0 : look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
   }
@@ -300,6 +301,7 @@ function buildDoors() {
   const nLeaves = SCHOOL.doors.reduce((s, d) => s + d.leaves.length, 0);
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0);
   let nBox = nLeaves; for (const d of SCHOOL.doors) if (d.d.louvre) for (const lf of d.leaves) { lf.lv = nBox; nBox += LOUVRES; }     // louvred leaves: their blades stand at the end of the list
+  for (const d of SCHOOL.doors) if (d.d.rail === 2) for (const lf of d.leaves) lf.kick = nBox++;     // leaves with a solid panel at the foot
   DOOR_IM.leaf = new THREE.InstancedMesh(box, MAT.doorLeaf, nBox);
   DOOR_IM.glass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.doorGlass, nLeaves);
   DOOR_IM.handle = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.rail, nLeaves);
@@ -308,7 +310,7 @@ function buildDoors() {
   DOOR_IM.leaf.castShadow = false; DOOR_IM.leaf.receiveShadow = true;
   let i = 0; const col = new THREE.Color();
   for (const door of SCHOOL.doors) {
-    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; for (let k = 0; lf.lv && k < LOUVRES; k++) DOOR_IM.leaf.setColorAt(lf.lv + k, col.set('#565c62')); }
+    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; if (lf.kick) DOOR_IM.leaf.setColorAt(lf.kick, col); for (let k = 0; lf.lv && k < LOUVRES; k++) DOOR_IM.leaf.setColorAt(lf.lv + k, col.set('#565c62')); }
     writeDoor(door);
   }
   const grpN = new THREE.Group(); grpN.name = 'Door_Leaves';
@@ -329,6 +331,7 @@ function writeDoor(door) {
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
     DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, leafRail(door.d.rail)) : ZERO_M4);
     if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
+    if (lf.kick) DOOR_IM.leaf.setMatrixAt(lf.kick, _dm3.multiplyMatrices(_dm, LEAF_KICK));
     // vision panel / glazing
     const frac = door.glass;
     if (frac > 0) {
@@ -1083,7 +1086,7 @@ function buildExternalSteps() {
   for (const d of LVL.G.doors) {
     if (!d.ext || !d.out) continue;
     if (d.look === 'porch') { retainedEntrance(d); continue; }
-    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && d.z < -34)) continue; // these two have a raised walk and a landing of their own (47-southside.js)
+    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && (d.z < -34 || d.z > -23))) continue; // these have a raised walk, a landing of their own (47-southside.js), the level play area (49-court.js)
     if (d.look === 'sen' && d.ax === 'z' && d.out < 0 && d.base > 0.3) continue;   // these two open onto the paved ramps of the court
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);
