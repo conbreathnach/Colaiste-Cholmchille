@@ -56,12 +56,14 @@ function faceKey(mname) {
   return finishOf(mname.slice(4))[0];
 }
 
+const wayFinish = (L, d) => finishOf((L.rooms.find((r) => d.rooms.includes(r.code)) || { type: 'corridor' }).type)[0]; // paint of the room beside an open doorway
 // ---------------------------------------------------------------- walls
 function buildWalls() {
   for (const L of BLD.levels) {
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-      const key = faceKey(BLD.mats[mi]);
       const mx = dir === 'N' || dir === 'S' ? (a0 + a1) / 2 : line, mz = dir === 'N' || dir === 'S' ? line : (a0 + a1) / 2;
+      const way = BLD.mats[mi] === 'reveal' && L.doors.find((d) => d.kind === 'open' && mx > d.box[0] - 0.02 && mx < d.box[1] + 0.02 && mz > d.box[2] - 0.02 && mz < d.box[3] + 0.02); // an open doorway inside: painted like the room, not rendered
+      const key = way ? wayFinish(L, way) : faceKey(BLD.mats[mi]);
       const P = spart(L.id, mx, mz);
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
@@ -259,7 +261,7 @@ function buildDoors() {
       const H = d.head - d.base;
       if (open) {
         // lined opening: thin linings on the jambs and head
-        P.g('x:reveal').obox(pos(0, d.head - 0.01, 0), u, nrm, w / 2, 0.012, depth / 2);
+        gbFor(P, wayFinish(L, d)).obox(pos(0, d.head - 0.01, 0), u, nrm, w / 2, 0.012, depth / 2);
         continue;
       }
       // frame / architrave: an external door gets a slim frame at its leaf, and the rest of its (often deep) reveal stays rendered like the wall
@@ -583,7 +585,7 @@ function buildStairs() {
   for (const st of BLD.stairs) {
     const any = st.flights[0] || st.landings[0];
     const sx = any[0] === 'c' ? any[1] : (any[0] + any[1]) / 2, sz = any[0] === 'c' ? any[2] : (any[2] + any[3]) / 2;
-    const P = spart(st.id === 'TWR' ? 'E' : 'G', sx, sz, '');
+    const P = spart(st.id === 'TWR' ? 'E' : 'G', sx, sz, ''), own = typeof st.rails === 'string'; // rails 'bars' or 'glass': 51-stairrails.js
     for (const f of st.flights) {
       const [x0, x1, z0, z1, ax, dir, y0, y1, n, open] = f; // open: the side with the balustrade (-1 low, 1 high), the other one runs along a wall
       SCHOOL.surfaces.push({ x0, x1, z0, z1, ramp: { ax, dir, y0, y1 }, kind: 'flight', stair: st.id });
@@ -608,8 +610,10 @@ function buildStairs() {
         boxAlong(P.g('tread'), (k - 1) * tread, k * tread, ya, yb);
         boxAlong(P.g('nosing'), (k - 1) * tread, (k - 1) * tread + 0.05, yb, yb + 0.006);
       }
+      boxAlong(P.g('nosing'), run, run + 0.05, y1, y1 + 0.006);     // the edge of the landing is the last step
+      boxAlong(P.g('tread'), run - 0.006, run, y1 - rise, y1 - 0.001);
       // handrails on both sides
-      for (const [sd, wv] of st.rails === 0 ? [] : [[-1, wid[0] + 0.06], [1, wid[1] - 0.06]]) {
+      for (const [sd, wv] of st.rails === 0 || own ? [] : [[-1, wid[0] + 0.06], [1, wid[1] - 0.06]]) {
         const pA = ax === 'z' ? V3(wv, y0 + 0.9, sAt(0)) : V3(sAt(0), y0 + 0.9, wv);
         const pB = ax === 'z' ? V3(wv, y1 + 0.9, sAt(run)) : V3(sAt(run), y1 + 0.9, wv);
         const U = pB.clone().sub(pA); const len = U.length(); U.normalize();
@@ -638,7 +642,8 @@ function buildStairs() {
       P.g('c:plaster').face([ps(run + 0.01, wid[0], sB), ps(run + 0.01, wid[1], sB), ps(run + 0.01, wid[1], y1 - 0.25), ps(run + 0.01, wid[0], y1 - 0.25)], undefined, ps(run - 1, wm, y1 - 0.3));
       P.g('c:plaster').face([ps(0, wid[0], sA), ps(0, wid[1], sA), ps(0, wid[1], y0 - 0.25), ps(0, wid[0], y0 - 0.25)], undefined, ps(1, wm, y0 - 0.3));
       for (const [wv, out] of [[wid[0] - 0.012, -1], [wid[1] + 0.012, 1]]) { // 12 mm of plaster: clear of the step ends
-        P.g('c:plaster').face([ps(0, wv, Math.max(sA, y0 - 0.25)), ps(run, wv, sB), ps(run, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
+        if (own && open !== 2 && open !== out) continue; // the wall
+        P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(run, wv, sB), ps(run, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
       }
     }
     for (const l of st.landings) {
@@ -667,19 +672,23 @@ function buildStairs() {
         const yBase = foot ?? Math.min(...st.landings.map((q) => q[4]));
         const solid = foot !== undefined || (y < 0.3 && y > yBase + 0.3);
         // terrazzo on top; the slab's edges and underside are plastered like the flights' soffits
-        if (whole && solid) { // terrazzo top, painted sides
+        if (own && solid) { // the same where a room floor covers a part of it
+          for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y + 0.003);
+          gbFor(P, finishOf('stair')[0]).box(x0, x1, yBase, y - 0.006, z0, z1, undefined, { top: false, bottom: false });
+        } else if (whole && solid) { // terrazzo top, painted sides
           P.g('tread').box(x0, x1, yBase, y, z0, z1, undefined, { bottom: false, sides: false });
           gbFor(P, finishOf('stair')[0]).box(x0, x1, yBase, y - 0.002, z0, z1, undefined, { top: false, bottom: false });
         }
         else if (pieces.length) {
           // where a room floor covers part of it, drop the coplanar top there
           P.g('c:plaster').box(x0, x1, y - 0.25, y - 0.006, z0, z1, undefined, { top: false, bottom: true });
-          for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y);
+          for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y + 0.003); // over the tops of the wall faces below, which lap 2 mm
         } else if (y > 1) P.g('c:plaster').box(x0 - 0.005, x1 + 0.005, y - 0.306, y - 0.007, z0 - 0.005, z1 + 0.005, undefined, { top: false, bottom: true }); // a casing round the room floor's slab
         SCHOOL.surfaces.push({ x0, x1, z0, z1, y, kind: 'landing' });
       }
     }
-    for (const [x0, z0, x1, z1, y] of st.guards || []) { // balustrade along the open edge of a landing: rail, posts and glass like the flights
+    if (own) stairRails(P, st);
+    else for (const [x0, z0, x1, z1, y] of st.guards || []) { // balustrade along the open edge of a landing: rail, posts and glass like the flights
       const A = V3(x0, y, z0), B = V3(x1, y, z1), U = B.clone().sub(A), len = U.length(); U.normalize();
       const Nn = V3(-U.z, 0, U.x), at = (s, h) => A.clone().addScaledVector(U, s).setY(y + h), n = Math.max(1, Math.round(len / 1.1));
       P.g('rail').obox(at(len / 2, 1.08), U, Nn, len / 2 + 0.025, 0.025, 0.025);

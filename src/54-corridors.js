@@ -190,6 +190,8 @@ const CORRIDORS = {
   'F|R.132l': [['z0', 12.4, 'floor'], ['z0', 13.9, 'call']],
   'F|R.130': [['z0', 57.4, 'pics', [9, 0, 7, 2, 5]], ['z0', 64.4, 'board', 'glas', 0], ['z1', 50.6, 'board', 'eolas', 0], ['z1', 54.9, 'plan'], ['z1', 59.0, 'board', 'glas', 1], ['z1', 62.0, 'clock']],
   'F|R.103l': [],
+  // floor signs in the stairs: on the wall you walk towards when you come up or down
+  'G|R.016': [['z1', 11.4, 'floor']], 'G|R.007': [['z1', 69.8, 'floor']], 'F|R.110': [['z1', 13.3, 'floor']], 'F|R.101': [['z1', 69.8, 'floor']], 'S|R.201': [['x1', -39.1, 'floor']],
   'F|R.133': [['x1', -38.7, 'exit', 'left'], ['x1', -38.8, 'map', 'gaeltacht'], ['x1', -37.7, 'way', 'cheadthiar'], ['z0', 70.6, 'floor']],
   // second floor
   'S|R.204l': [['x0', -42.38, '!floor'], ['x0', -42.38, '!call']],
