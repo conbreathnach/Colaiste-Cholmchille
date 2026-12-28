@@ -11,7 +11,7 @@ FOOT = [
     (14.05, 39.80, -49.60, -48.00, 3.825, 'none'),   # its returns, south of the walls beside it
     (13.10, 39.60, -29.40, -12.85, 3.825, 'none'),   # GP hall
     (39.20, 47.60, -48.00, -14.00, 3.825, 'none'),   # atrium + stairs
-    (40.60, 43.95, -48.85, -48.00, 1.75, 'none'), (40.60, 41.10, -49.55, -48.85, 1.75, 'none'), (43.45, 43.95, -49.55, -48.85, 1.75, 'none'),     # their porch to the lower yard and its side walls
+    (40.60, 43.95, -48.85, -47.95, 1.75, 'none'), (40.60, 41.10, -49.55, -48.85, 1.75, 'none'), (43.45, 43.95, -49.55, -48.85, 1.75, 'none'),     # their porch to the lower yard and its side walls
     (39.20, 45.20, -14.40, -6.80, 4.30, 'none'),     # entrance hall R.037 (pitched roof: 52-newroofs.js)
     (38.95, 39.20, -12.85, -6.80, 4.30, 'none'),     # its road-side wall, clear of the hall
     (47.00, 67.25, -48.00, -28.80, 3.825, 'none'),   # three storey wing
