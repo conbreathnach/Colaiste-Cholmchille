@@ -222,6 +222,23 @@ const gasOff = (r, occ, s, near, y, top) => { const a = wallFit(r, s, near, 'gas
 const waterOff = (r, occ, s, near, y) => { const a = fitAlong(r, s, 0.18, 0.12, occ, near, y + 0.2, 0); if (a === null) return; runBox(r, s, a - 0.08, a + 0.08, 0, 0.03, y - 0.08, y + 0.08, MUST); runBox(r, s, a - 0.012, a + 0.055, 0.045, 0.06, y - 0.011, y + 0.011, '#d5dade'); runBox(r, s, a - 0.015, a + 0.015, 0.03, 0.05, y - 0.015, y + 0.015, '#d5dade'); wallSign(r, s, a, r.y + y + 0.15, offCell('uisce'), 0.21, 0.075, 'sign', 0.02); occ.push(wallBox(r, s, a, 0.24, 0.12)); };
 function drawers(r, s, a, y, d0, k) { runBox(r, s, a - 0.27, a + 0.27, d0, d0 + 0.28, y, y + 0.64, '#8f989e'); wallSign(r, s, a, r.y + y + 0.32, drawersCell(k), 0.53, 0.62, 'sign', d0 + 0.283); }
 
+// what lies in front of the places of room r: copybooks and pencil cases, or sheets with a picture begun on them in the art rooms. keep: share of the places; busy: [x, z, radius] taken already; ok: which seats
+function inFront(r, keep, seed, ok, fn) { const R = mulberry32(seed); for (const s of SEATS) if (s.room === r.code && Math.abs(s.y - r.y) < 0.1 && ok(s) && R() < keep) fn(s, R); }
+const clearOf = (busy, x, z, q = 0) => !busy.some(([u, v, w]) => Math.hypot(u - x, v - z) < w + q);
+function papers(r, h, d, keep, seed, busy = [], ok = () => true) {
+  inFront(r, keep, seed, ok, (s, R) => {
+    const on = (name, a, b, turn, col = null) => { const [x, z] = lp(s.x, s.z, s.h, a, b); if (clearOf(busy, x, z)) put(name, x, r.y + h, z, s.h + turn, col); };
+    on('copies', d, -0.07 + R() * 0.06, (R() - 0.5) * 0.3); if (R() < 0.45) on('pencilCase', d + 0.17, 0.02 + R() * 0.1, 1.2 + R() * 0.8, ['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21', '#8e44ad'][Math.floor(R() * 5)]);
+  });
+}
+function sheets(r, keep, seed, busy, ok) {
+  inFront(r, keep, seed, ok, (s, R) => {
+    const [x, z] = lp(s.x, s.z, s.h, 0.45, 0), t = s.h + (R() - 0.5) * 0.35, k = Math.floor(R() * 5), l = R() < 0.5; if (!clearOf(busy, x, z)) return;
+    fb(x, r.y + 0.878, z, l ? 0.42 : 0.3, 0.004, l ? 0.3 : 0.42, t, ['#fdfcf7', '#e9dcc3', '#c9d8df', '#fdfcf7', '#d8cfe0'][k]);
+    for (const [a, b, sx, sz, c] of [[0.03, -0.04, 0.17, 0.2, k], [-0.04, 0.05, 0.13, 0.13, k + 2]]) { const [u, v] = lp(x, z, t, a, b); fb(u, r.y + 0.881 + (c > k ? 0.001 : 0), v, sx, 0.002, sz, t + 0.2 * k, ['#5f8fae', '#c8643c', '#6f9a58', '#d9a93a', '#8a4d7a'][c % 5]); }
+  });
+}
+const cageSign = (r, x, z, rot) => { const [u, v] = lp(x, z, rot, 1.782, 0), [a, b] = lp(x, z, rot, 1.788, 0); fb(u, r.y + 1.5, v, 0.006, 0.27, 0.206, rot, WARN); signQuad(safeCell('te'), a, r.y + 1.5, b, rot, 0.2, 0.264); }; // on the gate of the kiln's guard
 // ---- room by room: occ holds what stands or hangs along the walls already -------------------------------------------------------------------------
 const DRESS = {
   'GR.019': (r, y, occ) => {
@@ -238,9 +255,10 @@ const DRESS = {
     fb(5.18, y + 1.23, -30.0, 0.28, 0.64, 0.54, 0, '#8f989e'); signQuad(drawersCell('miotal'), 5.323, y + 1.23, -30.0, 0, 0.53, 0.62);
   },
   'GR.015': (r, y, occ) => {
+    const busy = [];
     hangProp(r, 'x0', -44.2, occ, 'toolsMetal', 1.6, 1.2, 0.95); atWall(r, 'x0', -43.6, 'sheetRack', y); hangProp(r, 'x0', -48.2, occ, 'goggleRack', 0.9, 1.35, 0.5);
     poster(r, 'x1', -45.45, occ, 'dearadh', 1.85); poster(r, 'x1', -44.8, occ, 'ceardlann', 1.85); safety(r, 'x1', -43.4, occ, ['suile', 'cead'], 1.75); safety(r, 'x1', -47.6, occ, ['suile', 'cead'], 1.75); safety(r, 'z0', 18.3, occ, ['cead', 'suile', 'cluasa'], 1.8);
-    drawers(r, 'x1', -45.42, 0.845, 0.04, 'leictreonaic'); for (const [x, z, t] of [[17.7, -44.2, 0.5], [21.75, -44.35, 2.2], [23.5, -46.35, 1.1], [29.3, -44.3, 3.6], [27.0, -46.3, 0.2]]) put('buggy', x, y + 0.852, z, t);
+    drawers(r, 'x1', -45.42, 0.845, 0.04, 'leictreonaic'); for (const [x, z, t] of [[17.7, -44.2, 0.5], [21.75, -44.35, 2.2], [23.5, -46.35, 1.1], [29.3, -44.3, 3.6], [27.0, -46.3, 0.2]]) { put('buggy', x, y + 0.852, z, t); busy.push([x, z, 0.33]); } papers(r, 0.852, 0.42, 0.65, 15, busy);
   },
   'GR.008': (r, y, occ) => { poster(r, 'x0', -43.6, occ, 'solaid'); poster(r, 'x1', -41.9, occ, 'dearadh'); for (const [s, a] of [['x0', -45.3], ['x1', -43.6]]) hang(r, s, a, occ, 1.26, 1.05, 1.98, 0.05, (b) => { atWall(r, s, b, 'pinboard', y + 1.05, '#5f7f93'); [-0.4, 0, 0.4].forEach((u, i) => wallSign(r, s, b + u, y + 1.5, drawingCell((i + (s === 'x1' ? 1 : 0)) % 3), 0.36, 0.26, 'sign', 0.022)); }); },
   'GR.005': (r, y, occ) => {
@@ -250,31 +268,35 @@ const DRESS = {
   lab: (r, y, occ, T) => {
     const chem = T.lesson === 9, X = r.rect[1], B = y + 0.92; hangProp(r, 'x0', -32.75, occ, 'goggleRack', 0.9, 1.35, 0.5); hangProp(r, 'x0', -31.75, occ, 'apronRail', 0.8, 0.75, 1.05, { tint: '#dbe4ea' }); safety(r, 'x0', -32.95, occ, ['suile', 'lamha'], 2.05);
     if (chem) { poster(r, 'z1', 59.05, occ, 'guais'); poster(r, 'z1', 58.55, occ, 'saotharlann'); poster(r, 'z1', 59.55, occ, 'gleasra'); poster(r, 'z0', 65.9, occ, 'miotail'); } else { poster(r, 'z1', 47.3, occ, 'cill'); poster(r, 'z1', 46.8, occ, 'gleasra'); poster(r, 'z1', 46.3, occ, 'saotharlann'); poster(r, 'z1', 45.6, occ, 'guais'); put('skeleton', 51.75, y, -36.42, LOOKS.n); }
-    for (const [z, xs] of T.rows) xs.forEach((x, i) => { const m = i === 2 ? -1 : 1, n = i + (z > -31.5 ? 1 : 0); if (chem) { if (n !== 1) put('burnerSet', x + m * 1.48, B, z - 0.33, n); put(n === 1 ? 'retort' : 'tubeRack', x + m * (n === 1 ? 1.2 : 1.12), B, z - 0.22, 1.2 + n); } else { put('microscope', x + m * 1.5, B, z - 0.24, LOOKS.n); if (n % 2) put('microscope', x + m * 0.24, B, z - 0.95, m > 0 ? 0 : Math.PI); else put('tubeRack', x + m * 0.33, B, z - 0.4, 0.2); } });
-    for (const z of chem ? [-36.2, -35.4, -32.4] : [-36.2, -35.4]) put('glassSet', X - 0.3, B, z, Math.PI); if (chem) { put('retort', X - 0.32, B, -31.6, Math.PI); put('retort', X - 0.32, B, -31.0, Math.PI); } else for (const z of [-32.9, -32.45, -32.0, -31.55]) put('microscope', X - 0.3, B, z, Math.PI);
+    const busy = [], stand = (n, x, z, t, q = 0.27) => { put(n, x + wob(x, z, 4) * 0.04, B, z + wob(x, z, 5) * 0.03, t + wob(x, z, 6) * 0.35); busy.push([x, z, q]); };
+    for (const [z, xs] of T.rows) xs.forEach((x, i) => { const m = i === 2 ? -1 : 1, n = i + (z > -31.5 ? 1 : 0); if (chem) { if (n !== 1) stand('burnerSet', x + m * 1.48, z - 0.33, n); stand(n === 1 ? 'retort' : 'tubeRack', x + m * (n === 1 ? 1.2 : 1.12), z - 0.22, 1.2 + n); } else { stand('microscope', x + m * 1.5, z - 0.24, LOOKS.n); if (n % 2) stand('microscope', x + m * 0.24, z - 0.95, m > 0 ? 0 : Math.PI); else stand('tubeRack', x + m * 0.33, z - 0.4, 0.2); } });
+    papers(r, 0.92, 0.42, 0.75, chem ? 28 : 27, busy);
+    for (const z of chem ? [-36.2, -35.4, -32.3] : [-36.2, -35.4]) put('glassSet', X - 0.3, B, z, Math.PI + wob(X, z) * 0.12); if (chem) { put('retort', X - 0.32, B, -31.6, Math.PI); put('retort', X - 0.32, B, -31.0, Math.PI); } else for (const z of [-32.9, -32.45, -32.0, -31.55]) put('microscope', X - 0.3 + wob(X, z) * 0.03, B, z, Math.PI + wob(X, z, 1) * 0.15);
     if (chem) put('tubeRack', T.trolley, y + 0.93, -35.72, 1.5); else put('plantPot', X - 0.33, B, -34.75, 0, null, 0.36);
   },
   'FR.111': (r, y, occ) => {
+    const busy = [];
     pictures(r, 'z1', [[3.6, 1.75], [4.3, 1.75], [5.0, 1.75], [5.7, 1.75], [6.4, 1.75], [7.1, 1.75], [0.45, 1.65], [1.15, 1.65], [1.85, 1.65], [2.55, 1.65]], [], 0); pictures(r, 'x0', [[-40.0, 1.6], [-39.25, 1.6]], occ, 5); hangProp(r, 'x1', -44.0, occ, 'apronRail', 0.72, 0.75, 1.05, { tint: '#3f5f4a', scale: [1, 1, 0.88] });
-    for (const [x, z] of [[2.5, -42.55], [4.2, -39.9], [2.9, -37.15], [4.5, -34.45]]) { put('brushJar', x, y + 0.876, z, x, '#dfe6e8'); put('paints', x + 0.3, y + 0.876, z + 0.04, 1.5 + z % 1 * 0.3); } put('paints', 0.3, y + 0.84, -38.9); put('paints', 0.3, y + 0.84, -39.6); put('brushJar', 0.3, y + 0.84, -43.2);
+    for (const [x, z] of [[2.5, -42.55], [4.2, -39.9], [2.9, -37.15], [4.5, -34.45]]) { put('brushJar', x, y + 0.876, z, x, '#dfe6e8'); put('paints', x + 0.3, y + 0.876, z + 0.04, 1.5 + z % 1 * 0.3); busy.push([x + 0.15, z, 0.36]); } sheets(r, 0.65, 111, busy, (s) => s.z < -33); put('paints', 0.3, y + 0.84, -38.9); put('paints', 0.3, y + 0.84, -39.6); put('brushJar', 0.3, y + 0.84, -43.2);
   },
-  'FR.111k': (r, y, occ) => { put('dryRack', 0.42, y, -45.6, 0); put('pots', 4.6, y + 0.876, -44.8, 0.4); put('pots', 5.4, y + 0.876, -44.95, 2.2); safety(r, 'z0', 1.15, occ, ['te'], 1.7); hangProp(r, 'z0', 0.55, occ, 'apronRail', 0.72, 0.75, 1.05, { tint: '#3f5f4a', scale: [1, 1, 0.88] }); },
+  'FR.111k': (r, y, occ) => { put('dryRack', 0.42, y, -45.6, 0); put('pots', 4.6, y + 0.876, -44.8, 0.4); put('pots', 5.4, y + 0.876, -44.95, 2.2); cageSign(r, 2.285, -47.45, LOOKS.n); hangProp(r, 'z0', 0.98, occ, 'apronRail', 0.72, 0.75, 1.05, { tint: '#3f5f4a', scale: [1, 1, 0.88] }); },
   'FR.102': (r, y, occ) => {
+    const busy = [];
     pictures(r, 'x0', [[-46.9, 1.65], [-46.2, 1.65], [-45.5, 1.65], [-44.8, 1.65], [-44.0, 1.75], [-43.3, 1.75], [-42.6, 1.75], [-41.9, 1.75], [-41.2, 1.75], [-40.5, 1.75]], [], 4); pictures(r, 'z0', [[58.7, 1.6], [59.4, 1.6]], occ, 1);
-    for (const [x, z] of [[53.85, -44.0], [56.5, -44.95], [59.2, -43.0], [61.95, -44.6]]) { put('brushJar', x, y + 0.876, z, x, '#e8d9c0'); put('paints', x - 0.05, y + 0.876, z + 0.38, z); } for (const x of [58.4, 59.1]) put('paints', x, y + 0.84, -47.3, LOOKS.n); put('easel', 62.95, y, -46.6, 2.2); wallSignAt(62.95, y + 1.13, -46.6, 2.2, artCell(8)); put('easel', 63.05, y, -43.3, 2.9); wallSignAt(63.05, y + 1.13, -43.3, 2.9, artCell(3));
+    for (const [x, z] of [[53.85, -44.0], [56.5, -44.95], [59.2, -43.0], [61.95, -44.6]]) { put('brushJar', x, y + 0.876, z, x, '#e8d9c0'); put('paints', x - 0.05, y + 0.876, z + 0.38, z); busy.push([x, z + 0.19, 0.4]); } sheets(r, 0.65, 102, busy, (s) => s.x > 52.5); for (const x of [58.4, 59.1]) put('paints', x, y + 0.84, -47.3, LOOKS.n); put('easel', 62.95, y, -46.32, 2.2); wallSignAt(62.95, y + 1.13, -46.32, 2.2, artCell(8)); put('easel', 63.05, y, -43.3, 2.9); wallSignAt(63.05, y + 1.13, -43.3, 2.9, artCell(3));
   },
-  'FR.102k': (r, y, occ) => { put('dryRack', 64.35, y, -47.2, LOOKS.n); put('pots', 64.2, y + 0.876, -42.9, 1.5); put('pots', 64.15, y + 0.876, -42.2, 1.8); hangProp(r, 'z0', 65.35, occ, 'apronRail', 0.8, 0.75, 1.05, { tint: '#4a5f7a' }); },
+  'FR.102k': (r, y, occ) => { cageSign(r, 66.75, -45.24, LOOKS.e); put('dryRack', 64.35, y, -47.2, LOOKS.n); put('pots', 64.2, y + 0.876, -42.9, 1.5); put('pots', 64.15, y + 0.876, -42.2, 1.8); hangProp(r, 'z0', 65.35, occ, 'apronRail', 0.8, 0.75, 1.05, { tint: '#4a5f7a' }); },
   'FR.112': (r, y, occ) => {
     hangProp(r, 'x1', -19.9, occ, 'apronRail', 0.6, 0.75, 1.05, { tint: '#f1efe8', scale: [1, 1, 0.75] }); poster(r, 'x0', -24.2, occ, 'clair', 1.65); poster(r, 'x0', -23.3, occ, 'lamha', 1.65); safety(r, 'z0', 1.2, occ, ['lamha'], 1.3);
     const W = y + 0.902; for (const [x, z, t] of [[1.12, -28.83, 2.2], [1.42, -25.02, 0.6], [1.12, -22.67, 2.6], [1.42, -21.94, 0.3]]) put('pan', x, W, z, t); for (const [x, z] of [[2.0, -28.84], [2.1, -25.0], [1.95, -21.95], [2.05, -19.45]]) put('bowl', x, W, z, x * 3);
     put('boardRack', 1.95, W, -31.2, 0); put('boardRack', 6.0, W, -16.2, 0); put('boardRack', 4.65, W, -31.2, 0); atWall(r, 'z1', 6.75, 'microwave', W, null, 1, 0.06); atWall(r, 'x1', -16.3, 'microwave', W, null, 1, 0.06); put('kettle', 7.3, W, -16.95, 2.6); put('kettle', 6.0, W, -31.2, 0.4);
-    for (const [s, a] of [['z0', 1.9], ['z0', 3.3], ['z1', 1.85], ['z1', 3.2]]) atWall(r, s, a, 'utensils', y + 1.08);
+    for (const [s, a] of [['z0', 1.9], ['z0', 3.3], ['z1', 1.85], ['z1', 3.2]]) atWall(r, s, a, 'utensils', y + 1.08); papers(r, 0.732, 0.43, 0.65, 112);
   },
   'FR.109': (r, y) => {
-    const occ = []; // above the benches
+    const occ = [], busy = []; // above the benches
     hangProp(r, 'x0', -46.8, occ, 'threadRack', 0.7, 1.25, 0.48); hangProp(r, 'x1', -46.6, occ, 'clothRack', 1.3, 1.2, 0.76, { d: 0.26 }); poster(r, 'x1', -44.6, occ, 'curam', 1.65); hangProp(r, 'x0', -44.6, occ, 'threadRack', 0.7, 1.25, 0.48); poster(r, 'x0', -43.4, occ, 'dearadh', 1.65);
     for (const [x, t, col] of [[18.35, 1.2, '#2f5f7a'], [18.95, 1.9, '#b9583f']]) { put('dressForm', x, y, -48.85, t); put('garment', x, y, -48.85, t, col); } put('ironBoard', 21.2, y, -43.2, LOOKS.n);
-    for (const [x, z, sx, sz, t, col] of [[17.7, -46.7, 0.5, 0.7, 0.2, '#d9c48f'], [20.4, -46.6, 0.6, 0.5, -0.15, '#2f5f7a'], [22.9, -47.5, 0.7, 0.35, 0.1, '#b9583f'], [20.3, -44.5, 0.6, 0.3, 0.1, '#f6f1e2']]) fb(x, y + 0.734, z, sx, 0.006, sz, t, col);
+    for (const [x, z, sx, sz, t, col] of [[17.7, -46.7, 0.5, 0.7, 0.2, '#d9c48f'], [20.4, -46.6, 0.6, 0.5, -0.15, '#2f5f7a'], [22.9, -47.5, 0.7, 0.35, 0.1, '#b9583f'], [20.3, -44.5, 0.6, 0.3, 0.1, '#f6f1e2']]) { fb(x, y + 0.734, z, sx, 0.006, sz, t, col); busy.push([x, z, 0.42]); } papers(r, 0.732, 0.42, 0.6, 109, busy, (s) => s.x > 16.2 && s.x < 24.5);
   },
 };
 const drawingCell = (k) => signCell('lineradh|' + k, 118, 84, (c, w, h) => { // pupils' drawing sheets with a title block
