@@ -17,8 +17,7 @@ function buildWalkData() {
     WK.grids[L.id] = g;
   }
   for (const st of BLD.stairs) for (const [ax, az, bx, bz, y] of st.guards || []) { // balustrades round stair wells
-    const L = BLD.levels.find((q) => Math.abs(q.y - y) < 0.02) || [...BLD.levels].filter((q) => q.id !== 'E' && q.y <= y + 0.01).sort((p, q) => q.y - p.y)[0];
-    fill(WK.grids[L.id], [Math.min(ax, bx) - 0.04, Math.max(ax, bx) + 0.04, Math.min(az, bz) - 0.04, Math.max(az, bz) + 0.04]);
+    (WK.guards ||= []).push([Math.min(ax, bx) - 0.04, Math.max(ax, bx) + 0.04, Math.min(az, bz) - 0.04, Math.max(az, bz) + 0.04, y, y + 1.1]); // only in the way at their own height, not on the floor below
   }
   for (const L of BLD.levels) for (const [t, , , pts] of L.low || []) for (let k = 0; k < pts.length - 1; k++) { // low walls
     const [ax, az] = pts[k], [bx, bz] = pts[k + 1], n = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 0.05)), h = Math.max(0.03, t / 2 - 0.05);
@@ -59,6 +58,7 @@ function wallAt(x, z, y) {
     const [lo, hi] = LEVEL_SPAN[id];
     if (b0 < hi && b1 > lo && WK.grids[id][k]) return true;
   }
+  for (const q of WK.guards || []) if (x > q[0] && x < q[1] && z > q[2] && z < q[3] && b0 < q[5] && b1 > q[4]) return true;
   return false;
 }
 function siteBlocked(x, z) {
