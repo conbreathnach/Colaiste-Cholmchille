@@ -930,7 +930,7 @@ function buildSpecialRoof(L, rt, bb) {
     const { hi, o } = WING[rt], east = rt === 'mono_east', k = (hi - top) / (east ? x1 - x0 : z1 - z0);
     const hAt = roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, hi, east ? '-x' : '-z', o, 0.3, roofExposed);
     for (const f of L.foot) if (f[5] === rt) monoInfill(L, P, f[0], f[1], f[2], f[3], hAt, bb[4], 0.3);
-    eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true }
+    eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true, pipes: EAVES_PIPES.E }
       : { ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true, pipes: EAVES_PIPES.S }]);
   } else if (rt === 'hall') {
     hallRoof(P, bb);

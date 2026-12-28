@@ -175,7 +175,6 @@ INNER = [
 ]
 DOORS = [
     # east wing
-    (-0.2, -29.0, 1.0, 'z', 'ext'), (-0.2, -13.7, 1.8, 'z', 'ext2'),
     (7.80, -43.41, 1.0, 'z', 'single'), (7.87, -32.6, 1.0, 'z', 'single', None, 'hi'), (5.6, -27.8, 1.75, 'x', 'double', None, {'sw': -1}),   # Engineering to its prep room
     (5.6, -19.85, 1.75, 'x', 'double', None, {'sw': 1}), (7.80, -14.97, 1.0, 'z', 'single'),
     (9.17, -44.10, 1.75, 'x', 'double', None, {'split': 0.58, 'sw': -1}), (9.10, -35.95, 2.3, 'x', 'double'), (9.10, -14.10, 2.3, 'x', 'double'),     # held open

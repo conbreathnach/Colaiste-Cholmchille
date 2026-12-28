@@ -129,7 +129,7 @@ function roofMono(gRoof, gEdge, gWall, x0, x1, z0, z1, yLow, yHigh, lowSide, o =
   const pts = [V3(X0, 0, Z1), V3(X1, 0, Z1), V3(X1, 0, Z0), V3(X0, 0, Z0)];
   for (const p of pts) p.y = hAt(p.x, p.z);
   const ctr = V3((x0 + x1) / 2, (yLow + yHigh) / 2 - 3, (z0 + z1) / 2);
-  gRoof.face(pts, undefined, ctr);
+  gRoof.face(pts, undefined, ctr, axis === 'x' ? [0, 0, 1] : null);     // the seams run up the slope
   // slab edges + soffit
   const low = pts.map((p) => p.clone().setY(p.y - thick));
   // edge faces only where they can be seen (not run into a taller block: exposed(x, z, y) tests a point just

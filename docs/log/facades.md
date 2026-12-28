@@ -66,6 +66,10 @@ Elevation B-B, ground floor plan. Music room: five folding leaves x 48.14 to 54.
 Classroom R.006: glass to the ground with grey panels up to 0.91. Grey panel in each long window before the column, grey sheets between the storeys.
 Three outside doors that no drawing shows are gone.
 
+## Step 6: east side
+Elevation G-G, plans. Six windows of five lights upstairs; downstairs windows, three double doors with a fanlight (z -29.6, -25.95, -13.7) and brown boards.
+The two windows in the west wall of the wing at z -3.7 to -0.6 are gone: solid wall on both plans.
+
 ## Next: second floor
 All positions, sills, heads and divisions are measured.
 

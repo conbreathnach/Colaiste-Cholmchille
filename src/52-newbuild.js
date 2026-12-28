@@ -154,7 +154,7 @@ function louvres(lf, out, M) { // a dark sheet behind the blades, in the frame o
 }
 const _dm4 = new THREE.Matrix4();
 // downpipes from the eaves of the mono-pitch roofs, where the elevations draw them
-const EAVES_PIPES = { S: [14.5, 18.35, 26.2, 34.15, 39.35] };
+const EAVES_PIPES = { E: [-47.3, -31.7, -15.85, -0.3], S: [14.5, 18.35, 26.2, 34.15, 39.35] };
 // flat roof of the porch before the atrium stairs, and pressed copings on it and on its side walls
 function porchRoof() {
   const P = spart('G', 42, -48.5), g = P.g('frame'), [x0, x1, z0, z1, y] = [40.6, 43.95, -48.85, -48.0, 1.75];

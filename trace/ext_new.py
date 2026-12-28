@@ -33,6 +33,7 @@ def _screen(lv, d, band, a0, a1, y0, y1, mu=(), tr=(), holes=(), grey=(), post='
                  x=dict(pat='al:screen', mu=M, tr=T, holes=[list(h) for h in holes], grey=[list(q) for q in grey], post=post, joint=joint, **({'vents': [list(q) for q in vents]} if vents else {})))]
 
 _S1, _S2, _LG = (-48.3, -47.4), (-49.9, -49.0), -1.125        # planes of the south side, floor of the lower entrances
+_E1 = (-0.9, 0.3)        # east face
 _N1, _M5, _M6 = (-29.4, -28.4), [49.30, 50.50, 51.04, 51.39, 51.90, 53.09], [61.05, 62.32, 62.90, 63.14, 63.70, 64.93]       # courtyard face and the mullions of its long windows
 WINDOWS = (
     # clerestory of the hall: four groups on each side, between the brackets of the roof beams
@@ -86,7 +87,12 @@ WINDOWS = (
     # classroom beside it: the window reaches the ground, with grey panels up to the sill height of the others
     _screen('G', 'N', _N1, 59.86, 66.16, 0.0, 3.10, mu=_M6, tr=[0.91, (2.42, 59.86, 61.05), (1.575, 61.05, 62.90), (1.575, 63.14, 64.93), (2.42, 64.93, 66.16)],
             grey=[(59.86, 66.16, 0.0, 0.91), (62.90, 63.14, 0.91, 3.10)],
-            vents=[(59.92, 61.02, 0.94, 2.39), (59.92, 61.02, 2.45, 3.04), (61.08, 62.29, 0.94, 1.545), (63.73, 64.90, 0.94, 1.545), (64.96, 66.10, 0.94, 2.39), (64.96, 66.10, 2.45, 3.04)]))
+            vents=[(59.92, 61.02, 0.94, 2.39), (59.92, 61.02, 2.45, 3.04), (61.08, 62.29, 0.94, 1.545), (63.73, 64.90, 0.94, 1.545), (64.96, 66.10, 0.94, 2.39), (64.96, 66.10, 2.45, 3.04)]) +
+    # ---- east side (G-G): long windows in both storeys, three double doors of the workshops with a fanlight
+    [w for a, b in ((-46.63, -40.54), (-38.69, -32.61), (-30.79, -24.70), (-22.84, -16.76), (-14.93, -8.84), (-7.01, -0.93)) for w in _win('F', 'E', _E1, a, b, 'cvvvc')] +
+    [w for a, b in ((-46.63, -40.54), (-38.69, -32.61), (-7.01, -0.93)) for w in _win('G', 'E', _E1, a, b, 'cvvvc')] +
+    _win('G', 'E', _E1, -22.84, -20.40, 'cv') + _win('G', 'E', _E1, -19.26, -16.76, 'vc') + _win('G', 'E', _E1, -12.49, -8.84, 'vvc', [-11.31, -10.07]) +
+    [w for a, b in ((-30.83, -28.36), (-27.19, -24.70), (-14.93, -12.49)) for w in _screen('G', 'E', _E1, a, b, 0.0, 3.10, tr=[2.43], holes=[(a, b, 2.40)])])
 
 # outside doors: (level, x, z, width, axis, kind, floor, extras); top: the glass over them carries on, set: leaf behind the wall face
 def _door(lv, x, z, w, ax, head, top=None, base=None, kind='ext2', **kw):
@@ -104,6 +110,7 @@ DOORS = [
     _door('G', 42.275, -48.75, 2.30, 'x', 1.20, None, _LG, set=0.07, thick=0.4), ('G', (42.275, -47.78, 2.35, 'x', 'open', _LG, dict(head=1.30, thick=0.5))),       # porch of the atrium stairs
     _door('G', 9.125, -47.18, 1.85, 'x', 2.37, 3.825),                                                  # corridor to the pitch
     _door('G', 48.74, -28.97, 1.16, 'x', 3.04, kind='ext', rail=0.28), _door('G', 53.70, -28.97, 1.18, 'x', 3.04, kind='ext', hi=1, rail=0.28),       # music room, folding doors
+    *[_door('G', -0.25, round((a + b) / 2, 3), round(b - a, 3), 'z', 2.40, 3.10) for a, b in ((-30.83, -28.36), (-27.19, -24.70), (-14.93, -12.51))],       # workshops, to the east
 ]
 
 # what is fixed on the walls: brown cladding sheets of the hall front (note 2 on the elevation), granite and grey panels beside
@@ -127,9 +134,13 @@ PANELS = [
     *[dict(lv='G', dir='N', plane=-28.8, a0=a, a1=b, y0=3.10, y1=4.62, mat='clad', col='x:sheet', mu=[round(a + (b - a) * k / 5, 3) for k in (1, 2, 3, 4)]) for a, b in ((48.14, 54.32), (59.86, 66.16))],
     *[dict(lv='F', dir='N', plane=-28.8, a0=x - 0.055, a1=x + 0.055, y0=-0.2, y1=8.40, mat='pipe') for x in (55.10, 59.05)],
     *[dict(lv='F', dir='N', plane=-28.8, a0=a, a1=b, y0=3.82, y1=3.84, mat='joint') for a, b in ((47.60, 48.14), (54.32, 59.86), (66.16, 67.25))],
+    # east side: brown panels between the windows (note 2), joint
+    *[dict(lv=lv, dir='E', plane=-0.45, a0=a + 0.01, a1=b - 0.01, y0=y0, y1=y1, mat='board') for lv, a, b, y0, y1 in
+      (('F', -40.54, -38.69, 4.63, 6.925), ('F', -24.70, -22.84, 4.63, 6.925), ('G', -40.54, -38.69, 0.805, 3.10), ('G', -24.70, -22.84, 0.805, 3.10), ('G', -8.84, -7.01, 0.805, 3.10))],
+    dict(lv='F', dir='E', plane=-0.45, a0=-48.0, a1=0.20, y0=3.82, y1=3.84, mat='joint'),
 ]
 # no window rule here any more: (x0, x1, z0, z1) of the finished facades
-_DONE = [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0), (-0.3, 72.0, -50.0, -46.8), (47.5, 67.3, -29.4, -28.4)]
+_DONE = [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0), (-0.3, 72.0, -50.0, -46.8), (47.5, 67.3, -29.4, -28.4), (-0.6, 0.3, -48.1, 0.1), (7.6, 8.6, -4.6, 0.1)]
 BLANK = {'G': _DONE, 'F': _DONE}
 
 # ceilings with a printed clear height, and the entrance hall under its pitched roof
