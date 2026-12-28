@@ -787,9 +787,11 @@ const monoOver = (x, z, y) => { const h = monoAt(x, z); return h !== null && h >
 const roofExposed = (x, z, y) => !BLD.levels.some((M) => M.y < y && M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y + 0.05));
 function buildRoofs() {
   for (const L of BLD.levels) {
+    // the surface stops inside a parapet: on the line of the wall its dark edge came through as a row of dots
+    const inset = (dir, line, a0, a1) => (L.parapets.some((q) => q[0] === dir && Math.abs(q[1] - line) < 0.01 && q[2] < a0 + 0.02 && q[3] > a1 - 0.02) ? 0.08 : 0);
     for (const [tp, x0, x1, z0, z1] of L.roofs) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2, 'Roof');
-      P.g('flatRoof').box(x0, x1, tp - 0.3, tp + 0.03, z0, z1, undefined, { sides: false });
+      P.g('flatRoof').box(x0 + inset('E', x0, z0, z1), x1 - inset('W', x1, z0, z1), tp - 0.3, tp + 0.03, z0 + inset('S', z0, x0, x1), z1 - inset('N', z1, x0, x1), undefined, { sides: false });
     }
     retainedSeams(L);
     for (const [dir, line, pa0, pa1, tp, rt, drop] of L.parapets) {
