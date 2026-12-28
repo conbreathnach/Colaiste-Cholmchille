@@ -152,7 +152,7 @@ function put(name, x, y, z, rot = 0, tint = null, s = 1, floorY = CUR_FY ?? y) {
 function putX(name, x, y, z, rot = 0, tint = null, s = 1) { PROP.items.push({ name, x, y, z, rot, tint, s, g: -1 }); }
 
 // ---- signs, posters and screens: one canvas atlas, quads baked like the props --------------------------------
-const SIGN = { canvas: null, ctx: null, tex: null, cells: new Map(), shelves: [], top: 0, quads: [], W: 2048, H: 3072, full: false };
+const SIGN = { canvas: null, ctx: null, tex: null, cells: new Map(), shelves: [], top: 0, quads: [], W: 2048, H: 3456, full: false };
 function signAtlas() {
   if (SIGN.canvas) return;
   SIGN.canvas = document.createElement('canvas'); SIGN.canvas.width = SIGN.W; SIGN.canvas.height = SIGN.H;
@@ -161,8 +161,9 @@ function signAtlas() {
   signCell('__blank', 8, 8, (c, w, h) => { c.fillStyle = '#e9e7e0'; c.fillRect(0, 0, w, h); });
 }
 // allocate (once per id) a cell of w x h pixels and draw into it
-function signCell(id, w, h, draw) {
+function signCell(id, w, h, draw, k = 1) { // k: drawn as w x h, kept at that fraction of the size
   if (SIGN.cells.has(id)) return SIGN.cells.get(id);
+  if (k !== 1) { const W = w, H = h; return signCell(id, Math.round(W * k), Math.round(H * k), (c) => { c.scale(Math.round(W * k) / W, Math.round(H * k) / H); draw(c, W, H); }); }
   signAtlas();
   const pad = 3, room = (waste) => SIGN.shelves.filter((q) => q.x + w <= SIGN.W && h <= q.h && h > q.h * waste).sort((p, q) => p.h - q.h)[0];
   let S = room(0.62); // the shelf it fits best, or a new one

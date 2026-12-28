@@ -200,7 +200,7 @@ class GB {
       if (_n.dot(_c.sub(inside)) < 0) { pts = pts.slice().reverse(); _n.negate(); }
     }
     // tangent frame for UVs
-    if (Math.abs(_n.y) > 0.85) { _t.set(1, 0, 0); _b.set(0, 0, -1); }
+    if (Math.abs(_n.y) > 0.85) { if (uvOff && uvOff[2]) { _t.set(0, 0, 1); _b.set(1, 0, 0); } else { _t.set(1, 0, 0); _b.set(0, 0, -1); } }       // uvOff[2]: turned, so that lines run along x
     else { _t.crossVectors(_UP, _n).normalize(); _b.crossVectors(_n, _t).normalize(); }
     const ox = uvOff ? uvOff[0] : 0, oy = uvOff ? uvOff[1] : 0;
     for (let i = 1; i < pts.length - 1; i++) {

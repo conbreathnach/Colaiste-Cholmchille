@@ -226,8 +226,9 @@ function retainedSlates(P) {
     }
     const F = wallAxes(dir, line); F.box(P.g('x:cap'), a0, a1, t, R.eave, -0.05, -0.01, { top: false });
   }
-  P.g('x:cap').box(wx0, R.gableW, t - 0.03, t - 0.01, mz0, mz1);                                         // attic floor: nothing shows through the eaves
-  P.g('x:cap').box(wx0, wx1, t - 0.03, t - 0.01, mz1, wz1);
+  // attic floor over the ceilings, which lie higher than the outer walls: nothing shows through the eaves. It keeps clear of the slates
+  const at = Math.max(t, ...LVL.G.ceils.filter((c) => c.room.startsWith('ER') && c.y > t).map((c) => c.y)) + 0.03, i = 0.3;
+  P.g('x:cap').box(wx0 + i, R.gableW - 0.05, at, at + 0.02, mz0 + i, mz1 - i); P.g('x:cap').box(wx0 + i, wx1 - i, at, at + 0.02, mz1 - i, wz1 - 0.05);
 }
 // stone stacks on the ridge: concrete cap, clay pot, lead apron at the slates. [x, width along the ridge, width across it]
 const STACKS = [[47.75, 0.8, 0.8], [64.84, 0.82, 1.27]];
@@ -303,7 +304,7 @@ function retainedMaterials() {
   // special needs wing: dark painted base, brown fibre cement boards, grey panel at the floor edge
   MAT['x:plinthDark'] = sectionShade(mkMat({ color: 0x46433f, map: TEX.dress, roughness: 0.95 })); UVS['x:plinthDark'] = 2;
   MAT['x:fibre'] = sectionShade(mkMat({ color: 0x8a6448, map: TEX.dress, roughness: 0.85 })); UVS['x:fibre'] = 1.2;
-  MAT['x:spandrel'] = mkMat({ color: 0x8b9298, roughness: 0.8 });
+  MAT['x:spandrel'] = mkMat({ color: 0x8b9298, roughness: 0.8 }); MAT['x:sheet'] = mkMat({ color: 0xc6c8cc, roughness: 0.8 });       // dark and light grey panels
   MAT['x:nosing'] = mkMat({ color: 0x9a6a48, roughness: 0.9 }); MAT['x:corduroy'] = mkMat({ color: 0xc6af82, roughness: 0.95 });   // step edges and warning ribs of the staff entrance
   MAT.ridgeTile = mkMat({ color: 0x4d4a49, roughness: 0.85 });
 }
