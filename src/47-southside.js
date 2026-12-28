@@ -8,7 +8,7 @@ const GRASS_LINE = joinPts([[14.1, -60.9]], arcXZ(18.5, -58, 4.4, 4.1, 180, 90, 
 const MEADOW_LINE = joinPts([[83.75, -61.2]], arcXZ(88, -57.5, 4.25, 3.7, 180, 90, 10), [[96.9, -53.8]]);                                   // round the meadow
 const SOUTH_PAVE = joinPts([[-3.7, -60.9]], GRASS_LINE, MEADOW_LINE, [[96.9, -43.1], [85.2, -43.1], [85.2, -45.85], [71.25, -45.85], [71.25, -47.9], [43.95, -47.9], [43.95, -48.8], [40.6, -48.8], [40.6, -47.9], [39.7, -47.9],
   [39.7, -49.5], [14.2, -49.5], [14.2, -47.9], [10.5, -47.9], [10.5, -50.2], [-3.7, -50.2]]);
-const YARD_FLOOR = [[85.2, -43.1], [96.9, -43.1], [96.9, -37.6], [90.6, -37.6], [90.6, -34.6], [85.4, -34.6], [85.4, -36.1], [85.2, -36.1]]; // brushed concrete round the gas compound
+const YARD_FLOOR = [[85.2, -43.1], [96.9, -43.1], [96.9, -37.6], [90.6, -37.6], [90.6, -34.6], [85.2, -34.6]]; // brushed concrete round the gas compound
 const FOOTWAY_KERB = [[107.2, -53.9], [108.4, -54.3], [109.2, -55.05], [109.67, -56], [112.2, -67]];
 const ROW_FOOTWAY = joinPts([[105.75, -53.9], [109.1, -66.5], [110.6, -69.6], [112, -68.5]], [...FOOTWAY_KERB].reverse()); // between the low wall and the car park road
 const COURT = { x0: 78.5, x1: 95.5, z0: -91.4, z1: -61.2 };                                                    // tarmac of the ballcourt
@@ -189,7 +189,7 @@ function serviceYard(S) {
   co.g('render').box(90.5, 97, -1.6, H, -37.7, -34.4); flatRoof(co, 90.5, 97, -37.7, -34.4, H); door(co, W.E, 0.8, 1.7, 2.1, false, yF); win(co, W.W, 1.0, yF + 1.0, 1.3, 1.1, { mull: 1 }); win(co, W.S, 3.2, yF + 1.0, 1.5, 1.1, { mull: 1 }); co.build();
   COLLIDERS.push([90.5, 97, -37.7, -34.4]);
   // mesh fencing 2.2 m: round the compound and across the way in from the car park, whose gates stand open
-  meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.35, -34.5]]);
+  meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.46, -34.5]]);
   meshFence(S, [[96.95, -47.055], [96.95, -48.045]], 2.0, true);
   for (const p of [[[89.57, -43.16], [89.57, -44.11]], [[87.63, -43.16], [87.63, -44.11]]]) meshFence(S, p, 2.0, true);
   // the double gate of the service road, 4.2 m wide, open into the yard: square posts, leaves of framed mesh with a brace, on hinges
@@ -207,9 +207,13 @@ function serviceYard(S) {
     st.box(x0 - 0.1, x1 + 0.1, y + h + 0.25, y + h + 0.32, z0 - 0.3, z1 + 0.1); for (const x of [x0 + 0.1, x1 - 0.1]) for (const z of [z0 + 0.1, z1 - 0.1]) st.box(x - 0.05, x + 0.05, y + h, y + h + 0.3, z - 0.05, z + 0.05);
     [['#2e7d32', 93.4], ['#1565c0', 94.5], ['#6d4c41', 95.6]].forEach(([col, x]) => putX('eurobin', x, y, -44.2, Math.PI / 2, col));
     for (const x of [x0, x1 - 0.2]) COLLIDERS.push([x, x + 0.2, z0, z1]); COLLIDERS.push([x0, x1, z1 - 0.2, z1]); }
-  // the plant room door under the escape stair: landing at floor level, steps down to the yard, low walls round it
-  const lo = -1.7, foot = walkY(87.6, -37.6), n = 5, rise = -foot / n;
-  con.box(85.5, 88.1, lo, 0, -36.1, -34.75); for (let k = 1; k < n; k++) con.box(87.18, 88.1, lo, -k * rise, -36.1 - k * 0.28, -36.1 - (k - 1) * 0.28);
-  for (const w of [[88.1, 88.35, -37.25, -34.5], [87.18, 88.1, -34.75, -34.5]]) { S.g('render').box(w[0], w[1], lo, 0.95, w[2], w[3]); S.g('kerb').box(w[0] - (w[0] > 88 ? 0.03 : 0), w[1] + (w[0] > 88 ? 0.03 : -0.031), 0.95, 1.01, w[2] - 0.03, w[3] + 0.03, undefined, { bottom: true }); COLLIDERS.push(w); }
-  SCHOOL.surfaces.push({ x0: 85.5, x1: 88.1, z0: -36.1, z1: -34.75, y: 0, kind: 'landing' }, { x0: 87.18, x1: 88.1, z0: -36.1 - (n - 1) * 0.28, z1: -36.1, ramp: { ax: 'z', dir: 1, y0: foot, y1: 0 }, kind: 'flight' });
+  // the plant room door under the escape stair (plan, elevation 3 on 2402): down two steps in the opening of the parapet to a landing, three more to
+  // the yard; along the open side a kerb (its rail: senStair), on the other a low wall in line with the screen wall
+  const lo = -1.7, X = 85.3, xp = 86.93, xk = 88.17, yL = -0.42, foot = walkY(87.6, -37.4), rise = (yL - foot) / 3, zs = -36.19, yr = yL + 1.06;
+  con.box(X, 86.43, lo, 0, -36.12, -34.78); con.box(86.43, 86.7, lo, yL / 3, -36.12, -34.78); con.box(86.7, xp, lo, (yL * 2) / 3, -36.12, -34.78); con.box(xp, xk, lo, yL, zs, -34.78);
+  for (let k = 1; k < 3; k++) con.box(xp, xk, lo, yL - k * rise, zs - k * 0.32, zs - (k - 1) * 0.32);
+  S.g('kerb').box(xk, 88.4, lo, yL + 0.03, -37.03, -34.78); S.g('render').box(xp, 88.4, lo, yr - 0.06, -34.78, -34.5); S.g('kerb').box(xp, 88.43, yr - 0.06, yr, -34.81, -34.47, undefined, { bottom: true });
+  COLLIDERS.push([xk, 88.4, -37.03, -34.5], [xp, 88.4, -34.78, -34.5]);
+  SCHOOL.surfaces.push({ x0: X, x1: 86.43, z0: -36.1, z1: -34.78, y: 0, kind: 'landing' }, { x0: 86.43, x1: xp, z0: -36.1, z1: -34.78, ramp: { ax: 'x', dir: -1, y0: yL, y1: 0 }, kind: 'flight' },
+    { x0: xp, x1: xk, z0: zs, z1: -34.78, y: yL, kind: 'landing' }, { x0: xp, x1: xk, z0: zs - 0.64, z1: zs, ramp: { ax: 'z', dir: 1, y0: foot, y1: yL }, kind: 'flight' });
 }

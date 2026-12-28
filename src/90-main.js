@@ -50,6 +50,7 @@ async function init() {
     applyTime(15);
     optional('sky reflections', updateEnv, SKY);
     interiorBox();
+    optional('views', ringMeshes); // the big meshes are drawn only as far as they are in view (88-ring.js)
     progress('Ready', 1);
     $('nDoors').textContent = SCHOOL.doors.length; $('nWindows').textContent = BLD.levels.reduce((n, L) => n + L.windows.length, 0); // the figures in the About panel
     // compile every shader up front (interiors included) so nothing stalls when it first appears
