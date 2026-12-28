@@ -178,7 +178,6 @@ E_DOORS = [
 ]
 # windows given one by one: (x, z, width, axis, sill, head, options), heights above the floor
 E_VIEWS = [
-    (68.35, -33.88, 2.1, 'x', 0.0, 2.15, {'kind': 'screen', 'style': 'render'}),      # glazed end of the link
     (73.975, -30.68, 1.25, 'x', 0.9, 2.05, {'kind': 'screen', 'style': 'sen'}),        # stair tower, over the outside door
     (75.0, -31.17, 0.55, 'z', 0.0, 2.2),                                              # beside its door to the corridor
     (76.62, -36.20, 0.45, 'x', *PANEL_E), (79.76, -36.20, 0.5, 'x', *PANEL_E),        # beside the doors of ER.111 and ER.112

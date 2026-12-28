@@ -70,8 +70,16 @@ Three outside doors that no drawing shows are gone.
 Elevation G-G, plans. Six windows of five lights upstairs; downstairs windows, three double doors with a fanlight (z -29.6, -25.95, -13.7) and brown boards.
 The two windows in the west wall of the wing at z -3.7 to -0.6 are gone: solid wall on both plans.
 
-## Next: second floor
-All positions, sills, heads and divisions are measured.
+## Step 7: second floor
+Elevations D-D and B-B, section F-F, second floor plan. Five windows to the south, six to the north: a large pane with narrow lights beside it
+(vent over a fixed pane, transom 9.40), sill 8.52, head 10.77, the piers stand behind the fins. Four terrace doors at the ends, leaf head 10.06; they start
+at the height of the terrace (8.30, section F-F) and do not open in the model. South side of both staircases: the plan draws glass, the elevation and the
+3D view show wall: wall. East end: only the door to the roof (plan). Fire stairs 3: tall window to the north. West end: blank, as on elevation C-C.
+
+## Step 8: boiler flues and the link
+- Flues at x 34.43 and 34.73, z -48.83 (plan 1012): boilers, shaft in R.107 and terminals on the roof now lie on one line.
+- Link to the special needs wing: glass over both storeys towards the courtyard (B-B and both plans), a leaf and a half opening inwards.
+- The window in the west wall of fire stairs 3 over the old roof is gone (first floor plan and elevation C-C: solid wall).
 
 ## For others
 - rooms: the plan shows folding partitions between the classrooms R.205, R.206 and R.207, parked at x 50.7 to 51.6 and 58.6 to 59.5, z -31.1 to -30.5.
