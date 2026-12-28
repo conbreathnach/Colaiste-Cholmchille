@@ -133,7 +133,7 @@ function buildSiteDetail() {
     const targets = [['Príomhbhealach Isteach', 'Main Entrance', 41.8, -6.6], ['Bealach Foirne agus RSO', 'Staff & SEN Entrance', 74.3, 4.6], ['Halla agus Páirc Imeartha', 'Hall & Playing Pitch', -2.0, -30], ['Carrchlós', 'Car Park', 104.0, -12.0]];
     targets.forEach(([ga, en, tx, tz], i) => {
       const dx = tx - px, dz = tz - pz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L, rot = Math.atan2(-uz, ux), y = Y_PAVE + 2.55 - i * 0.3;
-      putX('unitBox', px + ux * 0.55, y, pz + uz * 0.55, rot, '#17324d', [0.95, 0.2, 0.04]);
+      putX('unitBox', px + ux * 0.525, y, pz + uz * 0.525, rot, '#17324d', [1.0, 0.2, 0.04]); // from inside the post to the tip
       const f = [-uz, ux];             // face whose reading direction runs towards the tip
       SIGN.quads.push({ cell: fingerArmCell(ga, en, true), x: px + ux * 0.55 + f[0] * 0.022, y, z: pz + uz * 0.55 + f[1] * 0.022, rot: Math.atan2(-f[1], f[0]), w: 0.95, h: 0.2, kind: 'sign', g: -1, flat: false });
       SIGN.quads.push({ cell: fingerArmCell(ga, en, false), x: px + ux * 0.55 - f[0] * 0.022, y, z: pz + uz * 0.55 - f[1] * 0.022, rot: Math.atan2(f[1], -f[0]), w: 0.95, h: 0.2, kind: 'sign', g: -1, flat: false });
@@ -197,7 +197,7 @@ function buildSiteDetail() {
     }
     putX('wallLight', ox, yl, oz, rot); putX('wallLightLens', ox, yl, oz, rot); wallLamp(ox + fx * 0.25, yl - 0.05, oz + fz * 0.25, fx, fz);
   }
-  for (const [x, y, z] of [[-0.6, 3.6, -0.6], [-0.6, 3.6, -47.8], [86.15, 2.7, -45.4], [86.15, 2.7, -12.0], [37.1, 3.4, -0.2]]) { // each on a wall face near a corner
+  for (const [x, y, z] of [[-0.6, 3.6, -0.6], [-0.6, 3.6, -47.8], [86.15, 2.7, -45.4], [86.15, 2.7, -11.8], [37.1, 3.4, -0.2]]) { // each on a wall face near a corner, clear of the downpipes
     const wf = wallFaceNear(x, y, z, 3.0, 0, 0, 0.5); if (wf) putX('cctvCam', wf.x, y, wf.z, Math.atan2(-wf.nz, wf.nx));
   }
 

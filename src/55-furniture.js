@@ -1013,7 +1013,7 @@ function furnishSEN(r) {
   if (r.type === 'sensory') { // multi-sensory room: bubble tube, fibre optics, soft floor and walls, mirror, sensory panel (SDG 02-04 6.5)
     const [x, z] = F.toW(F.L / 2 - 0.7, F.W / 2 - 0.6);
     put('bubbleBase', x, F.y, z, 0); put('bubbleTube', x, F.y, z, 0);
-    const [fx, fz] = F.toW(-F.L / 2 + 0.8, F.W / 2 - 0.8); put('fibreOptic', fx, F.y + Math.min(ceilOf(r) - F.y - 2.65, 0.1), fz, 0);
+    const [fx, fz] = F.toW(-F.L / 2 + 0.8, F.W / 2 - 0.8); put('fibreOptic', fx, F.y, fz, 0, null, [1, (ceilOf(r) - F.y) / 2.6, 1]); // hangs from the ceiling
     const [mx, mz] = F.toW(0, 0); put('softMat', mx, F.y, mz, F.rot(0), '#7e9fd6', [F.L - 1.2, 1, F.W - 0.8]);
     for (const s of ['x0', 'x1', 'z0', 'z1']) for (const a of slots(freeRuns(r, s, { top: 1.0, min: 1.0 }), 1.0, 0.02)) atWall(r, s, a, 'wallPad', F.y + 0.1, ['#f2a65a', '#7ec4a1', '#9fb5e8'][Math.floor(R() * 3)]);
     const ms = F.alongX ? 'z0' : 'x0', run = freeRuns(r, ms, { top: 2.0, min: 1.2 })[0];
