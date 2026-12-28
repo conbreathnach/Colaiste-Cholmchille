@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
 // The shared rooms, each furnished where the approved floor plans draw the pieces: entrance hall, atrium and dining space, servery,
-// hall, offices, fitness suite. The plans show the library and the meditation room empty: these are laid out by use.
+// hall, offices, fitness suite and the ground floor of the 1955 school. The plans show the library and the meditation room empty: these are laid out by use.
 // What the plans leave out elsewhere (displays, signs, crockery) is kept modest and clear of every door, route and window.
 // ---------------------------------------------------------------------------
 const PUBLIC_ROOMS = {};                                  // room code -> function that furnishes it
@@ -357,8 +357,8 @@ PUBLIC_ROOMS['R.203'] = (r) => { // the half at the glass: computers on the end 
   for (const z of [-45.62, -44.62, -43.6]) { pcAt(47.79, y + 0.73, z, Math.PI); chair(48.52, y, z, Math.PI, '#3a8f9a', true, r.code); }
   noticeBoard(r, 'x0', -44.62, '#2c5e8a', [5, 14]);
   for (const x of [50.7, 53.2]) {
-    table(x, y, -45.1, 1.8, 0.9, Math.PI / 2, C.oak);
-    for (const dz of [-0.6, 0, 0.6]) for (const s of [-1, 1]) { const h = s < 0 ? 0 : Math.PI, cx = x + s * 0.72; chair(cx, y, -45.1 + dz, h, '#3a8f9a', true, r.code); if (R() < 0.6) put('copies', x + s * 0.24, y + 0.73, -45.1 + dz, h + (R() - 0.5) * 0.5); }
+    table(x, y, -45.1, 1.92, 0.9, Math.PI / 2, C.oak);
+    for (const dz of [-0.57, 0, 0.57]) for (const s of [-1, 1]) { const h = s < 0 ? 0 : Math.PI, cx = x + s * 0.72; chair(cx, y, -45.1 + dz, h, '#3a8f9a', true, r.code); if (R() < 0.6) put('copies', x + s * 0.24, y + 0.73, -45.1 + dz, h + (R() - 0.5) * 0.5); }
   }
   put('rug', 57.1, y, -45.15, 0, '#8fa7a3', [2.7, 1, 1.75]); for (const [x, h] of [[56.02, 0], [58.2, Math.PI]]) { put('armchair', x, y, -45.15, h, '#3f7f86'); SEATS.push({ x: x + (h ? -0.19 : 0.19), y, z: -45.15, h, room: r.code }); }
   put('coffeeTable', 57.1, y, -45.15, 0); put('copies', 57.1, y + 0.42, -44.95, 1.2); plant(58.42, y, -45.88, 1.05);
@@ -412,3 +412,108 @@ PUBLIC_ROOMS['R.122'] = (r) => { // fitness suite: machines and the long wall ri
   for (const [k, x] of [23.05, 29.35].entries()) for (let j = 0; j < 3; j++) fc(x + j * 0.17, y + 0.3, -36.7, 0.075, 0.6, ['#3f5566', '#7c9a8c', '#8a5a7a'][(j + k) % 3]);
   put('softMat', 23.5, y, -35.95, 0, '#3f5566', [1.6, 0.12, 1.1]); put('softMat', 29.7, y, -35.95, 0, '#3f5566', [1.6, 0.12, 1.1]);
 };
+
+// ---- 1955 school, ground floor: reception, lobby, offices, meeting, staff room and kitchenette, each piece as plan 1110 draws it ---
+// office worktop along a wall: the top, panels that carry it (at a) and drawer units under it
+function deskRun(r, s, a0, a1, d, panels, drawers = [], h = 0.74) {
+  runBox(r, s, a0, a1, 0, d, h - 0.03, h, UNIT.oak); for (const a of panels) runBox(r, s, a - 0.014, a + 0.014, 0.02, d - 0.05, 0, h - 0.03, UNIT.white);
+  for (const a of drawers) { runBox(r, s, a - 0.21, a + 0.21, 0.04, d - 0.06, 0.04, h - 0.04, UNIT.white); for (const k of [0, 1, 2]) runBox(r, s, a - 0.2, a + 0.2, d - 0.06, d - 0.045, 0.06 + k * 0.215, 0.26 + k * 0.215, UNIT.front); }
+}
+const HERITAGE = [['1955', 'Tógadh an scoil chloiche', 'The stone school is built'], ['1995', 'An chéad síneadh', 'First extension'], ['2013', 'An dara síneadh', 'Second extension'], ['Inniu', 'An foirgneamh nua', 'The new building']];
+const heritageCell = () => signCell('seanscoil', 880, 142, (c, w, h) => { // the story of the building in four steps
+  c.fillStyle = '#17324d'; c.fillRect(0, 0, w, h); c.fillStyle = '#e9c46a'; c.fillRect(24, 40, w - 48, 2);
+  HERITAGE.forEach(([when, ga, en], i) => {
+    const x = 24 + i * 214; c.beginPath(); c.arc(x + 6, 41, 6, 0, 7); c.fill();
+    c.fillStyle = '#ffffff'; c.font = `700 24px ${SANS}`; c.fillText(when, x, 29); fitFont(c, ga, 200, 16, 600); c.fillText(ga, x, 122); c.fillStyle = '#b9cadb'; fitFont(c, en, 200, 12, 400); c.fillText(en, x, 137);
+    const y = 102, wall = i === 0 ? '#b9ab93' : i === 3 ? '#f0efea' : '#d9d3c4'; // a line drawing of the front, one part more at each step
+    c.fillStyle = '#b9ab93'; c.fillRect(x, y - 24, 62, 24); c.fillStyle = '#6d7a86'; c.beginPath(); c.moveTo(x - 4, y - 24); c.lineTo(x + 6, y - 38); c.lineTo(x + 56, y - 38); c.lineTo(x + 66, y - 24); c.fill();
+    if (i > 0) { c.fillStyle = '#d9d3c4'; c.fillRect(x + 66, y - 20, 30, 20); } if (i > 1) { c.fillStyle = '#e4dfd2'; c.fillRect(x + 98, y - 22, 26, 22); } if (i > 2) { c.fillStyle = wall; c.fillRect(x + 126, y - 46, 66, 46); }
+    c.fillStyle = '#31506b'; for (let k = 0; k < 4; k++) c.fillRect(x + 6 + k * 14, y - 18, 8, 12); if (i > 2) for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) c.fillRect(x + 131 + b * 15, y - 42 + a * 14, 11, 9);
+    c.fillStyle = '#e9c46a';
+  });
+});
+PUBLIC_ROOMS['ER.014'] = (r) => { // lobby round the reception: mat inside the outside doors, seats under the window where the lobby is wide
+  const y = r.y;
+  matWell(39.25, y, -4.9, 1.7, 1.7); atWall(r, 'x0', -2.95, 'leaflets', y + 0.9); put('beam3', 38.72, y, 1.75, 0, '#3a8f9a'); plant(38.75, y, 3.4, 1.1);
+  wallSign(r, 'x1', -1.77, y + 2.5, plateCell('Fáiltiú', 'Reception', 'ER.013'), 0.6, 0.45);                    // over the two hatches
+};
+PUBLIC_ROOMS['ER.014b'] = (r) => { atWall(r, 'z1', 43.35, 'trophyCab', r.y); wallSign(r, 'z1', 40.8, r.y + 1.6, heritageCell(), 2.9, 2.9 * (142 / 880), 'sign', 0.02); claim(r, 'z1', 40.7, 44.4); };
+PUBLIC_ROOMS['ER.013'] = (r) => { // reception: worktop round three sides, below both hatches; one place at each end
+  const y = r.y, t = y + 0.74;
+  deskRun(r, 'x0', -4.25, 0.74, 0.57, [-3.4, -0.1], [-2.42, -1.07]); deskRun(r, 'z0', 41.47, 44.6, 0.8, [42.6, 44.58], [43.0]); deskRun(r, 'z1', 41.47, 42.76, 0.79, [42.74]);
+  for (const [x, z, h, cz] of [[42.05, -3.85, Math.PI / 2, -3.1], [42.0, 0.34, -Math.PI / 2, -0.42]]) {
+    pcAt(x, t, z, h); put('swivel', x + 0.08, y, cz, h, '#2b3a4a'); SEATS.push({ x: x + 0.08, y, z: cz, h, room: r.code, staff: true });
+    put('phone', x - 0.55, t, z + (h > 0 ? 0.12 : -0.12), h - 0.4); put('copies', x + 0.42, t, z + (h > 0 ? 0.2 : -0.2), h + 0.2);
+  }
+  pcAt(42.75, t, -3.88, Math.PI / 2 - 0.35, 'cctv'); put('printer', 43.7, t, -3.88, -Math.PI / 2); put('printer', 41.2, t, -1.75, 0); put('panicBtn', 41.42, y + 0.69, -2.1, 0, null, 0.6); put('mug', 41.62, t, -3.55, 0.3, '#2f63a8');
+  for (const z of [-2.74, -2.13, -1.53]) atWall(r, 'x1', z, 'cupboard', y, '#dcc49c', [1.08, 1, 0.6]); atWall(r, 'x1', 0.44, 'cupboard', y, '#dcc49c', [1.08, 0.62, 0.58]);
+  noticeBoard(r, 'z0', 43.55, '#2c5e8a', [12, 16]); put('wasteBin', 44.35, y, -3.25, 0, null, 0.85);
+};
+PUBLIC_ROOMS['ER.010'] = (r) => { // principal: desk with a return along the wall, two visitors before it, a round table, low cupboards along the back
+  const y = r.y;
+  wingDesk(y, [48.28, 50.45, -3.9, -3.1], [48.28, 48.85, -5.92, -3.9], 'z1'); wingPlace(r, 48.75, -3.72, rotFacing(-0.62, 0.78), 0.85, -1, r.code); pcAt(48.58, y + 0.74, -5.1, Math.PI, 'cctv');
+  wallCase(48.43, y, -4.85, 1.9, -Math.PI / 2); put('panicBtn', 49.75, y + 0.69, -3.84, Math.PI / 2, null, 0.6);
+  for (const x of [49.25, 50.05]) chairTo(x, y, -2.68, x, -3.6, '#566b7c', r.code);
+  visitorTable(r, 52.1, -4.05, 0.55, [[-0.05, -0.92], [0.5, 0.8]]);
+  shelf(48.62, y, -1.63, 0.62, 0.34, 1.85, 0, C.oak); baseRun(r, 'z1', 48.97, 50.8, { d: 0.46, h: 0.8, top: UNIT.oak, up: false }); wallSign(r, 'z1', 49.9, y + 1.55, artCell(0), 0.95, 0.71, 'sign', 0.02);
+  noticeBoard(r, 'x1', -2.9, '#2e6b4f', [12, 16]); plant(53.0, y, -1.85, 1.0); put('wasteBin', 50.75, y, -3.6, 0, null, 0.85);
+};
+PUBLIC_ROOMS['ER.009'] = (r) => { // meeting: two tables together with twelve chairs, worktop along the west wall, wider at the window
+  const y = r.y;
+  for (const z of [-3.56, -1.94]) { fb(55.3, y + 0.705, z, 1.5, 0.03, 1.6, 0, C.oak); for (const dz of [-0.35, 0.35]) { fb(55.3, y + 0.365, z + dz, 0.5, 0.65, 0.05, 0, C.grey); fb(55.3, y + 0.02, z + dz, 1.0, 0.04, 0.07, 0, C.grey); } } // feet in the middle: room for knees on all four sides
+  for (const z of [-3.95, -3.18, -2.38, -1.6]) { chair(54.24, y, z, 0, '#2b3a4a', true, r.code); chair(56.36, y, z, Math.PI, '#2b3a4a', true, r.code); }
+  for (const x of [54.93, 55.68]) { chair(x, y, -4.66, -Math.PI / 2, '#2b3a4a', true, r.code); chair(x, y, -0.84, Math.PI / 2, '#2b3a4a', true, r.code); }
+  deskRun(r, 'x1', -5.98, -3.3, 0.85, [-5.96, -4.55, -3.32], [-4.1]); deskRun(r, 'x1', -3.3, 0.38, 0.55, [-2.1, -0.85, 0.36]);
+  pcAt(57.5, y + 0.74, -5.3, 0); put('swivel', 56.74, y, -5.3, 0, '#2b3a4a'); put('printer', 57.5, y + 0.74, -3.95, Math.PI);
+  { const p = atWall(r, 'x1', -2.0, 'ifpd', y + 1.0), [fx, fz] = facing(p.rot); signQuad(lessonCell(16), p.x + fx * 0.093, y + 1.5, p.z + fz * 0.093, p.rot, 1.66, 0.94, 'lit'); }
+  put('tableJug', 55.3, y + 0.73, -2.75, 0.4); wallSign(r, 'x0', -3.4, y + 1.6, artCell(2), 1.1, 0.82, 'sign', 0.02); wallSign(r, 'x0', -1.9, y + 1.6, artCell(4), 1.1, 0.82, 'sign', 0.02); plant(54.02, y, -5.55, 1.0);
+};
+PUBLIC_ROOMS['ER.005'] = (r) => { // cloak room: lockers along the south wall and on both sides of the way to the staff room
+  for (let k = 0; k < 6; k++) atWall(r, 'z0', 62.45 + k * 0.3, 'staffLocker', r.y, null, [1, 0.64, 1]); // below the sill of the window
+  for (const z of [-5.36, -5.06, -4.76, -3.26, -2.96, -2.66, -2.36]) atWall(r, 'x1', z, 'staffLocker', r.y);
+  for (const z of [-5.0, -4.05]) atWall(r, 'x0', z, 'hooks', r.y + 1.6);
+};
+PUBLIC_ROOMS['ER.004'] = (r) => { // kitchenette: worktop with dishwasher and fridge on the south side, sink and microwave on the east side
+  const y = r.y, wt = y + 0.9, front = UNIT.sage;
+  baseRun(r, 'z0', 62.25, 64.38, { d: 0.6, front, gaps: [[63.76, 64.38]] }); atWall(r, 'z0', 64.07, 'dishwasher', y, null, [1, 1, 1.02]); atWall(r, 'z0', 64.72, 'fridge', y, null, [0.94, 1, 1.05]);
+  baseRun(r, 'x0', -1.46, 0.36, { d: 0.6, front }); atWall(r, 'x0', -0.85, 'sinkTwin', wt, null, [1, 1, 0.72], 0.02); atWall(r, 'x0', 0.05, 'microwave', wt, null, 1, 0.05);
+  wallRun(r, 'z0', 62.62, 64.38, { front }); wallRun(r, 'x0', -1.46, 0.36, { front });
+  put('kettle', 63.05, wt, -1.8, -0.6); atWall(r, 'z0', 63.45, 'urn', wt, null, 1, 0.04); put('plates', 62.62, wt, -1.75, 0); for (const k of [0, 1, 2]) put('mug', 63.8 + k * 0.13, wt, -1.78 + (k % 2) * 0.09, k, ['#c0392b', '#2f63a8', '#e8d02c'][k]);
+};
+PUBLIC_ROOMS['ER.003'] = (r) => { // staff room: two groups of easy chairs at low tables, two small tables, six places at a worktop along the road side
+  const y = r.y, R = mulberry32(1955);
+  for (const [z, col] of [[-4.5, '#8a6d5a'], [-2.42, '#566b7c']]) {
+    fb(67.98, y + 0.4, z, 0.44, 0.04, 1.04, 0, C.oak); fb(67.98, y + 0.19, z, 0.16, 0.38, 0.5, 0, C.grey); put('mug', 67.95, y + 0.42, z + 0.2, 0, '#f2f2ee'); put('copies', 68.0, y + 0.42, z - 0.15, 1.3);
+    for (const dz of [-0.31, 0.31]) for (const [x, h] of [[67.16, 0], [68.8, Math.PI]]) { put('armchair', x, y, z + dz, h, col, [0.86, 1, 0.74]); SEATS.push({ x: x + (h ? -0.15 : 0.15), y, z: z + dz, h, room: r.code }); }
+    table(70.15, y, z, 1.22, 0.7, Math.PI / 2, C.oak); for (const s of [-1, 1]) chair(70.15 + s * 0.68, y, z, s < 0 ? 0 : Math.PI, '#2e8b57', true, r.code);
+  }
+  deskRun(r, 'z1', 67.9, 73.3, 0.88, [67.92, 69.72, 71.5, 73.28]);
+  for (const [k, x] of [68.38, 69.24, 70.17, 71.05, 71.94, 72.84].entries()) { if (k % 5) pcAt(x, y + 0.74, 0.0, -Math.PI / 2); else put('laptop', x, y + 0.74, -0.15, Math.PI / 2); put('swivel', x, y, -0.82, -Math.PI / 2 + (R() - 0.5) * 0.4, '#2b3a4a'); if (k % 3 === 1) SEATS.push({ x, y, z: -0.82, h: -Math.PI / 2, room: r.code }); }
+  atWall(r, 'x0', -2.38, 'pigeonholes', y, null, [0.94, 1, 1.18]); noticeBoard(r, 'z1', 69.7, '#2c5e8a', [17, 12, 16]); noticeBoard(r, 'z1', 71.5, '#a0522d', [10, 9, 14]);
+  plant(72.9, y, -5.6, 1.1); put('wasteBin', 67.4, y, 0.12, 0);
+};
+PUBLIC_ROOMS['ER.S01'] = (r) => { // special needs office: worktops on two sides, low cupboards under the window
+  const y = r.y;
+  deskRun(r, 'z0', 77.47, 80.98, 0.88, [77.49, 78.45, 79.75, 80.96], [78.15]); deskRun(r, 'x0', -5.7, -2.9, 0.6, [-5.68, -4.4, -2.92], [-5.2]);
+  wingPlace(r, 79.1, -7.6, Math.PI / 2, 0.84, 1, r.code); pcAt(77.76, y + 0.74, -3.85, Math.PI); put('swivel', 78.6, y, -3.85, Math.PI, '#2b3a4a'); put('printer', 77.78, y + 0.74, -4.75, 0);
+  baseRun(r, 'x1', -7.0, -4.66, { d: 0.58, h: 0.72, top: UNIT.oak, up: false }); noticeBoard(r, 'z1', 79.4, '#6a5a8c', [10, 12]); chairTo(80.1, y, -3.1, 79.0, -3.9, '#3a8f9a', r.code); plant(80.6, y, -1.5, 1.0);
+};
+PUBLIC_ROOMS['ER.019'] = (r) => { // parents' room: a round table with four chairs
+  const y = r.y;
+  visitorTable(r, 79.55, 0.65, 0.625, [[-0.72, -0.74], [0.72, -0.74], [-0.72, 0.74], [0.72, 0.74]]); put('tableJug', 79.55, y + 0.73, 0.65, 0.3);
+  atWall(r, 'z0', 78.1, 'lowCupboard', y, '#dcc49c', [0.8, 1, 0.9]); atWall(r, 'z0', 79.1, 'leaflets', y + 0.75); wallSign(r, 'x0', 0.35, y + 1.45, artCell(0), 0.95, 0.71, 'sign', 0.02); plant(80.65, y, 1.9, 0.9);
+};
+// visitors' toilets at the porch, each fitting where the plan draws it: pan on wall s at a, the wall with the rail beside it, basin on [wall, a]
+function visitorWC(r, s, a, near, [bs, ba], { bin, hook, towel, soap, mirror }) {
+  const y = r.y, top = ceilOf(r), E = r.rect[(s[0] === 'x' ? 0 : 2) + +s[1]], out = s[1] === '1' ? -1 : 1, sg = near[1] === '1' ? -1 : 1, q = (d) => E + out * d; // d out from the wall behind the pan
+  atWall(r, s, a, 'wcUA', y); atWall(r, near, q(0.55), 'grabRail', y + 0.68, RAIL_BLUE); atWall(r, near, q(0.62), 'rollHolder', y + 0.48); atWall(r, s, a + sg * 0.33, 'dropRail', y + 0.75, RAIL_BLUE, 1, 0.2);
+  const [cx, cz] = s[0] === 'x' ? [q(0.9), a + sg * 0.62] : [a + sg * 0.62, q(0.9)];
+  put('pullCord', cx, y, cz, 0, null, [1, Math.min(1, (top - y) / 2.4), 1]); if (top - y > 2.45) { put('pullCordTop', cx, top, cz, 0, null, [1, top - y - 2.4, 1]); put('ceilRose', cx, top, cz, 0); }
+  atWall(r, bs, ba, 'basinUA', y, null, [0.8, 1, 0.72]); atWall(r, ...mirror, 'unitMirror', y + 1.3, null, [1, 0.7, 0.4]);
+  atWall(r, soap[0], soap[1], 'soapDisp', y + soap[2]); atWall(r, towel[0], towel[1], 'towelDisp', y + 1.05); atWall(r, hook[0], hook[1], 'hooks', y + 1.35, null, [1, 1, 0.4]);
+  put('wasteBin', bin[0], y, bin[1], 0, '#e9e9e4', 0.8);
+}
+PUBLIC_ROOMS['ER.015'] = (r) => visitorWC(r, 'x1', 4.75, 'z0', ['z0', 77.6], { mirror: ['z0', 77.6], soap: ['z0', 77.24, 1.05], towel: ['z0', 78.2], hook: ['x0', 5.6], bin: [76.2, 5.85] });
+PUBLIC_ROOMS['ER.016'] = (r) => visitorWC(r, 'x1', 5.65, 'z1', ['z1', 80.28], { mirror: ['x0', 5.25], soap: ['z1', 79.93, 0.56], towel: ['x1', 4.85], hook: ['z0', 80.6], bin: [79.05, 5.85] }); // the basin stands below the window sill
+PUBLIC_ROOMS['ER.017'] = (r) => visitorWC(r, 'z1', 82.0, 'x0', ['x0', 5.02], { mirror: ['x0', 5.02], soap: ['x0', 4.66, 1.05], towel: ['x0', 5.62], hook: ['z0', 82.75], bin: [81.72, 4.1] });
+PUBLIC_ROOMS['ER.001'] = (r) => matWell(74.2, r.y, 5.18, 2.1, 1.6);

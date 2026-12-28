@@ -525,44 +525,6 @@ function furnishComputers(r) { // DCG / multimedia: rows of PC desks facing the 
   const sl = slots(freeRuns(r, back, { top: 2.2, min: 0.6 }), 0.6, 0.4, 1);
   if (sl[0] !== undefined) { const p = atWall(r, back, sl[0], 'lowCupboard', F.y, '#e8e4da'); put('printer', ...P2(lp(p.x, p.z, p.rot, 0.26, 0), F.y + 0.91), p.rot); }
 }
-function furnishOffice(r) {
-  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(Math.round(F.cx * 23 + F.cz * 29));
-  const principal = /Principal/i.test(r.name) && !/Vice/i.test(r.name);
-  if (/DCC/.test(r.name)) { for (const k of [-0.5, 0.5]) { const [x, z] = F.toW(k * 0.9, 0); put('serverRack', x, F.y, z, F.rot(0)); put('serverLeds', x, F.y, z, F.rot(0)); } return; }
-  if (/First aid/i.test(r.name)) return furnishFirstAid(r);
-  if (/Parents/i.test(r.name)) { // parents' room: a sitting room, not an office (sofa, armchair, coffee table, leaflets)
-    const occ = [frameBox(F, 0, 0, F.L, 1.9)];
-    put('sofa', ...P2(F.toW(-F.L / 2 + 0.6, 0), F.y), F.rot(0), '#7c8a6a'); put('coffeeTable', ...P2(F.toW(0.0, 0), F.y), F.rot(0)); put('armchair', ...P2(F.toW(F.L / 2 - 0.7, 0), F.y), F.rot(Math.PI), '#9a7b5c');
-    for (const s of ['x0', 'x1', 'z0', 'z1']) { const sl = slots(runsClear(r, s, { top: 1.0, min: 1.1 }, occ, 0.55), 1.0, 0, 1); if (sl.length) { atWall(r, s, sl[0], 'lowCupboard', F.y, '#dcc49c'); occ.push(wallBox(r, s, sl[0], 1.0, 0.55)); break; } }
-    const pins = ['x0', 'x1', 'z0', 'z1'].find((s) => freeRuns(r, s, { top: 2.3, min: 1.3 }).length);
-    if (pins) postersOn(r, pins, 1, R, [16 + Math.floor(R() * 3), 16 + Math.floor(R() * 3)]);
-    cornerPlant(F, occ, doors);
-    return;
-  }
-  // desk with PC, task chair, visitor chairs; filing and storage kept clear of it and of the way to an outside door
-  const occ = [frameBox(F, F.L / 2 - 1.07, 0, 2.15, 1.65)];
-  for (const d of SCHOOL.doors) if (d.ext && d.d.rooms.includes(r.code)) { const c = d.center, w = d.w / 2 + 0.1; occ.push(Math.abs(d.nrm.z) > 0.7 ? [c.x - w, c.x + w, c.z - 1.9, c.z + 1.9] : [c.x - 1.9, c.x + 1.9, c.z - w, c.z + w]); }
-  if (/Resource|HSCL/i.test(r.name)) { // a small round table for meetings, if it fits clear of the desk
-    const ta = -F.L / 2 + 1.15;
-    if (ta + 1.1 < F.L / 2 - 2.15 && F.W >= 2.3) { const [x, z] = F.toW(ta, 0); roundTable(x, F.y, z, 0.6, '#e9e4d8'); for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI * 2 + 0.4; chair(x + Math.cos(a) * 0.85, F.y, z - Math.sin(a) * 0.85, Math.PI + a, '#3a8f9a', true, r.code); } occ.push(frameBox(F, ta, 0, 2.2, 2.2)); }
-  }
-  const dRot = F.rot(Math.PI);
-  const [x, z] = F.toW(F.L / 2 - 1.0, 0);
-  put('tdesk', x, F.y, z, dRot);
-  pcAt(...P2(lp(x, z, dRot, 0.12, 0.2), F.y + 0.75), dRot);
-  if (principal) pcAt(...P2(lp(x, z, dRot, 0.12, -0.45), F.y + 0.75), dRot + 0.25, 'cctv');
-  { const [cx2, cz2] = lp(x, z, dRot, -0.62, 0); put('swivel', cx2, F.y, cz2, dRot, '#2b3a4a'); SEATS.push({ x: cx2, y: F.y, z: cz2, h: dRot, room: r.code }); }
-  for (const k of [-0.45, 0.45]) { const [vx, vz] = lp(x, z, dRot, 0.85, k); chair(vx, F.y, vz, dRot + Math.PI, '#566b7c', false); }
-  if (principal) { put('panicBtn', ...P2(lp(x, z, dRot, -0.1, 0.5), F.y + 0.68), dRot); }
-  let k = 0;
-  for (const s of ['x0', 'x1', 'z0', 'z1']) {
-    for (const a of slots(runsClear(r, s, { top: 2.1, min: 0.6 }, occ, 0.66), 0.55, 0.1, 2)) { const n = k++ % 3; if (n === 2) atWall(r, s, a, 'cupboard', F.y, '#dcc49c', [1, 1, 0.55]); else atWall(r, s, a, 'filing', F.y); occ.push(wallBox(r, s, a, 0.55, 0.66)); }
-    if (k >= 3) break;
-  }
-  const pins = ['x0', 'x1', 'z0', 'z1'].find((s) => runsClear(r, s, { top: 2.3, min: 1.3 }, occ, 0.7).length);
-  if (pins) postersOn(r, pins, 1, R, [16 + Math.floor(R() * 3), 16 + Math.floor(R() * 3)], occ); // a noticeboard is never hidden behind a cabinet
-  cornerPlant(F, occ, doors);
-}
 function furnishFirstAid(r) { // first aid / sick room: couch, sink with drinking water, lockable worktop, wheelchair (SDG 02-03 8.6)
   const F = roomFrame(r);
   const [x, z] = F.toW(0, F.W / 2 - 0.45); put('couch', x, F.y, z, F.rot(Math.PI / 2)); // long side along the wall
@@ -572,47 +534,6 @@ function furnishFirstAid(r) { // first aid / sick room: couch, sink with drinkin
   if (sl[1] !== undefined) atWall(r, F.alongX ? 'z0' : 'x0', sl[1], 'lowCupboard', F.y);
   { const [wx, wz] = F.toW(-F.L / 2 + 0.6, -0.3); put('wheelchair', wx, F.y, wz, F.rot(0.5)); }
   { const [cx2, cz2] = F.toW(F.L / 2 - 0.6, -0.4); chair(cx2, F.y, cz2, F.rot(Math.PI), '#3a8f9a', false); }
-}
-function furnishMeeting(r) {
-  const F = roomFrame(r);
-  table(F.cx, F.y, F.cz, Math.max(1.6, F.L - 2.2), 1.1, F.rot(0), C.oak);
-  for (let a = -F.L / 2 + 1.4; a <= F.L / 2 - 1.4; a += 0.8) for (const s of [-1, 1]) { const [x, z] = F.toW(a, s * 0.85); chair(x, F.y, z, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), '#2b3a4a', true, r.code); }
-  const tw = F.alongX ? 'x1' : 'z1';
-  const run = freeRuns(r, tw, { top: 2.0, min: 1.8 })[0];
-  if (run) { const p = atWall(r, tw, (run[0] + run[1]) / 2, 'ifpd', F.y + 0.95); const [fx, fz] = facing(p.rot); signQuad(lessonCell(16), p.x + fx * 0.093, F.y + 1.45, p.z + fz * 0.093, p.rot, 1.66, 0.94, 'lit'); }
-  const [px, pz] = F.toW(-F.L / 2 + 0.45, F.W / 2 - 0.45); plant(px, F.y, pz, 1.0);
-}
-function furnishStaff(r) { // staff room: social and work areas about 2:1, pigeon-holes (SDG 02-03 8.4)
-  const F = roomFrame(r), doors = doorPts(r), R = mulberry32(5);
-  // social end: sofas and armchairs round coffee tables
-  for (const [a, b] of [[-F.L / 2 + 1.9, -F.W / 4], [-F.L / 2 + 1.9, F.W / 4]]) {
-    const [x, z] = F.toW(a, b);
-    put('coffeeTable', x, F.y, z, F.rot(0));
-    put('sofa', ...P2(F.toW(a - 1.05, b), F.y), F.rot(0), '#566b7c');
-    put('armchair', ...P2(F.toW(a + 1.0, b), F.y), F.rot(Math.PI), '#8a6d5a');
-    put('mug', x + 0.1, F.y + 0.42, z, 0, '#f2f2ee');
-  }
-  // dining / work tables
-  for (let a = 0.4; a < F.L / 2 - 1.2; a += 2.3) {
-    const [x, z] = F.toW(a, 0);
-    if (nearDoor(doors, x, z, 1.5)) continue;
-    table(x, F.y, z, 1.6, 0.8, F.rot(0), C.oak);
-    for (const k of [-0.4, 0.4]) for (const s of [-1, 1]) { const [cx2, cz2] = F.toW(a + k, s * 0.65); chair(cx2, F.y, cz2, F.rot(s > 0 ? Math.PI / 2 : -Math.PI / 2), '#2e8b57', true, r.code); }
-    if (R() < 0.8) put('laptop', x, F.y + 0.73, z, F.rot(Math.PI / 2));
-  }
-  // work desks with PCs along the end wall
-  const ws = F.alongX ? 'x1' : 'z1';
-  slots(freeRuns(r, ws, { top: 0.95, min: 1.2 }), 1.2, 0.05, 3).forEach((a) => {
-    const S = side(r, ws), [x, z] = S.at(a, 0.4);
-    put('table', x, F.y, z, S.rot, '#f4f2ec', [0.75, 1, 1.15]); pcAt(...P2(lp(x, z, S.rot, -0.1, 0), F.y + 0.73), S.rot + Math.PI);
-    const [cx2, cz2] = lp(x, z, S.rot, 0.6, 0); put('swivel', cx2, F.y, cz2, S.rot + Math.PI, '#2b3a4a');
-  });
-  // pigeon-holes and notice board
-  for (const s of ['x0', 'x1', 'z0', 'z1']) {
-    if (s === ws) continue;
-    const sl = slots(freeRuns(r, s, { top: 2.0, min: 1.3 }), 1.25, 0.3, 2);
-    if (sl[0] !== undefined) { atWall(r, s, sl[0], 'pigeonholes', F.y); if (sl[1] !== undefined) postersOn(r, s, 1, R, [17, 18]); break; }
-  }
 }
 function furnishKitchenette(r, maxRuns = 6) { // kitchens: staff kitchenette, GP servery kitchenette (cooker, boiler, fridge, dishwasher, sink)
   const F = roomFrame(r), occ = [];
@@ -1085,17 +1006,11 @@ function furnishPlant(r) {
     box(0, B1 - 0.06, y + 1.1, 0.6, 0.8, 0.12, PANEL);
   }
 }
-function furnishLobby(r) {
-  if (r.code === 'ER.013') { // reception / general office: counter with hatches, desk, CCTV and door-entry (SDG 02-03 8.2)
-    put('receptionDesk', 41.4, r.y, -1.8, 0, null, [1, 1, 1.4]);       // visitors on the lobby (west) side, staff to the east
-    pcAt(41.6, r.y + 0.75, -1.2, Math.PI); pcAt(41.6, r.y + 0.75, -2.6, Math.PI + 0.15, 'cctv');
-    SEATS.push({ x: 42.3, y: r.y, z: -1.2, h: Math.PI, room: r.code }); put('swivel', 42.3, r.y, -1.2, Math.PI, '#2b3a4a');
-    put('filing', 44.58, r.y, -3.6, Math.PI); put('pigeonholes', 44.62, r.y, -2.1, Math.PI);
-    put('panicBtn', 41.6, r.y + 0.68, -2.0, 0);
-  }
-  if (r.code === 'ER.014') { put('beam3', 38.75, r.y, -1.0, 0); put('leaflets', 38.32, r.y + 0.9, -2.9, 0); plant(38.8, r.y, 3.4, 1.1); put('matting', 39.25, r.y, -4.9, 0, null, [1.7, 1, 1.6]); }
-  if (r.code === 'ER.014b') { atWall(r, 'z1', 42.6, 'trophyCab', r.y); }
-  if (r.code === 'ER.001') put('matting', 74.3, r.y, 5.3, 0, null, [2.0, 1, 1.6]);
+
+
+function furnishServers(r) { // data room: two racks side by side
+  const F = roomFrame(r);
+  for (const k of [-0.45, 0.45]) { const [x, z] = F.toW(k, 0); put('serverRack', x, F.y, z, F.rot(0)); put('serverLeds', x, F.y, z, F.rot(0)); }
 }
 
 // ---- dispatch ----------------------------------------------------------------------
@@ -1117,8 +1032,8 @@ function furnishAll() {
       else if (t === 'homeec') furnishWorkshop(r, 'homeec');
       else if (t === 'textiles') furnishWorkshop(r, 'textiles');
       else if (t === 'graphics' || t === 'media') furnishComputers(r);
-      else if (t === 'office') (r.code === 'ER.009' ? furnishMeeting : r.code === 'ER.013' ? furnishLobby : furnishOffice)(r);
-      else if (t === 'staff') furnishStaff(r);
+      else if (/First aid/i.test(r.name)) furnishFirstAid(r);
+      else if (/DCC/.test(r.name)) furnishServers(r);
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);
       else if (t === 'hall') furnishHall(r);
@@ -1126,8 +1041,6 @@ function furnishAll() {
       else if (t === 'sen' || t === 'sensory') furnishSEN(r);
       else if (t === 'store') furnishStore(r);
       else if (t === 'plant') furnishPlant(r);
-      else if (t === 'kitchen') furnishKitchenette(r);
-      else if (t === 'lobby') furnishLobby(r);
     } catch (e) { console.warn('furnish failed', r.code, e); }
   }
   CUR_FY = null;
