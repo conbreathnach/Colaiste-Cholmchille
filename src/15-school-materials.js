@@ -203,8 +203,9 @@ function buildSchoolMaterials() {
     'f:carpetWarm': 2, 'f:wood': 2, 'f:concrete': 1.5, 'c:tile': 2.4, 'c:plaster': 1.5, 'c:slats': 1.6, tread: 2.4, bronze: 2,
   });
   retainedMaterials();
-  for (const k of ['p:paint', 'p:tiles',
-    'x:cap', 'x:sill', 'f:slab', 'nosing', 'skirting', 'rail', 'railGlass', 'winGlass', 'doorGlass', 'lightPanel', 'c:tile', 'c:plaster', 'c:slats']) NO_CAST.add(k);
+  // the inner walls and the undersides of the floors do cast: the sun of an upper window must not reach the corridor below
+  for (const k of [
+    'x:cap', 'x:sill', 'nosing', 'skirting', 'rail', 'railGlass', 'winGlass', 'doorGlass', 'lightPanel', 'c:tile', 'c:plaster', 'c:slats']) NO_CAST.add(k);
 }
 // room type -> wall paint, floor and ceiling
 const ROOM_FINISH = {
