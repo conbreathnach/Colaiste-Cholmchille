@@ -8,7 +8,7 @@ def _row(lv, d, band, sill, head, kind, stretches, over=False):
 
 def _win(lv, d, band, a0, a1, code, mu=None, sill=0.875, head=3.10):
     """window of the aluminium system, one letter per light from the low coordinate up: c casement under a top-hung vent, v fixed
-    light over a bottom-hung vent, f fixed, o opening light, n narrow light with a transom, p grey panel, d terrace door (ribbonWindow in src/52-newbuild.js).
+    light over a bottom-hung vent, f fixed, o opening light, n narrow light with a transom (second floor: a vent over it), p grey panel, e door leaf, d terrace door (ribbonWindow in src/52-newbuild.js).
     mu: mullions, otherwise all lights are equally wide; sill and head above the floor"""
     y = {'G': 0.0, 'F': 3.825, 'S': 7.65}[lv]; n = len(code)
     es = [a0, *(mu or [round(a0 + (a1 - a0) * k / n, 3) for k in range(1, n)]), a1]
@@ -34,6 +34,7 @@ def _screen(lv, d, band, a0, a1, y0, y1, mu=(), tr=(), holes=(), grey=(), post='
 
 _S1, _S2, _LG = (-48.3, -47.4), (-49.9, -49.0), -1.125        # planes of the south side, floor of the lower entrances
 _E1 = (-0.9, 0.3)        # east face
+_S3, _N3 = (-46.8, -46.0), (-30.5, -29.7)        # second floor
 _N1, _M5, _M6 = (-29.4, -28.4), [49.30, 50.50, 51.04, 51.39, 51.90, 53.09], [61.05, 62.32, 62.90, 63.14, 63.70, 64.93]       # courtyard face and the mullions of its long windows
 WINDOWS = (
     # clerestory of the hall: four groups on each side, between the brackets of the roof beams
@@ -92,7 +93,18 @@ WINDOWS = (
     [w for a, b in ((-46.63, -40.54), (-38.69, -32.61), (-30.79, -24.70), (-22.84, -16.76), (-14.93, -8.84), (-7.01, -0.93)) for w in _win('F', 'E', _E1, a, b, 'cvvvc')] +
     [w for a, b in ((-46.63, -40.54), (-38.69, -32.61), (-7.01, -0.93)) for w in _win('G', 'E', _E1, a, b, 'cvvvc')] +
     _win('G', 'E', _E1, -22.84, -20.40, 'cv') + _win('G', 'E', _E1, -19.26, -16.76, 'vc') + _win('G', 'E', _E1, -12.49, -8.84, 'vvc', [-11.31, -10.07]) +
-    [w for a, b in ((-30.83, -28.36), (-27.19, -24.70), (-14.93, -12.49)) for w in _screen('G', 'E', _E1, a, b, 0.0, 3.10, tr=[2.43], holes=[(a, b, 2.40)])])
+    [w for a, b in ((-30.83, -28.36), (-27.19, -24.70), (-14.93, -12.49)) for w in _screen('G', 'E', _E1, a, b, 0.0, 3.10, tr=[2.43], holes=[(a, b, 2.40)])] +
+    # ---- second floor (D-D, B-B): a large pane and narrow lights with a vent between the fins; the doors to the terraces start at the
+    # height of the terrace. South side: blank wall before both staircases
+    [w for d, band, a, b, code, mu in (
+        ('S', _S3, 48.60, 51.09, 'fn', [50.47]), ('S', _S3, 51.38, 55.02, 'nfn', [51.98, 54.40]), ('S', _S3, 55.31, 58.93, 'nfn', [55.90, 58.31]),
+        ('S', _S3, 59.24, 62.90, 'nfn', [59.86, 62.28]), ('S', _S3, 63.17, 65.66, 'nf', [63.79]),
+        ('N', _N3, 45.41, 47.16, 'fn', [46.57]), ('N', _N3, 47.46, 50.36, 'nfn', [48.05, 49.73]), ('N', _N3, 52.07, 54.96, 'nfn', [52.70, 54.37]),
+        ('N', _N3, 55.27, 58.18, 'nfn', [55.86, 57.55]), ('N', _N3, 59.95, 62.84, 'nfn', [60.60, 62.30]), ('N', _N3, 63.16, 64.95, 'nf', [63.77]))
+     for w in _win('S', d, band, a, b, code, mu, 0.87, 3.12)] +
+    [w for d, band, a, b in (('S', _S3, 47.50, 48.60), ('S', _S3, 65.66, 66.76), ('N', _N3, 44.27, 45.41), ('N', _N3, 64.95, 66.05)) for w in _win('S', d, band, a, b, 'd', None, 0.65, 3.12)] +
+    _win('S', 'E', (42.8, 43.6), -40.25, -39.10, 'e', None, 0.40, 2.46) +        # end of the corridor: door to the roof of the atrium
+    _screen('S', 'N', (-38.4, -37.5), 67.35, 68.60, 7.67, 10.66, tr=[9.30]))       # fire stairs 3
 
 # outside doors: (level, x, z, width, axis, kind, floor, extras); top: the glass over them carries on, set: leaf behind the wall face
 def _door(lv, x, z, w, ax, head, top=None, base=None, kind='ext2', **kw):
@@ -141,7 +153,7 @@ PANELS = [
 ]
 # no window rule here any more: (x0, x1, z0, z1) of the finished facades
 _DONE = [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0), (-0.3, 72.0, -50.0, -46.8), (47.5, 67.3, -29.4, -28.4), (-0.6, 0.3, -48.1, 0.1), (7.6, 8.6, -4.6, 0.1)]
-BLANK = {'G': _DONE, 'F': _DONE}
+BLANK = {'G': _DONE, 'F': _DONE, 'S': [(42.0, 70.0, -47.5, -29.0)]}
 
 # ceilings with a printed clear height, and the entrance hall under its pitched roof
 CEIL = {'R.032': 9.53, 'R.001': 6.285, 'R.037': 4.18, 'R.107': 6.975, 'R.108': 6.975, 'R.109': 6.975}

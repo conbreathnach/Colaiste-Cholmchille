@@ -692,6 +692,11 @@ for L in LEVELS:
         if L['id'] == 'S' and s['type'] not in ('corridor', 'store'):      # slope: heights along z0 and z1; y is the lower one
             (za, ha), (zb, hb) = TOP_SLOPE[s['rect'][2] > -39.6]
             ceils[-1]['slope'] = [round(L['y'] + ha + (hb - ha) * (z - za) / (zb - za), 3) for z in s['rect'][2:]]; ceils[-1]['y'] = min(ceils[-1]['slope'])
+    for a in ceils:                             # a cupboard inside the outline of its room: its ceiling just below the room's, not in the same plane
+        for b in ceils:
+            if a is b or not a['rect'] or not b['rect'] or abs(a['y'] - b['y']) > 0.004: continue
+            (p0, p1, p2, p3), (q0, q1, q2, q3) = a['rect'], b['rect']; w = min(p1, q1) - max(p0, q0); d = min(p3, q3) - max(p2, q2)
+            if w > 0.06 and d > 0.06 and (p1 - p0) * (p3 - p2) < (q1 - q0) * (q3 - q2): a['y'] = round(a['y'] - 0.012, 3)
     L['floors'] = floors; L['ceils'] = ceils
     # top cells: foot not covered by a higher level's foot
     covered = L['cover'] < L['top'] + 0.3      # not where the level above only juts out over a lower roof

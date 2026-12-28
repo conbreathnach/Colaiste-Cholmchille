@@ -65,7 +65,7 @@ function buildDrainageDetail() {
 
   // ---- road gullies: in the channel beside each kerb, about every 15 m ----
   const gully = (x, z, dx, dz) => flatDecal(gullyCell(), x, yA, z, rotAlong(dx, dz), 0.6, 0.4);
-  for (const x of [10, 24, 38, 50, 58, 90]) gully(x, LE.Z0 + 0.32, 1, 0);
+  for (const x of [11.4, 24, 38, 50, 58]) gully(x, LE.Z0 + 0.32, 1, 0);
   gully(83.2, 10.33, 1, 0);         // plaza-side kerb of the lane (clear of bay and zig-zag lines)
   for (const x of [12, 28, 44, 62, 78, 90]) gully(x, LE.Z1 - 0.32, 1, 0);              // verge-side kerb
   for (const p of along(offsetPts(LE.eOuter, -0.32), 14, 6)) gully(p.x, p.z, p.dx, p.dz); // round the outside of each bulb
@@ -89,12 +89,12 @@ function buildDrainageDetail() {
     let t = 0.1; while (t < 2.5 && insideFoot(c.x + fx * t, c.z + fz * t)) t += 0.05;
     const x = c.x + fx * (t + 0.45), z = c.z + fz * (t + 0.45);
     const paved = PAVE_RECTS.some((r) => x > r[0] && x < r[1] && z > r[2] && z < r[3]) || PAVE_POLYS.some((p) => inPoly(x, z, p));
-    if (!paved || Math.abs(y - Y_PAVE) > 0.2) continue;
+    if (!paved || Math.abs(y - Y_PAVE - siteLift(x, z)) > 0.2) continue;
     flatDecal(slotDrainCell(), x, Y_PAVE + 0.005, z, rotAlong(door.u.x, door.u.z), door.w + 0.5, 0.14);
   }
 
   // ---- hydrants: yellow H plates on short posts, covers in the carriageway ----
-  for (const [px, pz, rot, cx, cz, cy] of [[8.6, 9.6, -Math.PI / 2, 8.6, 12.1, yA], [94.3, -11.0, 0, 103.0, -14.0, 0.052], [-4.9, -31.0, 0, -2.4, -31.0, 0.064], [89.5, 9.9, -Math.PI / 2, 89.5, 12.4, yA]]) {
+  for (const [px, pz, rot, cx, cz, cy] of [[13.4, 9.6, -Math.PI / 2, 13.4, 11.9, yA], [94.3, -11.0, 0, 103.0, -14.0, 0.052], [-4.9, -31.0, 0, -2.4, -31.0, 0.064], [89.5, 11.6, -Math.PI / 2, 89.5, 13.7, yA]]) {
     const y0 = walkY(px, pz), fx = Math.cos(rot), fz = -Math.sin(rot);
     putX('unitBox', px, y0 + 0.475, pz, rot, '#3a4046', [0.06, 0.95, 0.06]); // unitBox is centred on its origin
     signQuad(hydrantCell(), px + fx * 0.035, y0 + 0.78, pz + fz * 0.035, rot, 0.16, 0.2, 'sign', 0, true);
@@ -102,7 +102,7 @@ function buildDrainageDetail() {
   }
 
   // ---- lighting columns round the turning heads (the lane already has its own) ----
-  for (const [x, z, dir, onPave] of [[-21.1, 6.1, 0.654, true], [-7.65, 0.98, 1.73, true], [113.9, 2.8, 2.06, false], [121.25, 11.7, 2.857, false]]) {
+  for (const [x, z, dir, onPave] of [[-20.5, 6.45, 0.654, true], [-7.6, 1.08, 1.73, true], [113.9, 2.8, 2.06, false], [119.85, 13.9, 3.0, false]]) {
     lampPost(S, x, z, 6, onPave ? Y_PAVE : terrainY(x, z), dir);
   }
 
@@ -112,7 +112,7 @@ function buildDrainageDetail() {
     lineMark(S, 'markings', x - dx * L, z - dz * L, hx, hz, 0.15, yA);
     for (const sg of [1, -1]) { const ca = Math.cos(0.5), sa = Math.sin(0.5) * sg; const bx = -(dx * ca - dz * sa), bz = -(dz * ca + dx * sa); lineMark(S, 'markings', hx, hz, hx + bx * 0.9, hz + bz * 0.9, 0.13, yA); }
   };
-  for (const [c, r, a] of [[LE.eHead.c, 9.15, 210], [LE.eHead.c, 9.15, 285], [LE.wHead.c, 9.6, 245], [LE.wHead.c, 9.6, 320]]) {
+  for (const [c, r, a] of [[LE.eHead.c, 9.15, 210], [LE.eHead.c, 9.15, 285], [[104.7, 15], 9, 245], [[104.7, 15], 9, 320]]) {
     const ar = (a * Math.PI) / 180; arrow(c[0] + Math.cos(ar) * r, c[1] + Math.sin(ar) * r, -Math.sin(ar), Math.cos(ar));
   }
   S.build({ cast: true });
