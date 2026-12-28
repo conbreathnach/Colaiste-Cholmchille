@@ -22,6 +22,7 @@ run zfight zfight.log node tools/zfight.cjs "$H" "$O/zfight.json" arch &
 run propwall propwall.log node tools/propwall.cjs "$H" "$O/propwall.json" &
 run ringcheck ringcheck.log node tools/ringcheck.cjs "$H" 48 &     # the big meshes are drawn only as far as they are in view: no pixel may differ
 run propprop propprop.log node tools/propprop.cjs "$H" "$O/propprop.json" &
+run flicker flicker.log node tools/flicker.cjs "$H" "$O/flicker.json" &   # two colours in one plane, between different objects
 run floatcheck float.log node tools/floatcheck.cjs "$H" "$O/float.json" &
 if [ "$3" != noexport ]; then
   ( run export export.log node tools/export.cjs "$H" "$O/colaiste-cholmcille.glb"

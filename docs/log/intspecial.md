@@ -31,12 +31,8 @@ The outside is unchanged: same windows, panels, outside doors and outside faces 
 comparing the two files). Windows are laid out from the length of a room's outer wall, so `WIN_KEEP` in `trace/upper.py` keeps the
 old stretch for the four rooms whose inner walls moved.
 
-Seen on the plan but not changed (not in the agreed list):
-- first floor: the recess at x 36.05..37.87, z -36.95..-32.9 off the corridor that gives access to both staff toilets (R.124, R.125)
-  and to the science prep room; the DCC room R.123 ends at x 35.85. The model enters both toilets through the DCC room.
-- R.112 first door at z -29.65 (model -30.2); R.102 second door at x 61.47 (model 62.1); R.111 second door z -34.15 (model -34.4);
-  R.109 / R.108 partition x 26.1..26.4 (model 25.4..25.7); R.009 / R.008 partition x 55.0..55.2 (model 55.35..55.6).
-- Engineering south wall: the plan has a window x 3.7..6.9 where the model has an outside double door x 2.1..3.9 (outside walls).
+The other differences found then (recess to the staff toilets, doors of R.102, R.111 and R.112, partitions R.109/R.108 and
+R.009/R.008, south wall of R.017) are corrected in the plan data as well since.
 
 ## 2. Furniture as the approved plans draw it
 
@@ -56,9 +52,14 @@ crops and placed at those coordinates (`src/54-specialist.js`, one function per 
 | R.109 textiles | ten sewing machines along the side walls, three groups of tables for cutting and hand work, sink, storage wall |
 | R.005 music | ten trapezium tables in a horseshoe, two rows of chairs before them and two beside them, digital piano, drum kit, storage |
 
-Kept different on purpose: the radiator zones drawn in R.015 where a machine or worktop is drawn as well; the item drawn in the way
-of the double door between R.017 and R.018. The dust collector of R.018 and the bar rack of R.017 stand where drawn when the wall
-there is solid, else beside the outside door that the model has.
+Not as drawn, because the model has a door or window there that the plan has not, or because two drawn things exclude each other:
+
+- R.018: the dust collector stands 0.45 m further in, beside the way of the outside door (z -27.2..-24.7); 1.95 m of that door stay free.
+- R.017: the bar rack stands at z -32.3..-31.1 instead of -30.4..-28.2, where the model has an outside door.
+- R.019: the distribution board hangs on the corridor side at z -0.6; its drawn place on the outer wall is a window in the model.
+- R.017 / R.018: the piece drawn in the way of the double door between them is left out.
+- R.015: no radiators where a machine or worktop is drawn as well.
+- Nothing hung on the walls is on the drawings (section 3).
 
 ## 3. What hangs and stands in these rooms
 
@@ -74,11 +75,14 @@ Not on the drawings: chosen as usual in an Irish school, kept modest (`src/54-sp
   pinned drawings and solids; harp, fiddles, bodhráns, button accordion.
 - The lesson on each screen belongs to the subject of the room.
 
+Second look: extract of the bandsaw in R.015 reaches the ceiling; aprons, easel, teacher's computers and bags no longer cut into
+sinks, cupboards, whiteboards and one another; extinguishers and first aid in R.128 and R.102, which had none; copybooks and begun
+pictures at the places; chairs, stools and apparatus slightly out of line; call points only on solid wall (`src/58-fittings.js`).
+
 ## For others
 
-- Meditation room (second floor): the wall mirror is placed by its foot but the mirror is centred on its position, so it reaches
-  1.25 m under the floor and shows under the ceiling of the art room below (R.102, z -41.45). It needs half its height added.
 - `lathe` and `metalLathe` in `src/53-prefabs.js` have the headstock on the operator's right; real ones have it on the left. Mirrored
   versions are used in the workshops now, the old two are no longer placed anywhere.
 - R.019: the model has a window at the outer wall, z -3.7..-0.6, where the plan has solid wall with the distribution board.
-- R.005: the plan shows one glazed screen x 48.2..54.2 where the model has two outside doors.
+- R.005: the plan shows one glazed screen x 48.2..54.2 where the model has two outside doors; a chair of the drawn horseshoe stands
+  0.8 m before the second one (x 53.7).

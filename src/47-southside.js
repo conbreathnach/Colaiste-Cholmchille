@@ -205,7 +205,7 @@ function serviceYard(S) {
   { const x0 = 92.6, x1 = 96.4, z0 = -45, z1 = -43.3, g = S.g('render'), y = walkY(94.5, z0) + 0.02, h = 1.9;
     con.box(x0, x1, y - 0.5, y, z0 - 0.1, z1); g.box(x0, x0 + 0.2, y, y + h, z0, z1 - 0.2); g.box(x1 - 0.2, x1, y, y + h, z0, z1 - 0.2); g.box(x0, x1, y, y + h, z1 - 0.2, z1);
     st.box(x0 - 0.1, x1 + 0.1, y + h + 0.25, y + h + 0.32, z0 - 0.3, z1 + 0.1); for (const x of [x0 + 0.1, x1 - 0.1]) for (const z of [z0 + 0.1, z1 - 0.1]) st.box(x - 0.05, x + 0.05, y + h, y + h + 0.3, z - 0.05, z + 0.05);
-    [['#2e7d32', 93.4], ['#1565c0', 94.5], ['#6d4c41', 95.6]].forEach(([col, x]) => putX('eurobin', x, y, -44.2, Math.PI / 2, col));
+    [['#2e7d32', 93.65], ['#1565c0', 95.35]].forEach(([col, x]) => putX('eurobin', x, y, -44.2, Math.PI / 2, col));
     for (const x of [x0, x1 - 0.2]) COLLIDERS.push([x, x + 0.2, z0, z1]); COLLIDERS.push([x0, x1, z1 - 0.2, z1]); }
   // the plant room door under the escape stair (plan, elevation 3 on 2402): down two steps in the opening of the parapet to a landing, three more to
   // the yard; along the open side a kerb (its rail: senStair), on the other a low wall in line with the screen wall

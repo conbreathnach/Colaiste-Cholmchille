@@ -80,40 +80,44 @@ function faceKey(mname) {
 
 const wayFinish = (L, d) => finishOf((L.rooms.find((r) => d.rooms.includes(r.code)) || { type: 'corridor' }).type)[0]; // paint of the room beside an open doorway
 // ---------------------------------------------------------------- walls
+const openWay = (L, x, z) => L.doors.find((d) => d.kind === 'open' && x > d.box[0] - 0.02 && x < d.box[1] + 0.02 && z > d.box[2] - 0.02 && z < d.box[3] + 0.02);
 function buildWalls() {
+  // a wall that ends under a floor of the storey above stops 1 mm short of it: lapped like the other pieces its edge drew a light line across that floor
+  const upper = BLD.levels.flatMap((L) => L.floors.filter((f) => f.rect && f.y > 2));
+  const underFloor = (ns, line, a0, a1, y) => upper.some((f) => { const [x0, x1, z0, z1] = f.rect; return Math.abs(f.y - y) < 0.003 && (ns ? line > z0 && line < z1 && a0 < x1 && a1 > x0 : line > x0 && line < x1 && a0 < z1 && a1 > z0); });
   for (const L of BLD.levels) {
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
       const mx = dir === 'N' || dir === 'S' ? (a0 + a1) / 2 : line, mz = dir === 'N' || dir === 'S' ? line : (a0 + a1) / 2;
-      const way = BLD.mats[mi] === 'reveal' && L.doors.find((d) => d.kind === 'open' && mx > d.box[0] - 0.02 && mx < d.box[1] + 0.02 && mz > d.box[2] - 0.02 && mz < d.box[3] + 0.02); // an open doorway inside: painted like the room, not rendered
+      const way = BLD.mats[mi] === 'reveal' && openWay(L, mx, mz); // an open doorway inside: painted like the room, not rendered
       const key = way ? wayFinish(L, way) : faceKey(BLD.mats[mi]);
       const P = spart(L.id, mx, mz);
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
         // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines
-        const e = 0.002, face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
+        const e = 0.002, top = y1 + (underFloor(dir === 'N' || dir === 'S', line, a0, a1, y1) ? -0.001 : e), face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
         const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : plinthTop(dir, mx, mz);
         if (plinth) {
           face(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), y0, Math.min(y1, ptop));
-          if (y1 > ptop) face(gbFor(P, key), ptop, y1 + e);
-        } else face(gbFor(P, key), y0 - e, y1 + e);
+          if (y1 > ptop) face(gbFor(P, key), ptop, top);
+        } else face(gbFor(P, key), y0 - e, top);
       }
     }
-    // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already)
+    // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already), returned round the wall ends of open passages
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-      const m = BLD.mats[mi];
-      if (!m.startsWith('int:') || a1 - a0 < 0.03) continue;
+      const m = BLD.mats[mi], ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1, am = (a0 + a1) / 2;
+      const way = m === 'reveal' && openWay(L, ns ? am : line, ns ? line : am);
+      if (!(way || m.startsWith('int:')) || a1 - a0 < 0.03) continue;
       const type = m.slice(4);
-      if (['void', 'lift', 'plant'].includes(type) || finishOf(type)[0] === 'p:tiles') continue;
-      const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
-      const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
-      const fl = L.floors.find((f) => f.rect && f.room !== 'door' && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
-      if (!fl) { rampSkirting(L, dir, line, a0, a1, ivs); continue; }
+      if (['void', 'lift', 'plant'].includes(type) || (way ? wayFinish(L, way) : finishOf(type)[0]) === 'p:tiles') continue;
+      const px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
+      const fl = L.floors.find((f) => f.rect && (f.room === 'door') === !!way && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
+      if (!fl) { if (!way) rampSkirting(L, dir, line, a0, a1, ivs); continue; }
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
-      const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1;
-      if (ns) g.box(a0, a1, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
-      else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0, a1, undefined, nrm > 0 ? { nx: false } : { px: false });
+      const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1, u = way ? t : 0; // u: closes the outer corner
+      if (ns) g.box(a0 - u, a1 + u, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
+      else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0 - u, a1 + u, undefined, nrm > 0 ? { nx: false } : { px: false });
     }
     for (const [kind, y, x0, x1, z0, z1] of L.caps) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
