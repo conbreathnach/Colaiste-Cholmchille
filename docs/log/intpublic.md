@@ -18,8 +18,18 @@ Furnished in `src/54-public.js` (`PUBLIC_ROOMS[code]`), each piece at the place 
 
 Tables: 14 with benches for four, exactly where the plan draws them (checked, not moved).
 
+## Sports hall, PE stores, PE teachers' room (plan 1110, sections B-B and E-E)
+| Was wrong | Now |
+|---|---|
+| Bare white walls | Painted blockwork between smooth piers and ring beams, bands of timber slats at 3.49 to 4.64 m (long walls) and 6.30 to 7.45 m (short walls) |
+| Court lines incomplete, grey key | Basketball court 25.95 x 15.6 m with its key, three-point line and no-charge area, volleyball and badminton at their true size |
+| Shot clocks, clock and projectors in the slats, wall bars as plain boards | Clocks above the ring beam, projectors on it over two whiteboards, wall bars with rungs |
+| Nothing behind the east goal | Wall pads between the doors |
+| Stores: big pieces loose on the floor, no shelves | Racks 0.55 m deep along the walls as drawn, with balls, cones, helmets, hurleys and crates; mats, ball cage and table tennis table in the middle, doors free |
+| PE teachers' desk in the middle of the room, chair in a corner | Worktop under the window to the hall as drawn, with the controls of the hall, tall cupboard, first-aid box |
+
+The blockwork is drawn with the tile pattern of the wet rooms, folded into the same mesh: no draw call of its own.
+
 ## For others
 - Plaza paving lies at y 0.10, a tenth of a metre above the floor, and comes 0.1 m through the leaves of the east entrance doors (x 39.1 to 39.2, z -12.3 to -10.1): a strip of brick inside the hall.
-- Entrance hall under its new ceiling (4.18 m): the wall over the glazed screen ended at 3.825 m, and the gutter and slates of the 1955 eaves came into the room (z -7.2 to -6.8, from y 4.0).
-  Both are closed with two boxes in `PUBLIC_ROOMS['R.037']`; they can go when the wall reaches the ceiling and the eaves stop at the link.
 - Sun patches on the walls of rooms without windows, for example the servery kitchen R.002.

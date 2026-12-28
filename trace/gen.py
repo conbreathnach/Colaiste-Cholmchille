@@ -71,6 +71,25 @@ for L in LEVELS:
             typ = 'stair' if L['id'] == 'G' else 'corridor'
             sp.append(dict(code=code, name='Stairs' if typ == 'stair' else 'Stair landing', type=typ, circle=[cx, cz, r], off=0.0, y=L['y'])); base = len(sp) - 1
         lab[((XX - cx) ** 2 + (ZZ - cz) ** 2 <= r * r)] = base
+    # a room is drawn to the faces of its walls, which stand on the raster: without this its floor and ceiling stop up to 5 cm short of them
+    for k, q in enumerate(sp):
+        jj, ii = np.nonzero(lab == k) if q.get('rect') else ((), ())
+        if not len(jj): continue
+        box = [X0 + ii.min() * R, X0 + (ii.max() + 1) * R, Z0 + jj.min() * R, Z0 + (jj.max() + 1) * R]
+        q['rect'] = [round(float(b), 3) if abs(b - v) < R else v for b, v in zip(box, q['rect'])]
+    # the parts of an angular room then lap by one cell: the part whose whole side lies in the lap gives way
+    for a in range(len(sp)):
+        for b in range(a + 1, len(sp)):
+            p, q = sp[a].get('rect'), sp[b].get('rect')
+            if not p or not q: continue
+            w = [min(p[1], q[1]) - max(p[0], q[0]), min(p[3], q[3]) - max(p[2], q[2])]
+            for t in (0, 1):
+                if not (0.01 < w[t] < R + 0.01 and w[1 - t] > R + 0.01): continue
+                for m, o in ((q, p), (p, q)):
+                    if abs(m[3 - 2 * t] - m[2 - 2 * t] - w[1 - t]) > 0.01: continue
+                    if m[2 * t] < o[2 * t]: m[2 * t + 1] = o[2 * t]
+                    else: m[2 * t] = o[2 * t + 1]
+                    break
     L.update(foot=foot, top=top, roof=roof, circm=circ, lab=lab, sp=sp)
 
 # effective top: walls stop at the floor of any level above
@@ -497,6 +516,8 @@ for L in LEVELS:
             if nlab[j, i] >= 0:
                 mat = 'int:' + L['sp'][nlab[j, i]]['type']
                 nt = float(ntop[j, i])
+                if L['id'] == 'G' and ROOF_TYPES[shift(L['roof'], di, dj, 0)[j, i]] == 'old55' and iv[-1][1] > 4.1:
+                    nt = max(nt, O.CEIL['old55'] + 0.02); iv = iv[:-1] + ((iv[-1][0], nt),)      # the ceiling is above the top of the outer wall, under the slates
                 if iv[-1][1] < nt - 0.05 and abs(iv[-1][1] - float(L['cover'][j, i])) < 0.01 and not L['sp'][nlab[j, i]]['code'].startswith('ER'):
                     iv = iv[:-1] + ((iv[-1][0], nt),)      # the room is higher than this floor and its wall goes on in the level above (kept buildings: 51-retained.js)
                 lo = tuple((y0, min(y1, nt)) for (y0, y1) in iv if min(y1, nt) - y0 > 0.01)
@@ -618,6 +639,10 @@ for L in LEVELS:
     for k, s in enumerate(L['sp']):
         if s['type'] in NOFLOOR: continue
         geo = s.get('rect') or s.get('circle')
+        if s.get('rect'):                       # where another room was laid over this one (a niche in its corner) the floor is that room's
+            own = np.zeros((NZ, NX), bool); own[sl(*s['rect'])] = True; oth = own & (L['lab'] >= 0) & (L['lab'] != k)
+            if oth.any():
+                floors += [dict(room=s['code'], type=s['type'], y=round(s['y'], 3), rect=[float(v) for v in r2m(r)], circle=None) for r in greedy(own & ~oth)]; continue
         floors.append(dict(room=s['code'], type=s['type'], y=round(s['y'], 3), rect=s.get('rect'), circle=s.get('circle')))
     for d in L['doorsOut']:
         floors.append(dict(room='door', type='threshold', y=d['base'], rect=d['box']))
@@ -659,7 +684,7 @@ for L in LEVELS:
         if s['code'] == 'R.133s': cy = 3.825 + CLEAR['F'][1]      # the steps go on under the ceiling of the first floor corridor
         if s['type'] == 'stair':
             cy = float(L['topEff'][j, i]) - 0.35
-        cy = N.CEIL.get(s['code'], cy)      # printed clear heights
+        cy = O.ROOM_CEIL.get(s['code'], N.CEIL.get(s['code'], cy))      # printed clear heights
         ceils.append(dict(room=s['code'], type=s['type'], y=round(cy, 3), rect=s.get('rect'), circle=s.get('circle')))
         if L['id'] == 'S' and s['type'] not in ('corridor', 'store'):      # slope: heights along z0 and z1; y is the lower one
             (za, ha), (zb, hb) = TOP_SLOPE[s['rect'][2] > -39.6]

@@ -68,7 +68,7 @@ function buildWalls() {
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
         // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines
         const e = 0.002, face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
-        const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : 0.3;
+        const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : plinthTop(dir, mx, mz);
         if (plinth) {
           face(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), y0, Math.min(y1, ptop));
           if (y1 > ptop) face(gbFor(P, key), ptop, y1 + e);
@@ -290,14 +290,15 @@ function buildDoors() {
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
       door.framed = look ? look[2] > 0 : !!(ext && d.set && !d.solid);      // d.set: aluminium door of the new building (trace/ext_new.py)
-      door.glass = look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
+      door.glass = d.louvre ? 0 : look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
   }
   // instanced meshes
   const nLeaves = SCHOOL.doors.reduce((s, d) => s + d.leaves.length, 0);
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0);
-  DOOR_IM.leaf = new THREE.InstancedMesh(box, MAT.doorLeaf, nLeaves);
+  let nBox = nLeaves; for (const d of SCHOOL.doors) if (d.d.louvre) for (const lf of d.leaves) { lf.lv = nBox; nBox += LOUVRES; }     // louvred leaves: their blades stand at the end of the list
+  DOOR_IM.leaf = new THREE.InstancedMesh(box, MAT.doorLeaf, nBox);
   DOOR_IM.glass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.doorGlass, nLeaves);
   DOOR_IM.handle = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.rail, nLeaves);
   glazedLeaves();
@@ -305,7 +306,7 @@ function buildDoors() {
   DOOR_IM.leaf.castShadow = false; DOOR_IM.leaf.receiveShadow = true;
   let i = 0; const col = new THREE.Color();
   for (const door of SCHOOL.doors) {
-    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; }
+    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; for (let k = 0; lf.lv && k < LOUVRES; k++) DOOR_IM.leaf.setColorAt(lf.lv + k, col.set('#565c62')); }
     writeDoor(door);
   }
   const grpN = new THREE.Group(); grpN.name = 'Door_Leaves';
@@ -324,7 +325,7 @@ function writeDoor(door) {
     } else ang = door.angle * (door.swing || 1) * (lf.k || 1);
     _dq.setFromAxisAngle(Y, base + ang);
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
-    DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, LEAF_RAIL) : ZERO_M4);
+    DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, leafRail(door.d.rail)) : ZERO_M4);
     if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
     // vision panel / glazing
     const frac = door.glass;
@@ -344,6 +345,7 @@ function writeDoor(door) {
       hm.multiply(new THREE.Matrix4().compose(new THREE.Vector3(lf.width - 0.09, 1.02, 0), new THREE.Quaternion(), new THREE.Vector3(0.14, 0.025, 0.14)));
       DOOR_IM.handle.setMatrixAt(lf.i, hm);
     } else DOOR_IM.handle.setMatrixAt(lf.i, ZERO_M4);
+    if (lf.lv) louvres(lf, lf.dirA * door.d.out, new THREE.Matrix4().compose(_dv.set(px, lf.hinge.y, pz), _dq, new THREE.Vector3(1, 1, 1)));
   }
   DOOR_IM.leaf.instanceMatrix.needsUpdate = true; DOOR_IM.glass.instanceMatrix.needsUpdate = true; DOOR_IM.handle.instanceMatrix.needsUpdate = true;
   if (door.framed) door.leaves[0].fm.instanceMatrix.needsUpdate = true;
@@ -381,7 +383,7 @@ function buildFloorsCeilings() {
       // thresholds of free-standing (screen) doors lie on a corridor floor: lift them clear of it
       const lift = f.room === 'door' && L.floors.some((q) => q.room !== 'door' && Math.abs(q.y - f.y) < 0.01 && q.rect[0] < x1 && q.rect[1] > x0 && q.rect[2] < z1 && q.rect[3] > z0) ? 0.004 : 0;
       quadUp(P.g(fin[1]), x0, x1, z0, z1, f.y + lift);
-      const e = f.room === 'door' ? 0.006 : 0;   // the slab under a threshold stays behind the wall faces over the door below
+      const e = 0.006;   // the slab stays behind the wall faces beside and below it
       P.g('f:slab').box(x0 + e, x1 - e, f.y - 0.3, f.y - 0.005, z0 + e, z1 - e, undefined, { top: false, bottom: f.y > 1.0 });
     }
     for (const c of L.ceils) {
@@ -885,7 +887,7 @@ function eavesKit(P, roofs, extra) {
         const lo = Math.max(a, r.w0) + 0.3, hi = Math.min(b, r.w1) - 0.3;
         if (hi - lo < -0.4) continue;
         const np = hi - lo < 1.2 ? 1 : Math.max(2, Math.round((hi - lo) / 11) + 1);
-        const cands = np === 1 ? [(lo + hi) / 2] : Array.from({ length: np }, (_, k) => lo + (hi - lo) * k / (np - 1));
+        const cands = r.pipes || (np === 1 ? [(lo + hi) / 2] : Array.from({ length: np }, (_, k) => lo + (hi - lo) * k / (np - 1))), hp = r.pipes ? 0.055 : 0.035;      // pipes: where the elevations draw them
         const cp = r.w + r.out * 0.065, placed = [];
         const clear = (s) => {
           for (const M of BLD.levels) {
@@ -905,7 +907,7 @@ function eavesKit(P, roofs, extra) {
         for (const c0 of cands) {
           let s = null;
           const okQ = (q) => q >= Math.max(a, r.w0) + 0.12 && q <= Math.min(b, r.w1) - 0.12 && clear(q);
-          for (let t = 0; t <= 4.5 && s === null; t += 0.15) { if (okQ(c0 + t)) s = c0 + t; else if (okQ(c0 - t)) s = c0 - t; }
+          if (r.pipes) s = c0; else for (let t = 0; t <= 4.5 && s === null; t += 0.15) { if (okQ(c0 + t)) s = c0 + t; else if (okQ(c0 - t)) s = c0 - t; }
           if (s === null || placed.some((q) => Math.abs(q - s) < 2.5)) continue;
           placed.push(s);
           const [px, pz] = XZ(s, cp), under = feet(px, pz);
@@ -914,12 +916,12 @@ function eavesKit(P, roofs, extra) {
           for (const [M, f] of under) if (M.y < ey && f[4] + 0.03 > bot) { bot = f[4] + 0.03; ground = false; }
           const topP = ey - 0.32;
           if (topP - bot < 0.3) continue;
-          box(gD, s - 0.035, s + 0.035, topP, ey - 0.12, r.e + r.out * 0.045, r.e + r.out * 0.115);       // outlet drop
-          box(gD, s - 0.035, s + 0.035, topP - 0.07, topP, r.w + r.out * 0.03, r.e + r.out * 0.115);      // offset bend
-          box(gD, s - 0.035, s + 0.035, bot, topP - 0.07, cp - 0.035, cp + 0.035);                         // downpipe
-          for (let y = bot + 0.6; y < topP - 0.3; y += 1.5) box(gD, s - 0.05, s + 0.05, y - 0.02, y + 0.02, r.w, cp + r.out * 0.042);
+          box(gD, s - hp, s + hp, topP, ey - 0.12, r.e + r.out * 0.045, r.e + r.out * 0.115);       // outlet drop
+          box(gD, s - hp, s + hp, topP - 0.07, topP, r.w + r.out * 0.03, r.e + r.out * 0.115);      // offset bend
+          box(gD, s - hp, s + hp, bot, topP - 0.07, cp - 0.035, cp + hp);                         // downpipe
+          for (let y = bot + 0.6; y < topP - 0.3; y += 1.5) box(gD, s - hp - 0.015, s + hp + 0.015, y - 0.02, y + 0.02, r.w, cp + r.out * (hp + 0.007));
           if (ground) {
-            box(gD, s - 0.035, s + 0.035, bot, bot + 0.07, cp, cp + r.out * 0.13);                         // shoe
+            box(gD, s - hp, s + hp, bot, bot + 0.07, cp, cp + r.out * 0.13);                         // shoe
             box(gS, s - 0.16, s + 0.16, bot - 0.02, bot + 0.012, r.w + r.out * 0.005, r.w + r.out * 0.32); // gully grate
           }
         }
@@ -934,8 +936,8 @@ function buildSpecialRoof(L, rt, bb) {
     const { hi, o } = WING[rt], east = rt === 'mono_east', k = (hi - top) / (east ? x1 - x0 : z1 - z0);
     const hAt = roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, hi, east ? '-x' : '-z', o, 0.3, roofExposed);
     for (const f of L.foot) if (f[5] === rt) monoInfill(L, P, f[0], f[1], f[2], f[3], hAt, bb[4], 0.3);
-    eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true }
-      : { ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true }]);
+    eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true, pipes: EAVES_PIPES.E }
+      : { ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true, pipes: EAVES_PIPES.S }]);
   } else if (rt === 'hall') {
     hallRoof(P, bb);
   } else if (rt === 'butterfly') {
@@ -998,15 +1000,15 @@ function monoInfill(L, P, x0, x1, z0, z1, hAt, yLow, thick) {
 }
 function buildRoofExtras() {
   const P = spart('F', 25, -35, 'Roof');
-  roofPlant(P);
+  roofPlant(P); porchRoof();
   // roof furniture
   const topAt = (x, z) => { let t = null; for (const M of BLD.levels) for (const f of M.foot) if (x > f[0] && x < f[1] && z > f[2] && z < f[3] && (!t || f[4] > t.y)) t = { y: f[4], type: f[5], L: M }; return t; };
   const flatTop = (t) => t && ['flat', 'edge', 'band', 'none'].includes(t.type);
   const LF = BLD.levels.find((M) => M.id === 'F'), ms = LF && LF.special && LF.special.mono_south;
   if (ms) { // boiler flue terminals where the flues from the boiler room below come through the mono-pitch roof
     const [, , mz0, mz1, mt] = ms, hS = (z) => mt + (WING.mono_south.hi - mt) * (z - mz0) / (mz1 - mz0);
-    for (const x of [35.4, 36.65]) {
-      const z = -48.58, h = hS(z);
+    for (const x of [34.59, 34.95]) {          // over the shaft in the corner of R.107
+      const z = -48.72, h = hS(z);
       P.g('rail').cyl(x, z, 0.09, h - 0.1, h + 1.25, 12);
       P.g('rail').cyl(x, z, 0.17, h - 0.08, h + 0.1, 12);                  // weathering collar
       P.g('rail').cyl(x, z, 0.15, h + 1.3, h + 1.38, 12);                  // rain cap on its stays
