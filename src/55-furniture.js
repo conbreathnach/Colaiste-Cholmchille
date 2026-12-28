@@ -501,7 +501,7 @@ function furnishDrawnWC(r, T) {
       const k = out ? 1 : -1, lx = ux * sg * Math.cos(ja) + k * nx * Math.sin(ja), lz = uz * sg * Math.cos(ja) + k * nz * Math.sin(ja);
       put('cubDoor', ...P2(S.at(hinge, D), y + 0.12), Math.atan2(lx, lz), '#5f8f8a', [1, 0.97, (hi - lo) / 0.8]);
       put('wc', ...P2(S.at(pan, 0), y), S.rot);
-      const e0 = A0 > first ? A0 + t / 2 : A0, e1 = A1 < last ? A1 - t / 2 : A1, s1 = e1 - pan < pan - e0 ? 1 : -1; // s1: the nearer partition
+      const e0 = A0 > first ? A0 + t / 2 : A0, e1 = A1 - t / 2, s1 = e1 - pan < pan - e0 ? 1 : -1; // s1: the nearer partition
       const on = (s) => (s > 0 ? e1 : e0), face = (s) => away(-s * ux, -s * uz);
       put('rollHolder', ...P2(S.at(on(s1), out ? 1.1 : 0.55), y + 0.7), face(s1));
       if (out) for (const s of [-1, 1]) put('grabRail', ...P2(S.at(on(s), 0.68), y + 0.7), face(s), RAIL); // rails on both sides of the ambulant cubicle

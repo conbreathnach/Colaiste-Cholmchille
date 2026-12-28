@@ -28,6 +28,19 @@ drinksFridgeBody, belisha, belishaGlobe, pergola, evBay. Do not use these names 
 New helpers for shapes (`PGeo` in 52-props.js): `quad` one flat face, `turnX` a turned shape about the x axis (round things on a
 wall), `sheet` a bent sheet, `sub` a group of parts in its own turned frame.
 
+## Piece 2: plants with real leaves, faces nobody can see
+- `PGeo.foliage` (52-props.js) draws leaves as bent strips, both sides, in one shape with the rest of the object.
+- plantPot has three looks (blades with a pale edge, dragon tree, broad leaves on stems) in a 12-sided pot with a lip; raisedBed has three
+  (leeks and lettuce, cabbages and potatoes, runner beans on canes and chard). `PROP_LOOKS` picks the look by the place when the objects are
+  baked, the items keep their name: plantDragon, plantLeaf, raisedBedB and raisedBedC are never placed by name. planterX: grasses, lavender,
+  thyme and red leaves in a planter with a cap.
+- `PGeo.build` leaves out faces that lie inside or flat against another solid part of the same object, by itself, for every object. The list
+  `UNSEEN` adds undersides of what always stands on a floor or table and backs of what is always fixed to a wall. Do not put a name there
+  whose back or underside can be seen (glass, brackets, lintels).
+- Checked: all 308 objects drawn from 14 sides with and without these faces. Differences only from below or behind for the names on the
+  list, elsewhere at most 2 pixels along an edge. A ray test found solid ground or wall behind the left-out faces.
+- Toilets: fittings on the end partition of a row were sunk into it (55-furniture.js, one line): hooks and rails now lie on it.
+
 ## For others (seen, not mine)
 - 54-public.js: milkFridge chrome strips and dark base in one plane with the red sides (flicker); trays of trayStack 8 mm apart;
   fruit of fruitBowl not touching; edges of saladCase in one plane; balls of ballCage 3 cm above the floor plate.
