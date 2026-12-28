@@ -567,10 +567,6 @@ function furnishOffice(r) {
   const principal = /Principal/i.test(r.name) && !/Vice/i.test(r.name);
   if (/DCC/.test(r.name)) { for (const k of [-0.5, 0.5]) { const [x, z] = F.toW(k * 0.9, 0); put('serverRack', x, F.y, z, F.rot(0)); put('serverLeds', x, F.y, z, F.rot(0)); } return; }
   if (/First aid/i.test(r.name)) return furnishFirstAid(r);
-  if (/control/i.test(r.name)) { // PE teacher's control room overlooking the hall
-    const [x, z] = F.toW(0, 0); put('tdesk', x, F.y, z, F.rot(0)); pcAt(...P2(lp(x, z, F.rot(0), 0.12, 0), F.y + 0.75), F.rot(0)); put('swivel', ...P2(lp(x, z, F.rot(0), -0.6, 0), F.y), F.rot(0), '#2b3a4a');
-    return;
-  }
   if (/Parents/i.test(r.name)) { // parents' room: a sitting room, not an office (sofa, armchair, coffee table, leaflets)
     const occ = [frameBox(F, 0, 0, F.L, 1.9)];
     put('sofa', ...P2(F.toW(-F.L / 2 + 0.6, 0), F.y), F.rot(0), '#7c8a6a'); put('coffeeTable', ...P2(F.toW(0.0, 0), F.y), F.rot(0)); put('armchair', ...P2(F.toW(F.L / 2 - 0.7, 0), F.y), F.rot(Math.PI), '#9a7b5c');
@@ -901,59 +897,31 @@ function furnishHall(r) {
   const bracket = (x, z, ns, s) => { for (const [ya, yb, d] of [[7.75, 8.35, 0.12], [8.35, 8.95, 0.2], [8.95, ceil, 0.3]]) fb(ns ? x : x + s * d / 2, (ya + yb) / 2, ns ? z + s * d / 2 : z, ns ? 0.12 : d, yb - ya, ns ? d : 0.12, 0, '#e4e6e6'); };
   for (const x of [18.35, 26.2, 34.1]) { bracket(x, z0, true, 1); bracket(x, z1, true, -1); }
   for (const z of [-25.1, -21.1, -17.1]) { bracket(x0, z, false, 1); bracket(x1, z, false, -1); }
-  // ceiling-mounted, electrically operated basketball goals with transparent backboards, scoreboard, two shot clocks:
-  // the goal stands on the floor datum (rim 3.05 m; it was lifted 0.7 m to reach a 7.6 m ceiling) and its mast carries on
-  // up to the ceiling
+  // electrically operated basketball goals hung from the roof (rim 3.05 m), transparent backboards, scoreboard, two shot clocks above the ring beam
   for (const [x, dir] of [[x0 + 0.05, 1], [x1 - 0.05, -1]]) {
     put('hoop', cx - dir * 10.8, y, cz, dir > 0 ? 0 : Math.PI);
-    put('shotClock', x - dir * 0.05, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
-    signQuad(scoreCell('24'), x + dir * 0.105, y + 4.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
+    put('shotClock', x - dir * 0.05, y + 5.6, cz + 2.0, dir > 0 ? 0 : Math.PI);
+    signQuad(scoreCell('24'), x + dir * 0.105, y + 5.6, cz + 2.0, dir > 0 ? 0 : Math.PI, 0.46, 0.4, 'lit');
   }
   fg(cx, y + 6.0, z1 - 0.03, 2.4, 1.0, 0.06, 0, '#1b2330');
   signQuad(scoreCell('board'), cx, y + 6.0, z1 - 0.066, Math.PI / 2, 2.3, 0.92, 'lit');
-  // divisional net, raised, across the centre; short-throw projectors either side
+  // divisional net, raised, across the centre
   put('netRoll', cx, ceil - 0.45, cz, 0, null, [1, 1, z1 - z0 - 0.8]);
   for (let zz = z0 + 0.6; zz <= z1 - 0.5; zz += (z1 - z0 - 1.2) / 4) fc(cx, ceil - 0.165, zz, 0.012, 0.33, '#6b7479'); // drop rods to the ceiling
-  for (const [px, s] of [[cx - 5.5, 1], [cx + 5.5, 1]]) { put('stProjector', px, y + 4.0, z0 + 0.02, -Math.PI / 2); void s; }
   // the same on both long walls: nothing stands before a door or the tutor's window; what would is left out or goes to the nearest clear stretch
   const near = (runs, x, w) => runs.filter(([a, b]) => b - a >= w).map(([a, b]) => clamp(x, a + w / 2, b - w / 2)).sort((p, q) => Math.abs(p - x) - Math.abs(q - x))[0];
   const cut = (runs, a0, a1) => runs.flatMap(([a, b]) => (a1 <= a || a0 >= b ? [[a, b]] : [[a, a0], [a1, b]].filter(([p, q]) => q > p)));
   let wallN = freeRuns(r, 'z1', { top: 2.5 }), wallS = freeRuns(r, 'z0', { top: 2.5 }), foot = freeRuns(r, 'z0', { top: 0.5 });
-  for (let x = x0 + 6; x < x0 + 14; x += 1.0) if (wallN.some(([a, b]) => x - 0.45 > a && x + 0.45 < b)) { fb(x, y + 1.25, z1 - 0.1, 0.9, 2.5, 0.08, 0, C.oak); wallN = cut(wallN, x - 0.5, x + 0.5); } // wall bars
+  for (let x = x0 + 6; x < x0 + 14; x += 1.0) if (wallN.some(([a, b]) => x - 0.45 > a && x + 0.45 < b)) { atWall(r, 'z1', x, 'wallBars', y); wallN = cut(wallN, x - 0.5, x + 0.5); }
   for (let k = 0; k < 6; k++) { // six magnetic whiteboards
     const onN = k < 3, x = near(onN ? wallN : wallS, x0 + 4 + (k % 3) * 8.6, 1.9); if (x === undefined) continue;
     put('wboard', x, y + 1.2, onN ? z1 : z0, onN ? Math.PI / 2 : -Math.PI / 2, null, [1, 1, 1.5]);
+    if (k > 3) atWall(r, 'z0', x, 'stProjector', y + 3.2);  // short-throw projectors on the ring beam, over two of the boards
     if (onN) wallN = cut(wallN, x - 1, x + 1); else wallS = cut(wallS, x - 1, x + 1);
   }
   for (let x = x0 + 4; x < x1 - 4; x += 4.2) { const a = near(foot, x, 3.6); if (a === undefined || Math.abs(a - x) > 1.5) continue; put('benchPE', a, y, z0 + 0.35, Math.PI / 2); foot = cut(foot, a - 1.9, a + 1.9); } // PE benches
   // wire-guarded clock, speakers
-  put('clock', cx + 4, y + 4.8, z1, Math.PI / 2, null, 1.5);
-}
-function furnishPEStore(r) { // PE equipment store: shelving, mat trolley, ball cages, hurley rack (SDG 02-03 10.2)
-  const F = roomFrame(r), occ = [], sides = ['x0', 'x1', 'z0', 'z1'];
-  // the big pieces first, each at the start of the first stretch of wall it fits: [name, width along the wall, origin off the wall, depth, extra turn]
-  for (const [n, w, off, d, turn] of [['matTrolley', 1.8, 0.64, 1.25, 0], ['tableTennis', 1.5, 0.33, 0.65, Math.PI / 2], ['hurleyRack', 1.8, 0.02, 0.4, 0]]) {
-    const spot = sides.flatMap((s) => runsClear(r, s, { top: 2.4, min: w + 0.1 }, occ, d).map((run) => [s, run]))[0];
-    if (!spot) continue;
-    const [s, [a0]] = spot, a = a0 + 0.05 + w / 2, S = side(r, s), [x, z] = S.at(a, off);
-    put(n, x, F.y, z, S.rot + turn); occ.push(wallBox(r, s, a, w, d));
-  }
-  // then ball cages and shelving along what is left
-  const fill = [['ballCage', 0.8, 0.43, 0.85], ['shelving', 1.02, 0.02, 0.47]];
-  let k = 0;
-  for (const s of sides) {
-    const S = side(r, s);
-    for (const [a0, a1] of runsClear(r, s, { top: 2.4, min: 0.85 }, occ, 0.47)) {
-      let a = a0 + 0.05;
-      while (a < a1) {
-        let pick = -1;
-        for (let t = 0; t < fill.length; t++) { const q = (k + t) % fill.length, [, w, , d] = fill[q]; if (a + w <= a1 + 1e-6 && !occ.some((o) => boxHit(o, wallBox(r, s, a + w / 2, w, d)))) { pick = q; break; } }
-        if (pick < 0) { a += 0.1; continue; }
-        const [n, w, off, d] = fill[pick], [x, z] = S.at(a + w / 2, off);
-        put(n, x, F.y, z, S.rot); occ.push(wallBox(r, s, a + w / 2, w, d)); k = pick + 1; a += w + 0.12;
-      }
-    }
-  }
+  put('clock', cx + 4, y + 5.2, z1, Math.PI / 2, null, 1.5);
 }
 function furnishFitness(r) { // PE lab / fitness suite: machines with safe operation zones, mirror wall (SDG 02-03 10.4)
   const F = roomFrame(r);
@@ -1071,7 +1039,6 @@ function furnishSEN(r) {
 }
 function furnishStore(r) {
   const F = roomFrame(r);
-  if (/PE equipment/i.test(r.name)) return furnishPEStore(r);
   if (/Chemical/i.test(r.name)) return furnishChemStore(r);
   if (/kiln/i.test(r.name)) return furnishKiln(r);
   if (/Cloak/i.test(r.name)) return furnishCloak(r);
