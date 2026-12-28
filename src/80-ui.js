@@ -864,7 +864,7 @@ bilingual Irish/English signage.
 Main nodes: New_Build (New_Building_* shell and finishes, Fittings_G/F/S_* furniture and fittings by floor,
 Signs_G/F/S_* signs, notices and screens, Doors_*, Light_Fittings, Lift_*_car), Existing_Buildings_Refurbished (the
 1955 school house and the 1995/2013 wing), New_Site_Works (Landscape_Hard_* paving, paths and kerbs, Site_Fittings_*
-benches, bins, bollards, flagpoles, bike racks and garden, Site_Signs_*, Trees_New_Landscaping_*), Common_Site (R336,
+benches, bins, bollards, flagpoles and bike racks, Site_Signs_*, Trees_New_Landscaping_*), Common_Site (R336,
 pitch, stream), Surroundings (land, roads and buildings within 2.4 km), Trees, Terrain, Cars.
 
 Built from Galway County Council planning file 22/302 (Healy Partners Architects drawings: floor plans at 1:200, site plan
