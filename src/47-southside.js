@@ -173,7 +173,7 @@ function serviceYard(S) {
   co.g('render').box(90.5, 97, -1.6, H, -37.7, -34.4); flatRoof(co, 90.5, 97, -37.7, -34.4, H); door(co, W.E, 0.8, 1.7, 2.1, false, yF); win(co, W.W, 1.0, yF + 1.0, 1.3, 1.1, { mull: 1 }); win(co, W.S, 3.2, yF + 1.0, 1.5, 1.1, { mull: 1 }); co.build();
   COLLIDERS.push([90.5, 97, -37.7, -34.4]);
   // mesh fencing 2.2 m: round the compound and across the way in from the car park, whose gates stand open
-  meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.35, -34.5]]);
+  meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.46, -34.5]]);
   meshFence(S, [[96.95, -47.055], [96.95, -48.045]], 2.0, true); st.box(96.92, 96.98, -1.75, 0.8, -53.53, -53.47);
   for (const p of [[[96.9, -49.36], [94.9, -49.36]], [[96.9, -53.41], [94.9, -53.41]], [[89.57, -43.16], [89.57, -44.11]], [[87.63, -43.16], [87.63, -44.11]]]) meshFence(S, p, 2.0, true);
   // walled and covered bin store (SDG 02-03 11.6 c) against the fence, open to the yard
@@ -187,7 +187,7 @@ function serviceYard(S) {
   const lo = -1.7, X = 85.3, xp = 86.93, xk = 88.17, yL = -0.42, foot = walkY(87.6, -37.4), rise = (yL - foot) / 3, zs = -36.19, yr = yL + 1.06;
   con.box(X, 86.43, lo, 0, -36.12, -34.78); con.box(86.43, 86.7, lo, yL / 3, -36.12, -34.78); con.box(86.7, xp, lo, (yL * 2) / 3, -36.12, -34.78); con.box(xp, xk, lo, yL, zs, -34.78);
   for (let k = 1; k < 3; k++) con.box(xp, xk, lo, yL - k * rise, zs - k * 0.32, zs - (k - 1) * 0.32);
-  S.g('kerb').box(xk, 88.4, lo, yL + 0.03, -37.03, -34.5); S.g('render').box(xp, 88.4, lo, yr - 0.06, -34.78, -34.5); S.g('kerb').box(xp, 88.43, yr - 0.06, yr, -34.81, -34.47, undefined, { bottom: true });
+  S.g('kerb').box(xk, 88.4, lo, yL + 0.03, -37.03, -34.78); S.g('render').box(xp, 88.4, lo, yr - 0.06, -34.78, -34.5); S.g('kerb').box(xp, 88.43, yr - 0.06, yr, -34.81, -34.47, undefined, { bottom: true });
   COLLIDERS.push([xk, 88.4, -37.03, -34.5], [xp, 88.4, -34.78, -34.5]);
   SCHOOL.surfaces.push({ x0: X, x1: 86.43, z0: -36.1, z1: -34.78, y: 0, kind: 'landing' }, { x0: 86.43, x1: xp, z0: -36.1, z1: -34.78, ramp: { ax: 'x', dir: -1, y0: yL, y1: 0 }, kind: 'flight' },
     { x0: xp, x1: xk, z0: zs, z1: -34.78, y: yL, kind: 'landing' }, { x0: xp, x1: xk, z0: zs - 0.64, z1: zs, ramp: { ax: 'z', dir: 1, y0: foot, y1: yL }, kind: 'flight' });

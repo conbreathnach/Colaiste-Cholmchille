@@ -483,7 +483,7 @@ function senRoof(L, P) {
   if (inner) tileFlash(flash, S[0], zs, zn, zr, hS);
   // ridge, hips, valleys
   const cap = P.g('ridgeTile'), at = (q, h, d = 0) => V3(q[0], h(q) + d, q[1]);
-  ridgeRun(cap, at([xv0, zr], hS), at([xc, zr], hS)); ridgeRun(cap, at(J, hN), at([xr, zh], hN)); ridgeRun(cap, at([xr, zh], hN), at([xa, zN], hN)); ridgeRun(cap, at([xr, zh], hN), at([xb, zN], hN));
+  ridgeRun(cap, at([xv0, zr], hS), at([xc + 0.02, zr], hS)); ridgeRun(cap, at(J, hN), at([xr, zh], hN)); ridgeRun(cap, at([xr, zh], hN), at([xa, zN], hN)); ridgeRun(cap, at([xr, zh], hN), at([xb, zN], hN));
   for (const e of [[xa, zn], [xc, zv]]) {
     const d = V3(e[0] - J[0], 0, e[1] - J[1]).normalize(), n = V3(-d.z, 0, d.x), A = V3(J[0], 0, J[1]).addScaledVector(d, 0.12), B = V3(e[0], 0, e[1]);
     for (const s of [-1, 1]) { // each half lies on its own slope
