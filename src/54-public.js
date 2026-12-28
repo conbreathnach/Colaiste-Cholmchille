@@ -149,7 +149,7 @@ function proverbCell() { // lettering for the tall wall of the atrium: a proverb
     c.clearRect(0, 0, w, h); c.textAlign = 'center'; c.fillStyle = '#17324d';
     fitFont(c, 'a mhaireann na daoine', w - 20, 92, 600); c.fillText('Is ar scáth a chéile', w / 2, 84); c.fillText('a mhaireann na daoine', w / 2, 178);
     c.fillStyle = '#2e6f73'; c.font = `500 28px ${SANS}`; c.fillText('People live in each other’s shelter', w / 2, 226); c.textAlign = 'left';
-  });
+  }, 0.8);
 }
 
 // ---- entrance hall: matting inside both pairs of outside doors, the way to the steps and the platform lift left clear -------------
@@ -175,7 +175,7 @@ function dinerAt(r, x, z) {
 PUBLIC_ROOMS['R.001'] = (r) => {
   const y = r.y, top = 3.4; // of the boxed-in track of the movable wall
   for (const x of [43.13, 45.68]) for (const z of [-27.42, -23.82, -21.02, -18.28]) dinerAt(r, x, z);
-  const h = Math.min(1.6, ceilOf(r) - y - top - 0.7); signQuad(proverbCell(), 39.612, y + (top + ceilOf(r)) / 2, -21.07, 0, h * (960 / 236), h, 'decal');
+  const h = Math.min(1.6, ceilOf(r) - y - top - 0.7); signQuad(proverbCell(), 39.612, ceilOf(r) - 0.22 - h / 2, -21.07, 0, h * (960 / 236), h, 'decal');   // high up: from the entrance the bay of the parked panels stands before the lower part of the wall
   atWall(r, 'x0', -14.96, 'bins3', y); atWall(r, 'x1', -28.87, 'bins3', y); // by the way out to the entrance hall, and by the doors to the court
   atWall(r, 'x0', -28.36, 'fountain', y); wallSign(r, 'x0', -28.36, y + 1.62, safetyCell('water'), 0.16, 0.19);
   plant(46.72, y, -14.86, 1.4);
@@ -238,7 +238,7 @@ function blockwork(gb, r, s, a0, a1, y0, y1) {
   const S = side(r, s), n = S.alongX ? [0, 0, -S.out] : [-S.out, 0, 0];
   for (let k = Math.floor(y0 / 0.225 + 1e-6); k * 0.225 < y1 - 0.01; k++) {
     const lo = Math.max(y0, k * 0.225), hi = Math.min(y1, (k + 1) * 0.225), u = (a) => (a - S.a0) / 3.6 + (k % 2 ? 1 / 16 : 0) + ((k * 3) % 8) / 8, P = [[a0, lo], [a1, lo], [a1, hi], [a0, hi]];
-    for (const i of S.alongX === S.out > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const [a, y] = P[i], [x, z] = S.at(a, 0.002); gb.p.push(x, r.y + y, z); gb.n.push(...n); gb.u.push(u(a), y / 1.8); }
+    for (const i of S.alongX === S.out > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const [a, y] = P[i], [x, z] = S.at(a, 0.006); gb.p.push(x, r.y + y, z); gb.n.push(...n); gb.u.push(u(a), y / 1.8); }
   }
 }
 function wallHoles(r, s) { // doors and windows in side s of a room with their frames: [from, to, foot, head], heights above its floor
@@ -252,7 +252,7 @@ function wallHoles(r, s) { // doors and windows in side s of a room with their f
 // the parts of a field of wall [a0, a1, y0, y1] that the openings leave
 const wallLeft = (field, holes) => holes.reduce((out, [p, q, lo, hi]) => out.flatMap(([a, b, c, d]) => (q <= a || p >= b || hi <= c || lo >= d ? [[a, b, c, d]]
   : [[a, p, c, d], [q, b, c, d], [Math.max(a, p), Math.min(b, q), c, lo], [Math.max(a, p), Math.min(b, q), hi, d]].filter(([i, j, k, l]) => j - i > 0.02 && l - k > 0.02))), [field]);
-function wordsCell() { return signCell('neart', 960, 110, (c, w, h) => { c.clearRect(0, 0, w, h); c.textAlign = 'center'; c.fillStyle = '#17324d'; fitFont(c, 'Ní neart go cur le chéile', w - 20, 92, 600); c.fillText('Ní neart go cur le chéile', w / 2, 80); c.textAlign = 'left'; }); }
+function wordsCell() { return signCell('neart', 960, 110, (c, w, h) => { c.clearRect(0, 0, w, h); c.textAlign = 'center'; c.fillStyle = '#17324d'; fitFont(c, 'Ní neart go cur le chéile', w - 20, 92, 600); c.fillText('Ní neart go cur le chéile', w / 2, 80); c.textAlign = 'left'; }, 0.72); }
 function hallWalls(r) {
   const B = new Part('Hall_Blockwork', G.newBuild), slat = slatCell(), long = [[13.7, 18.05], [18.65, 25.9], [26.5, 33.8], [34.4, 38.85]], short = [[-28.9, -21.43], [-20.77, -13.3]];
   for (const [s, bays, fields, b0, b1] of [['z0', long, [[0.1, 3.07], [4.64, 6.91]], 3.49, 4.64], ['z1', long, [[0.1, 3.07], [4.64, 6.91]], 3.49, 4.64], ['x0', short, [[0.1, 3.09], [3.86, 6.3]], 6.3, 7.45], ['x1', short, [[0.1, 3.09], [3.86, 6.3]], 6.3, 7.45]]) {
@@ -266,7 +266,7 @@ function hallWalls(r) {
     const n = Math.round((a1 - a0) / 0.97), w = (a1 - a0) / n;
     for (let k = 0; k < n; k++) atWall(r, 'x0', a0 + (k + 0.5) * w, 'wallPad', r.y + 0.12, '#2f5f9a', [1, 1.9, w - 0.01]);
   }
-  signQuad(wordsCell(), 30.15, r.y + 5.78, r.rect[2] + 0.001, -Math.PI / 2, 6.6, 6.6 * (110 / 960), 'decal');
+  signQuad(wordsCell(), 30.15, r.y + 5.78, r.rect[2] + 0.008, -Math.PI / 2, 6.6, 6.6 * (110 / 960), 'decal');
 }
 PUBLIC_ROOMS['R.032'] = (r) => { furnishHall(r); hallWalls(r); };
 

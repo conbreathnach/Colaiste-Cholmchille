@@ -1001,19 +1001,27 @@ function furnishPlant(r) {
   // cable tray at high level along one long wall, with a drop to the controls
   box(0, B1 - 0.25, top - 0.42, F.L - 0.4, 0.06, 0.3, '#a9b0b4');
   if (/Boiler/i.test(r.name)) {
-    const n = Math.max(1, Math.min(3, Math.floor((F.L - 1.4) / 1.25)));
+    // the boilers stand along the wall of the doors, or round the corner when the doors take that wall up
+    const door = doorPts(r).some(([x, z]) => Math.hypot(...[x, z].map((v, i) => v - F.toW(0, B0)[i])) < 1.2), W = door ? F.W : F.L;
+    const at = (s, t) => (door ? [A0 + t, B0 + s] : [A0 + s, B0 + t]), part = (s, t, h0, l, hh, d, col) => box(...at(s, t), h0, door ? d : l, hh, door ? l : d, col);
+    const pipe = (s0, s1, t, h, d, col) => (door ? across(A0 + t, B0 + s0, B0 + s1, h, d, col) : run(A0 + s0, A0 + s1, B0 + t, h, d, col));
+    const n = Math.max(1, Math.min(3, Math.floor((W - 1.4) / 1.25)));
     for (let k = 0; k < n; k++) {
-      const a = A0 + 1.0 + k * 1.25, b = B0 + 0.7;
-      box(a, b, y, 0.95, 0.1, 0.85, '#8e9498');               // plinth
-      box(a, b, y + 0.1, 0.78, 1.45, 0.66, '#ecebe6');        // condensing boiler casing
-      box(a, b + 0.335, y + 1.2, 0.5, 0.22, 0.012, '#263038'); // controls
-      rise(a, b - 0.08, y + 1.55, top, 0.2, '#c3c8cc');        // flue up through the roof
-      rise(a + 0.24, b - 0.18, y + 1.55, y + 2.5, 0.06, COP);  // flow
-      rise(a - 0.24, b - 0.18, y + 1.55, y + 2.3, 0.06, COP);  // return
-      rise(a, b + 0.36, y + 0.12, y + 0.35, 0.05, '#e8e8e8');  // condensate trap
+      const a = (door ? 1.5 : 1.0) + k * 1.25, b = 0.7, flue = '#c3c8cc';
+      part(a, b, y, 0.95, 0.1, 0.85, '#8e9498');               // plinth
+      part(a, b, y + 0.1, 0.78, 1.45, 0.66, '#ecebe6');        // condensing boiler casing
+      part(a, b + 0.335, y + 1.2, 0.5, 0.22, 0.012, '#263038'); // controls
+      if (door) { // flues along the wall to the shaft in the corner, which carries them up through the room above
+        const h = top - 0.5 - k * 0.28, c = 0.24 + k * 0.36;
+        rise(...at(a, b - 0.08), y + 1.55, h + 0.1, 0.2, flue); part((a + 0.45) / 2, c, h - 0.1, a - 0.45 + 0.2, 0.2, 0.2, flue); part(a, (c + b - 0.08) / 2, h - 0.1, 0.2, 0.2, b - 0.08 - c + 0.2, flue);
+        rise(...at(0.45, c), h, top, 0.2, flue);
+      } else rise(...at(a, b - 0.08), y + 1.55, top, 0.2, flue);        // flue up through the roof
+      rise(...at(a + 0.24, b - 0.18), y + 1.55, y + 2.5, 0.06, COP);  // flow
+      rise(...at(a - 0.24, b - 0.18), y + 1.55, y + 2.3, 0.06, COP);  // return
+      rise(...at(a, b + 0.36), y + 0.12, y + 0.35, 0.05, '#e8e8e8');  // condensate trap
     }
-    run(A0 + 0.3, A1 - 0.3, B0 + 0.52, y + 2.5, 0.11, LAG);    // insulated flow header
-    run(A0 + 0.3, A1 - 0.3, B0 + 0.52, y + 2.3, 0.11, LAG);    // return header
+    pipe(0.3, W - 0.3, 0.52, y + 2.5, 0.11, LAG);    // insulated flow header
+    pipe(0.3, W - 0.3, 0.52, y + 2.3, 0.11, LAG);    // return header
     // pump set on the end wall: twin circulating pumps between valves, and the pressurisation unit + expansion vessel
     for (const db of [-0.35, 0.35]) { box(A1 - 0.35, db, y + 0.45, 0.25, 0.3, 0.22, '#2f6db0'); rise(A1 - 0.35, db, y + 0.75, y + 2.3, 0.07, COP); }
     rise(A1 - 0.55, B1 - 0.6, y + 0.15, y + 1.0, 0.55, '#c0392b');  // expansion vessel
