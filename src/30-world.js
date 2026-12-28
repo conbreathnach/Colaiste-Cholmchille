@@ -25,7 +25,7 @@ function siteMaskF(x, z) {
 }
 const YARD_LEVEL = [[-27.5, 0], [-29.5, 0], [-34.5, -0.8], [-40, -0.94], [-46.4, -1.33], [-50, -1.45]]; // [z, y] beside the SEN wing, from the west elevation
 const roadFall = (z) => { const t = clamp((-27.5 - z) / 28, 0, 1); return -1.45 * (t < 0.08 ? t * t * 6.7935 : t > 0.92 ? 1 - (1 - t) * (1 - t) * 6.7935 : (t - 0.04) / 0.92); }; // the car park road: 1 in 19 down to the service road
-function siteHeightF(x, z) {
+function flatHeightF(x, z) { // the flat reference; the real levels: siteLevel (39-levels.js)
   let h = -1.125 * smoothstep(-46.2, -48.3, z) - 0.325 * smoothstep(-51.5, -55.5, z); // behind the new build: down to the lower doors, then to the pitch
   const cx = 104.4 - (z + 27.5) * 0.3169;                     // middle of the car park road
   if (x > 70 && z < -27.5 && (x > 70.5 || z < -47.5)) { // the SEN wing's yard falls to the same level, the ground between it and the car park road as the road does; beyond the road the old ground
@@ -45,7 +45,8 @@ function siteHeightF(x, z) {
 }
 // the designed surface of the site: levels plus the stream channel (not inside the culvert under the road)
 function siteDesignY(x, z) {
-  let h = siteHeightF(x, z);
+  if (!LEVELS.flat) return channelLevel(x, z);
+  let h = flatHeightF(x, z);
   if (x > 95 && Math.abs(z - 24.4) > 4.7) {
     const d = distToPolyline(x, z, STREAM), w = 9 - 2.5 * smoothstep(-20, -6, z); // steeper banks beside the west turning head
     if (d < w) h -= 1.1 * (1 - smoothstep(1.2, w, d));
@@ -64,13 +65,13 @@ function groundHeight(x, z) {
 // 8 m lattice (landY in 59-land.js). Both are linear between their vertices, so on slopes the drawn surface can sit some
 // centimetres off groundHeight. terrainY gives the height of the drawn surface, for things that must stand on it.
 const SITE_GRID = [-70, 170, -140, 100];               // two by two blocks of the land's own grid (59-land.js)
-const TERRAIN_LV = [];                                 // { rect, xs, zs, h: Float32Array by row, NaN where a finer grid covers }
-function terrainY(x, z) {
+const TERRAIN_LV = [];                                 // { rect, xs, zs, h: Float32Array by row, NaN where a finer grid covers }; h is `real` or `flat` (39-levels.js), dip: lowered under the building
+function terrainY(x, z, of = 'h') {
   for (let L = TERRAIN_LV.length - 1; L >= 0; L--) {
     const T = TERRAIN_LV[L], R = T.rect;
     if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
     const i = gridCell(T.xs, x), j = gridCell(T.zs, z), k = j * T.xs.length + i, m = k + T.xs.length;
-    const ha = T.h[k], hb = T.h[k + 1], hc = T.h[m], hd = T.h[m + 1];
+    const H = T[of], ha = H[k], hb = H[k + 1], hc = H[m], hd = H[m + 1];
     if (ha + hb + hc + hd !== ha + hb + hc + hd) continue;
     const u = (x - T.xs[i]) / (T.xs[i + 1] - T.xs[i]), v = (z - T.zs[j]) / (T.zs[j + 1] - T.zs[j]); // cells are split along the b-c diagonal (u + v = 1)
     return u + v <= 1 ? ha + u * (hb - ha) + v * (hc - ha) : hd + (1 - u) * (hc - hd) + (1 - v) * (hb - hd);
@@ -85,8 +86,8 @@ function buildTerrain() {
   // vertices), so the levels join without cracks. The land beyond is drawn by 59-land.js.
   const LV = [
     { x: [[-70, 170, 8]], z: [[-140, 100, 8]], rect: SITE_GRID },
-    { x: [[-52, 148, 4], [106, 138, 4]], z: [[-124, -64, 2], [-64, 36, 4], [19.65, 19.8, 0.15], [29, 29.15, 0.15]], rect: [-52, 148, -124, 36] }, // the lines at 19.7 and 29.1: the walls at the ends of the culvert
-    { x: [[-8, 96, 1]], z: [[-66, 12, 1]], rect: [-8, 96, -66, 12] },
+    { x: [[-52, 148, 4], [98, 138, 4]], z: [[-124, 36, 2], [17.35, 17.35, 1], [19.4, 19.4, 1], [19.65, 19.8, 0.15], [20.6, 28.2, 3.8], [29, 29.15, 0.15], [29.4, 29.4, 1]], rect: [-52, 148, -124, 36] }, // the lines at 19.7 and 29.1: the walls at the ends of the culvert
+    { x: [[-32, -20, 2], [-20, 96, 1]], z: [[-66, 20, 1], [17.35, 17.35, 1], [19.4, 19.4, 1]], rect: [-32, 96, -66, 20.6] },
   ];
   // under the building the ground drops away: just inside the walls to below the ground floor, and well inside
   // them to below the sunken stair bottoms (-1.125), so the terrain never shows through indoors
@@ -100,7 +101,7 @@ function buildTerrain() {
   for (const q of LVL.G.rooms) if (q.rect && q.y < -0.5) SUNK.push(q.rect); // rooms at the lower level (switch room, lower lift lobby)
   const hAt = (x, z, L) => {
     if (L === 0) return landY(x, z);
-    const h = groundHeight(x, z);
+    const flat = LEVELS.flat, h = flat ? groundHeight(x, z) : sunkLevel(x, z, groundHeight(x, z), L === 1 ? 2 : 1);
     if (!inBuildingFoot(x, z, 0.0)) return h;
     const deep = DEEP.every(([a, b]) => inBuildingFoot(x + a, z + b, 0.0)) || SUNK.some((r) => x > r[0] - 1.2 && x < r[1] + 1.2 && z > r[2] - 1.2 && z < r[3] + 1.2);
     return Math.min(h, deep ? -1.7 : -0.45);
@@ -117,7 +118,7 @@ function buildTerrain() {
     if (child) { xs.push(child[0], child[1]); zs.push(child[2], child[3]); }
     if (L === 0) { xs = uniq(xs); zs = uniq(zs); }     // the lattice's own lines plus the edges of the site grid
     xs = uniq(xs.filter((v) => inR(v, R[0], R[1]))); zs = uniq(zs.filter((v) => inR(v, R[2], R[3])));
-    const nx = xs.length, nz = zs.length, vid = new Int32Array(nx * nz).fill(-1), hs = new Float32Array(nx * nz).fill(NaN);
+    const nx = xs.length, nz = zs.length, vid = new Int32Array(nx * nz).fill(-1), hs = new Float32Array(nx * nz).fill(NaN), fs = new Float32Array(nx * nz).fill(NaN), dip = new Uint8Array(nx * nz);
     // height on this grid's border: the parent's drawn edge, so the two grids meet exactly
     const V = (i, j) => {
       const k = j * nx + i;
@@ -126,9 +127,9 @@ function buildTerrain() {
       if (border) {
         const pi = gridCell(parent.xs, x), pj = gridCell(parent.zs, z), a = x === parent.xs[pi] ? pi : x === parent.xs[pi + 1] ? pi + 1 : -1, b = z === parent.zs[pj] ? pj : z === parent.zs[pj + 1] ? pj + 1 : -1;
         const pk = a >= 0 && b >= 0 ? b * parent.xs.length + a : -1;
-        if (pk >= 0 && parent.vid[pk] >= 0) { hs[k] = parent.h[pk]; return (vid[k] = parent.vid[pk]); }
-        hs[k] = L === 1 ? landY(x, z) : terrainY(x, z);
-      } else hs[k] = hAt(x, z, L);
+        if (pk >= 0 && parent.vid[pk] >= 0) { hs[k] = parent.h[pk]; fs[k] = parent.flat[pk]; return (vid[k] = parent.vid[pk]); }
+        hs[k] = L === 1 ? landY(x, z) : terrainY(x, z); fs[k] = L === 1 ? hs[k] : terrainY(x, z, 'flat');
+      } else { hs[k] = hAt(x, z, L); if (L) { LEVELS.flat = true; fs[k] = hAt(x, z, L); LEVELS.flat = false; dip[k] = inBuildingFoot(x, z, 0.0) ? 1 : 0; } }
       pos.push(x, hs[k], z);
       return (vid[k] = pos.length / 3 - 1);
     };
@@ -136,6 +137,8 @@ function buildTerrain() {
       if (child && xs[i] >= child[0] - 1e-6 && xs[i + 1] <= child[1] + 1e-6 && zs[j] >= child[2] - 1e-6 && zs[j + 1] <= child[3] + 1e-6) continue; // the finer grid covers this cell
       if (L === 0 && fineCell(xs[i] + 0.01, zs[j] + 0.01) >= 0) { fineCellMesh(pos, idx, xs[i], xs[i + 1], zs[j], zs[j + 1]); V(i, j); V(i + 1, j); V(i, j + 1); V(i + 1, j + 1); continue; } // stream banks
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1);
+      if (L > 1 && hiddenGround(xs[i], xs[i + 1], zs[j], zs[j + 1])) continue;
+      if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c * 3 + 1], pos[d * 3 + 1]) < -1.699 && dip[j * nx + i] && dip[j * nx + i + nx + 1]) continue; // deep under the building
       idx.push(a, c, b, b, c, d);
     }
     // the next level needs this grid's heights along its hole edge (and its lines)
@@ -143,8 +146,8 @@ function buildTerrain() {
       const x = xs[i], z = zs[j];
       if ((x === child[0] || x === child[1]) && z >= child[2] && z <= child[3] || (z === child[2] || z === child[3]) && x >= child[0] && x <= child[1]) V(i, j);
     }
-    parent = { xs, zs, rect: R, vid, h: hs };
-    if (L) TERRAIN_LV.push({ rect: R, xs, zs, h: hs });
+    parent = { xs, zs, rect: R, vid, h: hs, flat: fs };
+    if (L) TERRAIN_LV.push({ rect: R, xs, zs, h: hs, real: hs, flat: fs, dip });
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -183,6 +186,7 @@ function buildSky() {
       varying vec3 vDir;
       ${HAZE_GLSL}
       float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
+      float hash12(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);
         return mix(mix(hash(i), hash(i+vec2(1.,0.)), u.x), mix(hash(i+vec2(0.,1.)), hash(i+vec2(1.,1.)), u.x), u.y); }
       float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 4; i++){ s += a*noise(p); p = p*2.03 + 7.1; a *= .5; } return s + a * 0.5; }
@@ -193,6 +197,7 @@ function buildSky() {
         vec3 col = h > 0. ? skyCol(d, uTop) : mix(uGround, horizonCol(d), smoothstep(-0.3, -0.05, h)); // horizonCol: also the colour distant land and sea fade to
         float s = max(dot(d, normalize(uSunDir)), 0.);
         col += uHaze[4].rgb * pow(s, 900.) * 9. + sunGlow(s);
+        float clear = 1.;
         if (h > 0.) {
           vec2 uv = d.xz / (h + 0.09) * 1.25 + vec2(uTime * 0.006, uTime * 0.0025);
           float n = fbm(uv);
@@ -200,13 +205,15 @@ function buildSky() {
           float shade = smoothstep(0.4, 0.95, fbm2(uv * 1.7 + 3.));
           vec3 cc = mix(uCloudCol, uCloudShade, shade * 0.75);
           cc += uHaze[4].rgb * pow(s, 6.) * 0.35;
-          col = mix(col, cc, c * smoothstep(0.0, 0.18, h) * 0.92);
+          c *= smoothstep(0.0, 0.18, h) * 0.92; clear = 1. - c;
+          col = mix(col, cc, c);
         }
-        // stars
-        if (uNight > 0.01 && h > 0.05) {
-          vec2 g = floor(d.xz / (h + 0.3) * 260.);
-          float st = step(0.9975, hash(g));
-          col += vec3(st) * uNight * 0.9;
+        // stars: about 1,500 over the whole sky, each a round point of a pixel or two whatever the size of the screen, hidden by the clouds
+        if (uNight > 0.01 && h > 0.) {
+          vec2 q = d.xz / (1. + h) * 40., g = floor(q), f = q - g;
+          float w = max(length(dFdx(q)), length(dFdy(q))), m = hash12(g + 91.);
+          float st = step(0.7, hash12(g)) * smoothstep(1.3 + m * m, 0.2, length(f - 0.15 - 0.7 * vec2(hash12(g + 17.), hash12(g + 53.))) / w);
+          col += vec3(1., 0.97, 0.92) * st * (0.12 + 0.88 * m * m * m) * uNight * clear * clear * smoothstep(0.01, 0.2, h);
         }
         gl_FragColor = vec4(col, 1.);
         #include <colorspace_fragment>

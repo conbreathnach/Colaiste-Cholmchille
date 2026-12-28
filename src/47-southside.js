@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 const GRASS_LINE = joinPts([[14.1, -60.9]], arcXZ(18.5, -58, 4.4, 4.1, 180, 90, 10), arcXZ(76, -57.5, 3.8, 3.6, 90, 0, 10), [[79.8, -61.2]]); // round the grass
 const MEADOW_LINE = joinPts([[83.75, -61.2]], arcXZ(88, -57.5, 4.25, 3.7, 180, 90, 10), [[96.9, -53.8]]);                                   // round the meadow
-const SOUTH_PAVE = joinPts([[-3.7, -60.9]], GRASS_LINE, MEADOW_LINE, [[96.9, -43.1], [85.2, -43.1], [85.2, -45.85], [71.25, -45.85], [71.25, -47.9], [39.7, -47.9],
+const SOUTH_PAVE = joinPts([[-3.7, -60.9]], GRASS_LINE, MEADOW_LINE, [[96.9, -43.1], [85.2, -43.1], [85.2, -45.85], [71.25, -45.85], [71.25, -47.9], [43.95, -47.9], [43.95, -48.8], [40.6, -48.8], [40.6, -47.9], [39.7, -47.9],
   [39.7, -49.5], [14.2, -49.5], [14.2, -47.9], [10.5, -47.9], [10.5, -50.2], [-3.7, -50.2]]);
 const YARD_FLOOR = [[85.2, -43.1], [96.9, -43.1], [96.9, -37.6], [90.6, -37.6], [90.6, -34.6], [85.4, -34.6], [85.4, -36.1], [85.2, -36.1]]; // brushed concrete round the gas compound
 const FOOTWAY_KERB = [[107.2, -53.9], [108.4, -54.3], [109.2, -55.05], [109.67, -56], [112.2, -67]];
@@ -130,7 +130,7 @@ function buildSouthSide(S) {
 // The corner by the construction workshop: a walk at floor level behind a stone-faced wall, and steps down to the paving.
 function southEastCorner(S) {
   const top = 0.02, lo = -1.7, c = S.g('pathConcrete'), foot = walkY(5.5, -51.2), n = 7, rise = (top - foot) / n;
-  c.face([V3(-2.7, 0.06, -45.5), V3(-0.45, 0.06, -45.5), V3(-0.45, top, -46.7), V3(-2.7, top, -46.7)], undefined, V3(-1.5, -9, -46));
+  const y0 = siteLevel(-1.5, -45.5) + LEVEL_OFF.c; c.face([V3(-2.7, y0, -45.5), V3(-0.45, y0, -45.5), V3(-0.45, top, -46.7), V3(-2.7, top, -46.7)], undefined, V3(-1.5, -9, -46)); // up from the east yard
   for (const [x0, x1, z0, z1] of [[-2.7, -0.45, -50, -46.7], [-0.45, 8.2, -50, -47.9], [8.2, 10.35, -52.1, -47.9], [8.1, 10.15, -47.9, -47.2]]) c.box(x0, x1, lo, top, z0, z1);
   for (let k = 1; k < n; k++) S.g('concrete').box(8.2 - k * 0.3, 8.2 - (k - 1) * 0.3, lo, top - k * rise, -52.1, -50.25);
   S.g('tactile').face([V3(8.3, top + 0.006, -52.05), V3(8.9, top + 0.006, -52.05), V3(8.9, top + 0.006, -50.05), V3(8.3, top + 0.006, -50.05)], 0.5, V3(8.6, -9, -51));

@@ -41,7 +41,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
     const nStatic = nT, items = __PROP.items, ITEM = [], q = new T.Quaternion(), p = new T.Vector3(), sc = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
     items.forEach((it, idx) => {
       const d = __PROP.defs[it.name]; if (!d) { ITEM.push(null); return; }
-      q.setFromAxisAngle(UP, it.rot); m.compose(p.set(it.x, it.y, it.z), q, Array.isArray(it.s) ? sc.set(...it.s) : sc.setScalar(it.s));
+      q.setFromAxisAngle(UP, it.rot); if (it.tilt) q.multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), it.tilt)); m.compose(p.set(it.x, it.y, it.z), q, Array.isArray(it.s) ? sc.set(...it.s) : sc.setScalar(it.s));
       const P = d.geo.attributes.position, W = new Float32Array(P.count * 3), b = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
       for (let k = 0; k < P.count; k++) { va.fromBufferAttribute(P, k).applyMatrix4(m); W.set([va.x, va.y, va.z], k * 3); b[0] = Math.min(b[0], va.x); b[1] = Math.max(b[1], va.x); b[2] = Math.min(b[2], va.y); b[3] = Math.max(b[3], va.y); b[4] = Math.min(b[4], va.z); b[5] = Math.max(b[5], va.z); }
       const cx = (b[0] + b[1]) / 2, cz = (b[4] + b[5]) / 2, low = new Map();
@@ -95,7 +95,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
     const hover = [], sunk = [], offwall = [], med = (a) => a.sort((x, y) => x - y)[a.length >> 1];
     for (const [name, L] of byName) {
       if (/^unit/.test(name)) continue; // building blocks of other objects: covered by the contact test
-      const stands = med(L.map((i) => G[i].gap)) < 0.012;
+      const stands = !/^blind/.test(name) && med(L.map((i) => G[i].gap)) < 0.012; // blinds hang from the window heads, whatever frame happens to be just below them
       if (stands) for (const i of L) { const it = items[i], g = G[i]; if (g.gap > 0.015) hover.push([name, R(it.x), R(it.y), R(it.z), 'gap ' + R(Math.min(g.gap, 99)), room(it.x, it.y + 0.5, it.z)]); if (g.sunk > 0.03) sunk.push([name, R(it.x), R(it.y), R(it.z), 'by ' + R(g.sunk), room(it.x, it.y + 0.5, it.z)]); }
       else { const W = L.map((i) => { const I = ITEM[i]; let d = 1; near(I.b, 0.4, (t) => { if (OWN[t] === i && t >= nStatic) return; for (let s = I.t0; s < I.t1 && d > 0.005; s += Math.max(1, ((I.t1 - I.t0) / 40) | 0)) d = Math.min(d, triTri(s, t, 0.005)); }); return d; }); if (med(W.slice()) < 0.02) L.forEach((i, k) => { if (W[k] > 0.03) { const it = items[i]; offwall.push([name, R(it.x), R(it.y), R(it.z), 'off ' + R(W[k]), room(it.x, it.y, it.z)]); } }); }
     }

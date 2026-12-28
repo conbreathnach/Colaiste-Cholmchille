@@ -1,7 +1,7 @@
 # Status
 
 **Feature:** real-landscape-and-redesign (Version 6)  **Phase:** implementation, first swarm running in waves
-**Live:** Version 6.10 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn; 6.8 real cars, south side and special-needs wing as drawn, outer walls and second floor on their plan lines. each release goes to `main` only after every check has passed.
+**Live:** Version 6.13 on GitHub Pages (built from `dev-v6`) and on the claude.ai page. History: 6.1 real landscape, walking range, drone, travel list; 6.2 field walls, hedges, old stair tower; 6.3 inner walls, doors and toilets as approved, granite front; 6.4 new people, real pattern sizes, wide lens; 6.5 granite in real stone sizes; 6.6 repairs the start on faster computers; 6.7 real trees and wild flowers, lockers and dining tables as drawn; 6.8 real cars, south side and special-needs wing as drawn, outer walls and second floor on their plan lines. each release goes to `main` only after every check has passed.
 
 | Phase | State |
 |---|---|
@@ -17,14 +17,17 @@ The owner's newest wish (22 December, evening): focus on the school, compare it 
 |---|---|
 | rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
 | south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
-| facades (wt/extnew): roof and eaves heights merged (6.9), entrance side merged (6.10); south, courtyard, east, second floor | running |
-| levels (wt/levels): real ground levels of the whole site, entrance wall and rail, then the courtyard as drawn | running |
-| senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor and windows | running |
-| sizes (wt/scale): ceiling and door heights | running |
-| intclass (wt/intclass): all general classrooms merged (6.10); corridors and stairs | running |
+| facades (wt/extnew): roof and eaves heights (6.9), entrance side (6.10), south, courtyard and east (6.12), second floor, flues, link (6.13) | merged; copings and west end being measured |
+| levels (wt/levels): front, lane ends, car park, stone wall, entrance rail and gates on the printed levels | merged (6.13); courtyard, tree grates, treatment plant, fences running |
+| senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor (6.11); its facade: see senfacade | merged |
+| sizes (wt/scale): ceiling and door heights; the special-needs wing's first floor; night light; the 1955 ceilings at 3.6 m | merged (6.11, 1955 in 6.12) |
+| intclass (wt/intclass): all general classrooms (6.10), corridors (6.12), stairs and lesson slides (6.13) | merged; second look at the classrooms running |
 | soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
-| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall, library, 1955 rooms | running |
-| finishes, special rooms, care rooms, small objects (props2) | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
+| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall merged (6.12); library, offices, fitness suite merged (6.13); 1955 rooms | running |
+| intspecial: labs, workshops, art, home economics, music furnished as drawn (6.13); what hangs and stands there | running |
+| props2: small objects with floating or missing parts rebuilt (6.13); plants, kitchen appliances | running |
+| senfacade (wt/senfacade): outside of the special-needs wing as on drawing 2402 | running |
+| finishes, care rooms | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
 | garden and play area, fences, stream (measured in docs/log/grounds.md, "For others") | next, after the levels |
 | nearworld, farworld, landmarks, neighbours | paused; unmerged small steps on w6/nearworld and w6/farworld |
 | second swarm: independent checks | after the merges |

@@ -150,7 +150,7 @@ function plantMesh(list, name, tufts = [], hedges = []) {
   hedges.forEach(([ax, az, bx, bz, y, h, t], k) => { // twigs that stand out of a clipped hedge, so its edges are not cut from a box
     const R = mulberry32(900 + k), l = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / l, uz = (bz - az) / l, col = new THREE.Color(), step = LOW_POWER ? 0.36 : 0.22;
     for (let d = 0.1; d < l - 0.1; d += step) for (const [side, up] of [[-1, 0.97], [1, 0.97], [0, 1.0], [-1, 0.45 + R() * 0.4], [1, 0.45 + R() * 0.4]]) {
-      const q = d + R() * step, px = ax + ux * q - uz * side * t * 0.49, pz = az + uz * q + ux * side * t * 0.49, py = y + h * up + (R() - 0.5) * 0.05, e = 0.1 + R() * 0.07, n = V3(-uz * side + (R() - 0.5) * 0.9, up > 0.9 ? 1 : 0.35, ux * side + (R() - 0.5) * 0.9).normalize(), r = V3(ux + (R() - 0.5) * 0.7, (R() - 0.5) * 0.5, uz + (R() - 0.5) * 0.7).normalize(), v = n.clone().cross(r).normalize(), g0 = 0.72 + R() * 0.34;
+      const q = d + R() * step, px = ax + ux * q - uz * side * t * 0.49, pz = az + uz * q + ux * side * t * 0.49, py = (y.call ? y(ax + ux * q, az + uz * q) : y) + h * up + (R() - 0.5) * 0.05, e = 0.1 + R() * 0.07, n = V3(-uz * side + (R() - 0.5) * 0.9, up > 0.9 ? 1 : 0.35, ux * side + (R() - 0.5) * 0.9).normalize(), r = V3(ux + (R() - 0.5) * 0.7, (R() - 0.5) * 0.5, uz + (R() - 0.5) * 0.7).normalize(), v = n.clone().cross(r).normalize(), g0 = 0.72 + R() * 0.34;
       col.setRGB(g0 * 0.92, g0, g0 * 0.8); const at = (a, b) => [px + (r.x * a + v.x * b) * e, py + (r.y * a + v.y * b) * e, pz + (r.z * a + v.z * b) * e];
       card(FOL.cell.shrub, [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)], [n.x, n.y, n.z], col, 1, 0.006);
     }
