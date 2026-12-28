@@ -1077,9 +1077,9 @@ function furnishPlant(r) {
       part(a, b, y + 0.1, 0.78, 1.45, 0.66, '#ecebe6');        // condensing boiler casing
       part(a, b + 0.335, y + 1.2, 0.5, 0.22, 0.012, '#263038'); // controls
       if (door) { // flues along the wall to the shaft in the corner, which carries them up through the room above
-        const h = top - 0.5 - k * 0.28, c = 0.24 + k * 0.36;
-        rise(...at(a, b - 0.08), y + 1.55, h + 0.1, 0.2, flue); part((a + 0.45) / 2, c, h - 0.1, a - 0.45 + 0.2, 0.2, 0.2, flue); part(a, (c + b - 0.08) / 2, h - 0.1, 0.2, 0.2, b - 0.08 - c + 0.2, flue);
-        rise(...at(0.45, c), h, top, 0.2, flue);
+        const h = top - 0.5 - k * 0.28, c = 0.08 + k * 0.3, s0 = 0.37;
+        rise(...at(a, b - 0.08), y + 1.55, h + 0.07, 0.15, flue); part((a + s0) / 2, c, h - 0.075, a - s0 + 0.15, 0.15, 0.15, flue); part(a, (c + b - 0.08) / 2, h - 0.075, 0.15, 0.15, b - 0.08 - c + 0.15, flue);
+        rise(...at(s0, c), h, top, 0.15, flue);
       } else rise(...at(a, b - 0.08), y + 1.55, top, 0.2, flue);        // flue up through the roof
       rise(...at(a + 0.24, b - 0.18), y + 1.55, y + 2.5, 0.06, COP);  // flow
       rise(...at(a - 0.24, b - 0.18), y + 1.55, y + 2.3, 0.06, COP);  // return
