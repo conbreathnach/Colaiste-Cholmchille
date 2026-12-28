@@ -40,9 +40,12 @@ From the site layout plan 1010, the landscape plan 1020, the elevations 2000 and
 - The service road at x 97 has its double gate of 4.2 m: two mesh leaves on square posts, open into the yard as drawn.
 - Old stone wall along the south edge instead of a wire fence: 1 m above the field, which it holds; the land beyond lies 0.5 to 0.9 m lower
   (landscape plan, section A-A).
-- Play area of the special needs wing (`src/49-court.js`): triangle of poured rubber with four round fields inside the 2.4 m rail, one even slope of
-  1 in 21 from the doors. The low white fence and the grass mound were on no drawing and are gone; seat, planters, logs, bird table, water basin
-  and chime stay as furniture that is not on the drawings.
+- Play area of the special needs wing (`src/49-court.js`, levels `WING_LINE` and `playY` in 39-levels.js): triangle of poured rubber with four round
+  fields inside the 2.4 m rail, level with the two doors and falling 1 in 21 away from the wall. The low white fence and the grass mound were on no
+  drawing and are gone; seat, planters, logs, bird table, water basin and chime stay as furniture that is not on the drawings.
+- Ground at the wing's west wall as on drawing 2402 and on 2100, section C-C, which agree within 5 cm: 0.0 (z -11 to -18), -0.24 (z -21 to -25), then down to
+  -0.86 at z -27.1 and level to z -36, -1.06 at z -40, -1.36 at z -46. In the south the play area runs down a bank to that level, so the low hatch at
+  z -27.7 to -28.4 is free. One difference: in front of the second door (z -21.3) the floor stays level with the threshold instead of 0.24 below it.
 - The playing pitch was under the grass after piece A (its south corners took the height of the ground beyond the field); it lies 3 cm above it again.
 
 ## Left

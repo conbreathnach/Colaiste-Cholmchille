@@ -44,27 +44,29 @@ function courtPeople() {
   for (const [a, i] of [[24, 1], [33, 1], [71, 2], [118, 1]]) sit(COURTYARD.R[i] + 0.17, a, COURTYARD.tread[i] - COURTYARD.tread[i - 1], COURTYARD.tread[i - 1], -1);
 }
 // ---- the play area of the special needs wing (site layout plan, landscape plan): a triangle of poured rubber inside the steel rail of 2.4 m,
-// one even slope away from the two doors of the wing, with four round fields. Seat, planters and logs are not on the drawings ----
-const PLAY_RAIL = [[85.56, -29.6], [92.05, -21.45], [86.95, -9.74]], playY = (x) => 0.02 - 0.0475 * (x - 85.5);
+// level with the two doors of the wing, in the south a bank down to the ground drawn there (PLAY_RAIL, playY: 39-levels.js), with four round fields. Seat,
+// planters, basin and logs are not on the drawings ----
 function buildPlayArea(S) { // at real heights
-  const [a, tip, b] = lineAside(PLAY_RAIL, 0.14), floor = [[85.5, a[1]], a, tip, b, [86.0, -10.95], [85.5, -11.35]], below = V3(88, -9, -20);
-  const lay = (key, pts, up) => S.g(key).face(pts.map(([x, z]) => V3(x, playY(x) + up, z)), undefined, below), field = (key, x, z, r) => lay(key, polyCircle(x, z, r, 28), 0.008);
+  const [a, tip, b] = lineAside(PLAY_RAIL, 0.14), X = 85.28, bends = WING_LINE.map((p) => p[1]); // the floor runs a little way under the wall
+  const floor = [[X, a[1] + ((tip[1] - a[1]) * (X - a[0])) / (tip[0] - a[0])], tip, b, [86.0, -10.95], [X, -11.5]], below = V3(88, -9, -20);
+  const lay = (key, pts, up) => bends.forEach((z, i) => { const q = clipPoly(clipPoly(pts, 0, 1, i ? z : 9), 0, -1, i + 1 < bends.length ? -bends[i + 1] : 99); if (q.length > 2) S.g(key).face(q.map((p) => V3(p[0], playY(...p) + up, p[1])), undefined, below); });
+  const field = (key, x, z, r) => lay(key, polyCircle(x, z, r, 28), 0.008);
   lay('soft', floor, 0);
   field('softOrange', 87, -25.1, 1.2); field('softRed', 88.35, -18.1, 1.95); field('softRose', 86.85, -13.75, 1.2);
   lay('softOrange', [[tip[0] - 0.02, tip[1]], ...Array.from({ length: 13 }, (_, i) => { const t = ((114.5 + i * 9.6) * Math.PI) / 180; return [tip[0] + 2.45 * Math.cos(t), tip[1] + 2.45 * Math.sin(t)]; })], 0.008);
   // its concrete edging along the rail, and the rail
-  const o = lineAside(PLAY_RAIL, 0.06), q = [a, tip, b], k = S.g('kerb');
-  for (let i = 0; i < 2; i++) {
-    const c = [q[i], q[i + 1], o[i + 1], o[i]].map(([x, z]) => V3(x, playY(x) + 0.004, z)), d = c.map((p) => p.clone().setY(siteLevel(p.x, p.z) - 0.25));
-    k.face(c, undefined, below); k.face([c[3], c[2], d[2], d[3]], undefined, below);
-  }
+  const o = lineAside(PLAY_RAIL, 0.06), q = [a, tip, b], k = S.g('kerb'), bank = bends.map((z) => (q[0][1] - z) / (q[0][1] - tip[1])).filter((t) => t > 0.01 && t < 0.99).reverse();
+  for (let i = 0; i < 2; i++) [0, ...(i ? [] : bank), 1].reduce((s, t) => {
+    const p = (L, f) => V3(lerp(L[i][0], L[i + 1][0], f), 0, lerp(L[i][1], L[i + 1][1], f)), c = [p(q, s), p(q, t), p(o, t), p(o, s)], d = c.map((v) => V3(v.x, siteLevel(v.x, v.z) - 0.25, v.z)); for (const v of c) v.y = playY(v.x, v.z) + 0.004;
+    k.face(c, undefined, below); k.face([c[3], c[2], d[2], d[3]], undefined, below); return t;
+  });
   railing(S, PLAY_RAIL); railing(S, [[85.56, -11.4], [86.05, -10.9]]);
-  SCHOOL.surfaces.push({ poly: floor, h: playY, x0: 85.5, x1: 92.05, z0: -29.6, z1: -9.7, y: 0.13, kind: 'landing' });
-  // a low dome in the first field, six logs to balance on, seat and planters along the wall between the doors
-  const g = S.g('softOrange'), P = (i, j) => { const t = (i / 18) * Math.PI * 2, u = (j / 4) * (Math.PI / 2), r = Math.cos(u), x = 87 + Math.cos(t) * r; return V3(x, playY(x) + 0.008 + 0.26 * Math.sin(u), -25.1 + Math.sin(t) * r); };
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 18; i++) g.face([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], 1, V3(87, -2, -25.1));
-  [0.2, 0.28, 0.36, 0.3, 0.22, 0.3].forEach((h, i) => { const t = 2.95 + i * 0.36, x = 89 + Math.cos(t) * 1.2; S.g('timber').cyl(x, -20.75 + Math.sin(t) * 1.2, 0.16 + (i % 2) * 0.03, playY(x) - 0.05, playY(x) + h, 9); });
-  const put = (name, x, z, rot, s) => putX(name, x, playY(x), z, rot, null, s);
-  put('parkBench', 86.0, -19.5, 0, [0.9, 1, 0.75]); put('planterX', 86.0, -15.75, 0, [0.8, 1, 0.65]); put('planterX', 86.0, -23.1, 0, [0.8, 1, 0.65]); put('waterFeature', 86.15, -27.5, 0, 0.7); put('birdTable', 89.2, -23.9, 0, 1);
-  const y = playY(88.3); putX('unitBox', 88.3, y + 1, -15, 0, '#8b6b43', [0.08, 2.0, 0.08]); putX('unitBox', 88.05, y + 1.975, -15, 0, '#8b6b43', [0.55, 0.05, 0.05]); putX('windChime', 87.85, y + 1.95, -15, 0); // on the arm of its post
+  SCHOOL.surfaces.push({ poly: floor, h: playY, x0: 85.28, x1: 92.05, z0: -29.85, z1: -9.7, y: 0.13, kind: 'landing' });
+  // a low dome in the north field, six logs to balance on; along the wall a seat, planters and a basin at the rainwater pipe
+  const g = S.g('softRose'), P = (i, j) => { const t = (i / 18) * Math.PI * 2, u = (j / 4) * (Math.PI / 2), r = Math.cos(u), x = 86.95 + Math.cos(t) * r, z = -13.75 + Math.sin(t) * r; return V3(x, playY(x, z) + 0.008 + 0.26 * Math.sin(u), z); };
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 18; i++) g.face([P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1)], 1, V3(86.95, -2, -13.75));
+  [0.2, 0.28, 0.36, 0.3, 0.22, 0.3].forEach((h, i) => { const t = 2.95 + i * 0.36, x = 89 + Math.cos(t) * 1.2, z = -20.75 + Math.sin(t) * 1.2; S.g('timber').cyl(x, z, 0.16 + (i % 2) * 0.03, playY(x, z) - 0.05, playY(x, z) + h, 9); });
+  const put = (name, x, z, rot, s, low = z) => putX(name, x, playY(x, low), z, rot, null, s);
+  put('parkBench', 86.0, -19.5, 0, [0.9, 1, 0.75]); put('planterX', 86.0, -15.75, 0, [0.8, 1, 0.65]); put('planterX', 86.0, -23.5, 0, [0.8, 1, 0.65], -24.1); put('waterFeature', 86.1, -12.1, 0, 0.7); put('birdTable', 89.2, -23.9, 0, 1);
+  const y = playY(88.3, -15); putX('unitBox', 88.3, y + 1, -15, 0, '#8b6b43', [0.08, 2.0, 0.08]); putX('unitBox', 88.05, y + 1.975, -15, 0, '#8b6b43', [0.55, 0.05, 0.05]); putX('windChime', 87.85, y + 1.95, -15, 0); // on the arm of its post
 }

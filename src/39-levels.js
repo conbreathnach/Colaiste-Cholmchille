@@ -49,7 +49,6 @@ const LEVEL_LINES = [ // [surface, spacing of the points along the line, [x, z, 
   ['p', 3, [-0.4, 0.35, -0.02], [-0.4, -7.7, -0.02]], ['c', 4, [-0.4, -7.7, -0.02], [-0.4, -46, -0.02]], ['c', 4, [-7.6, -9, -0.13], [-7.6, -21.7, -0.15]],
   // staff entrance, west side of the 1955 school and the way to the car park gate (27.755)
   ['p', 2, [83.4, 6.9, 0.11], [83.4, 2.7, -0.03], [82.3, 2.7, -0.03], [82.3, -9.6, -0.05]], ['p', 2, [86, 3.7, -0.12], [90, 3.7, -0.24], [94, 3.2, -0.31], [98, 2.2, -0.4]], ['p', 2, [85.2, -8.65, -0.05], [93, 0, -0.45], [98, -1.2, -0.54]],
-  ['g', 3, [85.45, -9.6, -0.12], [85.45, -28, -0.14]], ['g', 3, [89.2, -14, -0.24], [92.4, -21.6, -0.36], [87, -28.8, -0.2]],
   // west turning head
   ['r', 2, [92, 17.2, 0.385], [95.08, 17, 0.25], [97, 15.9, 0.13], [98.66, 13.84, 0], [99.53, 11.77, -0.1], [101.12, 10.22, -0.2], [103.5, 9.31, -0.32], [105.9, 9.47, -0.41], [108.9, 11.38, -0.43], [110.45, 14.95, -0.4]],
   ['r', 2, [85.1, 10.7, 0.34], [87.95, 12.97, 0.365], [90, 12.4, 0.33], [91.8, 10.85, 0.22], [93, 8.72, 0.08], [94.3, 6.8, -0.08], [96, 5.18, -0.21], [98, 3.85, -0.34], [100, 2.83, -0.45], [101.4, 1.25, -0.51], [101.9, -0.4, -0.555]], ['r', 3, [102.1, 5, -0.45], [105, 4.5, -0.47], [108.25, 0.3, -0.555]],
@@ -61,7 +60,7 @@ const LEVEL_LINES = [ // [surface, spacing of the points along the line, [x, z, 
   ['a', 3, [108.1, -0.4, -0.555], [108.1, -13.1, -0.97], [108.1, -26.7, -1.28], [109.05, -29.86, -1.345], [112.45, -41.8, -1.6], [113.17, -44.3, -1.655], [118.2, -66.5, -2.01]],
   ['g', 3, [96, -2.75, -0.67], [96, -11.6, -0.93], [97.15, -11.7, -0.94], [97.15, -26.8, -1.28], [99.2, -32.4, -1.42], [101.9, -42.1, -1.63], [103.6, -48.9, -1.76]],
   ['g', 3, [113, -2.6, -0.76], [113, -26.8, -1.36], [113.8, -28.6, -1.4], [117.2, -40.8, -1.66], [118, -43.2, -1.71], [123, -65.5, -2.12]],
-  ['g', 3, [95, -2.75, -0.6], [95, -11.6, -0.85], [94.6, -18.5, -0.85], [92.7, -24.2, -0.5], [94.9, -27.8, -0.75]], ['g', 3, [96.9, -49, -1.63], [96.9, -53.9, -1.68], [96.9, -61, -1.74]],
+  ['g', 3, [95, -2.75, -0.6], [95, -11.6, -0.85], [94.6, -18.5, -0.85], [92.7, -24.2, -0.5], [94.9, -27.8, -0.8]], ['g', 3, [96.9, -49, -1.63], [96.9, -53.9, -1.68], [96.9, -61, -1.74]],
   ['a', 4, [112.2, -67, -2], [110.9, -69.9, -2.01], [112.55, -75, -2.08], [115.45, -88.6, -2.45], [118.5, -102.4, -2.88]], ['a', 4, [118.3, -67, -2.02], [120.4, -75, -2.12], [121.9, -85, -2.4], [122.9, -95, -2.7], [123.2, -102.6, -2.9]],
   // the walk beside the bays, the banks and the stream on the west side
   ['g', 5, [116.7, -2.5, -0.82], [116.5, -12, -1.02], [118.9, -20, -1.25], [117.6, -28, -1.42]], ['g', 5, [116.5, 1, -1.05], [119.5, 4.5, -1.4], [122.2, 9.5, -1.4], [123.5, 15, -1.1]],
@@ -84,6 +83,11 @@ const WALL_SOUTH = [[2, -105.2], [22, -104.4], [44, -103.8], [69.5, -103.4], [11
 const southWallZ = (x) => { let i = 1; while (i < WALL_SOUTH.length - 1 && x > WALL_SOUTH[i][0]) i++; const [a, za] = WALL_SOUTH[i - 1], [b, zb] = WALL_SOUTH[i]; return za + (zb - za) * clamp((x - a) / (b - a), 0, 1); };
 const BANK_TOP = [[-0.48, -40], [-0.48, -62], [-0.92, -73], [-1.95, -84.5], [-2.02, -106]]; // [level, z] inside that wall
 
+// The ground at the west wall of the special needs wing: [level, z] (drawing 2402, and 2100 section C-C). In front of the two new doors the play area lies
+// level with the floor; there the drawings have the ground of the survey, 0.24 lower. From the wall it falls away 1 in 21, inside the rail and beside it.
+const WING_LINE = [[0.02, -9.6], [0.02, -22.4], [-0.25, -24.6], [-0.28, -25.2], [-0.82, -27], [-0.82, -29.9]], playY = (x, z) => alongLine(WING_LINE, z) - 0.0475 * (x - 85.5);
+const PLAY_RAIL = [[85.36, -29.85], [92.05, -21.45], [86.95, -9.74]];
+
 function levelPoints() {
   const P = [], run = (pts, step) => pts.forEach(([x, z, y], i) => {
     if (!i) { P.push([x, z, y]); return; }
@@ -103,6 +107,9 @@ function levelPoints() {
   // the east turning head, level across: from the main road down to the lane, round its island by angle
   for (const [a, y] of [[180, 1.15], [195, 1.06], [215, 0.955], [235, 0.83], [252, 0.73], [275, 0.68], [300, 0.645], [320, 0.62]]) {
     const c = Math.cos((a * Math.PI) / 180), n = Math.sin((a * Math.PI) / 180); run([[-9.8 + 12.5 * c, 14.6 + 12.5 * n, y - 0.03], [-9.8 + 5.5 * c, 14.6 + 5.5 * n, y - 0.03]], 3);
+  }
+  for (const z of [-9.6, -12, -14.4, -16.8, -19.2, -21.45, -22.4, -23.5, -24.6, -25.2, -26.1, -27, -28.4]) { // under the play area and just outside its rail
+    const [a, t, b] = PLAY_RAIL, e = 0.3 + (z > t[1] ? lerp(t[0], b[0], (t[1] - z) / (t[1] - b[1])) : lerp(t[0], a[0], (t[1] - z) / (t[1] - a[1]))), n = Math.ceil((e - 85.45) / 2.4); for (let i = 0; i <= n; i++) { const x = lerp(85.45, e, i / n); P.push([x, z, playY(x, z) - 0.11]); }
   }
   for (let z = -61; z > -104; z -= 6) P.push([96.9, z, fieldPlane(96.9, z) - 0.05]); // the meadow meets the field there
   return P;
@@ -145,11 +152,11 @@ function pointLevel(x, z) {
   return 0;
 }
 // the ground behind the school: its shape is that of the flat reference (30-world.js), on the levels of the field
-const YARD_FALL = [[-27.5, -0.15], [-29.5, -0.15], [-34.5, -0.8], [-40, -0.94], [-46.4, -1.33], [-50, -1.45]];
+const YARD_FALL = [[-27.5, -0.92], [-36, -0.92], [-40, -1.06], [-44, -1.27], [-46, -1.36], [-47.8, -1.5], [-50, -1.55]]; // [z, level] on from the play area, from the same drawings
 function southLevel(x, z) {
   const Q = fieldPlane(x, z) - 0.05 + 0.05 * smoothstep(-58, -52, z) * smoothstep(60, 80, x);
   let h = -1.125 * smoothstep(-46.2, -48.3, z) + (Q + 1.125) * smoothstep(-51.4, -53.6, z);
-  if (x > 70 && z < -27.5 && (x > 70.5 || z < -47.5)) {
+  if (x > 70 && z < -26.5 && (x > 70.5 || z < -47.5)) {
     let y = Q; for (let i = 1; i < YARD_FALL.length; i++) { const [za, ya] = YARD_FALL[i - 1], [zb, yb] = YARD_FALL[i]; if (z > zb) { y = ya + (((i === YARD_FALL.length - 1 ? Q : yb) - ya) * (z - za)) / (zb - za); break; } }
     h = lerp(h, y, z > -45 ? smoothstep(84.2, 85.4, x) : z > -47.5 ? 1 : smoothstep(70, 73.4, x));
   }
