@@ -30,6 +30,16 @@ Tables: 14 with benches for four, exactly where the plan draws them (checked, no
 
 The blockwork is drawn with the tile pattern of the wet rooms, folded into the same mesh: no draw call of its own.
 
+## Library, meditation room, offices and fitness suite of the new building
+The plans draw nothing in the library and the meditation room; these two are laid out by use, with ways of 1.2 m. The other rooms follow plans 1111 and 1112.
+
+| Was wrong | Now |
+|---|---|
+| Library: backs of shelves to the door, 1.8 m blocks across the room, desk in the far corner, pupil as librarian | Shelves under subject headings along the inside walls, low shelves in the middle, issue desk facing the door with an adult at it, three computers, two tables for six at the glass, two armchairs |
+| Meditation: mat in front of the door | Two rows of mats clear of the way in, cushions on a bench |
+| Deputy principal and pastoral offices furnished by rule, cabinet in the swing of a door | Desk, chairs, round table, cabinets and wall shelves where they are drawn |
+| Fitness suite: machines in rows by rule | Treadmills, bikes, rowers, benches and the 10 m wall rig where they are drawn, mirror beside the free weights |
+
 ## For others
 - Plaza paving lies at y 0.10, a tenth of a metre above the floor, and comes 0.1 m through the leaves of the east entrance doors (x 39.1 to 39.2, z -12.3 to -10.1): a strip of brick inside the hall.
 - Sun patches on the walls of rooms without windows, for example the servery kitchen R.002.

@@ -122,7 +122,7 @@ function roadNear(x, z, r, cls = 9, skip = -1) {
 // place on the R336 for a distance x along it (which is the model's x on the straight in front of the school) and a lane z there:
 // o.x, o.y, o.z, turn o.h and slope o.p compared with the straight
 function r336At(x, z, o) {
-  o.h = o.p = 0; o.x = x; o.y = Y_ROAD; o.z = z; const ch = ROADS.main; if (!ch || (x >= OWN_ROAD[0] && x <= OWN_ROAD[1])) return o;
+  o.h = o.p = 0; o.x = x; o.y = siteLevel(x, z) + Y_ROAD; o.z = z; const ch = ROADS.main; if (!ch || (x >= OWN_ROAD[0] && x <= OWN_ROAD[1])) { o.p = Math.atan((siteLevel(x + 1, z) - siteLevel(x - 1, z)) / 2); return o; }
   const { X, Z, Y, S } = ROADS, s = ch.s0 + (x - OWN_ROAD[0]) * ch.dir; let a = ch.o, b = ch.o + ch.n - 1; while (b - a > 1) { const m = (a + b) >> 1; if (S[m] <= s) a = m; else b = m; }
   const l = S[b] - S[a] || 1, t = (s - S[a]) / l, dx = (X[b] - X[a]) / l * ch.dir, dz = (Z[b] - Z[a]) / l * ch.dir, side = z - 24.4;
   o.x = lerp(X[a], X[b], t) - dz * side; o.z = lerp(Z[a], Z[b], t) + dx * side; o.y = lerp(Y[a], Y[b], t); o.h = Math.atan2(-dz, dx); o.p = Math.atan((Y[b] - Y[a]) / l * ch.dir); return o;
@@ -299,4 +299,4 @@ function namePlate(mb, id, w) {
   const [ly, u0, v0, uw, vh] = cell, a = [p[0] - sx * 0.62, p[1] - sz * 0.62], b = [p[0] + sx * 0.62, p[1] + sz * 0.62]; mb.set('#f4f4ef', NL.plain).box(p[0], p[1], px, pz, 0.62, 0.02, y + 0.78, y + 1.0, 1);
   mb.set('#ffffff', ly, 3); mb.wall(...a, ...b, y + 0.785, y + 0.995, 1, [u0, v0 + vh * 0.92, u0 + uw, v0 + 0.005], 0.024);
 }
-TILE_PARTS.push((mb, t) => { mb.casts = 0; for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); mb.casts = 1; for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); if (t.id === tileOf(127, 24)) { arch(mb, 127.1, 29.22, 0, 1, 1.05, -1.15, -0.2); arch(mb, 127.6, 19.58, 0, -1, 1.05, -1.15, -0.2); } for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });
+TILE_PARTS.push((mb, t) => { mb.casts = 0; for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); mb.casts = 1; for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); if (t.id === tileOf(127, 24)) { for (const [x, z, nz] of [[127.1, 29.22, 1], [127.6, 19.58, -1]]) arch(mb, x, z, 0, nz, 1.05, groundHeight(x, z + nz * 0.6) - 0.05, siteLevel(x, 24.4) - 0.3); } for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });

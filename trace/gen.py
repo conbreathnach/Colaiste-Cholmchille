@@ -586,6 +586,9 @@ def greedy(mask):
     return out
 def r2m(r): return [round(X0 + r[0] * R, 3), round(X0 + r[1] * R, 3), round(Z0 + r[2] * R, 3), round(Z0 + r[3] * R, 3)]
 
+def under_landing(j, i, y):
+    x = X0 + (i + 0.5) * R; z = Z0 + (j + 0.5) * R
+    return any(l[0] != 'c' and abs(l[4] - y) < 0.02 and l[0] < x < l[1] and l[2] < z < l[3] for st in U.STAIRS for l in st['landings'])
 for L in LEVELS:
     SIG, sigmap = L['SIG'], L['sigmap']
     caps = []
@@ -607,7 +610,7 @@ for L in LEVELS:
                 if M is not None:
                     kk = M['lab'][j, i]
                     if kk >= 0:
-                        if M['sp'][kk]['type'] not in NOFLOOR: continue      # under a floor
+                        if M['sp'][kk]['type'] not in NOFLOOR or under_landing(j, i, cv): continue      # under a floor
                     elif M['foot'][j, i]:
                         if M['doorid'][j, i] >= 0: continue                    # under a threshold
                         wi = M['winid'][j, i]
@@ -689,6 +692,11 @@ for L in LEVELS:
         if L['id'] == 'S' and s['type'] not in ('corridor', 'store'):      # slope: heights along z0 and z1; y is the lower one
             (za, ha), (zb, hb) = TOP_SLOPE[s['rect'][2] > -39.6]
             ceils[-1]['slope'] = [round(L['y'] + ha + (hb - ha) * (z - za) / (zb - za), 3) for z in s['rect'][2:]]; ceils[-1]['y'] = min(ceils[-1]['slope'])
+    for a in ceils:                             # a cupboard inside the outline of its room: its ceiling just below the room's, not in the same plane
+        for b in ceils:
+            if a is b or not a['rect'] or not b['rect'] or abs(a['y'] - b['y']) > 0.004: continue
+            (p0, p1, p2, p3), (q0, q1, q2, q3) = a['rect'], b['rect']; w = min(p1, q1) - max(p0, q0); d = min(p3, q3) - max(p2, q2)
+            if w > 0.06 and d > 0.06 and (p1 - p0) * (p3 - p2) < (q1 - q0) * (q3 - q2): a['y'] = round(a['y'] - 0.012, 3)
     L['floors'] = floors; L['ceils'] = ceils
     # top cells: foot not covered by a higher level's foot
     covered = L['cover'] < L['top'] + 0.3      # not where the level above only juts out over a lower roof
