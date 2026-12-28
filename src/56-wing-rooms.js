@@ -255,8 +255,8 @@ function rampFittings() {
 // ---- court: the paved ramps through the green to the east door of the link (ground floor plan and landscape plan 1020): a landing at
 // 28.41 m OD and one at 28.79 m in front of the door; the bank between them and the wing rises with them to the second court door ----
 function courtRamps() {
-  const P = spart('G', 71, -15), pave = P.g('paving'), con = P.g('concrete'), rail = P.g('rail'), green = P.g('grass'), Y0 = Y_PAVE + 0.012, Y1 = 0.21, Y2 = 0.56, YD = 0.405, WX = 74.62;
-  const A = [[68.45, -23.47], [71.76, -19.23], [72.11, -17.77], [70.63, -11.69], [70.23, -9.86], [74.95, -8.02]], B = [[69.61, -24.44], [72.95, -20.16], [73.89, -18.98], [73.52, -17.47], [72.11, -11.32]];
+  const P = spart('G', 71, -15), pave = P.g('paving'), con = P.g('concrete'), rail = P.g('rail'), green = P.g('grass'), Y0 = -0.196, Y1 = 0.21, Y2 = 0.56, YD = 0.405, WX = 74.62;
+  const { A, B } = COURTYARD; // both edges, from the paving up (39-levels.js)
   const slope = (p, q, r, s, ya, yb) => { // the plane that rises from the line p-q to the line r-s
     const ax = (p[0] + q[0]) / 2, az = (p[1] + q[1]) / 2, dx = (r[0] + s[0]) / 2 - ax, dz = (r[1] + s[1]) / 2 - az;
     return (x, z) => ya + (yb - ya) * clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1);
@@ -275,7 +275,7 @@ function courtRamps() {
   const xe = (z) => 73.52 - 0.22927 * (z + 17.47), z0 = -14.95, z1 = -12.25, XF = 73.4, hd = (x, z) => { const t = clamp((x - xe(z)) / (XF - xe(z)), 0, 1); return h2(x, z) * (1 - t) + YD * t; };
   for (let k = 0; k < 6; k++) { const a = z0 + (k * (z1 - z0)) / 6, b = a + (z1 - z0) / 6; patch(pave, [[xe(a), a], [XF, a], [XF, b], [xe(b), b]], hd); }
   patch(pave, [[XF, z0], [WX, z0], [WX, z1], [XF, z1]], level(YD));
-  patch(green, [B[1], [WX, -20.9], [WX, -18.98], B[2]], (x, z) => Y0 + (Y1 - Y0) * clamp((z + 20.9) / 1.92, 0, 1)); patch(green, [B[2], [WX, -18.98], [WX, -17.47], B[3]], level(Y1));
+  patch(green, [B[1], [WX, -20.9], [WX, -18.98], B[2]], (x, z) => -0.04 + (Y1 + 0.04) * clamp((z + 20.9) / 1.92, 0, 1)); patch(green, [B[2], [WX, -18.98], [WX, -17.47], B[3]], level(Y1));
   patch(green, [B[3], [WX, -17.47], [WX, z0], [xe(z0), z0]], h2); patch(green, [[xe(z1), z1], [WX, z1], [WX, -11.35], B[4]], h2);
   [[74.25, -17.0], [74.0, -16.1], [73.6, -15.5], [74.3, -15.4], [74.25, -18.4], [73.5, -11.8], [74.2, -11.75], [73.9, -19.7], [73.5, -20.2]].forEach(([x, z], k) => TUFTS.push([x, h2(x, z) - 0.02 - (z < -19 ? 0.05 : 0), z, 0.36 + (k % 3) * 0.06, k % 3 ? 'grass' : 'meadow', k % 2 ? '#ffffff' : '#e6efd8']));
   // upstands along the open edges, handrails on both sides of the slopes
@@ -288,18 +288,18 @@ function courtRamps() {
     const o = shifted(pts, d), q = (p, y) => V3(p[0], y, p[1]), n = pts.length - 1;
     for (let k = 0; k < n; k++) {
       const a = pts[k], b = pts[k + 1], c = o[k], e = o[k + 1], ya = ys[k] + up, yb = ys[k + 1] + up, m = V3((a[0] + b[0] + c[0] + e[0]) / 4, 0, (a[1] + b[1] + c[1] + e[1]) / 4);
-      con.face([q(a, ya), q(b, yb), q(e, yb), q(c, ya)], undefined, m.clone().setY(-9)); con.face([q(c, -0.05), q(e, -0.05), q(e, yb), q(c, ya)], undefined, m); con.face([q(a, ys[k] - 0.03), q(b, ys[k + 1] - 0.03), q(b, yb), q(a, ya)], undefined, m);
+      con.face([q(a, ya), q(b, yb), q(e, yb), q(c, ya)], undefined, m.clone().setY(-9)); con.face([q(c, -0.4), q(e, -0.4), q(e, yb), q(c, ya)], undefined, m); con.face([q(a, ys[k] - 0.03), q(b, ys[k + 1] - 0.03), q(b, yb), q(a, ya)], undefined, m);
     }
-    for (const [k, j] of [[0, 1], [n, n - 1]]) con.face([q(pts[k], -0.05), q(o[k], -0.05), q(o[k], ys[k] + up), q(pts[k], ys[k] + up)], undefined, V3(pts[j][0], 0, pts[j][1]));
+    for (const [k, j] of [[0, 1], [n, n - 1]]) con.face([q(pts[k], -0.4), q(o[k], -0.4), q(o[k], ys[k] + up), q(pts[k], ys[k] + up)], undefined, V3(pts[j][0], 0, pts[j][1]));
   };
-  kerb(A, [Y0, Y1, Y1, Y2, Y2, Y2], 0.1); kerb(B.slice(0, 3), [Y0, Y1, Y1], -0.1);
+  kerb(A.slice(3), [Y2, Y2, Y2], 0.1); kerb(B.slice(0, 3), [Y0, Y1, Y1], -0.1);
   kerb([[xe(z0), z0], [WX, z0]], [h2(xe(z0), z0) - 0.03, YD - 0.03], -0.08, 0.04); kerb([[xe(z1), z1], [WX, z1]], [h2(xe(z1), z1) - 0.02, h2(WX, z1) - 0.02], 0.08, 0.04);
   const ends = (p, q) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] - ((q[0] - p[0]) * 0.3) / l, p[1] - ((q[1] - p[1]) * 0.3) / l]; };
   const fence = (pts, h) => {
     handrail(rail, pts.map(([x, z], k) => [x, h[k], z]), [0.95, 0.65]);
     for (let k = 0; k + 1 < pts.length; k++) { const l = Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]), n = Math.ceil(l / 0.45); for (let i = 0; i <= n; i++) { const [x, z] = mix(pts[k], pts[k + 1], i / n); COLLIDERS.push([x - 0.02, x + 0.02, z - 0.02, z + 0.02]); } }
   };
-  const a = shifted(A, 0.05), b = shifted([...B.slice(0, 4), [xe(-15.05), -15.05]], -0.05), c = shifted([[xe(-12.12), -12.12], B[4]], -0.05); a[5] = mix(a[5], a[4], 0.02);
+  const a = shifted(A, -0.06), b = shifted([...B.slice(0, 4), [xe(-15.05), -15.05]], -0.05), c = shifted([[xe(-12.12), -12.12], B[4]], -0.05); a[5] = mix(a[5], a[4], 0.02);
   fence([ends(a[0], a[1]), ...a], [Y0, Y0, Y1, Y1, Y2, Y2, Y2]); fence([ends(b[0], b[1]), ...b], [Y0, Y0, Y1, Y1, Y1, h2(xe(-15.05), -15.05)]); fence(c, [h2(xe(-12.12), -12.12), Y2]);
 }
 // the five steps from the entrance hall to the 1955 school (plan: three rails that run on 0.3 m beyond the first and the last riser) and the

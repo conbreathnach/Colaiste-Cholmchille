@@ -301,6 +301,7 @@ function buildDoors() {
   const nLeaves = SCHOOL.doors.reduce((s, d) => s + d.leaves.length, 0);
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0);
   let nBox = nLeaves; for (const d of SCHOOL.doors) if (d.d.louvre) for (const lf of d.leaves) { lf.lv = nBox; nBox += LOUVRES; }     // louvred leaves: their blades stand at the end of the list
+  for (const d of SCHOOL.doors) if (d.d.rail === 2) for (const lf of d.leaves) lf.kick = nBox++;     // leaves with a solid panel at the foot
   DOOR_IM.leaf = new THREE.InstancedMesh(box, MAT.doorLeaf, nBox);
   DOOR_IM.glass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.doorGlass, nLeaves);
   DOOR_IM.handle = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.rail, nLeaves);
@@ -309,7 +310,7 @@ function buildDoors() {
   DOOR_IM.leaf.castShadow = false; DOOR_IM.leaf.receiveShadow = true;
   let i = 0; const col = new THREE.Color();
   for (const door of SCHOOL.doors) {
-    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; for (let k = 0; lf.lv && k < LOUVRES; k++) DOOR_IM.leaf.setColorAt(lf.lv + k, col.set('#565c62')); }
+    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; if (lf.kick) DOOR_IM.leaf.setColorAt(lf.kick, col); for (let k = 0; lf.lv && k < LOUVRES; k++) DOOR_IM.leaf.setColorAt(lf.lv + k, col.set('#565c62')); }
     writeDoor(door);
   }
   const grpN = new THREE.Group(); grpN.name = 'Door_Leaves';
@@ -330,6 +331,7 @@ function writeDoor(door) {
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
     DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, leafRail(door.d.rail)) : ZERO_M4);
     if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
+    if (lf.kick) DOOR_IM.leaf.setMatrixAt(lf.kick, _dm3.multiplyMatrices(_dm, LEAF_KICK));
     // vision panel / glazing
     const frac = door.glass;
     if (frac > 0) {
@@ -788,16 +790,18 @@ const monoOver = (x, z, y) => { const h = monoAt(x, z); return h !== null && h >
 const roofExposed = (x, z, y) => !BLD.levels.some((M) => M.y < y && M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y + 0.05));
 function buildRoofs() {
   for (const L of BLD.levels) {
+    // the surface stops inside a parapet: on the line of the wall its dark edge came through as a row of dots
+    const inset = (dir, line, a0, a1) => (L.parapets.some((q) => q[0] === dir && Math.abs(q[1] - line) < 0.01 && q[2] < a0 + 0.02 && q[3] > a1 - 0.02) ? 0.08 : 0);
     for (const [tp, x0, x1, z0, z1] of L.roofs) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2, 'Roof');
-      P.g('flatRoof').box(x0, x1, tp - 0.3, tp + 0.03, z0, z1, undefined, { sides: false });
+      P.g('flatRoof').box(x0 + inset('E', x0, z0, z1), x1 - inset('W', x1, z0, z1), tp - 0.3, tp + 0.03, z0 + inset('S', z0, x0, x1), z1 - inset('N', z1, x0, x1), undefined, { sides: false });
     }
     retainedSeams(L);
     for (const [dir, line, pa0, pa1, tp, rt, drop] of L.parapets) {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
-      const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard)
+      const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32, neu = rt === 'edge' || tp > 8, cap = neu ? 0.15 : 0.05, o = neu ? 0.08 : 0.03;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard); cap, o: face and overhang of the coping, on the new building as on the elevations and section F-F
       const inward = dir === 'N' || dir === 'W' ? -1 : 1;
       // same finish as the wall below it, starting where that wall stops (no overlapping band)
       const key = 'x:' + facadeStyle(L.id, ns ? (pa0 + pa1) / 2 : line + inward * 0.1, ns ? line + inward * 0.1 : (pa0 + pa1) / 2);
@@ -813,15 +817,17 @@ function buildRoofs() {
           const a = pa0 + (pa1 - pa0) * (k + 0.5) / n, over = k < n && monoOver(ns ? a : mid, ns ? mid : a, tp + 0.03);
           if (k < n && !over) { if (start === null) start = pa0 + (pa1 - pa0) * k / n; } else if (start !== null) { pieces.push([start, pa0 + (pa1 - pa0) * k / n]); start = null; }
         } }
+      const goesOn = (a, k) => L.parapets.some((q) => q[0] === dir && q[1] === line && Math.abs(q[k] - a) < 0.01);
       for (const [a0, a1] of pieces) {
+        const c0 = a0 - (a0 !== pa0 ? 0.02 : goesOn(a0, 3) ? 0 : neu ? o : 0.02), c1 = a1 + (a1 !== pa1 ? 0.02 : goesOn(a1, 2) ? 0 : neu ? o : 0.02);     // the coping closes the corners
         if (ns) {
           const zA = line - inward * 0.002, zB = line + inward * t;     // laps 5 cm over the wall, 2 mm proud: no seam at the joint
           P.g(key).box(a0, a1, tp - 0.05, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false, bottom: false });
-          P.g('fascia').box(a0 - 0.02, a1 + 0.02, tp + h, tp + h + 0.05, Math.min(zA, zB) - 0.03, Math.max(zA, zB) + 0.03);
+          P.g('fascia').box(c0, c1, tp + h + 0.05 - cap, tp + h + 0.05, Math.min(zA, zB) - (inward > 0 ? o : 0.03), Math.max(zA, zB) + (inward > 0 ? 0.03 : o));
         } else {
           const xA = line - inward * 0.002, xB = line + inward * t;
           P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.05, tp + h, a0, a1, undefined, { top: false, bottom: false });
-          P.g('fascia').box(Math.min(xA, xB) - 0.03, Math.max(xA, xB) + 0.03, tp + h, tp + h + 0.05, a0 - 0.02, a1 + 0.02);
+          P.g('fascia').box(Math.min(xA, xB) - (inward > 0 ? o : 0.03), Math.max(xA, xB) + (inward > 0 ? 0.03 : o), tp + h + 0.05 - cap, tp + h + 0.05, c0, c1);
         }
       }
     }
@@ -1080,7 +1086,7 @@ function buildExternalSteps() {
   for (const d of LVL.G.doors) {
     if (!d.ext || !d.out) continue;
     if (d.look === 'porch') { retainedEntrance(d); continue; }
-    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && d.z < -34)) continue; // these two have a raised walk and a landing of their own (47-southside.js)
+    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && (d.z < -34 || d.z > -23))) continue; // these have a raised walk, a landing of their own (47-southside.js), the level play area (49-court.js)
     if (d.look === 'sen' && d.ax === 'z' && d.out < 0 && d.base > 0.3) continue;   // these two open onto the paved ramps of the court
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);

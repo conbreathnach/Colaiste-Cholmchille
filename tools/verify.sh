@@ -20,6 +20,7 @@ run facecheck face.log node tools/facecheck.cjs "$H" &
 for i in 1 2 3 4 5 6; do run "walk$i" "walk$i.log" node tools/walktest.cjs "$H" "tools/walk$i.json" "$O/w$i" & done
 run zfight zfight.log node tools/zfight.cjs "$H" "$O/zfight.json" arch &
 run propwall propwall.log node tools/propwall.cjs "$H" "$O/propwall.json" &
+run ringcheck ringcheck.log node tools/ringcheck.cjs "$H" 48 &     # the big meshes are drawn only as far as they are in view: no pixel may differ
 run propprop propprop.log node tools/propprop.cjs "$H" "$O/propprop.json" &
 run floatcheck float.log node tools/floatcheck.cjs "$H" "$O/float.json" &
 if [ "$3" != noexport ]; then

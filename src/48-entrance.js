@@ -5,6 +5,10 @@
 // ---------------------------------------------------------------------------
 const EAST_YARD = [[-9.2, -7.7], [-0.4, -7.7], [-0.4, -45.5], [-2.7, -45.5], [-2.7, -38.4], [-2.9, -38.1], [-7.3, -28], [-9.2, -23.9]]; // brushed concrete inside the yard wall
 const ENTRANCE_GATES = [[20, 22.75], [22.9, 25.65], [28.75, 31.5], [31.65, 34.45]]; // the openings in the rail, x from and to
+function uvQuad(part, key, P, U, size, out) { // one four-sided piece facing `out`, with its place in the pattern in metres
+  const g = part.g(key), N = P[1].clone().sub(P[0]).cross(P[2].clone().sub(P[0])).normalize(), turn = N.dot(out) < 0; if (turn) N.negate();
+  for (const k of turn ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { g.p.push(P[k].x, P[k].y, P[k].z); g.n.push(N.x, N.y, N.z); g.u.push(U[k][0] / size, U[k][1] / size); }
+}
 // A built wall along a line [x, z], ...: upright faces, corners mitred, foot and top as functions of a point and its number.
 // `a` and `b` are the materials of its two faces (a: to the left when walking along the line and looking down on a plan with
 // +x to the left), `top` that of its top; `cope`: height of a flat coping that stands 3 cm over both faces. Stops the walker.
@@ -16,10 +20,7 @@ function builtWall(part, pts, w, footOf, topOf, { a = 'fieldStone', b = a, top =
     const l = Math.hypot(d[0] + e[0], d[1] + e[1]) || 1, u = [(d[0] + e[0]) / l, (d[1] + e[1]) / l], m = 1 / Math.max(0.5, u[0] * d[0] + u[1] * d[1]); run += l1;
     const y = topOf(p, i), at = (o, h) => V3(p[0] - u[1] * o * m, h, p[1] + u[0] * o * m); S.push({ at, run, y, lo: footOf(p, i), hi: y - cope });
   }
-  const quad = (key, P, U, size, out) => { // one upright or level piece facing `out`; the pattern runs on along the wall
-    const g = part.g(key), N = P[1].clone().sub(P[0]).cross(P[2].clone().sub(P[0])).normalize(), turn = N.dot(out) < 0; if (turn) N.negate();
-    for (const k of turn ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { g.p.push(P[k].x, P[k].y, P[k].z); g.n.push(N.x, N.y, N.z); g.u.push(U[k][0] / size, U[k][1] / size); }
-  };
+  const quad = (...a) => uvQuad(part, ...a); // the pattern runs on along the wall
   for (let i = 1; i < n; i++) {
     const p = S[i - 1], q = S[i], h = w / 2, P = (o, c, y) => c.at(o, y), n1 = P(1, p, 0).sub(P(0, p, 0)), up = V3(0, 1, 0), c = cope ? h + 0.03 : h, k = cope ? 'kerb' : top;
     const V = (y0, y1) => [[p.run, y0(p)], [q.run, y0(q)], [q.run, y1(q)], [p.run, y1(p)]], lo = (e) => e.lo, hi = (e) => e.hi, ye = (e) => e.y;

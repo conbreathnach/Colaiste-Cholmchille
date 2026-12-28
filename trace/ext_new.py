@@ -148,7 +148,7 @@ PANELS = [
       ((-48.0, 70.05, 71.35), (-48.0, 43.95, 67.80), (-48.0, 39.80, 40.65), (-49.6, 14.05, 39.80), (-48.0, 10.05, 14.05), (-48.0, -0.45, 8.20))],
     # courtyard face: grey sheets between the windows of the two storeys, downpipes, joint
     *[dict(lv='G', dir='N', plane=-28.8, a0=a, a1=b, y0=3.10, y1=4.62, mat='clad', col='x:sheet', mu=[round(a + (b - a) * k / 5, 3) for k in (1, 2, 3, 4)]) for a, b in ((48.14, 54.32), (59.86, 66.16))],
-    *[dict(lv='F', dir='N', plane=-28.8, a0=x - 0.055, a1=x + 0.055, y0=-0.2, y1=8.40, mat='pipe') for x in (55.10, 59.05)],
+    *[dict(lv='F', dir='N', plane=-28.8, a0=x - 0.055, a1=x + 0.055, y0=-0.2, y1=8.40, mat='pipe') for x in (55.10, 59.05, 66.95)],
     *[dict(lv='F', dir='N', plane=-28.8, a0=a, a1=b, y0=3.82, y1=3.84, mat='joint') for a, b in ((47.60, 48.14), (54.32, 59.86), (66.16, 67.25))],
     # east side: brown panels between the windows (note 2), joint
     *[dict(lv=lv, dir='E', plane=-0.45, a0=a + 0.01, a1=b - 0.01, y0=y0, y1=y1, mat='board') for lv, a, b, y0, y1 in

@@ -227,9 +227,10 @@ function buildCrowd() {
   const few = (n) => (LOW_POWER ? Math.ceil(n * 0.6) : n), P = PEOPLE;
   makeFigures(LOW_POWER ? 400 : 560); makeClips();
   // out of doors, those who stay put first: the walkers go round them
-  for (const [x, z, n] of [[22, -3.5, 4], [26.9, 5.1, 3], [52.4, 6.45, 3], [58.2, -15.4, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [51.2, -21.7, 3], [5.2, -56.8, 2]]) group(x, z, n);
+  for (const [x, z, n] of [[22, -3.5, 4], [26.9, 5.1, 3], [52.4, 6.45, 3], [57.3, -16.9, 3], [87.4, 9.4, 2], [43.6, -51.2, 3], [91.7, -20, 2], [50.2, -24.4, 3], [5.2, -56.8, 2]]) group(x, z, n);
   for (const [x, z, h] of [[63.0, 9.55, 0.2], [64.1, 9.4, -0.3], [65.3, 9.6, 0.1], [66.5, 9.35, 0.5]]) addPerson({ kind: 'idle', x, z, h, student: true, style: pick(['phone', 'pockets', 'straps', 'relaxed', 'phone2']) }); // waiting for the bus
   for (const x of [63.5, 65.7]) addPerson({ kind: 'sit', seat: { h: 0, top: 0.4, desk: 0, edge: 0, ring: 0, free: 0.7, bench: true }, style: pick(['phone', 'talk', 'lap']), x, z: 8.74, h: 0, y: walkY(x, 8.74), student: true, noBag: true });
+  courtPeople();
   addPerson(Object.assign({ kind: 'idle', style: 'warden', kit: 'warden', student: false }, WARDEN)); // at the crossing to the old gate
   const spread = (tracks, n, o) => { for (let i = 0; i < n; i++) { const T = tracks[i % tracks.length], k = Math.ceil(n / tracks.length); addPerson(Object.assign({ kind: 'path', track: T, d: ((Math.floor(i / tracks.length) + rr(0.1, 0.8)) / k) * T.L, speed: rr(1.08, 1.45) }, o)); } };
   const there = (pts, off, y) => [makeTrack(pts, { off, back: true, y })], round = (pts, off, y) => [makeTrack(pts, { off, loop: true, y }), makeTrack([...pts].reverse(), { off, loop: true, y })];
@@ -270,7 +271,7 @@ const CROWD_OUT = (there, round) => [
   [there([[13.5, 8.8], [18.6, 8.5], [21.4, 5.4], [21.4, 1.5], [24.6, -1.8], [30, -5], [37.6, -8.4]], 0.45), 5], // gate to main door
   [there([[16.4, -11.3], [22, -11.0], [30, -11.4], [37.2, -11.1]], 0.45), 4], // along the hall windows
   [there([[35.2, -7.2], [34.1, -5.9], [34.1, -3.6], [30.6, -0.6], [30.1, 1.4], [30.1, 6.4]], 0.4), 4],
-  [round(arcPts(61.5, -18.4, 7.4, 0, 360, 20).slice(0, 20), 0.5), 8], // the ring in the courtyard
+  [round([...arcPts(61.86, -18.38, 3.95, -70, 160, 14), [57.4, -20.6], [58.4, -24.6], [61.5, -25.6], [64.2, -24.4]], 0.42), 7], // round the planter in the courtyard
   [there([[48.5, -12.6], [48.6, -21], [51, -26.4], [56, -27.6], [64, -27.6]], 0.42), 5],
   [there([[40.4, -50.4], [43, -51.6], [66, -51.7], [82, -51.6]], 0.36), 7], // behind the school
   [there([[95.8, -51.4], [90, -50.6], [88.4, -45.5]], 0.3), 2], // from the car park to the yard
