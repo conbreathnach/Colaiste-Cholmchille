@@ -29,25 +29,25 @@ function hallRoof(P, [x0, x1, z0, z1]) {
 }
 // Second floor: two metal roofs that reach out over the terraces, carried by fins on their parapets, and fall to a gutter over the corridor
 function upperRoof(P) {
-  const m = P.g('metalRoof'), f = P.g('fascia'), T = 0.5, yO = 11.71, yI = 11.24;
-  const plate = (x0, x1, zo, zi, zEnd, sides) => {        // zo: eaves, zi: edge of the gutter (heights yO and yI), zEnd: where the plate stops
+  const m = P.g('metalRoof'), f = P.g('fascia'), T = 0.47, yO = 11.71, yN = 11.24, yS = 11.33;       // both fall 1 in 20 (section F-F and elevation C-C), the south one is shorter
+  const plate = (x0, x1, zo, zi, zEnd, sides, yI) => {        // zo: eaves, zi: edge of the gutter (heights yO and yI), zEnd: where the plate stops
     const y = (z) => yO + (yI - yO) * (z - zo) / (zi - zo), mid = V3((x0 + x1) / 2, y((zo + zEnd) / 2) - T / 2, (zo + zEnd) / 2), up = mid.clone().setY(0), dn = mid.clone().setY(30);
     m.face([V3(x0, y(zo), zo), V3(x1, y(zo), zo), V3(x1, y(zEnd), zEnd), V3(x0, y(zEnd), zEnd)], undefined, up);
     f.face([V3(x0, y(zo) - T, zo), V3(x1, y(zo) - T, zo), V3(x1, y(zEnd) - T, zEnd), V3(x0, y(zEnd) - T, zEnd)], undefined, dn);
     for (const [s, za, zb] of sides) {
-      const e = s === 'o' ? [[x0, zo], [x1, zo]] : s === 'i' ? [[x0, zEnd], [x1, zEnd]] : [[s === 'E' ? x0 : x1, za ?? zo], [s === 'E' ? x0 : x1, zb ?? zEnd]];
-      f.face([...e.map(([x, z]) => V3(x, y(z), z)), ...e.slice().reverse().map(([x, z]) => V3(x, y(z) - T, z))], undefined, mid);
+      const e = s === 'o' ? [[x0, zo], [x1, zo]] : s === 'i' ? [[x0, zEnd], [x1, zEnd]] : [[s === 'E' ? x0 : x1, za ?? zo], [s === 'E' ? x0 : x1, zb ?? zEnd]], foot = (z) => (s === 'i' ? 10.74 : y(z) - T);     // at the gutter the edge comes down to its floor
+      f.face([...e.map(([x, z]) => V3(x, y(z), z)), ...e.slice().reverse().map(([x, z]) => V3(x, foot(z), z))], undefined, mid);
     }
   };
   const zs = -48.15, gs = -40.75, gn = -38.35, zn = -28.55;
-  plate(43.0, 67.3, zs, gs, gs, [['o'], ['i'], ['E']]);
-  plate(67.3, 69.14, zs, gs, -37.85, [['o'], ['i'], ['W'], ['E', gs, -37.85]]);
-  plate(42.95, 67.3, zn, gn, gn, [['o'], ['i'], ['E'], ['W']]);
+  plate(43.0, 67.3, zs, gs, gs, [['o'], ['i'], ['E']], yS);
+  plate(67.3, 69.14, zs, gs, -37.85, [['o'], ['i'], ['W'], ['E', gs, -37.85]], yS);
+  plate(42.95, 67.3, zn, gn, gn, [['o'], ['i'], ['E'], ['W']], yN);
   quadUp(P.g('flatRoof'), 43.05, 67.3, gs, gn, 10.8);
   f.box(43.0, 43.08, 10.6, 11.26, gs, gn);
   for (const x of [45.26, 53.07, 57.04, 64.89]) skylightBox(P, x, -39.55, 1.5, 1.3, 10.8, 0.55);    // smoke vents over the corridor
-  for (const x of [43.35, 47.3, 51.23, 55.16, 59.1, 63.03, 66.95]) f.box(x - 0.14, x + 0.14, 8.2, 11.19, -47.95, -47.45);
-  for (const x of [43.35, 47.28, 51.22, 55.13, 59.09, 63.0, 66.94]) f.box(x - 0.14, x + 0.14, 8.2, 11.18, -29.33, -28.84);
+  for (const x of [43.35, 47.3, 51.23, 55.16, 59.1, 63.03, 66.95]) f.box(x - 0.14, x + 0.14, 8.2, 11.23, -47.95, -47.45);
+  for (const x of [43.35, 47.28, 51.22, 55.13, 59.09, 63.0, 66.94]) f.box(x - 0.14, x + 0.14, 8.2, 11.23, -29.33, -28.84);
 }
 const skylightBox = (P, x, z, w, d, y, h = 0.36) => { // kerb and glass of a rooflight or smoke vent
   P.g('frame').box(x - w / 2 - 0.08, x + w / 2 + 0.08, y, y + h, z - d / 2 - 0.08, z + d / 2 + 0.08);
