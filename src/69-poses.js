@@ -136,7 +136,7 @@ function dressPerson(p, o) {
   if (!o.hair && !f && skinC === 'deep') hair = pick(['curls', 'crop']);
   if (!o.hair && !f && o.hat && rnd() < 0.14) hair = pick(['beanie', 'cap']);
   if (o.face === undefined && !o.hair && (p.kind === 'sit' || p.kind === 'idle') && (hair === 'hijab' || !HAIR_STYLES[hairId(hair)].cloth)) { // not the face or the hair of the person beside them (own dice, so everybody else stays the same)
-    const near = PEOPLE.filter((q) => q !== p && q.f === f && q.hairC && Math.abs(q.y - p.y) < 1 && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 2.9), R = mulberry32(p.i * 97 + 5), any = (A) => A[Math.floor(R() * A.length)];
+    const near = PEOPLE.filter((q) => q !== p && q.f === f && q.hairC && Math.abs(q.y - p.y) < 2 && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 2.9), R = mulberry32(p.i * 97 + 5), any = (A) => A[Math.floor(R() * A.length)];
     for (let k = 0; k < 30 && near.some((q) => (q.hair === hair && (q.hairC === hairC || hair === 'hijab')) || (k < 20 && q.face === face)); k++) { [face, hairC, skinC] = any(student ? (f ? GIRLS : BOYS) : f ? WOMEN : MEN); hair = !f && skinC === 'deep' ? any(['curls', 'crop']) : student ? any(f ? HAIR_GIRL : HAIR_BOY) : any(f ? HAIR_WOMAN : hairC === 'grey' ? ['thin', 'crop', 'parted'] : HAIR_MAN); }
   }
   const skin = pal(skinC), c = { skin, hair: pal(hairC), top: pal('navy'), collar: '#e9ebee', sleeve: null, bottom: pal('leg'), shin: null, shoe: pal('shoe'), bag: pal('bag'), held: '#1a1c20' };

@@ -36,11 +36,13 @@
   in the middle). 50 joints, none broken; tiles, lights and everything that src/58-fittings.js puts into a tile use the same grid.
 - Hoist cupboard R.131h: the door is 0.70 wide and right beside the lockers as drawn, so its leaf opens in front of them and not through them.
 - Neighbours at a table or on a bench (within 1.7 m) differ in hair and face; two headscarves are never side by side (`dressPerson`).
+- Hair (`figureAtlas`, `buildHair` in src/68-people.js): the strands are drawn with black ink only (`HAIR_INK`), so the lightest one is 1.25 times the hair's own colour; black and dark brown
+  hair used to show white and yellow lines. The far figures have the same average colour.
 
 ## For others
 - R.008 (graphics) and R.005 (music) are laid out differently from the plan.
 - Roof over fire stairs 3 (`F_FOOT` 67.20 to 71.35, 8.20): it was raised for headroom over the old half landing. That landing is at 5.26 now, so the roof can go down to its neighbours at 7.70 as
   the sections draw it (ceiling at 7.30 stays).
-- Furniture less than 0.9 m from a door, in its way (x, z): armchair ER.010/ER.010b (52.9, -0.84); sofas ER.004/ER.003 (66.2, -1.2) and ER.002b/ER.019 (78.05, 0.7); sanitiser
+- Furniture less than 0.9 m from a door, in its way (x, z): sofas ER.004/ER.003 (66.2, -1.2) and ER.002b/ER.019 (78.05, 0.7); sanitiser
   ER.002b/ER.001 (75.0, 4.5); shelves R.132/R.116 and R.117 (11.59, -17.3) and ER.105/ER.104 (80.0, -29.43); guitars R.033/R.005 (57.6, -36.2); swivel chair R.017/R.018 (6.65, -28.6);
-  wheelchair R.035/R.023 (11.47, -26.35); planter in front of the outside door of ER.S02 (87.0, -18.2).
+  planter in front of the outside door of ER.S02 (87.0, -18.2).
