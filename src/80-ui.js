@@ -738,6 +738,7 @@ function toPBR(m, cache) {
 // needs. The file gets the same shapes as ordinary meshes: only the triangles in use, plain normals and one colour per surface.
 const FLAT_TINT = { 11: [92, 108, 120], 15: [78, 80, 84], 16: [240, 240, 236], 17: [240, 240, 236], 18: [116, 116, 109], 19: [118, 118, 108], 20: [146, 136, 118] }; // layers whose colour is in the texture
 function plainGeometry(g, uvOf) {
+  if (g.userData.ring) g = wholeRing(g);
   const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.aC, X = g.attributes.aX, ix = g.index, all = ix ? ix.count : P.count, s = g.drawRange.start, n = Math.min(all - s, g.drawRange.count);
   if (N instanceof THREE.BufferAttribute && N.itemSize === 3 && N.array instanceof Float32Array && !s && n === all && !C) return g;
   const map = new Int32Array(P.count).fill(-1), idx = new Uint32Array(n), used = [];

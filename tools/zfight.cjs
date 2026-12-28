@@ -27,7 +27,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
       if (mode === 'arch' && inProps) return;
       const g = o.geometry; const pos = g.attributes.position; if (!pos) return;
       const idx = g.index; const mats = Array.isArray(o.material) ? o.material : [o.material];
-      const groups = g.groups && g.groups.length ? g.groups : [{ start: 0, count: idx ? idx.count : pos.count, materialIndex: 0 }];
+      const groups = g.groups && g.groups.length ? g.groups : [{ start: 0, count: g.userData.ring || (idx ? idx.count : pos.count), materialIndex: 0 }];     // a ring (88-ring.js) holds its triangles twice
       for (const gr of groups) {
         const m = mats[gr.materialIndex || 0]; if (!m || m.visible === false) continue;
         const s = srcs.length; srcs.push({ mesh: nm, only, mat: matName(m), dbl: m.side === T.DoubleSide, transp: !!m.transparent, poff: !!m.polygonOffset });
