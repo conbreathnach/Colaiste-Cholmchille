@@ -81,7 +81,24 @@ HOOK.prefabs.push(() => {
     P.box(0, 0.16, 3.02, 3.05, -0.05, 0.05, '#e8512a'); P.torus(0.375, 3.05, 0, 0.225, 0.011, '#e8512a', 18);
     for (let k = 0; k < 10; k++) for (const d of [-1, 1]) { const a = (k / 10) * Math.PI * 2, b = a + d * Math.PI / 5; P.rod(0.375 + Math.cos(a) * 0.22, 3.045, Math.sin(a) * 0.22, 0.375 + Math.cos(b) * 0.14, 2.64, Math.sin(b) * 0.14, 0.004, '#f4f4f4'); }
   });
-  for (const n of ['milkFridge', 'benchSoft', 'queuePost']) SOLID.add(n);
+  // ---- PE stores: steel rack 1.17 m long and 0.55 deep, and what lies on a shelf of it (origin: back of the rack, on the shelf) ----
+  prefab('peRack', 'prop', (P) => {
+    for (const x of [0.02, 0.53]) for (const z of [-0.565, 0.565]) P.box(x - 0.018, x + 0.018, 0, 2.05, z - 0.018, z + 0.018, '#5d6d7a');
+    for (const y of [0.18, 0.78, 1.38, 1.98]) P.box(0.01, 0.54, y, y + 0.025, -0.56, 0.56, '#c9ced1');
+    for (const y of [0.18, 0.78, 1.38]) P.box(0.54, 0.552, y, y + 0.08, -0.56, 0.56, '#5d6d7a');
+  });
+  prefab('rowBalls', 'small', (P) => { ['#c8591f', '#f1f1ee', '#c8591f', '#e8d02c'].forEach((c, k) => P.sph(0.38, 0.115, -0.41 + k * 0.27, 0.115, c, 1, 1, 1, 11, 7)); });
+  prefab('rowCrates', 'small', (P) => { for (const [z, c, d] of [[-0.28, '#2f6db0', '#e8d02c'], [0.27, '#2e8b57', '#e8602c']]) { P.box(0.1, 0.5, 0, 0.24, z - 0.24, z + 0.24, c); P.box(0.12, 0.48, 0.24, 0.28, z - 0.21, z + 0.21, d); P.box(0.5, 0.505, 0.15, 0.19, z - 0.06, z + 0.06, '#1b1d1f'); } });
+  prefab('rowCones', 'small', (P) => {
+    for (const z of [-0.42, -0.16, 0.1]) { P.box(0.24, 0.48, 0, 0.02, z - 0.12, z + 0.12, '#e8602c'); P.cyl(0.36, z, 0.09, 0.02, 0.34, '#e8602c', 10, 0.022); P.cyl(0.36, z, 0.07, 0.13, 0.2, '#f4f4f0', 10, 0.055); }
+    P.cyl(0.36, 0.38, 0.11, 0, 0.1, '#e8d02c', 10); P.cyl(0.36, 0.38, 0.11, 0.1, 0.2, '#2f6db0', 10);
+  });
+  prefab('rowHelmets', 'small', (P) => { ['#17324d', '#f1f1ee', '#7a2531', '#17324d'].forEach((c, k) => { const z = -0.42 + k * 0.28; P.sph(0.34, 0.11, z, 0.125, c, 1.1, 0.95, 0.92, 8, 5); for (const y of [0.05, 0.09]) P.box(0.45, 0.475, y, y + 0.012, z - 0.075, z + 0.075, '#c9ced1'); }); });
+  prefab('rowHurls', 'small', (P) => { // hurleys lying on the shelf, and a bucket of sliotars
+    for (let k = 0; k < 6; k++) { const x = 0.12 + (k % 3) * 0.14, y = 0.012 + Math.floor(k / 3) * 0.026; P.box(x - 0.016, x + 0.016, y - 0.011, y + 0.011, -0.54, 0.12, '#d9b98a'); P.box(x - 0.03, x + 0.055, y - 0.008, y + 0.008, 0.12, 0.29, '#d2ae78'); }
+    P.cyl(0.3, 0.43, 0.095, 0, 0.2, '#2f6db0', 10, 0.115); P.cyl(0.3, 0.43, 0.1, 0.2, 0.215, '#f4f4f0', 8);
+  });
+  for (const n of ['milkFridge', 'benchSoft', 'queuePost', 'peRack']) SOLID.add(n);
 });
 
 // ---- runs along a wall, as the plans draw them: a0 to a1 along side s of the room, heights above its floor ----
@@ -187,4 +204,90 @@ PUBLIC_ROOMS['R.002'] = (r) => {
   for (const x of [36.3, 36.9]) atWall(r, 'z1', x, 'fridge', y, null, [0.92, 1, 0.98]);
   { const S = side(r, 'z1'), at = (n, a, d) => { const [x, z] = S.at(a, d); put(n, x, wt, z, S.rot); }; at('plates', 37.75, 0.24); at('trayStack', 38.7, 0.26); at('fruitBowl', 35.5, 0.28); }
   baseRun(r, 'x1', -34.4, -31.2, { d: 0.57, front, up: false }); atWall(r, 'x1', -32.95, 'hotWell', wt, null, 1, 0.03); atWall(r, 'x1', -33.98, 'plates', wt, null, 1, 0.3);
+};
+
+// ---- sports hall -----------------------------------------------------------------------------------------------------------------
+// The walls as sections B-B and E-E draw them: painted blockwork between smooth piers and ring beams, and a band of timber slats
+// against the echo, 3.5 m up on the long walls and 6.3 m up on the short ones.
+// part of a printed cell, in fractions from its left edge and from its foot
+const subCell = (c, f0, f1, g0, g1) => ({ u0: c.u0 + f0 * (c.u1 - c.u0), u1: c.u0 + f1 * (c.u1 - c.u0), v0: c.v0 + g0 * (c.v1 - c.v0), v1: c.v0 + g1 * (c.v1 - c.v0), w: c.w, h: c.h });
+function slatCell() { // upright timber slats, 50 mm apart, 1.1 m of them; the pattern carries on into a margin, so that a neighbour in the atlas never shows at a joint
+  const M = 24, W = 352, H = 40, R = mulberry32(243);
+  return subCell(signCell('slats', W + 2 * M, H, (c, w, h) => {
+    const col = Array.from({ length: 22 }, () => 0.9 + R() * 0.14);
+    c.fillStyle = '#3f2f21'; c.fillRect(0, 0, w, h);
+    for (let k = -2; k < 24; k++) { c.fillStyle = hex('#bb8d5e', col[(k + 22) % 22]); c.fillRect(M + k * 16 + 2, 0, 11, h); }
+  }), M / (W + 2 * M), 1 - M / (W + 2 * M), 0.45, 0.55);
+}
+// a pattern of cells cw x ch metres over a1 - a0 by y1 - y0 of a wall, set out from the corner of the room and from height oy
+function tileWall(r, s, a0, a1, y0, y1, cell, cw, ch, kind, off = 0, oy = 0) {
+  const S = side(r, s), back = s === 'x0' || s === 'z1'; // there the reader's right-hand side is towards a0
+  for (let A = S.a0 + Math.floor((a0 - S.a0) / cw + 1e-6) * cw; A < a1 - 0.01; A += cw) for (let B = oy + Math.floor((y0 - oy) / ch + 1e-6) * ch; B < y1 - 0.01; B += ch) {
+    const p = Math.max(a0, A), q = Math.min(a1, A + cw), lo = Math.max(y0, B), hi = Math.min(y1, B + ch), f = [(p - A) / cw, (q - A) / cw], [x, z] = S.at((p + q) / 2, off);
+    if (back) f.reverse();
+    signQuad(subCell(cell, f[0], f[1], (lo - B) / ch, (hi - B) / ch), x, r.y + (lo + hi) / 2, z, S.rot, q - p, hi - lo, kind);
+  }
+}
+// painted blockwork over a field of wall: the tile pattern of the wet rooms, drawn out to blocks of 450 x 225 mm and laid in half bond, one strip to a course
+function blockwork(gb, r, s, a0, a1, y0, y1) {
+  const S = side(r, s), n = S.alongX ? [0, 0, -S.out] : [-S.out, 0, 0];
+  for (let k = Math.floor(y0 / 0.225 + 1e-6); k * 0.225 < y1 - 0.01; k++) {
+    const lo = Math.max(y0, k * 0.225), hi = Math.min(y1, (k + 1) * 0.225), u = (a) => (a - S.a0) / 3.6 + (k % 2 ? 1 / 16 : 0) + ((k * 3) % 8) / 8, P = [[a0, lo], [a1, lo], [a1, hi], [a0, hi]];
+    for (const i of S.alongX === S.out > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const [a, y] = P[i], [x, z] = S.at(a, 0.002); gb.p.push(x, r.y + y, z); gb.n.push(...n); gb.u.push(u(a), y / 1.8); }
+  }
+}
+function wallHoles(r, s) { // doors and windows in side s of a room with their frames: [from, to, foot, head], heights above its floor
+  const S = side(r, s), out = [];
+  for (const L of BLD.levels) {
+    for (const d of L.doors) if ((d.ax === 'x') === S.alongX && Math.abs((S.alongX ? d.z : d.x) - S.c) < 0.6) out.push([(S.alongX ? d.box[0] : d.box[2]) - 0.09, (S.alongX ? d.box[1] : d.box[3]) + 0.09, d.base - r.y - 0.1, d.head - r.y + 0.09]);
+    for (const w of L.windows) if ((w.dir === 'N' || w.dir === 'S') === S.alongX && Math.abs(w.plane - S.c) < 0.8) out.push([w.a0 - 0.07, w.a1 + 0.07, w.sill - r.y - 0.07, w.head - r.y + 0.07]);
+  }
+  return out;
+}
+// the parts of a field of wall [a0, a1, y0, y1] that the openings leave
+const wallLeft = (field, holes) => holes.reduce((out, [p, q, lo, hi]) => out.flatMap(([a, b, c, d]) => (q <= a || p >= b || hi <= c || lo >= d ? [[a, b, c, d]]
+  : [[a, p, c, d], [q, b, c, d], [Math.max(a, p), Math.min(b, q), c, lo], [Math.max(a, p), Math.min(b, q), hi, d]].filter(([i, j, k, l]) => j - i > 0.02 && l - k > 0.02))), [field]);
+function wordsCell() { return signCell('neart', 960, 110, (c, w, h) => { c.clearRect(0, 0, w, h); c.textAlign = 'center'; c.fillStyle = '#17324d'; fitFont(c, 'Ní neart go cur le chéile', w - 20, 92, 600); c.fillText('Ní neart go cur le chéile', w / 2, 80); c.textAlign = 'left'; }); }
+function hallWalls(r) {
+  const B = new Part('Hall_Blockwork', G.newBuild), slat = slatCell(), long = [[13.7, 18.05], [18.65, 25.9], [26.5, 33.8], [34.4, 38.85]], short = [[-28.9, -21.43], [-20.77, -13.3]];
+  for (const [s, bays, fields, b0, b1] of [['z0', long, [[0.1, 3.07], [4.64, 6.91]], 3.49, 4.64], ['z1', long, [[0.1, 3.07], [4.64, 6.91]], 3.49, 4.64], ['x0', short, [[0.1, 3.09], [3.86, 6.3]], 6.3, 7.45], ['x1', short, [[0.1, 3.09], [3.86, 6.3]], 6.3, 7.45]]) {
+    const S = side(r, s), holes = wallHoles(r, s);
+    for (const [a0, a1] of bays) for (const [y0, y1] of fields) for (const [p, q, lo, hi] of wallLeft([a0, a1, y0, y1], holes)) blockwork(B.g('p:tiles'), r, s, p, q, lo, hi);
+    runBox(r, s, S.a0, S.a1, 0, 0.034, b0, b1, '#3f2f21'); for (const y of [b0 - 0.03, b1]) runBox(r, s, S.a0, S.a1, 0, 0.055, y, y + 0.03, UNIT.oak);
+    tileWall(r, s, S.a0, S.a1, b0, b1, slat, 1.1, b1 - b0, 'sign', 0.034, b0);
+  }
+  foldInto(B.build({ cast: false }), [G.newBuild]);        // into the tiled walls: no draw call of its own
+  for (const [a0, a1] of [[-27.02, -22.2], [-19.95, -17.05], [-14.8, -13.34]]) { // padding behind the east goal, between the doors
+    const n = Math.round((a1 - a0) / 0.97), w = (a1 - a0) / n;
+    for (let k = 0; k < n; k++) atWall(r, 'x0', a0 + (k + 0.5) * w, 'wallPad', r.y + 0.12, '#2f5f9a', [1, 1.9, w - 0.01]);
+  }
+  signQuad(wordsCell(), 30.15, r.y + 5.78, r.rect[2] + 0.001, -Math.PI / 2, 6.6, 6.6 * (110 / 960), 'decal');
+}
+PUBLIC_ROOMS['R.032'] = (r) => { furnishHall(r); hallWalls(r); };
+
+// ---- PE stores: racks 0.55 m deep round three walls as drawn, the wheeled things in the middle, the doors free --------------------
+function kitRack(r, s, a, rows) { // one rack and what lies on its shelves, from the lowest up
+  atWall(r, s, a, 'peRack', r.y);
+  rows.forEach((n, k) => { if (n) atWall(r, s, a, n, r.y + 0.205 + k * 0.6); });
+}
+const RACKS = [['rowBalls', 'rowBalls', 'rowCones'], ['rowCrates', 'rowHelmets', 'rowHurls'], ['rowCrates', 'rowBalls', 'rowCrates'], ['rowCones', 'rowCrates', 'rowHelmets'], ['rowBalls', 'rowHurls', 'rowCrates']];
+PUBLIC_ROOMS['R.022'] = (r) => {
+  [-21.85, -20.66, -19.47].forEach((z, k) => kitRack(r, 'x0', z, RACKS[k])); [11.15, 12.35].forEach((x, k) => { kitRack(r, 'z0', x, RACKS[4 - k]); kitRack(r, 'z1', x, RACKS[k * 3]); });
+  put('matTrolley', 12.05, r.y, -19.56, Math.PI / 2); put('ballCage', 11.62, r.y, -21.95, 0);
+};
+PUBLIC_ROOMS['R.021'] = (r) => {
+  [-16.86, -15.69, -14.52].forEach((z, k) => kitRack(r, 'x0', z, RACKS[4 - k])); [11.15, 12.35].forEach((x, k) => kitRack(r, 'z1', x, RACKS[2 + k]));
+  atWall(r, 'z0', 12.05, 'hurleyRack', r.y, null, 1, 0.02); put('tableTennis', 12.05, r.y, -14.42, 0);
+};
+
+// ---- PE teachers' room: worktop under the window to the hall and round the glazed corner, tall cupboard, controls of the hall ------
+PUBLIC_ROOMS['R.027'] = (r) => {
+  const y = r.y, h = 0.73, o = { h, top: UNIT.oak, up: false };
+  baseRun(r, 'x0', -31.45, -29.2, { ...o, d: 0.7, gaps: [[-30.5, -30.0]] }); baseRun(r, 'z1', 19.2, 21.92, { ...o, d: 0.56, gaps: [[19.2, 21.46]] });
+  runBox(r, 'z1', 21.94, 22.33, 0, 0.55, 0, 2.0, UNIT.white); atWall(r, 'z1', 22.135, 'fitDoor', y + 0.06, UNIT.front, [1, 1.9, 0.37], 0.55);
+  pcAt(20.62, y + h, -29.4, -Math.PI / 2); put('swivel', 20.62, y, -30.12, -Math.PI / 2, '#2b3a4a'); SEATS.push({ x: 20.62, y, z: -30.12, h: -Math.PI / 2, room: r.code });
+  put('phone', 21.25, y + h, -29.45, Math.PI / 2); put('mug', 19.75, y + h, -29.5, 0.4, '#e8d02c'); put('copies', 19.95, y + h, -29.42, 1.4);
+  // lights, goals, net and loudspeakers of the hall are worked from here
+  runBox(r, 'x0', -29.6, -29.26, 0, 0.09, 1.2, 1.68, '#d9dcde'); for (let k = 0; k < 6; k++) runBox(r, 'x0', -29.54 + (k % 2) * 0.14, -29.45 + (k % 2) * 0.14, 0.09, 0.1, 1.27 + Math.floor(k / 2) * 0.13, 1.34 + Math.floor(k / 2) * 0.13, ['#2e8b57', '#c0392b', '#2b2f33', '#2b2f33', '#e6c229', '#2b2f33'][k]);
+  atWall(r, 'z0', 20.76, 'firstAidBox', y + 1.35); atWall(r, 'x1', -30.1, 'wboard', y + 1.15, null, [1, 0.75, 0.5]);
 };
