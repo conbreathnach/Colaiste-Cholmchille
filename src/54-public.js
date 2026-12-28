@@ -3,7 +3,6 @@
 // hall. What the plans leave out (displays, signs, crockery) is kept modest and clear of every door, route and window.
 // ---------------------------------------------------------------------------
 const PUBLIC_ROOMS = {};                                  // room code -> function that furnishes it
-const WALL_WHITE = '#f4f2ec';                            // as the painted walls
 const UNIT = { oak: '#b88a5a', oakDark: '#7f5a34', white: '#eeeeea', front: '#e7ecee', sage: '#a9bcb4', steel: '#c3c9cc', dark: '#2b2f33', top: '#f1efe9' };
 
 HOOK.prefabs.push(() => {
@@ -81,6 +80,11 @@ HOOK.prefabs.push(() => {
     P.box(0, 0.16, 3.02, 3.05, -0.05, 0.05, '#e8512a'); P.torus(0.375, 3.05, 0, 0.225, 0.011, '#e8512a', 18);
     for (let k = 0; k < 10; k++) for (const d of [-1, 1]) { const a = (k / 10) * Math.PI * 2, b = a + d * Math.PI / 5; P.rod(0.375 + Math.cos(a) * 0.22, 3.045, Math.sin(a) * 0.22, 0.375 + Math.cos(b) * 0.14, 2.64, Math.sin(b) * 0.14, 0.004, '#f4f4f4'); }
   });
+  prefab('wallBars', 'prop', (P) => { // one bay of wall bars, 0.9 m wide and 2.5 m high, the top bar standing forward
+    for (const z of [-0.43, 0.43]) P.box(0, 0.11, 0, 2.5, z - 0.02, z + 0.02, '#c99a5f');
+    for (let k = 0; k < 14; k++) P.box(0.05, 0.085, 0.14 + k * 0.158, 0.165 + k * 0.158, -0.41, 0.41, '#d9b27c');
+    P.box(0.085, 0.12, 2.4, 2.43, -0.41, 0.41, '#d9b27c');
+  });
   // ---- PE stores: steel rack 1.17 m long and 0.55 deep, and what lies on a shelf of it (origin: back of the rack, on the shelf) ----
   prefab('peRack', 'prop', (P) => {
     for (const x of [0.02, 0.53]) for (const z of [-0.565, 0.565]) P.box(x - 0.018, x + 0.018, 0, 2.05, z - 0.018, z + 0.018, '#5d6d7a');
@@ -98,7 +102,7 @@ HOOK.prefabs.push(() => {
     for (let k = 0; k < 6; k++) { const x = 0.12 + (k % 3) * 0.14, y = 0.012 + Math.floor(k / 3) * 0.026; P.box(x - 0.016, x + 0.016, y - 0.011, y + 0.011, -0.54, 0.12, '#d9b98a'); P.box(x - 0.03, x + 0.055, y - 0.008, y + 0.008, 0.12, 0.29, '#d2ae78'); }
     P.cyl(0.3, 0.43, 0.095, 0, 0.2, '#2f6db0', 10, 0.115); P.cyl(0.3, 0.43, 0.1, 0.2, 0.215, '#f4f4f0', 8);
   });
-  for (const n of ['milkFridge', 'benchSoft', 'queuePost', 'peRack']) SOLID.add(n);
+  for (const n of ['milkFridge', 'benchSoft', 'queuePost', 'peRack', 'wallBars']) SOLID.add(n);
 });
 
 // ---- runs along a wall, as the plans draw them: a0 to a1 along side s of the room, heights above its floor ----
