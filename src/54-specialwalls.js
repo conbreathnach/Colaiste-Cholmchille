@@ -130,7 +130,6 @@ const OFF = { stad: ['Stad éigeandála', 'Emergency stop', WARN, '#111'], gas: 
 const offCell = (k) => signCell('stad|' + k, 112, 40, (c, w, h) => { const [ga, en, col, txt] = OFF[k]; c.fillStyle = col; c.fillRect(0, 0, w, h); c.strokeStyle = txt; c.lineWidth = 2; c.strokeRect(2, 2, w - 4, h - 4); ink(c, ga, w / 2, 19, 13, txt, 700, w - 10, 'center'); ink(c, en, w / 2, 32, 9, txt, 500, w - 10, 'center'); });
 const DRAWERS = { // labels of a cabinet of small drawers: five rows of four
   adhmad: ['Scriúnna 3', 'Scriúnna 4', 'Scriúnna 5', 'Scriúnna 6', 'Tairní 25', 'Tairní 40', 'Tairní 50', 'Tairní 65', 'Insí', 'Boltaí', 'Cnónna', 'Leicneáin', 'Pionnaí 6', 'Pionnaí 8', 'Pionnaí 10', 'Pinn luaidhe', 'Páipéar 80', 'Páipéar 120', 'Páipéar 180', 'Gliú'],
-  miotal: ['Boltaí M4', 'Boltaí M5', 'Boltaí M6', 'Boltaí M8', 'Cnónna M4', 'Cnónna M5', 'Cnónna M6', 'Cnónna M8', 'Leicneáin', 'Seamanna 3', 'Seamanna 4', 'Seamanna 5', 'Druilirí 3', 'Druilirí 5', 'Druilirí 8', 'Druilirí 10', 'Copar', 'Prás', 'Alúmanam', 'Cruach'],
   leictreonaic: ['100 Ω', '330 Ω', '1 kΩ', '10 kΩ', 'LED dearg', 'LED glas', 'LED buí', 'LED gorm', 'Lasca', 'Mótair', 'Cadhnraí', 'Sreang', 'Rothaí', 'Giaranna', 'Acastóirí', 'Scriúnna', 'Lampaí', 'Braiteoirí', 'Trasraitheoirí', 'Toilleoirí'],
 };
 const drawersCell = (k) => signCell('tarraiceain|' + k, 256, 300, (c, w, h) => { c.fillStyle = '#8f989e'; c.fillRect(0, 0, w, h); DRAWERS[k].forEach((t, i) => { const x = 6 + (i % 4) * 62, y = 6 + (i >> 2) * 58.4; c.fillStyle = '#d9dee1'; c.fillRect(x, y, 58, 54.4); c.fillStyle = '#5b656c'; c.fillRect(x + 18, y + 8, 22, 8); c.fillStyle = '#fff'; c.fillRect(x + 3, y + 25, 52, 21); ink(c, t, x + 29, y + 40, 13, '#111', 600, 49, 'center'); }); }, 0.4);
@@ -225,10 +224,11 @@ function drawers(r, s, a, y, d0, k) { runBox(r, s, a - 0.27, a + 0.27, d0, d0 + 
 // what lies in front of the places of room r: copybooks and pencil cases, or sheets with a picture begun on them in the art rooms. keep: share of the places; busy: [x, z, radius] taken already; ok: which seats
 function inFront(r, keep, seed, ok, fn) { const R = mulberry32(seed); for (const s of SEATS) if (s.room === r.code && Math.abs(s.y - r.y) < 0.1 && ok(s) && R() < keep) fn(s, R); }
 const clearOf = (busy, x, z, q = 0) => !busy.some(([u, v, w]) => Math.hypot(u - x, v - z) < w + q);
-function papers(r, h, d, keep, seed, busy = [], ok = () => true) {
+function papers(r, h, d, keep, seed, busy = [], ok = () => true, [da, db] = [0.25, 0.04]) { // the pencil case lies beyond the copybook, or beside it
   inFront(r, keep, seed, ok, (s, R) => {
-    const on = (name, a, b, turn, col = null) => { const [x, z] = lp(s.x, s.z, s.h, a, b); if (clearOf(busy, x, z)) put(name, x, r.y + h, z, s.h + turn, col); };
-    on('copies', d, -0.07 + R() * 0.06, (R() - 0.5) * 0.3); if (R() < 0.45) on('pencilCase', d + 0.17, 0.02 + R() * 0.1, 1.2 + R() * 0.8, ['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21', '#8e44ad'][Math.floor(R() * 5)]);
+    const at = (a, b) => lp(s.x, s.z, s.h, a, b), b = -0.07 + R() * 0.04, t = (R() - 0.5) * 0.3, q = R() < 0.45, c = Math.floor(R() * 5), [mx, mz] = at(d + 0.02, b + 0.1); if (!clearOf(busy, mx, mz, 0.06)) return;
+    const [x, z] = at(d, b), [u, v] = at(d + da, db + R() * 0.06); put('copies', x, r.y + h, z, s.h + t);
+    if (q && clearOf(busy, u, v)) put('pencilCase', u, r.y + h, v, s.h + t + (R() - 0.5) * 0.5, ['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21', '#8e44ad'][c]);
   });
 }
 function sheets(r, keep, seed, busy, ok) {
@@ -252,18 +252,17 @@ const DRESS = {
     hangProp(r, 'x0', -39.8, occ, 'toolsMetal', 1.41, 1.2, 0.95, { scale: [1, 1, 0.88] }); hangProp(r, 'z0', 2.1, occ, 'goggleRack', 0.9, 1.35, 0.5); hangProp(r, 'z1', 4.32, occ, 'apronRail', 0.72, 0.75, 1.05, { tint: '#6b4a33', scale: [1, 1, 0.88] });
     poster(r, 'z0', 1.3, occ, 'ceardlann', 1.7); poster(r, 'z0', 2.95, occ, 'miotail', 1.7); safety(r, 'x1', -31.55, occ, ['te', 'suile']); safety(r, 'x1', -46.6, occ, ['cead'], 1.8); safety(r, 'x0', -32.0, occ, ['cead', 'suile']);
     for (const [x, z, t] of [[3.07, -43.1, 0.1], [3.02, -41.7, 0.2], [5.07, -42.6, 3.2], [5.05, -38.7, 0.1], [3.05, -37.5, 0.15], [3.07, -34.2, 0], [5.03, -33.1, 0.2]]) put('metalJob', x, y + 0.852, z, t);
-    fb(5.18, y + 1.23, -30.0, 0.28, 0.64, 0.54, 0, '#8f989e'); signQuad(drawersCell('miotal'), 5.323, y + 1.23, -30.0, 0, 0.53, 0.62);
   },
   'GR.015': (r, y, occ) => {
     const busy = [];
     hangProp(r, 'x0', -44.2, occ, 'toolsMetal', 1.6, 1.2, 0.95); atWall(r, 'x0', -43.6, 'sheetRack', y); hangProp(r, 'x0', -48.2, occ, 'goggleRack', 0.9, 1.35, 0.5);
     poster(r, 'x1', -45.45, occ, 'dearadh', 1.85); poster(r, 'x1', -44.8, occ, 'ceardlann', 1.85); safety(r, 'x1', -43.4, occ, ['suile', 'cead'], 1.75); safety(r, 'x1', -47.6, occ, ['suile', 'cead'], 1.75); safety(r, 'z0', 18.3, occ, ['cead', 'suile', 'cluasa'], 1.8);
-    drawers(r, 'x1', -45.42, 0.845, 0.04, 'leictreonaic'); for (const [x, z, t] of [[17.7, -44.2, 0.5], [21.75, -44.35, 2.2], [23.5, -46.35, 1.1], [29.3, -44.3, 3.6], [27.0, -46.3, 0.2]]) { put('buggy', x, y + 0.852, z, t); busy.push([x, z, 0.33]); } papers(r, 0.852, 0.42, 0.65, 15, busy);
+    drawers(r, 'x1', -45.42, 0.845, 0.04, 'leictreonaic'); for (const [x, z, t] of [[17.7, -44.2, 0.5], [21.75, -44.35, 2.2], [23.5, -46.35, 1.1], [29.3, -44.3, 3.6], [27.0, -46.3, 0.2]]) { put('buggy', x, y + 0.852, z, t); busy.push([x, z, 0.33]); } papers(r, 0.852, 0.42, 0.65, 15, busy, undefined, [0, -0.33]);
   },
   'GR.008': (r, y, occ) => { poster(r, 'x0', -43.6, occ, 'solaid'); poster(r, 'x1', -41.9, occ, 'dearadh'); for (const [s, a] of [['x0', -45.3], ['x1', -43.6]]) hang(r, s, a, occ, 1.26, 1.05, 1.98, 0.05, (b) => { atWall(r, s, b, 'pinboard', y + 1.05, '#5f7f93'); [-0.4, 0, 0.4].forEach((u, i) => wallSign(r, s, b + u, y + 1.5, drawingCell((i + (s === 'x1' ? 1 : 0)) % 3), 0.36, 0.26, 'sign', 0.022)); }); },
   'GR.005': (r, y, occ) => {
     for (const [z, n] of [[-32.6, 'bodhran'], [-32.0, 'fiddle'], [-31.6, 'fiddle'], [-31.1, 'bodhran']]) hangProp(r, 'x0', z, occ, n, n === 'fiddle' ? 0.38 : 0.5, 1.35, 0.7, { d: 0.12 }); poster(r, 'z1', 55.1, occ, 'uirlisi');
-    put('harp', 47.8, y, -29.85, -0.5); put('guitar', 47.62, y, -30.75, 0.1); put('guitar', 47.62, y, -31.35, -0.1); put('amp', 47.55, y, -34.1, 0); put('bosca', 51.2, y + 0.732, -34.3, 1.4); for (const [x, z, t] of [[50.8, -33.35, -1.4], [52.1, -33.4, -1.6], [53.4, -33.35, -1.7], [54.55, -34.35, 2.5]]) put('musicStand', x, y, z, t + Math.PI);
+    put('harp', 47.8, y, -30.5, -0.5); put('guitar', 47.62, y, -31.25, 0.1); put('guitar', 47.62, y, -31.85, -0.1); put('amp', 47.55, y, -34.1, 0); put('bosca', 51.2, y + 0.732, -34.3, 1.4); for (const [x, z, t] of [[50.8, -33.35, -1.4], [52.1, -33.4, -1.6], [53.4, -33.35, -1.7], [54.55, -34.35, 2.5]]) put('musicStand', x, y, z, t + Math.PI);
   },
   lab: (r, y, occ, T) => {
     const chem = T.lesson === 9, X = r.rect[1], B = y + 0.92; hangProp(r, 'x0', -32.75, occ, 'goggleRack', 0.9, 1.35, 0.5); hangProp(r, 'x0', -31.75, occ, 'apronRail', 0.8, 0.75, 1.05, { tint: '#dbe4ea' }); safety(r, 'x0', -32.95, occ, ['suile', 'lamha'], 2.05);
