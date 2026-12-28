@@ -41,6 +41,32 @@ wall), `sheet` a bent sheet, `sub` a group of parts in its own turned frame.
   list, elsewhere at most 2 pixels along an edge. A ray test found solid ground or wall behind the left-out faces.
 - Toilets: fittings on the end partition of a row were sunk into it (55-furniture.js, one line): hooks and rails now lie on it.
 
+## Piece 3: kitchens, printers, fitness suite, small things on desks and walls
+| Object | What was wrong | Now |
+|---|---|---|
+| kitchenRun, kitchenUnit, kitchenBay | blocks with lines for doors, the sink a grey square, the tap a stick | plinth, doors and drawers with a gap round them, bar handles, worktop with an upstand, steel bowl let into the top with a waste, swan-neck tap with a lever |
+| fridge, dishwasher, washer, microwave, boiler, labFridge | boxes with one or two rectangles | bevelled doors on a seal, handles, displays and keys, controls of the microwave on the right, a domed glass in the washer door, a lock and a warning sign on the lab fridge |
+| kettle | spout a flat wedge | spout with a lip, lid, water gauge, loop handle |
+| printer, copier | plain boxes | paper drawers, output tray with a sheet, scanner and sheet feeder, tilted touch panel |
+| treadmill, rower | boxes; the rail of the rower had nothing under its end | belt round a roller, hand rails, console; flywheel in a cage, foot boards, seat, handle on its chain, monitor, a foot at each end |
+| dumbbells | bars on two shelves | hexagonal weights growing along the rack |
+| brazing hearth, server rack, amplifier, gym bench, sounder, emergency stop, gas stop, drinks bottle, mug, staff alarm | few-sided or plain | fire bricks, torch and hood; servers, switch and patch leads; knobs and grille; balance beam and splayed legs; rounder shapes |
+| water feature (court of the special-needs wing) | its water lay inside the solid stone, so nobody saw it | hollow basin, two bowls, water running over their rims |
+| defibrillator | its yellow case was inside a solid green box | open-fronted cabinet, yellow case with the heart sign |
+| desk phone, eye-wash station | two black blocks; bottles half in the panel | sloping case with display, keys, handset and cord; two bottles with eye cups in a holder |
+| art sinks, lab sink | grey rectangles for bowls | hollow glazed sinks, rim and bowl, swan-neck taps |
+
+Names, origins, heights and footprints are kept (handles stand up to 3 cm further out).
+
+Removed because no current copy places them (others have drawn their own): sofa, matting, labIsland, kiln, workbench, toolBoard, weldScreen,
+piano, keyboard, crossTrainer. Do not use these names any more. kitchenBay stands nowhere either, but 55-furniture.js still names it.
+
+New helpers for shapes (`PGeo`): `face` and `open` (one face of the box drawn last in its own colour, or left out), `label` (upright rectangle
+facing +x), `frame` (level rectangle with a hole), `bowl`, `hose` (four-sided tube with mitred bends, 8 triangles a piece; for taps, leads, rails).
+`KIT`, `kFront`, `kBar`, `kBase`, `kTop`, `kSink`, `kWall` in 53-prefabs.js draw kitchen fronts, handles, plinths, tops, sinks and wall cupboards.
+The search for hidden faces was rewritten (same faces left out, a little quicker). It costs about 0.13 s of processor time once at the start
+on the build machine, for the 208 objects of 53-prefabs.js.
+
 ## For others (seen, not mine)
 - 54-public.js: milkFridge chrome strips and dark base in one plane with the red sides (flicker); trays of trayStack 8 mm apart;
   fruit of fruitBowl not touching; edges of saladCase in one plane; balls of ballCage 3 cm above the floor plate.
