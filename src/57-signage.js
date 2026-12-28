@@ -29,7 +29,8 @@ const GA_NAMES = [
 function gaName(r) { for (const [re, ga, en] of GA_NAMES) if (re.test(r.name)) return [ga, en]; return null; }
 
 function plateCell(ga, en, code, kind = 'room') { // room sign 200 x 150: Irish large, over two lines where it is long, English below
-  return signCell('plate|' + ga + '|' + en + '|' + kind, 168, 126, (c, w, h) => {
+  return signCell('plate|' + ga + '|' + en + '|' + kind, 148, 111, (c) => { // drawn on 168 x 126
+    const w = 168, h = 126; c.scale(148 / w, 111 / h);
     const toilet = kind === 'wc', words = ga.split(' '), lines = [ga];
     roundRect(c, 1, 1, w - 2, h - 2, 8); c.fillStyle = toilet ? '#f4f6f6' : '#17324d'; c.fill();
     c.textBaseline = 'alphabetic';
@@ -227,7 +228,9 @@ function floorCell(lv) {
   });
 }
 function wayCell(id, lines) { // directional sign: [arrow, irish, english]
-  return signCell('way|' + id, 300, 40 + lines.length * 34, (c, w, h) => {
+  const w = 300, h = 40 + lines.length * 34;
+  return signCell('way|' + id, 240, Math.round(h * 0.8), (c) => {
+    c.scale(0.8, 0.8);
     roundRect(c, 1, 1, w - 2, h - 2, 8); c.fillStyle = '#17324d'; c.fill();
     lines.forEach(([arrow, ga, en], i) => {
       const y = 22 + i * 34;

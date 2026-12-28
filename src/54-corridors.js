@@ -73,7 +73,7 @@ function photoCell(k) {
 const PLANS = { G: ['G', 'Urlár na Talún', [-0.6, 86.2, -49, 7.6], 3.4], E: ['FE', 'An Chéad Urlár', [-0.6, 86.2, -49, -0.4], 3.4], S: ['S', 'An Dara hUrlár', [41, 73.5, -48.6, -28.6], 9] };
 PLANS.F = PLANS.E;
 function planCell([ids, title, [X0, X1, Z0, Z1], k]) {
-  return signCell('plan|' + ids, Math.round((X1 - X0) * k) + 12, Math.round((Z1 - Z0) * k) + 34, (c, w, h) => {
+  return signCell('plan|' + ids, Math.round((X1 - X0) * k) + 12, Math.round((Z1 - Z0) * k) + 38, (c, w, h) => {
     c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#078a3e'; c.fillRect(0, 0, w, 20); ink(c, 'Plean Éalaithe · ' + title, 8, 14.5, 12, '#ffffff', 700, w - 16);
     const P = (x, z) => [6 + (x - X0) * k, 26 + (z - Z0) * k], WAY = new Set(['corridor', 'lobby', 'atrium', 'ramp', 'porch']);
     for (const L of BLD.levels) if (ids.includes(L.id)) {
@@ -137,12 +137,14 @@ const HANG = {
   floor: [0.46, (r, s, a) => wallSign(r, s, a, r.y + 1.75, floorCell(r.y < -0.5 ? 3 : r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2), 0.42, 0.158), 2.0],
   way: [0.62, (r, s, a, id) => wallSign(r, s, a, r.y + 1.62, wayCell('w' + id, WAYS[id]), 0.6, (40 + WAYS[id].length * 34) / 500)],
   hose: [0.8, (r, s, a) => { atWall(r, s, a, 'hoseCab', r.y + 1.12); wallSign(r, s, a, r.y + 1.14, hoseCell(), 0.24, 0.29, 'sign', 0.03); }],
-  mural: [1.52, (r, s, a) => framed(r, s, a, muralCell(), 1.5, 0.62 / 0.45, 1.5 / 0.56, WOODS.oak, 1.4, 0.528)],
+  mural: [1.36, (r, s, a) => framed(r, s, a, muralCell(), 1.5, 0.565 / 0.45, 1.34 / 0.56, WOODS.oak, 1.25, 0.471)],
+  ext: [0.7, (r, s, a) => { atWall(r, s, a, 'extinguishers', r.y, null, 1, 0.02); wallSign(r, s, a, r.y + 1.75, safetyCell('extinguisher'), 0.2, 0.24); }],
   map: [0.72, (r, s, a, id) => framed(r, s, a, mapCell(id), 1.5, 0.96 / 0.45, 0.7 / 0.56, WOODS.black, 0.594, 0.841)],
   clock: [0.4, (r, s, a) => atWall(r, s, a, 'clock', Math.min(r.y + 2.3, ceilOf(r) - 0.25)), 2.45],
   water: [0.5, (r, s, a) => { atWall(r, s, a, 'fountain', r.y); wallSign(r, s, a, r.y + 1.62, safetyCell('water'), 0.16, 0.19); }],
   refuge: [0.4, (r, s, a) => { atWall(r, s, a, 'evc', r.y + 1.15); wallSign(r, s, a, r.y + 1.6, safetyCell('refuge'), 0.2, 0.24); }],
   bench: [1.9, (r, s, a) => atWall(r, s, a, 'benchIn', r.y, null, 1, 0.23), 0.6],
+  call: [0.16, (r, s, a) => atWall(r, s, a, 'callPoint', r.y + 1.4)],
   rad: [(l) => l + 0.1, (r, s, a, l) => atWall(r, s, a, 'radiator', r.y, null, [1, 1, l]), 0.8],
   bins: [1.1, (r, s, a) => atWall(r, s, a, 'bins3', r.y, null, 1, 0.02), 1.0],
   exit: [0.4, (r, s, a, dir) => exitSign(r, side(r, s), a, 0, dir), 2.6],
@@ -168,39 +170,48 @@ const CORRIDORS = {
   'G|R.034b': [['z1', 15.2, 'hose'], ['z1', 19.0, 'board', 'sport', 0], ['z1', 21.7, 'pics', ['peil', 'cam', 'idir', 'cor']], ['z1', 21.7, 'rad', 1.6], ['z1', 27.0, 'board', 'teic', 0], ['z1', 29.6, 'pics', [3, 5, 9]], ['z1', 29.6, 'rad', 1.6], ['z1', 32.2, 'bins']],
   'G|R.034c': [['z1', 34.4, 'plan']],
   'G|R.026': [['x1', -34.2, 'board', 'sport', 1]],
-  'G|R.026n': [['x0', -33.1, 'water']],
+  'G|R.026n': [['x0', -33.08, '!water']],
   'G|R.027l': [['z1', 25.0, 'board', 'follaine', 0]],
   'G|R.033': [['z0', 51.4, 'board', 'fraincis', 0], ['z0', 55.5, 'plan'], ['z0', 59.3, 'board', 'grafaic', 0], ['z0', 62.9, 'pics', ['b26', 'b25', 'b24', 'b23']], ['z1', 50.9, 'pics', [6, 'cor', 1]], ['z1', 54.3, 'board', 'ceol', 0], ['z1', 58.8, 'clock'], ['z1', 63.4, 'board', 'gaeilge', 0]],
   'G|R.033l': [['x1', -40.15, 'water'], ['x1', -40.95, 'floor']],
-  'G|R.036': [['x0', -11.2, 'floor']],
+  'G|R.036': [['z0', 12.3, 'floor']],
   'G|R.106r': [['x1', -46.4, 'floor']],
-  'G|R.038': [['x1', -38.7, 'exit', 'right'], ['x1', -38.6, 'mural'], ['x1', -37.5, 'way', 'thiar'], ['z0', 70.6, 'floor']],
-  'G|R.038b': [['x0', -35.5, 'bench'], ['x0', -35.5, 'board', 'fograi', 1]],
+  'G|R.038': [['x1', -38.7, 'exit', 'right'], ['x1', -38.66, 'mural'], ['x1', -37.55, 'way', 'thiar'], ['z0', 70.6, 'floor']],
+  'G|R.038b': [['x0', -36.0, 'bench'], ['x0', -36.0, 'board', 'fograi', 1]],
   'G|R.038c': [['z0', 72.8, 'pics', [4, 7, 0, 5]]],
   // first floor
   'F|R.132': [['x0', -38.35, 'exit', 'right'], ['x0', -40.2, 'way', 'chead'], ['x0', -37.6, 'pics', [0, 1, 2, 3, 4]], ['x0', -26.6, 'board', 'bia', 0], ['x0', -23.2, 'pics', [8, 7, 6]], ['x0', -16.0, 'board', 'mata', 0], ['x0', -12.7, 'pics', ['b23', 'b24', 'b25']],
-    ['x1', -45.6, 'bench'], ['x1', -45.6, 'pics', [5, 9]], ['x1', -34.2, 'board', 'comhar', 0], ['x1', -25.4, 'board', 'cineal', 1], ['x1', -22.0, 'pics', ['peil', 'cor', 'cam']], ['x1', -14.4, 'plan'], ['x1', -8.2, 'board', 'stair', 0]],
+    ['x1', -42.55, 'ext'], ['x1', -43.05, 'call'], ['x1', -45.6, 'bench'], ['x1', -45.6, 'pics', [5, 9]], ['x1', -34.2, 'board', 'comhar', 0], ['x1', -25.4, 'board', 'cineal', 1], ['x1', -22.0, 'pics', ['peil', 'cor', 'cam']], ['x1', -14.4, 'plan'], ['x1', -8.2, 'board', 'stair', 0]],
   'F|R.131e': [['z0', 12.4, 'board', 'fograi', 1], ['z0', 11.0, 'plan']],
-  'F|R.131': [['z1', 18.4, 'hose'], ['z1', 22.2, 'board', 'sport', 0], ['z1', 25.2, 'pics', ['idir', 'peil', 'cam']], ['z1', 25.2, 'rad', 1.6], ['z1', 28.2, 'board', 'tireolaiocht', 0], ['z1', 31.2, 'pics', [6, 4, 8]], ['z1', 31.2, 'rad', 1.6], ['z1', 33.7, 'plan']],
+  'F|R.131': [['z1', 18.4, 'hose'], ['z1', 22.2, 'board', 'sport', 0], ['z1', 25.2, 'pics', ['idir', 'peil', 'cam']], ['z1', 25.2, 'rad', 1.6], ['z1', 28.2, 'board', 'tireolaiocht', 0], ['z1', 31.2, 'pics', [6, 4, 8]], ['z1', 31.2, 'rad', 1.6], ['z1', 33.0, 'water'], ['z1', 33.85, 'plan']],
   'F|R.125l': [['x0', -35.6, 'board', 'eolas', 1]],
-  'F|R.130e': [['z1', 42.3, 'floor'], ['z1', 44.4, 'clock']],
+  'F|R.130e': [['z1', 43.45, 'ext'], ['z1', 40.3, 'call'], ['z1', 41.6, 'floor'], ['z1', 44.4, 'clock']],
   'F|R.130l': [['x1', -40.5, 'floor']],
-  'F|R.132l': [['z0', 12.4, 'floor']],
+  'F|R.132l': [['z0', 12.4, 'floor'], ['z0', 13.9, 'call']],
   'F|R.130': [['z0', 57.4, 'pics', [9, 0, 7, 2, 5]], ['z0', 64.4, 'board', 'glas', 0], ['z1', 50.6, 'board', 'eolas', 0], ['z1', 54.9, 'plan'], ['z1', 59.0, 'board', 'glas', 1], ['z1', 62.0, 'clock']],
-  'F|R.103l': [['x1', -42.3, 'water']],
+  'F|R.103l': [],
   'F|R.133': [['x1', -38.7, 'exit', 'left'], ['x1', -38.8, 'map', 'gaeltacht'], ['x1', -37.7, 'way', 'cheadthiar'], ['z0', 70.6, 'floor']],
   // second floor
-  'S|R.204l': [['x1', -42.3, 'floor']],
-  'S|R.208': [['z1', 44.2, 'water'], ['z0', 50.4, 'board', 'leamh', 0], ['z0', 53.5, 'pics', [3, 8, 1, 6]], ['z0', 56.4, 'plan'], ['z0', 65.2, 'pics', ['b24', 'b25', 'b26']], ['z1', 53.0, 'board', 'gno', 0], ['z1', 56.2, 'pics', [2, 9]], ['z1', 64.6, 'board', 'bearla', 0]],
+  'S|R.204l': [['x0', -42.38, '!floor'], ['x0', -42.38, '!call']],
+  'S|R.208': [['z1', 44.2, 'water'], ['z1', 45.6, 'ext'], ['z0', 66.4, 'ext'], ['z0', 66.93, 'call'], ['z0', 50.4, 'board', 'leamh', 0], ['z0', 53.5, 'pics', [3, 8, 1, 6]], ['z0', 56.4, 'plan'], ['z0', 65.2, 'pics', ['b24', 'b25', 'b26']], ['z1', 53.0, 'board', 'gno', 0], ['z1', 56.2, 'pics', [2, 9]], ['z1', 64.6, 'board', 'bearla', 0]],
 };
 // refuge places drawn on the plans: a marked space for a wheelchair beside every stair, with the call point on the wall next to it
-const REFUGES = [['G|R.016', 'x0', -40.4], ['G|R.007', 'x1', -40.2], ['F|R.101', 'x1', -40.2], ['F|R.110', 'x1', -40.3], ['F|R.130l', 'x1', -41.9], ['S|R.204l', 'x1', -41.4], ['S|R.208', 'z0', 65.7]];
+const REFUGES = [['G|R.016', 'x0', -40.4], ['G|R.007', 'x1', -40.2], ['F|R.101', 'x1', -40.2], ['F|R.110', 'x1', -40.3], ['F|R.130l', 'x1', -41.9], ['S|R.204l', 'x1', -41.08, '!refuge'], ['S|R.208', 'z0', 65.7]];
 // entrance mats, let into the floor just inside the doors people come in by: room, x, z, size
-const MATS = [['G|R.035p', 9.12, -45.62, 2.1, 2.7], ['G|R.035', 9.15, -5.55, 1.9, 1.3], ['G|R.038b', 68.43, -34.8, 1.9, 1.2]];
+const MATS = [['G|R.035p', 9.12, -45.62, 2.1, 2.7], ['G|R.035', 9.15, -5.55, 1.9, 1.3], ['G|R.038b', 68.43, -34.58, 1.9, 0.95]];
 const roomOf = (key) => { const [lv, code] = key.split('|'); return SCHOOL.rooms.find((q) => q.level === lv && q.code === code && q.rect); };
 
+// does the leaf of a corridor door that stands open cover the place (x, z), on a wall running along u?
+function behindSet(L, x, z, u, half = 0.1) {
+  return SCHOOL.doors.some((q) => {
+    if (!q.d.screen || q.L !== L || (q.d.ax === 'x') === (Math.abs(u.x) > 0.7)) return false;
+    const X = q.d.ax === 'z', p = X ? q.d.x : q.d.z, e = p + ((q.d.sw || 1) * q.d.w) / 2, a = X ? x : z, off = X ? z - q.d.z : x - q.d.x;
+    return Math.abs(off) < q.d.w / 2 + 0.4 && a + half > Math.min(p, e) - 0.08 && a - half < Math.max(p, e) + 0.05;
+  });
+}
 function hangPiece(r, [s, want, kind, arg, how]) {
-  const K = HANG[kind], w = typeof K[0] === 'function' ? K[0](arg) : K[0], low = kind === 'rad' || kind === 'bench' || kind === 'exit' || kind === 'clock';
+  const K = HANG[kind.replace('!', '')]; if (kind[0] === '!') { K[1](r, s, want, arg, how); return; } // exactly here: in a niche or beside a door, where no free stretch is found
+  const w = typeof K[0] === 'function' ? K[0](arg) : K[0], low = kind === 'rad' || kind === 'bench' || kind === 'exit' || kind === 'clock';
   // pieces low down or high up share a stretch with what hangs at eye level, so they only look at the wall itself
   const a = low ? nearFree(freeRuns(r, s, { top: K[2], min: w, margin: 0.08 }), want, w, 1.5) : hangSpot(r, s, want, w, { top: K[2] ?? 2.0 });
   if (a !== null) K[1](r, s, a, arg, how);
@@ -237,7 +248,7 @@ function liftFront(door) {
   }
 }
 function furnishCorridors() {
-  for (const [key, s, a] of REFUGES) { const r = roomOf(key); if (r) { CUR_FY = r.y; hangPiece(r, [s, a, 'refuge']); CUR_FY = null; } }
+  for (const [key, s, a, kind = 'refuge'] of REFUGES) { const r = roomOf(key); if (r) { CUR_FY = r.y; hangPiece(r, [s, a, kind]); CUR_FY = null; } }
   for (const [key, list] of Object.entries(CORRIDORS)) { const r = roomOf(key); if (!r) continue; CUR_FY = r.y; for (const p of list) hangPiece(r, p); if (r.type === 'corridor' && roomFrame(r).L > 3.5) corridorHigh(r); CUR_FY = null; }
   for (const [key, x, z, sx, sz] of MATS) { const r = roomOf(key); if (r) { CUR_FY = r.y; matWell(x, r.y, z, sx, sz); CUR_FY = null; } }
   for (const door of SCHOOL.doors) { if (door.d.screen && door.L !== 'E' && !existingAt(door.L, door.center.x, door.center.z)) screenSigns(door); if (door.lift) liftFront(door); }
