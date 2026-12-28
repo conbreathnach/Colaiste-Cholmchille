@@ -320,6 +320,6 @@ function groundBand(part, key, pts, w, y0, y1, { s, tol = 0.01, ends = true } = 
   if (LEVELS.flat) (g.real || (g.real = [])).push([from, g.p.length]);
   return L;
 }
-function liftMesh(mesh) { // a plane of its own (the pitch, the ballcourt): its corners
-  const A = mesh.geometry.attributes.position; for (let i = 0; i < A.count; i++) A.setY(i, A.getY(i) + siteLift(A.getX(i) + mesh.position.x, A.getZ(i) + mesh.position.z)); mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere();
+function liftMesh(mesh) { // a plane of its own (the pitch, the ballcourt): its corners, at their exact level: the drawn ground falls away right beside them
+  const A = mesh.geometry.attributes.position, up = (x, z) => siteLevel(Math.max(x, 2.9), z) - flatHeightF(x, z); for (let i = 0; i < A.count; i++) A.setY(i, A.getY(i) + up(A.getX(i) + mesh.position.x, A.getZ(i) + mesh.position.z)); mesh.geometry.computeVertexNormals(); mesh.geometry.computeBoundingSphere();
 }
