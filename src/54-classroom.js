@@ -243,6 +243,79 @@ const SLIDES = {
   litriocht: ['Géibheann – Caitlín Maude', (c) => { [['Íomhá', 'ainmhí allta i ngéibheann'], ['Codarsnacht', 'saoirse agus daoirse'], ['Téama', 'cailliúint na saoirse'], ['An file', 'Casla, Conamara, 1941–1982']].forEach(([a, b], i) => { ink(c, a, 12, 52 + i * 25, 12, '#2e6b4f', 700, 84); ink(c, b, 100, 52 + i * 25, 11.5, '#1f2d3a', 500, 150); }); }],
   follaine: ['Codladh maith', (c) => { inkBars(c, [['Lu', 7], ['Má', 6.5], ['Cé', 7.5], ['Dé', 7], ['Ao', 6], ['Sa', 9.5], ['Do', 9]], 10, 128, 130, 82, 10, ['#5b6fb0']); inkLines(c, ['8–10 n-uaire san oíche', 'Fág an fón lasmuigh', 'Am codlata rialta', 'Aer úr gach lá'], 152, 56, 12, 20, '#1f2d3a', 600, 98); }],
 };
+// slides of the special rooms, by the number the rooms ask for: [title, subject, drawing], same size
+const lessonIcon = (c, x, y, k) => { // white on blue, as on the safety signs
+  inkDot(c, x, y, 24, '#1f5fae'); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 3; c.lineCap = 'round';
+  if (k === 'apron') { inkPath(c, [[x - 6, y - 14], [x + 6, y - 14], [x + 7, y - 4], [x + 13, y], [x + 11, y + 16], [x - 11, y + 16], [x - 13, y], [x - 7, y - 4]], null, 0, '#fff', true); inkPath(c, [[x - 6, y - 14], [x, y - 20], [x + 6, y - 14]], '#fff', 2); inkPath(c, [[x - 6, y + 5], [x + 6, y + 5]], '#1f5fae', 1.6); return; }
+  c.beginPath(); c.arc(x, y + 1, 13, 0, 7); c.fill();
+  if (k === 'eyes') { c.fillStyle = '#17324d'; roundRect(c, x - 12, y - 5, 11, 8, 3); c.fill(); roundRect(c, x + 1, y - 5, 11, 8, 3); c.fill(); c.fillRect(x - 13, y - 3, 26, 2.4); }
+  if (k === 'ears') { c.strokeStyle = '#17324d'; c.beginPath(); c.arc(x, y, 15, Math.PI * 1.02, Math.PI * 1.98); c.stroke(); c.fillStyle = '#17324d'; for (const q of [-1, 1]) { roundRect(c, x + q * 14 - 3.5, y - 5, 7, 13, 3); c.fill(); } }
+  if (k === 'mask') { c.fillStyle = '#17324d'; for (const q of [-5, 5]) { c.beginPath(); c.arc(x + q, y - 3, 1.7, 0, 7); c.fill(); } inkPath(c, [[x - 13, y - 1], [x, y + 1], [x + 13, y - 1]], '#17324d', 1.4); inkPath(c, [[x - 8, y + 2], [x, y], [x + 8, y + 2], [x + 7, y + 11], [x, y + 14], [x - 7, y + 11]], '#17324d', 1, '#9fc3e8', true); }
+};
+const inkArrow = (c, x0, y0, x1, y1, col, w = 2.4) => { const L = Math.hypot(x1 - x0, y1 - y0), u = (x1 - x0) / L, v = (y1 - y0) / L; inkPath(c, [[x0, y0], [x1 - u * 6, y1 - v * 6]], col, w); inkPath(c, [[x1, y1], [x1 - u * 8 - v * 4.5, y1 - v * 8 + u * 4.5], [x1 - u * 8 + v * 4.5, y1 - v * 8 - u * 4.5]], null, 0, col, true); };
+const LESSONS = {
+  8: ['Fótaisintéis', 'Bitheolaíocht', (c, w) => {
+    inkPath(c, [[126, 128], [124, 104], [116, 88]], '#5c9c4a', 4);
+    c.fillStyle = '#6fae5c'; c.beginPath(); c.moveTo(78, 96); c.bezierCurveTo(84, 56, 124, 42, 164, 50); c.bezierCurveTo(158, 88, 122, 106, 78, 96); c.fill(); inkPath(c, [[78, 96], [118, 78], [164, 50]], '#3f7a38', 1.6);
+    for (const [x, y] of [[100, 86], [120, 77], [140, 65]]) { inkPath(c, [[x, y], [x + 2, y - 15]], '#3f7a38', 1); inkPath(c, [[x, y], [x + 15, y + 2]], '#3f7a38', 1); }
+    inkDot(c, 230, 54, 13, '#f2b632'); inkArrow(c, 213, 58, 170, 62, '#e0a526'); ink(c, 'solas', 190, 51, 11, '#8a6410', 700, 40, 'center');
+    inkArrow(c, 42, 66, 80, 74, '#44515e'); ink(c, 'CO₂', 10, 66, 14, '#44515e', 700); ink(c, 'dé-ocsaíd charbóin', 10, 48, 9.5, '#44515e', 500, 78);
+    inkArrow(c, 108, 122, 120, 100, '#2f78c4'); ink(c, 'H₂O · uisce', 96, 121, 11.5, '#2f78c4', 700, 80, 'right');
+    inkArrow(c, 150, 84, 184, 94, '#c8553d'); ink(c, 'O₂ · ocsaigin', 188, 99, 11.5, '#c8553d', 700, 64);
+    c.fillStyle = '#eaf3e6'; c.fillRect(0, 125, w, 21); ink(c, '6CO₂ + 6H₂O → C₆H₁₂O₆ + 6O₂', w / 2, 140, 15, '#1f2d3a', 700, w - 16, 'center'); }],
+  9: ['Imoibrithe ceimiceacha', 'Ceimic', (c) => {
+    [['Dó', 'CH₄ + 2O₂ → CO₂ + 2H₂O', '#c8553d'], ['Neodrú', 'HCl + NaOH → NaCl + H₂O', '#1f4e8c'], ['Miotal agus aigéad', 'Mg + 2HCl → MgCl₂ + H₂', '#2a7f6f']].forEach(([a, b, col], i) => { c.fillStyle = col; c.fillRect(10, 38 + i * 35, 4, 29); ink(c, a, 20, 49 + i * 35, 11.5, col, 700, 150); ink(c, b, 20, 65 + i * 35, 13.5, '#1f2d3a', 600, 172); });
+    inkPath(c, [[214, 98], [203, 126], [204, 131], [243, 131], [244, 126], [233, 98]], null, 0, '#bfe0f2', true); inkPath(c, [[216, 62], [216, 88], [200, 126], [203, 132], [244, 132], [247, 126], [231, 88], [231, 62]], '#44515e', 2); inkPath(c, [[212, 62], [235, 62]], '#44515e', 2.4);
+    for (const [x, y, r] of [[220, 116, 3], [229, 108, 2.2], [224, 100, 1.8], [234, 121, 2.4]]) { c.strokeStyle = '#3d79b5'; c.lineWidth = 1.2; c.beginPath(); c.arc(x, y, r, 0, 7); c.stroke(); } }],
+  10: ['Sábháilteacht sa cheardlann', 'Ceardlann', (c, w) => {
+    [['eyes', 'Gloiní cosanta'], ['ears', 'Cosaint cluas'], ['mask', 'Masc deannaigh'], ['apron', 'Naprún']].forEach(([k, t], i) => { const x = 34 + i * 62.5; lessonIcon(c, x, 63, k); ink(c, t, x, 101, 8.5, '#17324d', 700, 62, 'center'); });
+    c.fillStyle = '#fbe9e7'; c.fillRect(0, 111, w, 35); inkDot(c, 24, 128.5, 12, '#f2c230'); inkDot(c, 24, 128.5, 8, '#c62828'); ink(c, 'Stad éigeandála: an cnaipe dearg', 44, 126, 12, '#8c1d18', 700, 204); ink(c, 'Ná húsáid meaisín gan cead an mhúinteora', 44, 139, 10, '#44515e', 500, 204); }],
+  11: ['Táthú agus prásáil', 'Innealtóireacht', (c) => {
+    inkPath(c, [[128, 38], [128, 138]], '#d5dde3', 1);
+    ink(c, 'Táthú', 12, 48, 14, '#c8553d', 700); ink(c, 'Prásáil', 138, 48, 14, '#a8761a', 700);
+    inkPath(c, [[12, 72], [54, 72], [62, 92], [12, 92]], '#44515e', 1.2, '#aeb8c0', true); inkPath(c, [[116, 72], [74, 72], [66, 92], [116, 92]], '#44515e', 1.2, '#aeb8c0', true); // two plates and the bead that joins them
+    c.fillStyle = '#e07b39'; c.beginPath(); c.moveTo(52, 72); c.quadraticCurveTo(64, 62, 76, 72); c.lineTo(67, 93); c.lineTo(61, 93); c.closePath(); c.fill();
+    c.fillStyle = '#aeb8c0'; c.strokeStyle = '#44515e'; c.lineWidth = 1.2; c.fillRect(138, 66, 72, 11); c.strokeRect(138, 66, 72, 11); c.fillRect(178, 80, 68, 11); c.strokeRect(178, 80, 68, 11); c.fillStyle = '#d9a02b'; c.fillRect(178, 77, 32, 3); inkPath(c, [[178, 80], [172, 77], [178, 77]], null, 0, '#d9a02b', true); inkPath(c, [[210, 77], [216, 80], [210, 80]], null, 0, '#d9a02b', true); // lapped, a thin film between
+    inkLines(c, ['Leáitear an dá phíosa', 'agus an miotal líonta', 'cruach: thart ar 1,500 °C'], 12, 108, 10.5, 14, '#1f2d3a', 600, 110); inkLines(c, ['Ní leáitear ach', 'an miotal líonta', 'os cionn 450 °C'], 138, 108, 10.5, 14, '#1f2d3a', 600, 110); }],
+  12: ['Dath agus solas', 'Ealaín', (c) => {
+    ['#f7e017', '#fbb917', '#f28c1e', '#ea5b22', '#d8262c', '#a8266f', '#6b2c86', '#40409a', '#1f63b0', '#16929a', '#2f9e4f', '#93c13d'].forEach((col, i) => { const a = -Math.PI / 2 + (i - 0.5) * Math.PI / 6, r = i % 4 ? 46 : 52; c.fillStyle = col; c.beginPath(); c.arc(64, 90, r, a, a + Math.PI / 6 + 0.01); c.arc(64, 90, 18, a + Math.PI / 6 + 0.01, a, true); c.fill(); }); // the painter's wheel, the three primaries stand out
+    [['Príomhdhathanna', 'buí · dearg · gorm'], ['Dathanna tánaisteacha', 'oráiste · corcra · glas'], ['Dathanna comhlántacha', 'os comhair a chéile']].forEach(([a, b], i) => { ink(c, a, 130, 54 + i * 32, 11, '#17324d', 700, 122); ink(c, b, 130, 68 + i * 32, 11, '#44515e', 500, 120); }); }],
+  13: ['Bia sláintiúil', 'Eacnamaíocht Bhaile', (c) => {
+    [['Milseáin, criospaí', 'ní gach lá', '#c8553d'], ['Ola, im', 'beagán', '#e0a526'], ['Feoil, iasc, uibheacha', '2', '#b9744f'], ['Bainne, iógart, cáis', '5', '#7fb0d8'], ['Arán, prátaí, pasta', '3–5', '#d9b45a'], ['Glasraí agus torthaí', '5–7', '#6fae5c']].forEach(([t, n, col], i) => {
+      const y = 35 + i * 16.4, a = 3 + i * 8.6, b = a + 7.8; inkPath(c, [[60 - a, y], [60 + a, y], [60 + b, y + 15], [60 - b, y + 15]], null, 0, col, true); ink(c, t, 118, y + 11.5, 9.5, '#1f2d3a', 600); ink(c, n, 249, y + 11.5, i < 2 ? 10 : 12.5, i < 2 ? '#8c3a2e' : '#2a7f6f', 700, 40, 'right'); });
+    ink(c, 'Pirimid an bhia: riar sa lá, 13–18 bliana', 128, 143, 9, '#44515e', 500, 240, 'center'); }],
+  14: ['Dearadh faisin', 'Teicstílí', (c) => {
+    const figure = (x, col, sk, tr) => { // a quick fashion sketch: long legs, a loose line
+      inkDot(c, x, 43, 4.6, '#d9b194'); inkPath(c, [[x - 5, 42], [x - 3, 37.5], [x + 3, 37.5], [x + 5, 42]], null, 0, '#4a3226', true); inkPath(c, [[x, 47], [x, 51]], '#d9b194', 2.4);
+      inkPath(c, [[x - 9, 53], [x - 15, 72], [x - 9, 86]], '#d9b194', 2.2); inkPath(c, [[x + 9, 53], [x + 14, 70], [x + 17, 86]], '#d9b194', 2.2);
+      if (tr) { inkPath(c, [[x - 7, 78], [x + 7, 78], [x + 12, 134], [x + 3, 134], [x, 92], [x - 4, 134], [x - 12, 134]], '#1f2d3a', 1, sk, true); inkPath(c, [[x - 9, 51], [x + 9, 51], [x + 11, 84], [x - 11, 84]], '#1f2d3a', 1, col, true); } else { inkPath(c, [[x - 4, 108], [x - 5, 134]], '#d9b194', 2.4); inkPath(c, [[x + 4, 108], [x + 6, 134]], '#d9b194', 2.4); inkPath(c, [[x - 8, 51], [x + 8, 51], [x + 6, 72], [x + 20, 112], [x - 20, 112], [x - 6, 72]], '#1f2d3a', 1, col, true); inkPath(c, [[x - 6, 72], [x + 6, 72]], sk, 3); } };
+    figure(32, '#2f7f86', '#e0a526', false); figure(84, '#c8553d', '#2b3a4a', true);
+    ['1  Taighde', '2  Sceitse', '3  Patrún', '4  Gearradh', '5  Fuáil'].forEach((t, i) => ink(c, t, 126, 52 + i * 19, 12.5, '#1f2d3a', 600, 66));
+    [['#2f7f86', '#ffffff'], ['#c8553d', '#f6e3c5'], ['#e0a526', '#8a5a1e']].forEach(([p, q], i) => { const x = 204, y = 40 + i * 34; c.fillStyle = p; c.fillRect(x, y, 42, 29); c.fillStyle = q; for (let k = 0; k < 5; k++) { if (i === 0) c.fillRect(x + 3 + k * 8.4, y, 2, 29); else if (i === 1) { c.fillRect(x, y + 3 + k * 6, 42, 1.6); c.fillRect(x + 3 + k * 8.4, y, 1.6, 29); } else for (let m = 0; m < 3; m++) { c.beginPath(); c.arc(x + 5 + k * 8 + (m % 2) * 3, y + 6 + m * 9, 1.8, 0, 7); c.fill(); } } }); }],
+  15: ['Peirspictíocht dhá phointe', 'Grafaic', (c) => {
+    const L = [12, 62], R = [244, 62], to = (P, V, x) => [x, P[1] + ((V[1] - P[1]) * (x - P[0])) / (V[0] - P[0])], T = [112, 78], B = [112, 132], a = 66, b = 174, meet = (P, U, Q, V) => { const m = (U[1] - P[1]) / (U[0] - P[0]), n = (V[1] - Q[1]) / (V[0] - Q[0]), x = (Q[1] - P[1] + m * P[0] - n * Q[0]) / (m - n); return [x, P[1] + m * (x - P[0])]; };
+    inkPath(c, [[6, 62], [250, 62]], '#7d8a96', 1); ink(c, 'léaslíne', 128, 57, 10.5, '#44515e', 600, 70, 'center');
+    const la = to(T, L, a), lb = to(B, L, a), ra = to(T, R, b), rb = to(B, R, b), bk = meet(la, R, ra, L); c.setLineDash([3, 3]); for (const [P, V] of [[T, L], [B, L], [T, R], [B, R], [la, R], [ra, L]]) inkPath(c, [P, V], '#c8553d', 0.9); c.setLineDash([]);
+    inkPath(c, [T, la, lb, B], '#17324d', 2, '#c4d4e6', true); inkPath(c, [T, ra, rb, B], '#17324d', 2, '#e4edf6', true); inkPath(c, [T, la, bk, ra], '#17324d', 2, '#f7fafc', true); inkDot(c, ...L, 3.6, '#c8553d'); inkDot(c, ...R, 3.6, '#c8553d'); }],
+  16: ['Clár an chruinnithe', 'Bord Bainistíochta', (c) => ['Fáilte agus leithscéalta', 'Miontuairiscí', 'Tuairisc an phríomhoide', 'Airgeadas', 'Sláinte agus sábháilteacht', 'Aon ghnó eile'].forEach((t, i) => { ink(c, String(i + 1), 12, 51 + i * 17.4, 12.5, '#2a7f6f', 700); ink(c, t, 28, 51 + i * 17.4, 12.5, '#1f2d3a', 500, 216); })],
+  17: ['Na nótaí ceoil', 'Ceol', (c) => {
+    const y0 = 92, s = 8.5, G = y0 - s, P = (a, b) => [24 + a * s, G + b * s]; for (let i = 0; i < 5; i++) inkPath(c, [[10, y0 - i * s], [246, y0 - i * s]], '#1f2d3a', 1); inkPath(c, [[246, y0], [246, y0 - 4 * s]], '#1f2d3a', 1.6);
+    c.strokeStyle = '#1f2d3a'; c.lineWidth = 2; c.beginPath(); c.moveTo(...P(0, 0.55)); for (const q of [[-0.9, 0.5, -0.9, -0.9, 0.1, -0.95], [1.4, -1, 1.5, 0.95, 0.1, 1], [-1.7, 1.1, -2, -0.9, -0.9, -2], [0.3, -3.1, 1, -3.7, 0.7, -4.7], [0.4, -5.5, -0.5, -4.9, -0.35, -3.6]]) c.bezierCurveTo(...P(q[0], q[1]), ...P(q[2], q[3]), ...P(q[4], q[5])); c.lineTo(...P(0.5, 1.9)); c.bezierCurveTo(...P(0.55, 2.8), ...P(-0.7, 2.8), ...P(-0.7, 2.1)); c.stroke(); inkDot(c, ...P(-0.45, 2.05), 2, '#1f2d3a'); // the G clef
+    ['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C'].forEach((n, i) => { const x = 58 + i * 24.5, y = y0 + s - i * s / 2; if (!i) inkPath(c, [[x - 8, y], [x + 8, y]], '#1f2d3a', 1); c.fillStyle = '#1f2d3a'; c.beginPath(); c.ellipse(x, y, 5, 3.7, -0.35, 0, 7); c.fill(); const up = i < 6; inkPath(c, up ? [[x + 4.4, y - 1], [x + 4.4, y - 27]] : [[x - 4.4, y + 1], [x - 4.4, y + 27]], '#1f2d3a', 1.5); ink(c, n, x, 123, 13, '#1f4e8c', 700, 20, 'center'); ink(c, ['d', 'r', 'm', 'f', 's', 'l', 't', 'd′'][i], x, 138, 12, '#c8553d', 600, 20, 'center'); }); }],
+  18: ['An lá inniu', 'Fáilte!', (c) => {
+    c.fillStyle = '#f3f5f7'; roundRect(c, 10, 38, 72, 62, 5); c.fill(); c.fillStyle = '#c8553d'; roundRect(c, 10, 38, 72, 17, 5); c.fill(); ink(c, 'Nollaig', 46, 50.5, 11.5, '#fff', 700, 64, 'center'); ink(c, '1', 46, 84, 28, '#1f2d3a', 700, 60, 'center'); ink(c, 'Dé Máirt', 46, 96, 10.5, '#44515e', 600, 64, 'center');
+    for (let i = 0; i < 8; i++) { const a = (i * Math.PI) / 4; inkPath(c, [[24 + Math.cos(a) * 11, 122 + Math.sin(a) * 11], [24 + Math.cos(a) * 15, 122 + Math.sin(a) * 15]], '#e0a526', 2); } inkDot(c, 24, 122, 8, '#f2b632'); ink(c, 'grianach', 44, 126, 11.5, '#1f2d3a', 600, 46);
+    [['9.00', 'Fáilte', '#e0a526'], ['9.30', 'Léamh', '#2a9d8f'], ['11.00', 'Sos', '#c8553d'], ['11.15', 'Ealaín', '#7b5ea7'], ['12.50', 'Lón', '#5c9c4a']].forEach(([h, t, col], i) => { const y = 38 + i * 20.6; c.fillStyle = i % 2 ? '#ffffff' : '#eef3f7'; c.fillRect(98, y, 150, 19.6); inkDot(c, 109, y + 9.8, 5.5, col); ink(c, h, 122, y + 14.4, 12, '#44515e', 600); ink(c, t, 164, y + 14.8, 13.5, '#1f2d3a', 700, 80); }); }],
+};
+function lessonCell(k) {
+  if (!LESSONS[k]) return slideCell('fraincis');
+  const [title, subject, draw] = LESSONS[k];
+  return signCell('lesson|' + k, 256, 146, (c, w, h) => {
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h); c.fillStyle = '#17324d'; c.fillRect(0, 0, w, 30);
+    ink(c, title, 9, 20, 15, '#fff', 700, 168); ink(c, subject, w - 8, 19, 10, '#9fd3c7', 600, 72, 'right');
+    c.lineJoin = 'round'; draw(c, w, h);
+  });
+}
 // pupils' own work on A4 paper: [title, drawing]
 const WORK = {
   ceantar: ['Mo Cheantar', (c) => inkLines(c, ['Tá mé i mo chónaí', 'in Indreabhán. Is áit', 'álainn í, cois farraige.', 'Bím ag snámh agus', 'ag imirt peile.'], 6, 34, 8.4, 13, '#22409a', 500, 72)],

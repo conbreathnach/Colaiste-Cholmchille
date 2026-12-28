@@ -140,38 +140,6 @@ function artCell(k) {
     c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.strokeRect(3, 3, w - 6, h - 6);
   });
 }
-const LESSONS = [
-  ['Matamaitic', 'Cothromóidí Líneacha', 'graph'], ['Gaeilge', 'An Aimsir Láithreach', 'table'], ['Stair', 'Éirí Amach na Cásca 1916', 'photo'], ['Tíreolaíocht', 'Aimsir agus Aeráid', 'map'],
-  ['Béarla', 'Poetry: Seamus Heaney', 'lines'], ['Gnó', 'Buiséad an Teaghlaigh', 'bars'], ['Creideamh', 'Reiligiúin an Domhain', 'icons'], ['Fraincis', 'Les Saisons', 'icons'],
-  ['Bitheolaíocht', 'Fótaisintéis', 'leaf'], ['Ceimic', 'Imoibrithe Ceimiceacha', 'bars'], ['Teicneolaíocht', 'Sábháilteacht sa Cheardlann', 'icons'], ['Innealtóireacht', 'Táthú agus Prásáil', 'photo'],
-  ['Ealaín', 'Dath agus Solas', 'wheel'], ['Eacnamaíocht Bhaile', 'Bia Sláintiúil', 'wheel'], ['Teicstílí', 'Dearadh Faisin', 'photo'], ['Grafaic Dhearaidh', 'Peirspictíocht', 'cube'],
-  ['Bord Bainistíochta', 'Clár an Chruinnithe', 'lines'], ['Ceol', 'Na Nótaí Ceoil', 'staff'], ['Fáilte!', 'An lá inniu', 'icons'],
-];
-function lessonCell(k) {
-  k = ((k % LESSONS.length) + LESSONS.length) % LESSONS.length;
-  const [subj, title, kind] = LESSONS[k];
-  return signCell('lesson|' + k, 256, 146, (c, w, h) => {
-    c.scale(256 / 320, 146 / 182); w = 320; h = 182;
-    const R = mulberry32(700 + k);
-    c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
-    c.fillStyle = '#17324d'; c.fillRect(0, 0, w, 40);
-    c.fillStyle = '#9fd3c7'; fitFont(c, subj, 130, 13, 600); c.fillText(subj, 10, 16);
-    c.fillStyle = '#fff'; fitFont(c, title, w - 20, 19, 700); c.fillText(title, 10, 34);
-    c.strokeStyle = '#17324d'; c.fillStyle = '#17324d'; c.lineWidth = 2;
-    const X = 14, Y = 52, W2 = w - 28, H2 = h - 64;
-    if (kind === 'graph') { c.beginPath(); c.moveTo(X + 10, Y + H2); c.lineTo(X + 10, Y); c.moveTo(X, Y + H2 - 10); c.lineTo(X + W2 * 0.55, Y + H2 - 10); c.stroke(); c.strokeStyle = '#d1495b'; c.lineWidth = 3; c.beginPath(); c.moveTo(X + 14, Y + H2 - 16); c.lineTo(X + W2 * 0.52, Y + 8); c.stroke(); c.fillStyle = '#17324d'; c.font = `600 18px ${SANS}`; c.fillText('y = 2x + 3', X + W2 * 0.6, Y + 40); c.font = `400 14px ${SANS}`; c.fillText('x = 4  →  y = 11', X + W2 * 0.6, Y + 70); }
-    else if (kind === 'table') { c.font = `500 14px ${SANS}`; const rows = [['Briathar', 'Mé', 'Tú'], ['glan', 'glanaim', 'glanann tú'], ['ól', 'ólaim', 'ólann tú'], ['éist', 'éistim', 'éisteann tú']]; rows.forEach((row, i) => row.forEach((cell, j) => { c.fillStyle = i === 0 ? '#2e6b4f' : '#17324d'; c.fillText(cell, X + j * 95, Y + 18 + i * 28); })); c.strokeStyle = '#c8d0d6'; for (let i = 1; i < 4; i++) { c.beginPath(); c.moveTo(X, Y + 24 + (i - 1) * 28); c.lineTo(X + W2, Y + 24 + (i - 1) * 28); c.stroke(); } }
-    else if (kind === 'photo') { c.fillStyle = '#c9c2b4'; c.fillRect(X, Y, W2 * 0.45, H2); c.fillStyle = '#8f8676'; c.fillRect(X + 10, Y + H2 * 0.5, W2 * 0.45 - 20, H2 * 0.4); for (let i = 0; i < 5; i++) { c.fillStyle = '#9aa1a6'; c.fillRect(X + W2 * 0.5, Y + 6 + i * 22, W2 * (0.3 + R() * 0.18), 6); } }
-    else if (kind === 'map') { c.fillStyle = '#b8d9ec'; c.fillRect(X, Y, W2 * 0.5, H2); c.fillStyle = '#7fb069'; c.beginPath(); c.moveTo(X + 30, Y + 10); c.lineTo(X + 90, Y + 6); c.lineTo(X + 110, Y + 60); c.lineTo(X + 70, Y + H2 - 6); c.lineTo(X + 22, Y + 80); c.closePath(); c.fill(); for (let i = 0; i < 3; i++) { c.fillStyle = '#5a6b7a'; c.beginPath(); c.arc(X + W2 * 0.62 + i * 34, Y + 30, 12, 0, 7); c.fill(); c.fillRect(X + W2 * 0.62 + i * 34 - 2, Y + 44, 3, 14); } }
-    else if (kind === 'bars') { for (let i = 0; i < 6; i++) { c.fillStyle = ['#1f4e8c', '#2a9d8f', '#e9c46a', '#f4a261', '#e76f51', '#8ab17d'][i]; const bh = 20 + R() * (H2 - 30); c.fillRect(X + 20 + i * 44, Y + H2 - bh, 30, bh); } }
-    else if (kind === 'icons') { for (let i = 0; i < 4; i++) { c.fillStyle = ['#e9c46a', '#2a9d8f', '#e76f51', '#7b5ea7'][i]; roundRect(c, X + i * 74, Y + 8, 62, 62, 10); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(X + i * 74 + 31, Y + 39, 16, 0, 7); c.fill(); c.fillStyle = '#17324d'; c.font = `500 12px ${SANS}`; c.fillText(['Earrach', 'Samhradh', 'Fómhar', 'Geimhreadh'][i], X + i * 74 + 2, Y + 92); } }
-    else if (kind === 'leaf') { c.fillStyle = '#7fb069'; c.beginPath(); c.ellipse(X + 80, Y + 55, 60, 30, -0.4, 0, 7); c.fill(); c.fillStyle = '#f4d35e'; c.beginPath(); c.arc(X + W2 - 30, Y + 20, 18, 0, 7); c.fill(); c.strokeStyle = '#d1495b'; c.lineWidth = 3; c.beginPath(); c.moveTo(X + W2 - 50, Y + 30); c.lineTo(X + 140, Y + 45); c.stroke(); c.fillStyle = '#17324d'; c.font = `600 14px ${SANS}`; c.fillText('CO₂ + H₂O → C₆H₁₂O₆ + O₂', X + 130, Y + 100); }
-    else if (kind === 'wheel') { for (let i = 0; i < 12; i++) { c.fillStyle = `hsl(${i * 30},70%,55%)`; c.beginPath(); c.moveTo(X + 70, Y + 60); c.arc(X + 70, Y + 60, 52, (i / 12) * 6.283, ((i + 1) / 12) * 6.283); c.fill(); } c.fillStyle = '#17324d'; c.font = `500 13px ${SANS}`; ['Príomhdhathanna', 'Dathanna tánaisteacha', 'Dathanna teo / fuara'].forEach((t, i) => c.fillText('• ' + t, X + 140, Y + 30 + i * 26)); }
-    else if (kind === 'cube') { c.lineWidth = 2; const p = [[90, 40], [170, 30], [220, 60], [140, 72]]; c.beginPath(); c.moveTo(...p[0]); p.forEach((q) => c.lineTo(...q)); c.closePath(); c.stroke(); for (const q of p) { c.beginPath(); c.moveTo(...q); c.lineTo(q[0], q[1] + 70); c.stroke(); } c.beginPath(); c.moveTo(90, 110); c.lineTo(140, 142); c.lineTo(220, 130); c.stroke(); c.strokeStyle = '#d1495b'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(90, 40); c.lineTo(20, 60); c.moveTo(220, 60); c.lineTo(300, 62); c.stroke(); c.setLineDash([]); }
-    else if (kind === 'staff') { for (let s = 0; s < 2; s++) for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(X, Y + 12 + s * 56 + i * 8); c.lineTo(X + W2, Y + 12 + s * 56 + i * 8); c.stroke(); } for (let i = 0; i < 10; i++) { const x = X + 30 + i * 26, y = Y + 14 + (i % 5) * 6 + (i > 4 ? 56 : 0); c.beginPath(); c.ellipse(x, y + 8, 6, 4.5, -0.4, 0, 7); c.fill(); c.fillRect(x + 4, y - 18, 2, 26); } }
-    else { c.font = `400 14px ${SANS}`; for (let i = 0; i < 6; i++) { c.fillStyle = '#17324d'; c.fillRect(X, Y + 6 + i * 20, 6, 6); c.fillStyle = '#9aa1a6'; c.fillRect(X + 14, Y + 6 + i * 20, W2 * (0.4 + R() * 0.5), 6); } }
-  });
-}
 function screenCell(kind) {
   return signCell('screen|' + kind, 200, 114, (c, w, h) => {
     if (kind === 'cctv') { for (let i = 0; i < 4; i++) { const x = (i % 2) * w / 2, y = Math.floor(i / 2) * h / 2; const g = c.createLinearGradient(0, y, 0, y + h / 2); g.addColorStop(0, '#5c6b73'); g.addColorStop(1, '#2d3438'); c.fillStyle = g; c.fillRect(x + 1, y + 1, w / 2 - 2, h / 2 - 2); c.fillStyle = '#8a9a9f'; c.fillRect(x + 8, y + 30, w / 2 - 16, 12); c.fillStyle = '#e0e0e0'; c.font = `500 8px ${SANS}`; c.fillText('CAM ' + (i + 1), x + 4, y + 10); } return; }
