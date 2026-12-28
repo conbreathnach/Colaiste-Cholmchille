@@ -25,7 +25,7 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
       if (!o.isMesh) return;
       if (!o.layers.test(cam.layers)) return;
       if (o.frustumCulled !== false) { if (o.isInstancedMesh) { if (o.boundingSphere === null) o.computeBoundingSphere(); const s = o.boundingSphere.clone().applyMatrix4(o.matrixWorld); if (!fr.intersectsSphere(s)) return; } else if (!fr.intersectsObject(o)) return; }
-      const g = o.geometry; const n = g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+      const g = o.geometry; const n = (g.userData.ring || (g.index ? g.index.count : g.attributes.position.count)) / 3;
       const inst = o.isInstancedMesh ? o.count : 1;
       let top = o; const chain = []; while (top.parent && top.parent !== sc) { chain.push(top.parent.name); top = top.parent; }
       const grp = (chain[chain.length - 1] || '') + '/' + (o.userData.matKey || o.name.replace(/_\d+$/, ''));

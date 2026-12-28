@@ -33,10 +33,10 @@ const PLANT = {
   nv: [
     [4, [[-15.6, -13], [-9.6, -13], [-9.6, -8.1], [-6.4, -7.8], [-6.4, 0.4], [-9.4, -0.1], [-13, 0.3], [-19.2, -2]]], // between the open drain and the walls
     [4, [[-15.6, -13], [-13.9, -18.5], [-11, -24], [-8.7, -28.2], [-7.75, -28.1], [-9.6, -24], [-9.6, -13]]],
-    [4, [[50, -7.4], [58.6, -12.2], [61.5, -11.4], [61.5, -7.4]]],
-    [3, [[61.5, -7.4], [61.5, -11.4], [66, -12.8], [70, -16], [73.6, -16], [73.6, -7.4]]],
-    [2, [[69.6, -16], [70.4, -22], [73.6, -22], [73.6, -16]]],
-    [1, [[70.4, -22], [70.6, -25.6], [73.6, -27.6], [73.6, -22]]],
+    [4, [[49.0, -7.2], [56.4, -13.55], ...COURT_ARC(7.5, 130, 104, 5), [60.2, -7.2]], true],   // the courtyard's garden: round the lawn behind the steps
+    [3, [[61.4, -7.2], ...COURT_ARC(7.5, 93, 66, 4), [69.4, -9.8], [67.6, -7.2]], true],
+    [2, [...COURT_ARC(7.5, -25, 22, 8), [70.9, -15.2], [71.6, -17.9], [71.25, -19], [68.6, -22.5]], true],
+    [1, [[70.8, -24.4], [73.2, -21.3], [74.3, -21.3], [74.3, -27.3]], true],
     [3, [[86.8, -35], [95, -35], [94.6, -30.5], [91, -26], [86.8, -30]]],
     [3, [[92.2, -19.6], [95.4, -16.6], [94.9, -11], [89.5, -9.2], [87.6, -11.6]]],
     [3, [[97.4, -27], [101.7, -27], [102.6, -31], [101, -34.5], [99.8, -32]]],
@@ -64,21 +64,19 @@ function plantSite(S, R) {
   }
   // the native mixes: a sward with tufts and flower heads scattered over it
   const busy = PROP.items.filter((it) => it.g < 0 && ['parkBench', 'picnic', 'litterBin', 'orienteer', 'unitBox'].includes(it.name)).map((it) => [it.x, it.z]);
-  for (const [mix, poly] of PLANT.nv) {
-    const look = NV_LOOK[mix], xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]), court = paved(poly[0][0] + 0.5, poly[0][1] - 0.5) && poly[0][0] > 45 && poly[0][0] < 80;
-    for (let x = Math.min(...xs); x < Math.max(...xs); x += 1) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1) {
+  for (const [mix, poly, court] of PLANT.nv) {
+    const look = NV_LOOK[mix], xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
+    if (court) { if (mix === 2 || mix === 4) surf(S, 'meadow', poly, 0.035); } else for (let x = Math.min(...xs); x < Math.max(...xs); x += 1) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1) {
       const q = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]];
       if (!inPoly(x + 0.5, z + 0.5, poly) || insideFoot(x + 0.5, z + 0.5) || q.some(([a, b]) => insideFoot(a, b) || onHard(a, b))) continue;
-      if (!court && paved(x + 0.5, z + 0.5)) continue;
-      // mixes 2 and 4 are tall flowering swards; 1 and 3 stay plain grass under their tufts (over paving, a grass bed)
-      if (mix === 2 || mix === 4) groundQuad(S, 'meadow', q, court ? Y_PAVE + 0.022 : 0.015);
-      else if (court) groundQuad(S, 'grass', q, Y_PAVE + 0.012);
+      // mixes 2 and 4 are tall flowering swards; 1 and 3 stay plain grass under their tufts
+      if ((mix === 2 || mix === 4) && !paved(x + 0.5, z + 0.5)) groundQuad(S, 'meadow', q, 0.015);
     }
     for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.05) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1.05) {
       const px = x + R() * 0.9, pz = z + R() * 0.9;
-      if (!inPoly(px, pz, poly) || insideFoot(px, pz) || onHard(px, pz, 0.4) || nearDoor(px, pz) || covered(px, pz) || (!court && paved(px, pz))) continue;
+      if (!inPoly(px, pz, poly) || insideFoot(px, pz) || onHard(px, pz, 0.4) || nearDoor(px, pz) || covered(px, pz) || paved(px, pz)) continue;
       if (busy.some(([a, b]) => Math.hypot(a - px, b - pz) < 1.1)) continue;
-      const y = court ? Y_PAVE : terrainY(px, pz) - 0.004, k = look.h * (0.72 + R() * 0.5), q = R();
+      const y = terrainY(px, pz) - 0.004, k = look.h * (0.72 + R() * 0.5), q = R();
       TUFTS.push([px, y, pz, k, q < 0.42 ? look.blooms[(R() * look.blooms.length) | 0] : q < 0.75 || mix === 3 ? 'grass' : 'meadow', ['#ffffff', '#f3f4dc', '#e6efd8'][(R() * 3) | 0]]);
     }
   }
@@ -89,6 +87,4 @@ function plantSite(S, R) {
     const y = terrainY(px, pz) - 0.004;
     TUFTS.push([px, y, pz, 0.4 + R() * 0.24, R() < 0.55 ? ['daisy', 'buttercup', 'poppy', 'knapweed', 'clover'][(R() * 5) | 0] : 'meadow', R() < 0.5 ? '#ffffff' : '#f3f4dc']);
   }
-  // the planter in the middle of the stone ring
-  for (let k = 0; k < 7; k++) { const a = k * 0.9; TUFTS.push([61.5 + Math.cos(a) * 1.3, 0.5, -18.4 + Math.sin(a) * 1.3, 0.42, k % 3 ? 'grass' : 'knapweed', '#ffffff']); }
 }

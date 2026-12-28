@@ -25,7 +25,7 @@ Metres above the ground floor level (28.200 m OD). "Before" is release 6.6.
 | Hall, edge of the roof | 10170 above the ground | 10.10 | 9.73 | 10.06, ridge 10.33 |
 | Social space, clear height | 6285 | 6.29 | 7.15 | 6.29 |
 | Social space, edge of the roof | 7650 above the floor | 7.65 | 7.80 | 7.68 |
-| Second floor, roof | 39.905; 13030 above the yard | 11.71 | 11.75 | 11.71 |
+| Second floor, roof | 39.905; 13030 above the yard | 11.71 | 11.75 | 11.71, both halves fall 1 in 20 to the gutter |
 | Terrace parapet | 9850 above the yard | 8.53 | 8.67 | 8.58 |
 | Entrance link, ridge | 35.212 | 7.01 | flat, 4.60 | 7.01, eaves 4.20 |
 | South wing, upper rooms, clear | 3150 | 3.15 | 2.62 | 3.15 |
@@ -80,6 +80,14 @@ at the height of the terrace (8.30, section F-F) and do not open in the model. S
 - Flues at x 34.43 and 34.73, z -48.83 (plan 1012): boilers, shaft in R.107 and terminals on the roof now lie on one line.
 - Link to the special needs wing: glass over both storeys towards the courtyard (B-B and both plans), a leaf and a half opening inwards.
 - The window in the west wall of fire stairs 3 over the old roof is gone (first floor plan and elevation C-C: solid wall).
+
+## Step 9: copings, roof of the second floor, pipes
+Measured on elevations B-B, C-C, D-D, G-G and section F-F at 100 px per metre.
+- Copings of the terraces and of the low flat roofs: face 0.15 m high (was 0.05), standing 0.08 m out of the wall (was 0.03), closed at the corners.
+  Section F-F shows 0.05 to 0.11 m, the long elevations 0.07 to 0.08 m; only elevation C-C draws about 0.2 m.
+- Roof of the second floor: both halves fall 1 in 20 to the gutter, edge 0.47 m deep (was 0.50); at the gutter the edge comes down to its floor.
+- Third downpipe on the courtyard side at x 66.95.
+- The surface of a flat roof stops inside its parapet: on the line of the wall its dark edge came through as a row of dots.
 
 ## For others
 - rooms: the plan shows folding partitions between the classrooms R.205, R.206 and R.207, parked at x 50.7 to 51.6 and 58.6 to 59.5, z -31.1 to -30.5.

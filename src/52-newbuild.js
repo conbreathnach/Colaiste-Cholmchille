@@ -168,4 +168,4 @@ function porchRoof() {
   for (const a of [x0, x1 - 0.5]) g.box(a - 0.03, a + 0.53, y - 0.03, y + 0.05, -49.58, z0 - 0.03, undefined, { bottom: true });
 }
 // middle rail of a glazed leaf; v: where it lies, as a part of the height (1: as in the kept buildings)
-const leafRail = (v) => (v === 1 ? LEAF_RAIL : new THREE.Matrix4().makeScale(0.79, 0.04, 1).setPosition(0.105, v, 0));
+const leafRail = (v) => (v === 1 ? LEAF_RAIL : v === 2 ? LEAF_MID : new THREE.Matrix4().makeScale(0.79, 0.04, 1).setPosition(0.105, v, 0));

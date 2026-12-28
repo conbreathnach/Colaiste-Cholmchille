@@ -64,7 +64,7 @@ function windowsPass(R) {
     if (!noBlind.has(r.type) && W.kind !== 'clerestory' && W.head - W.sill < 3.2 && !(W.holes && W.holes.length)) { // none before a glazed door
       const lab = r.type === 'lab' || r.type === 'sensory', calm = r.type === 'meditation';
       // most blinds are up on a school day, some half down; the fabric is wider than the opening and hangs in front of it, so no light shows beside it
-      const h = W.head - W.sill, k = R(), drop = calm ? h * 0.8 : k < 0.72 ? 0.12 + k * 0.14 : h * (0.25 + (k - 0.72) * 1.1);
+      const h = W.head - W.sill, k = R(), drop = calm ? h * 0.3 : k < 0.72 ? 0.12 + k * 0.14 : h * (0.25 + (k - 0.72) * 1.1);
       const col = lab ? '#41474e' : calm ? '#cfc6b3' : { G: '#d3c4a2', E: '#d3c4a2', F: '#9fb3a6', S: '#93a9ba' }[L.id] || '#d3c4a2';
       const [lo, hi] = r.rect ? (ns ? [r.rect[0], r.rect[1]] : [r.rect[2], r.rect[3]]) : [-1e9, 1e9], top = Math.min(W.head + 0.05, ceilOf(r) - 0.01);
       for (const [p0, p1] of W.lights || [[W.a0, W.a1]]) {   // one blind to each light of a mullioned group
@@ -161,7 +161,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // hand sanitiser stations at the entrances
-  for (const [code, x, z] of [['R.037', 40.7, -13.7], ['ER.014', 38.5, 2.75], ['ER.001', 75.0, 3.4], ['R.035p', 9.8, -45.4]]) {
+  for (const [code, x, z] of [['R.037', 40.7, -13.7], ['ER.014', 38.5, -3.6], ['ER.002b', 75.5, 3.9], ['R.035p', 9.8, -45.4]]) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     // on the nearest wall, facing into the room
     const [x0, x1, z0, z1] = r.rect, dd = [[x - x0, 'x0'], [x1 - x, 'x1'], [z - z0, 'z0'], [z1 - z, 'z1']].sort((p, q) => p[0] - q[0]);

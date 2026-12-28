@@ -316,7 +316,7 @@ function buildLandMaterial() {
 // different steps meet, both use the edge points of one of them, so there are no gaps. The school's own ground (SITE_GRID,
 // four blocks) is a separate, finer mesh.
 const BLOCKS = 40, STEPS = [1, 3, 5];
-const LANDMESH = { mesh: null, lvl: new Uint8Array(BLOCKS * BLOCKS).fill(9), idx: null, shore: new Uint8Array(BLOCKS * BLOCKS), done: null, tris: 0 };
+const LANDMESH = { mesh: null, lvl: new Uint8Array(BLOCKS * BLOCKS).fill(9), idx: null, shore: new Uint8Array(BLOCKS * BLOCKS), done: null, tris: 0, ball: [], parts: null };
 const siteBlock = (bi, bj) => { const x = LAND.X0 + bi * 120, z = LAND.Z0 + bj * 120; return x >= SITE_GRID[0] && x < SITE_GRID[1] && z >= SITE_GRID[2] && z < SITE_GRID[3]; };
 function buildLandMesh() {
   const { N, D, X0, Z0, h, nf } = LAND, nv = N * N + nf * 25 + 4 * 121 * 2, pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4);
@@ -330,17 +330,19 @@ function buildLandMesh() {
   for (const [fi, fj, nx, nz] of [[(t) => t * 5, () => 0, 0, -1], [(t) => 600 - t * 5, () => 600, 0, 1], [() => 0, (t) => 600 - t * 5, -1, 0], [() => 600, (t) => t * 5, 1, 0]]) for (let t = 0; t <= 120; t++, s += 2) {
     const k = fj(t) * N + fi(t);
     for (const e of [0, 1]) { pos.set([pos[k * 3], h[k] - e * 40, pos[k * 3 + 2]], (s + e) * 3); nor.set([nx * 127, 0, nz * 127, 0], (s + e) * 4); }
-    if (t < 120) LANDMESH.skirt.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);
+    if (t % 10 === 0 && t < 120) LANDMESH.skirt.push({ sk: [], s: new THREE.Sphere(V3(pos[s * 3] + nz * nz * 100 * (fi(5) > fi(0) ? 1 : -1), h[k] - 20, pos[s * 3 + 2] + nx * nx * 100 * (fj(5) > fj(0) ? 1 : -1)), 330) });
+    if (t < 120) LANDMESH.skirt[LANDMESH.skirt.length - 1].sk.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true));
-  LANDMESH.idx = new Uint32Array(420000);
+  LANDMESH.idx = new Uint32Array(900000);
   g.setIndex(new THREE.BufferAttribute(LANDMESH.idx, 1).setUsage(THREE.DynamicDrawUsage));
   g.boundingSphere = new THREE.Sphere(V3(NEAR.cx, 0, NEAR.cz), NEAR.h * 1.5); g.boundingBox = new THREE.Box3(V3(X0, -70, Z0), V3(LAND.X1, 60, LAND.Z1));
   LANDMESH.done = new Uint8Array(nf);
+  for (let bj = 0; bj < BLOCKS; bj++) for (let bi = 0; bi < BLOCKS; bi++) { let a = 1e9, b = -1e9; for (let j = 0; j <= 15; j++) for (let i = 0; i <= 15; i++) { const y = h[(bj * 15 + j) * N + bi * 15 + i]; if (y < a) a = y; if (y > b) b = y; } LANDMESH.ball.push(new THREE.Sphere(V3(X0 + bi * 120 + 60, (a + b) / 2, Z0 + bj * 120 + 60), Math.hypot(85, (b - a) / 2) + 4)); }
   const w = WGRID.near_water;
   if (w) for (let bj = 0; bj < BLOCKS; bj++) for (let bi = 0; bi < BLOCKS; bi++) { let a = false, b = false; for (let j = 0; j <= 120; j += 20) for (let i = 0; i <= 120; i += 20) { if (w.at(X0 + bi * 120 + i, Z0 + bj * 120 + j) > 0) a = true; else b = true; } if (a && b) LANDMESH.shore[bj * BLOCKS + bi] = 1; }
-  const m = LANDMESH.mesh = new THREE.Mesh(g, MAT.terrain); m.name = 'Land'; m.receiveShadow = true; m.frustumCulled = false;
+  const m = LANDMESH.mesh = new THREE.Mesh(g, MAT.terrain); m.name = 'Land'; m.receiveShadow = true; m.frustumCulled = false; m.onBeforeRender = (r, s, cam) => { if (LANDMESH.parts) ringRange(g, LANDMESH.parts, LANDMESH.tris * 3, ringSight(cam)); };
   G.terrain.add(m);
 }
 // which block is drawn with which step, for a viewer at (x, z); near(bi, bj) says which blocks must be exact
@@ -354,9 +356,13 @@ function drawLand(x, z, near) {
   if (same) return false;
   const I = L.idx, fine = LAND.fine, C = N - 1, base = N * N, geo = L.mesh.geometry; let p = 0, lo = 1e9, hi = -1;
   const stepOf = (bi, bj, own) => (bi < 0 || bj < 0 || bi >= BLOCKS || bj >= BLOCKS ? own : siteBlock(bi, bj) ? 1 : Math.max(own, STEPS[lv[bj * BLOCKS + bi]]));
-  for (let level = 0; level < 3; level++) for (let bj = 0, b = 0; bj < BLOCKS; bj++) for (let bi = 0; bi < BLOCKS; bi++, b++) {
-    if (lv[b] !== level || siteBlock(bi, bj)) continue;
-    const s = STEPS[level], i0 = bi * 15, j0 = bj * 15, E = [stepOf(bi, bj - 1, s), stepOf(bi, bj + 1, s), stepOf(bi - 1, bj, s), stepOf(bi + 1, bj, s)], plain = E[0] === s && E[1] === s && E[2] === s && E[3] === s;
+  // the blocks stand in the index in the order of their direction from the viewer, so that what is in view is one stretch of it (88-ring.js)
+  const parts = [], dir = (q) => { q.a = Math.atan2(q.s.center.z - z, q.s.center.x - x); q.in = true; parts.push(q); };
+  for (let bj = 0, b = 0; bj < BLOCKS; bj++) for (let bi = 0; bi < BLOCKS; bi++, b++) if (!siteBlock(bi, bj)) dir({ bi, bj, b, s: L.ball[b] });
+  L.skirt.forEach(dir); parts.sort((q, r) => q.a - r.a);
+  for (const part of parts) {
+    part.at = p; part.n = 0; if (part.sk) { I.set(part.sk, p); p += part.n = part.sk.length; continue; }
+    const { bi, bj, b } = part, s = STEPS[lv[b]], i0 = bi * 15, j0 = bj * 15, E = [stepOf(bi, bj - 1, s), stepOf(bi, bj + 1, s), stepOf(bi - 1, bj, s), stepOf(bi + 1, bj, s)], plain = E[0] === s && E[1] === s && E[2] === s && E[3] === s;
     const a0 = plain ? 0 : s, a1 = plain ? 15 : 15 - s;
     for (let j = a0; j < a1; j += s) for (let i = a0; i < a1; i += s) {
       const q = (j0 + j) * N + i0 + i;
@@ -379,9 +385,10 @@ function drawLand(x, z, near) {
         if (out) o += e; else q += s;
       }
     }
+    part.n = p - part.at;
   }
-  I.set(L.skirt, p); p += L.skirt.length;
-  L.tris = p / 3; geo.setDrawRange(0, p); geo.index.clearUpdateRanges(); geo.index.addUpdateRange(0, p); geo.index.needsUpdate = true;
+  L.tris = p / 3; L.parts = p * 2 <= I.length ? parts : null; if (L.parts) I.copyWithin(p, 0, p);     // twice, for a stretch across the seam
+  geo.setDrawRange(0, p); geo.userData.ring = p; geo.index.clearUpdateRanges(); geo.index.addUpdateRange(0, L.parts ? p * 2 : p); geo.index.needsUpdate = true;
   if (hi >= 0) for (const [n, k] of [['position', 3], ['normal', 4]]) { const t = geo.attributes[n]; t.clearUpdateRanges(); t.addUpdateRange((base + lo * 25) * k, (hi - lo + 1) * 25 * k); t.needsUpdate = true; }
   return true;
 }

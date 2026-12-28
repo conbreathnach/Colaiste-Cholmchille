@@ -36,10 +36,30 @@ The plans draw nothing in the library and the meditation room; these two are lai
 | Was wrong | Now |
 |---|---|
 | Library: backs of shelves to the door, 1.8 m blocks across the room, desk in the far corner, pupil as librarian | Shelves under subject headings along the inside walls, low shelves in the middle, issue desk facing the door with an adult at it, three computers, two tables for six at the glass, two armchairs |
-| Meditation: mat in front of the door | Two rows of mats clear of the way in, cushions on a bench |
+| Meditation: mat in front of the door, blinds down over the whole glass | Two rows of mats clear of the way in, cushions on a bench, blinds pulled up to a third |
 | Deputy principal and pastoral offices furnished by rule, cabinet in the swing of a door | Desk, chairs, round table, cabinets and wall shelves where they are drawn |
 | Fitness suite: machines in rows by rule | Treadmills, bikes, rowers, benches and the 10 m wall rig where they are drawn, mirror beside the free weights |
+
+## 1955 school, ground floor (plan 1110)
+| Was wrong | Now |
+|---|---|
+| Reception: one desk before both hatches, cupboards loose | Worktop round three sides below the hatches, two places, printers, cupboards on the west wall; reception sign over the hatches, two adults at work |
+| Lobby: seats in the narrow way past the hatches | Seats under the window where the lobby is wide, mat at the doors, the story of the building in four steps beside the trophies |
+| Visitors' toilets ER.015 to ER.017: pan, rails and basin in the wrong corner, a blank wall where the plan draws them | Pan, rails, small basin and mirror where they are drawn; the space beside each pan and the drawn turning circle stay free |
+| Porch: hand sanitiser in the swing of the inner door | Sanitiser on the corridor wall beside the door, mat set into the floor; the one in the lobby stands at the outside doors |
+| Legs through table panels in meeting and staff room | Meeting table on feet in its middle, panels at the short ends elsewhere |
+| Glass strips in the doors of toilets and changing rooms, in the whole school | Solid doors there (50-school.js) |
+| Principal, meeting, staff room, kitchenette, cloak room, special needs office, parents' room furnished by rule, boiler inside a wall cupboard | Every piece where the plan draws it: overlay of the model on the plan checked piece by piece |
+
+The first-floor plan (1111) draws only the roof over this building: it has no upper rooms. The rooms of the wing north of it (ER.101 to ER.112) lie on the plan piece by piece.
+Staff toilets ER.007 and ER.008 already matched the plan. The plan names the plant room ER.012 "existing plant" and draws nothing in it: boiler, cylinder, vessel and panel stay as they were.
+
+Dates on the panel in the lobby (1955, 1995, 2013) come from the planning file and the buildings survey (reg. 30409201).
+A seat can carry `staff: true`: an adult always sits there (71-crowd.js).
 
 ## For others
 - Plaza paving lies at y 0.10, a tenth of a metre above the floor, and comes 0.1 m through the leaves of the east entrance doors (x 39.1 to 39.2, z -12.3 to -10.1): a strip of brick inside the hall.
 - Sun patches on the walls of rooms without windows, for example the servery kitchen R.002.
+- Plan 1111 draws glazing between the fitness suite and the hall (z -29, x 20.9 to 23.6 and 28.8 to 31.45); the model has a solid wall there. If it is built, the lettering and slats of the hall's south wall have to make room (`hallWalls`).
+- Boiler room R.014: two boxes and two pipes under the ceiling (x 34.9 and 36.8, z -44.9) touch nothing (floatcheck).
+- Call point at (49.65, -29.22), 1.4 m up, hangs 0.26 m off the wall (floatcheck).

@@ -47,6 +47,7 @@ ROOM_CEIL = {c: 3.17 for c in ('ER.002', 'ER.002b', 'ER.002d', 'ER.001', 'ER.015
 # glazing patterns: panes across, rows of panes in the upper sash, rows in the lower sash
 SASH2 = 'sash32'                # 3 x 2 panes over 3 x 2
 SASH3 = 'sash33'                # 3 x 3 panes over 3 x 3
+SASH4 = 'sash42'                # 4 x 2 panes over 4 x 2
 CLERE = 'clere'                 # one frame with a centre mullion
 WINDOWS, DOORS, PANELS = [], [], []
 def win(lv, dir, band, a0, a1, sill, head, n, m, pat, **kw):
@@ -129,8 +130,9 @@ casement('E', 'E', EB, -17.43, -13.25, 3.71, 5.12, 'cddc')
 casement('G', 'E', EB, -21.93, -19.36, 0.76, 2.28, 'cde', [1.09, 1.03, 0.45])
 panel('G', 'E', EB, -19.36, -18.41, 0.74, 2.28, 'fibre')
 casement('G', 'E', EB, -18.41, -15.81, 0.76, 2.28, 'edc', [0.45, 1.07, 1.08])
-door('G', 'E', EB, -25.46, -22.81, None, 2.05, 'ext2', look='sen', top=2.28, over=[2, 'strip'], side=[0.32, 0.32], rail=1)
-door('G', 'E', EB, -14.92, -12.27, 0.42, 2.28, 'ext2', look='sen', side=[0.32, 0.32], rail=1)      # beside the upper ramp: its sill lies with the ramp, the head stays
+# court doors: a wide and a narrow leaf, each with two rails and a solid panel at the foot (rail=2), glazed panels beside them and one strip above
+door('G', 'E', EB, -25.46, -22.81, None, 2.05, 'ext2', look='sen', top=2.28, over=[1, 'strip'], side=[0.32, 0.32], rail=2, split=0.59)
+door('G', 'E', EB, -14.92, -12.27, 0.42, 2.28, 'ext2', look='sen', side=[0.32, 0.32], rail=2, split=0.4)      # beside the upper ramp: its sill lies with the ramp, the head stays
 panel('G', 'E', EB, -29.92, -27.55, 0.36, 5.1, 'fibre')                    # the old hall window, closed as a fire break ...
 casement('G', 'E', EB, -27.55, -26.36, 0.36, 2.22, 'p', kind='screen')     # ... but for one light
 panel('G', 'E', EB, -27.55, -26.36, 2.22, 2.94, 'spandrel')
@@ -140,7 +142,7 @@ casement('G', 'N', NB, 83.5, 84.55, 1.0, 2.6, 'a', xW=85.6)
 # --- link to the school house (new)
 door('G', 'E', EB, -11.11, -8.86, None, 2.71, 'ext2', look='sen')
 door('G', 'W', (79.4, 81.0), -10.85, -9.04, None, 2.71, 'ext2', look='sen', split=0.38)
-win('G', 'E', (72.4, 75.4), -8.0, -7.1, 1.46, 2.58, 1, 0, SASH2)           # small window in the stone just north of it
+win('G', 'E', (72.4, 75.4), -8.0, -7.1, 1.46, 2.58, 1, 0, SASH4)           # small window in the stone just north of it
 
 # ---------------------------------------------------------------- placing them on the traced plan
 DI = {'N': (0, 1), 'S': (0, -1), 'W': (1, 0), 'E': (-1, 0)}
