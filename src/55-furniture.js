@@ -292,16 +292,6 @@ function ductHangers([xa, za], [xb, zb], ceil) {
   const n = Math.max(1, Math.round(Math.hypot(xb - xa, zb - za) / 2));
   for (let k = 0; k <= n; k++) fc(xa + (xb - xa) * k / n, ceil - 0.1, za + (zb - za) * k / n, 0.01, 0.2, '#8d969b');
 }
-function furnishFirstAid(r) { // first aid / sick room: couch, sink with drinking water, lockable worktop, wheelchair (SDG 02-03 8.6)
-  const F = roomFrame(r);
-  const [x, z] = F.toW(0, F.W / 2 - 0.45); put('couch', x, F.y, z, F.rot(Math.PI / 2)); // long side along the wall
-  const runs = freeRuns(r, F.alongX ? 'z0' : 'x0', { top: 0.95, min: 0.6 });
-  const sl = slots(runs, 1.0, 0.05, 2);
-  if (sl[0] !== undefined) { const p = atWall(r, F.alongX ? 'z0' : 'x0', sl[0], 'kitchenRun', F.y); atWall(r, F.alongX ? 'z0' : 'x0', sl[0] + 0.5, 'firstAidBox', F.y + 1.25); void p; }
-  if (sl[1] !== undefined) atWall(r, F.alongX ? 'z0' : 'x0', sl[1], 'lowCupboard', F.y);
-  { const [wx, wz] = F.toW(-F.L / 2 + 0.6, -0.3); put('wheelchair', wx, F.y, wz, F.rot(0.5)); }
-  { const [cx2, cz2] = F.toW(F.L / 2 - 0.6, -0.4); chair(cx2, F.y, cz2, F.rot(Math.PI), '#3a8f9a', false); }
-}
 function furnishKitchenette(r, maxRuns = 6) { // kitchens: staff kitchenette, GP servery kitchenette (cooker, boiler, fridge, dishwasher, sink)
   const F = roomFrame(r), occ = [];
   let n = 0;
@@ -768,7 +758,6 @@ function furnishAll() {
       else if (WING_ROOMS[r.code]) WING_ROOMS[r.code](r);      // 56-wing-rooms.js
       else if (t === 'classroom') furnishClassroom(r);
       else if (t === 'prep') furnishPrep(r);
-      else if (/First aid/i.test(r.name)) furnishFirstAid(r);
       else if (/DCC/.test(r.name)) furnishServers(r);
       else if (t === 'wc') furnishWC(r);
       else if (t === 'changing') furnishChanging(r);
