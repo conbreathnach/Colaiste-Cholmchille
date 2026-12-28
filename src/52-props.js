@@ -90,7 +90,7 @@ class PGeo {
       for (const p of pts) push(at(p, a));
       for (let i = 1; i < n - 1; i++) if (flip) idx.push(base, base + i + 1, base + i); else idx.push(base, base + i, base + i + 1);
     }
-    return this._tri(pos, idx, col);
+    this._tri(pos, idx, col); this.geos[this.geos.length - 1].userData.solid = true; return this;
   }
   // box with rounded corners seen along an axis (r = corner radius; seg 1 = chamfer, 28 triangles; seg 2 = 44)
   slab(x0, x1, y0, y1, z0, z1, r, col, axis = 'y', seg = 1) {
@@ -194,13 +194,39 @@ class PGeo {
     g.setIndex(idx); g.computeVertexNormals(); this.geos.push(g);
     return this;
   }
-  build(unseen = []) { // unseen: planes 'y' (y = 0, the object stands on it) and 'x' (x = 0, it is fixed to it) whose faces are left out
-    const g = mergeGeometries(this.geos);
-    if (unseen.length) {
-      const P = g.attributes.position, N = g.attributes.normal, I = g.index, at = { x: 'getX', y: 'getY' }, keep = [];
-      for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (!unseen.some((a) => t.every((k) => Math.abs(P[at[a]](k)) < 0.0015 && N[at[a]](k) < -0.99))) keep.push(...t); }
-      g.setIndex(keep);
+  // One geometry of all parts. Faces nobody can see are left out: those inside or flat against another solid part, and those lying in the
+  // planes named in unseen: 'y' (y = 0, the object stands on it), 'x' (x = 0, it is fixed to it)
+  build(unseen = []) {
+    const solid = (g) => g.userData.solid || g.type === 'BoxGeometry' || g.type === 'SphereGeometry' || (g.type === 'CylinderGeometry' && !g.parameters.openEnded);
+    const S = this.geos.map((g) => { g.computeBoundingBox(); return { g, B: g.boundingBox, P: g.attributes.position.array, I: g.index.array, solid: solid(g), planes: null }; });
+    const normal = (P, a, b, c) => { // unit normal of a triangle and its distance from the origin
+      const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
+      const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1;
+      return [x / l, y / l, z / l, (x * P[a] + y * P[a + 1] + z * P[a + 2]) / l];
+    };
+    const planes = (s) => { // the planes of a convex part, each once
+      if (!s.planes) { s.planes = []; for (let i = 0; i < s.I.length; i += 3) { const n = normal(s.P, s.I[i] * 3, s.I[i + 1] * 3, s.I[i + 2] * 3); if (!s.planes.some((q) => q[0] * n[0] + q[1] * n[1] + q[2] * n[2] > 0.99999 && Math.abs(q[3] - n[3]) < 1e-5)) s.planes.push(n); } }
+      return s.planes;
+    };
+    for (const s of S) {
+      const near = S.filter((o) => o !== s && o.solid && o.B.min.x <= s.B.max.x + 1e-3 && o.B.max.x >= s.B.min.x - 1e-3 && o.B.min.y <= s.B.max.y + 1e-3 && o.B.max.y >= s.B.min.y - 1e-3 && o.B.min.z <= s.B.max.z + 1e-3 && o.B.max.z >= s.B.min.z - 1e-3);
+      if (!near.length && !unseen.length) continue;
+      const keep = [];
+      for (let i = 0; i < s.I.length; i += 3) {
+        const t = [s.I[i] * 3, s.I[i + 1] * 3, s.I[i + 2] * 3], n = normal(s.P, ...t);
+        if (unseen.some((a) => { const k = a === 'x' ? 0 : 1; return n[k] < -0.99 && t.every((v) => Math.abs(s.P[v + k]) < 0.0015); })) continue;
+        if (near.some((o) => planes(o).every((q) => t.every((v) => q[0] * (s.P[v] + n[0] * 8e-4) + q[1] * (s.P[v + 1] + n[1] * 8e-4) + q[2] * (s.P[v + 2] + n[2] * 8e-4) <= q[3] + 3e-5)))) continue;
+        keep.push(s.I[i], s.I[i + 1], s.I[i + 2]);
+      }
+      s.keep = keep;
     }
+    for (const s of S) if (s.keep && s.keep.length < s.I.length) { // without the points no face uses any more
+      const at = new Map(), src = s.g.attributes, A = {};
+      for (const v of s.keep) if (!at.has(v)) at.set(v, at.size);
+      for (const k in src) { const a = A[k] = new Float32Array(at.size * 3); for (const [v, w] of at) for (let c = 0; c < 3; c++) a[w * 3 + c] = src[k].array[v * 3 + c]; }
+      s.g = new THREE.BufferGeometry(); for (const k in A) s.g.setAttribute(k, new THREE.BufferAttribute(A[k], 3)); s.g.setIndex(s.keep.map((v) => at.get(v)));
+    }
+    const g = mergeGeometries(S.filter((s) => !s.keep || s.keep.length).map((s) => s.g));
     g.computeBoundingSphere(); return g;
   }
 }
@@ -209,7 +235,7 @@ class PGeo {
 // what is always fixed to a wall (x)
 const UNSEEN = {
   y: 'copies swivel monitor pencilCase bag shelving workbench desk1 table tdesk showerKit parkBench changingBench armchair sofa locker locker2 cupboard filing eurobin bollard litBollard bins3 sewing extinguishers flagpole copier wc wcUA labBench phone'.split(' '),
-  x: 'pinboard wboard grabRail grabRailV blindBox sounder basin basinUA towelDisp soapDisp callPoint emLight hooks'.split(' '),
+  x: 'pinboard wboard grabRail grabRailV sounder basin basinUA towelDisp soapDisp callPoint emLight hooks'.split(' '),
 };
 function prefab(name, kind, fn) { const P = new PGeo(); fn(P); PROP.defs[name] = { geo: P.build(['x', 'y'].filter((a) => UNSEEN[a].includes(name))), kind }; }
 const LVL_GROUP = (y) => (y < 1.6 ? 0 : y < 6.2 ? 1 : 2); // ground | first (and the SEN wing's mezzanine) | second
