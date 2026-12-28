@@ -298,6 +298,7 @@ function buildDoors() {
   const nLeaves = SCHOOL.doors.reduce((s, d) => s + d.leaves.length, 0);
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0.5, 0);
   let nBox = nLeaves; for (const d of SCHOOL.doors) if (d.d.louvre) for (const lf of d.leaves) { lf.lv = nBox; nBox += LOUVRES; }     // louvred leaves: their blades stand at the end of the list
+  for (const d of SCHOOL.doors) if (d.d.rail === 2) for (const lf of d.leaves) lf.kick = nBox++;     // leaves with a solid panel at the foot
   DOOR_IM.leaf = new THREE.InstancedMesh(box, MAT.doorLeaf, nBox);
   DOOR_IM.glass = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.doorGlass, nLeaves);
   DOOR_IM.handle = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), MAT.rail, nLeaves);
@@ -306,7 +307,7 @@ function buildDoors() {
   DOOR_IM.leaf.castShadow = false; DOOR_IM.leaf.receiveShadow = true;
   let i = 0; const col = new THREE.Color();
   for (const door of SCHOOL.doors) {
-    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; for (let k = 0; lf.lv && k < LOUVRES; k++) DOOR_IM.leaf.setColorAt(lf.lv + k, col.set('#565c62')); }
+    for (const lf of door.leaves) { lf.i = i; col.set(door.color); DOOR_IM.leaf.setColorAt(i, col); i++; if (lf.kick) DOOR_IM.leaf.setColorAt(lf.kick, col); for (let k = 0; lf.lv && k < LOUVRES; k++) DOOR_IM.leaf.setColorAt(lf.lv + k, col.set('#565c62')); }
     writeDoor(door);
   }
   const grpN = new THREE.Group(); grpN.name = 'Door_Leaves';
@@ -327,6 +328,7 @@ function writeDoor(door) {
     _dm.compose(_dv.set(px, lf.hinge.y, pz), _dq, _ds.set(lf.width, lf.h, door.ext ? 0.06 : 0.045));
     DOOR_IM.leaf.setMatrixAt(lf.i, !door.framed ? _dm : door.d.rail ? _dm3.multiplyMatrices(_dm, leafRail(door.d.rail)) : ZERO_M4);
     if (door.framed) lf.fm.setMatrixAt(lf.fi, _dm);
+    if (lf.kick) DOOR_IM.leaf.setMatrixAt(lf.kick, _dm3.multiplyMatrices(_dm, LEAF_KICK));
     // vision panel / glazing
     const frac = door.glass;
     if (frac > 0) {

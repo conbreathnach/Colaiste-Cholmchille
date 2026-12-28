@@ -18,7 +18,7 @@ FOOT = [
     (67.00, 71.35, -48.00, -37.10, 3.825, 'none'),   # its fire stairs 3 and the lobby in front of them
     (67.00, 74.80, -37.10, -33.70, 2.91, 'none'),    # lobby and passage to the old building
     (71.35, 85.30, -45.95, -36.00, 2.91, 'none'),    # SEN wing (existing): classrooms, then the long body
-    (74.60, 85.50, -36.20, -11.35, 2.91, 'none'),
+    (74.60, 85.30, -36.20, -26.70, 2.91, 'none'), (74.60, 85.50, -26.70, -11.35, 2.91, 'none'),     # its west wall steps out by 0.2 m here (both plans, elevation 2402)
     (70.55, 75.10, -33.70, -30.50, 2.91, 'none'),    # stair tower (existing), its round end is in FOOT_CIRC
     (74.95, 80.25, -11.60, -8.45, 3.40, 'flat'),     # link ER.020
     (37.30, 45.20, -6.85, 4.50, 4.60, 'old55'),      # 1955 east cross wing
