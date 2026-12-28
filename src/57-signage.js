@@ -79,7 +79,7 @@ function exitCell(dir = 'none') {
     if (dir !== 'none') { c.fillStyle = '#fff'; c.save(); c.translate(w - 40, h / 2); if (dir === 'left') c.scale(-1, 1); if (dir === 'up') c.rotate(-Math.PI / 2); c.beginPath(); c.moveTo(-22, -9); c.lineTo(4, -9); c.lineTo(4, -22); c.lineTo(26, 0); c.lineTo(4, 22); c.lineTo(4, 9); c.lineTo(-22, 9); c.closePath(); c.fill(); c.restore(); }
     c.fillStyle = '#fff'; c.textBaseline = 'middle'; fitFont(c, 'SLÍ AMACH', dir === 'none' ? 140 : 80, 30, 700); c.fillText('SLÍ AMACH', 150, 50);
     fitFont(c, 'EXIT', 80, 18, 500); c.fillText('EXIT', 150, 84);
-  });
+  }, 0.8);
 }
 function safetyCell(kind) {
   const S = {
