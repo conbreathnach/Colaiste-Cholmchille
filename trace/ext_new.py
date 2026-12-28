@@ -104,7 +104,10 @@ WINDOWS = (
      for w in _win('S', d, band, a, b, code, mu, 0.87, 3.12)] +
     [w for d, band, a, b in (('S', _S3, 47.50, 48.60), ('S', _S3, 65.66, 66.76), ('N', _N3, 44.27, 45.41), ('N', _N3, 64.95, 66.05)) for w in _win('S', d, band, a, b, 'd', None, 0.65, 3.12)] +
     _win('S', 'E', (42.8, 43.6), -40.25, -39.10, 'e', None, 0.40, 2.46) +        # end of the corridor: door to the roof of the atrium
-    _screen('S', 'N', (-38.4, -37.5), 67.35, 68.60, 7.67, 10.66, tr=[9.30]))       # fire stairs 3
+    _screen('S', 'N', (-38.4, -37.5), 67.35, 68.60, 7.67, 10.66, tr=[9.30]) +       # fire stairs 3
+    # link to the special needs wing (B-B, plans): its end to the courtyard is glass over both storeys
+    _screen('G', 'N', (-34.1, -33.4), 67.40, 69.45, 0.0, 2.91, mu=[(68.425, 2.40, 2.91)], tr=[2.43], holes=[(67.40, 69.45, 2.40)], joint='t') +
+    _screen('E', 'N', (-34.1, -33.4), 67.40, 69.45, 2.91, 5.0, mu=[68.425], joint='b'))
 
 # outside doors: (level, x, z, width, axis, kind, floor, extras); top: the glass over them carries on, set: leaf behind the wall face
 def _door(lv, x, z, w, ax, head, top=None, base=None, kind='ext2', **kw):
@@ -123,6 +126,7 @@ DOORS = [
     _door('G', 9.125, -47.18, 1.85, 'x', 2.37, 3.825),                                                  # corridor to the pitch
     _door('G', 48.74, -28.97, 1.16, 'x', 3.04, kind='ext', rail=0.28), _door('G', 53.70, -28.97, 1.18, 'x', 3.04, kind='ext', hi=1, rail=0.28),       # music room, folding doors
     *[_door('G', -0.25, round((a + b) / 2, 3), round(b - a, 3), 'z', 2.40, 3.10) for a, b in ((-30.83, -28.36), (-27.19, -24.70), (-14.93, -12.51))],       # workshops, to the east
+    _door('G', 68.425, -33.88, 2.05, 'x', 2.40, 2.91, split=0.58, sw=-1, thick=0.35),       # link to the courtyard
 ]
 
 # what is fixed on the walls: brown cladding sheets of the hall front (note 2 on the elevation), granite and grey panels beside
@@ -153,7 +157,7 @@ PANELS = [
 ]
 # no window rule here any more: (x0, x1, z0, z1) of the finished facades
 _DONE = [(8.0, 49.0, -14.7, -3.5), (46.0, 49.0, -29.0, -14.0), (-0.3, 72.0, -50.0, -46.8), (47.5, 67.3, -29.4, -28.4), (-0.6, 0.3, -48.1, 0.1), (7.6, 8.6, -4.6, 0.1)]
-BLANK = {'G': _DONE, 'F': _DONE, 'S': [(42.0, 70.0, -47.5, -29.0)]}
+BLANK = {'G': _DONE, 'F': [*_DONE, (71.0, 71.7, -45.0, -42.5)], 'S': [(42.0, 70.0, -47.5, -29.0)]}
 
 # ceilings with a printed clear height, and the entrance hall under its pitched roof
 CEIL = {'R.032': 9.53, 'R.001': 6.285, 'R.037': 4.18, 'R.107': 6.975, 'R.108': 6.975, 'R.109': 6.975}

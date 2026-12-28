@@ -75,7 +75,7 @@ function windowsPass(R) {
         put('blindChain', cx, top - 0.09, cz, rot, null, [1, Math.max(0.3, Math.min(1.5, top - r.y - 1.0)), 1]);
       }
     }
-    if (!noRad.has(r.type) && !CLASS_PLAN[r.code] && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
+    if (!noRad.has(r.type) && !CLASS_PLAN[r.code] && !SPECIAL_ROOMS[r.level + r.code] && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
     CUR_FY = null;
   }
 }
