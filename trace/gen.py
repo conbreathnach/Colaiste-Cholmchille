@@ -77,6 +77,19 @@ for L in LEVELS:
         if not len(jj): continue
         box = [X0 + ii.min() * R, X0 + (ii.max() + 1) * R, Z0 + jj.min() * R, Z0 + (jj.max() + 1) * R]
         q['rect'] = [round(float(b), 3) if abs(b - v) < R else v for b, v in zip(box, q['rect'])]
+    # the parts of an angular room then lap by one cell: the part whose whole side lies in the lap gives way
+    for a in range(len(sp)):
+        for b in range(a + 1, len(sp)):
+            p, q = sp[a].get('rect'), sp[b].get('rect')
+            if not p or not q: continue
+            w = [min(p[1], q[1]) - max(p[0], q[0]), min(p[3], q[3]) - max(p[2], q[2])]
+            for t in (0, 1):
+                if not (0.01 < w[t] < R + 0.01 and w[1 - t] > R + 0.01): continue
+                for m, o in ((q, p), (p, q)):
+                    if abs(m[3 - 2 * t] - m[2 - 2 * t] - w[1 - t]) > 0.01: continue
+                    if m[2 * t] < o[2 * t]: m[2 * t + 1] = o[2 * t]
+                    else: m[2 * t] = o[2 * t + 1]
+                    break
     L.update(foot=foot, top=top, roof=roof, circm=circ, lab=lab, sp=sp)
 
 # effective top: walls stop at the floor of any level above
