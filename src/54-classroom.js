@@ -169,13 +169,13 @@ function furnishClassroom(r) {
     if (D.map && !hung) for (const [p, q] of freeRuns(r, s, { top: 2.1, min: 0.7, margin: 0.1 })) for (let a = p + 0.32; a <= q - 0.32 && !hung; a += 0.1) if (used.every((u) => Math.abs(u - a) > 0.98)) { wallSign(r, s, a, y + 1.56, mapCell(D.map), 0.594, 0.841, 'sign', 0.006); hung = true; }
   }
   if (doors.length) {
-    const Q = side(r, dS), a = Q.alongX ? doors[0][0] : doors[0][1];
+    const Q = side(r, dS), a = Q.alongX ? doors[0][0] : doors[0][1], stood = occ.length;
     const at = fitAlong(r, dS, 1.05, 0.36, occ, a, 1.0);
     if (at !== null) { atWall(r, dS, at, 'bins3', y, null, 1, 0.02); occ.push(wallBox(r, dS, at, 1.05, 0.4)); }
     else for (const s of [dS, ...walls]) { const W = side(r, s), b = fitAlong(r, s, 0.66, 0.32, occ, W.alongX ? doors[0][0] : doors[0][1], 0.5); if (b === null) continue; for (const k of [-1, 1]) atWall(r, s, b + k * 0.17, 'wasteBin', y, k > 0 ? '#2e7d32' : null, 1, 0.17); occ.push(wallBox(r, s, b, 0.66, 0.34)); break; }
-    // light switch on the handle side at 1.1 m, the fire notice above it
-    const lv = LEVEL_BY_ID[r.level].doors.find((d) => d.rooms && d.rooms.includes(r.code) && !d.ext), half = lv ? lv.w / 2 : 0.5;
-    const spot = [1, -1].map((k) => a + k * (half + 0.24)).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !occ.slice(doors.length).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));
+    // light switch beside the door at 1.1 m, the fire notice above it; not in front of a glazed panel next to the door
+    const lv = LEVEL_BY_ID[r.level].doors.find((d) => d.rooms && d.rooms.includes(r.code) && !d.ext), half = lv ? lv.w / 2 : 0.5, along = V3(Q.alongX ? 1 : 0, 0, Q.alongX ? 0 : 1);
+    const spot = [1, 1.6, 1.8, 2.1, -1, -1.6, -1.8, -2.1].map((k) => a + Math.sign(k) * (half - 0.76 + Math.abs(k))).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !overWindow(...Q.at(q, 0), along, 0.12, y + 1.6) && !occ.slice(doors.length, stood).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));   // above the bins there is room for it
     if (spot !== undefined) { atWall(r, dS, spot, 'lightSwitch', y + 1.1); wallSign(r, dS, spot, y + 1.62, fireNoticeCell(), 0.21, 0.297); }
   }
   for (const s of [T.wall, ...walls]) for (const [p, q] of freeRuns(r, s, { top: 0.6, min: 1.2, margin: 0.1 }).slice(0, 1)) atWall(r, s, p + (q - p) * (0.2 + R() * 0.6), 'socket2', y + 0.45);
