@@ -639,6 +639,10 @@ for L in LEVELS:
     for k, s in enumerate(L['sp']):
         if s['type'] in NOFLOOR: continue
         geo = s.get('rect') or s.get('circle')
+        if s.get('rect'):                       # where another room was laid over this one (a niche in its corner) the floor is that room's
+            own = np.zeros((NZ, NX), bool); own[sl(*s['rect'])] = True; oth = own & (L['lab'] >= 0) & (L['lab'] != k)
+            if oth.any():
+                floors += [dict(room=s['code'], type=s['type'], y=round(s['y'], 3), rect=[float(v) for v in r2m(r)], circle=None) for r in greedy(own & ~oth)]; continue
         floors.append(dict(room=s['code'], type=s['type'], y=round(s['y'], 3), rect=s.get('rect'), circle=s.get('circle')))
     for d in L['doorsOut']:
         floors.append(dict(room='door', type='threshold', y=d['base'], rect=d['box']))

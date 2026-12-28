@@ -237,7 +237,7 @@ function blockwork(gb, r, s, a0, a1, y0, y1) {
   const S = side(r, s), n = S.alongX ? [0, 0, -S.out] : [-S.out, 0, 0];
   for (let k = Math.floor(y0 / 0.225 + 1e-6); k * 0.225 < y1 - 0.01; k++) {
     const lo = Math.max(y0, k * 0.225), hi = Math.min(y1, (k + 1) * 0.225), u = (a) => (a - S.a0) / 3.6 + (k % 2 ? 1 / 16 : 0) + ((k * 3) % 8) / 8, P = [[a0, lo], [a1, lo], [a1, hi], [a0, hi]];
-    for (const i of S.alongX === S.out > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const [a, y] = P[i], [x, z] = S.at(a, 0.002); gb.p.push(x, r.y + y, z); gb.n.push(...n); gb.u.push(u(a), y / 1.8); }
+    for (const i of S.alongX === S.out > 0 ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) { const [a, y] = P[i], [x, z] = S.at(a, 0.006); gb.p.push(x, r.y + y, z); gb.n.push(...n); gb.u.push(u(a), y / 1.8); }
   }
 }
 function wallHoles(r, s) { // doors and windows in side s of a room with their frames: [from, to, foot, head], heights above its floor
@@ -265,7 +265,7 @@ function hallWalls(r) {
     const n = Math.round((a1 - a0) / 0.97), w = (a1 - a0) / n;
     for (let k = 0; k < n; k++) atWall(r, 'x0', a0 + (k + 0.5) * w, 'wallPad', r.y + 0.12, '#2f5f9a', [1, 1.9, w - 0.01]);
   }
-  signQuad(wordsCell(), 30.15, r.y + 5.78, r.rect[2] + 0.001, -Math.PI / 2, 6.6, 6.6 * (110 / 960), 'decal');
+  signQuad(wordsCell(), 30.15, r.y + 5.78, r.rect[2] + 0.008, -Math.PI / 2, 6.6, 6.6 * (110 / 960), 'decal');
 }
 PUBLIC_ROOMS['R.032'] = (r) => { furnishHall(r); hallWalls(r); };
 
