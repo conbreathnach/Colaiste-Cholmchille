@@ -293,7 +293,8 @@ function buildDoors() {
       }
       door.color = look ? look[1] : ext ? '#3b4045' : lift ? '#aeb3b6' : d.screen ? '#b48a5d' : '#c09468';
       door.framed = look ? look[2] > 0 : !!(ext && d.set && !d.solid);      // d.set: aluminium door of the new building (trace/ext_new.py)
-      door.glass = d.louvre ? 0 : look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
+      const shut = !ext && L.rooms.some((q) => (q.type === 'wc' || q.type === 'changing') && (d.rooms || []).includes(q.code)); // toilets and changing rooms: no glass in the door
+      door.glass = d.louvre || shut ? 0 : look ? look[2] : ext ? 0.8 : lift ? 0 : d.screen || d.kind === 'double' ? 0.55 : 0.18;
       SCHOOL.doors.push(door);
     }
   }
@@ -790,17 +791,21 @@ const monoOver = (x, z, y) => { const h = monoAt(x, z); return h !== null && h >
 const roofExposed = (x, z, y) => !BLD.levels.some((M) => M.y < y && M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y + 0.05));
 function buildRoofs() {
   for (const L of BLD.levels) {
+    // the surface stops inside a parapet: on the line of the wall its dark edge came through as a row of dots
+    const inset = (dir, line, a0, a1) => (L.parapets.some((q) => q[0] === dir && Math.abs(q[1] - line) < 0.01 && q[2] < a0 + 0.02 && q[3] > a1 - 0.02) ? 0.08 : 0);
     for (const [tp, x0, x1, z0, z1] of L.roofs) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2, 'Roof');
-      P.g('flatRoof').box(x0, x1, tp - 0.3, tp + 0.03, z0, z1, undefined, { sides: false });
+      P.g('flatRoof').box(x0 + inset('E', x0, z0, z1), x1 - inset('W', x1, z0, z1), tp - 0.3, tp + 0.03, z0 + inset('S', z0, x0, x1), z1 - inset('N', z1, x0, x1), undefined, { sides: false });
     }
     retainedSeams(L);
     for (const [dir, line, pa0, pa1, tp, rt, drop] of L.parapets) {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
-      const cope = L.id === 'E' && rt === 'flat' && onTower(ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2) ? TOWER_COPE : { t: 0.05, o: 0.03, e: 0.02, mat: 'fascia' };
-      const h = cope.h || (rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42), t = 0.32;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard)
+      // coping: t its face, o and i its overhang outside and inside, e at the ends, up: its top above the upstand. On the new building as on the elevations and section F-F
+      const tower = L.id === 'E' && rt === 'flat' && onTower(ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2);
+      const cope = tower ? { i: TOWER_COPE.o, up: TOWER_COPE.t, ...TOWER_COPE } : rt === 'edge' || tp > 8 ? { t: 0.15, o: 0.08, i: 0.03, e: 0.08, up: 0.05, mat: 'fascia' } : { t: 0.05, o: 0.03, i: 0.03, e: 0.02, up: 0.05, mat: 'fascia' };
+      const h = cope.h || (rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42), t = 0.32, top = tp + h + cope.up;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard)
       const inward = dir === 'N' || dir === 'W' ? -1 : 1;
       // same finish as the wall below it, starting where that wall stops (no overlapping band)
       const key = 'x:' + facadeStyle(L.id, ns ? (pa0 + pa1) / 2 : line + inward * 0.1, ns ? line + inward * 0.1 : (pa0 + pa1) / 2);
@@ -816,15 +821,17 @@ function buildRoofs() {
           const a = pa0 + (pa1 - pa0) * (k + 0.5) / n, over = k < n && monoOver(ns ? a : mid, ns ? mid : a, tp + 0.03);
           if (k < n && !over) { if (start === null) start = pa0 + (pa1 - pa0) * k / n; } else if (start !== null) { pieces.push([start, pa0 + (pa1 - pa0) * k / n]); start = null; }
         } }
+      const goesOn = (a, k) => L.parapets.some((q) => q[0] === dir && q[1] === line && Math.abs(q[k] - a) < 0.01);
       for (const [a0, a1] of pieces) {
+        const c0 = a0 - (tower || (a0 === pa0 && goesOn(a0, 3)) ? 0 : a0 !== pa0 ? 0.02 : cope.e), c1 = a1 + (tower || (a1 === pa1 && goesOn(a1, 2)) ? 0 : a1 !== pa1 ? 0.02 : cope.e);     // the coping closes the corners
         if (ns) {
           const zA = line - inward * 0.002, zB = line + inward * t;     // laps 5 cm over the wall, 2 mm proud: no seam at the joint
           P.g(key).box(a0, a1, tp - 0.05, tp + h, Math.min(zA, zB), Math.max(zA, zB), undefined, { top: false, bottom: false });
-          P.g(cope.mat).box(a0 - cope.e, a1 + cope.e, tp + h, tp + h + cope.t, Math.min(zA, zB) - cope.o, Math.max(zA, zB) + cope.o, undefined, { bottom: cope === TOWER_COPE });
+          P.g(cope.mat).box(c0, c1, top - cope.t, top, Math.min(zA, zB) - (inward > 0 ? cope.o : cope.i), Math.max(zA, zB) + (inward > 0 ? cope.i : cope.o), undefined, { bottom: tower });
         } else {
           const xA = line - inward * 0.002, xB = line + inward * t;
           P.g(key).box(Math.min(xA, xB), Math.max(xA, xB), tp - 0.05, tp + h, a0, a1, undefined, { top: false, bottom: false });
-          P.g(cope.mat).box(Math.min(xA, xB) - cope.o, Math.max(xA, xB) + cope.o, tp + h, tp + h + cope.t, a0 - cope.e, a1 + cope.e, undefined, { bottom: cope === TOWER_COPE });
+          P.g(cope.mat).box(Math.min(xA, xB) - (inward > 0 ? cope.o : cope.i), Math.max(xA, xB) + (inward > 0 ? cope.i : cope.o), top - cope.t, top, c0, c1, undefined, { bottom: tower });
         }
       }
     }
@@ -1083,7 +1090,7 @@ function buildExternalSteps() {
   for (const d of LVL.G.doors) {
     if (!d.ext || !d.out) continue;
     if (d.look === 'porch') { retainedEntrance(d); continue; }
-    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && d.z < -34)) continue; // these two have a raised walk and a landing of their own (47-southside.js)
+    if ((d.x < 10.5 && d.z < -46) || (d.x > 85 && (d.z < -34 || d.z > -23))) continue; // these have a raised walk, a landing of their own (47-southside.js), the level play area (49-court.js)
     if (d.look === 'sen' && d.ax === 'z' && d.out < 0 && d.base > 0.3) continue;   // these two open onto the paved ramps of the court
     const [bx0, bx1, bz0, bz1] = d.box, alongX = d.ax === 'x', sgn = d.out;
     const edge = alongX ? (sgn < 0 ? bz0 : bz1) : (sgn < 0 ? bx0 : bx1);

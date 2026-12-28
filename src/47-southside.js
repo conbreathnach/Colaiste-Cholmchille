@@ -101,7 +101,7 @@ function buildSouthSide(S) {
   groundKerb(S, [[14.35, -49.65], [14.35, -51.06], [16.3, -51.06]], 0.12, 0.13); groundKerb(S, [[31.8, -51.06], [34, -51.06], [34, -49.65]], 0.12, 0.13); groundKerb(S, [[16.3, -50.88], [31.8, -50.88]], 0.36, 0.45, 'granite');
   groundKerb(S, [[49.4, -48.05], [49.4, -50], [51, -50]], 0.12, 0.13); groundKerb(S, [[64.7, -50], [66.8, -50], [66.8, -48.05]], 0.12, 0.13); groundKerb(S, [[51, -49.82], [64.7, -49.82]], 0.36, 0.45, 'granite');
   for (const [x, z] of [[6.2, -58.5], [38.1, -58.5], [70.1, -58.5], [94.2, -54.6]]) lampPost(S, x, z, 6, terrainY(x, z), z < -55 ? Math.PI / 2 : -Math.PI / 2);
-  southEastCorner(S); senTerrace(S); serviceYard(S);
+  southEastCorner(S); senTerrace(S); serviceYard(S); treatmentPlant(S);
 
   // ---- stone walls beside the car park. Kept: along the meadow, with the field gate in its gap, and round the east side of the car park road
   stoneWall(S, [[118.1, -102.2], [115.1, -88.6], [112.2, -75], [111.9, -74.4]]);
@@ -124,7 +124,7 @@ function buildSouthSide(S) {
   groundPoly(S, 'asphalt', [[107.2, -53.9], [109.278, -53.9], [109.6, -55.7], [109.67, -56], [109.2, -55.05], [108.4, -54.3]], 0.044);
   // ESB kiosk on its plinth
   const yE = terrainY(101.4, -55); S.g('concrete').box(100.1, 102.7, yE - 0.3, yE + 0.15, -55.8, -54.1); S.g('esbGreen').box(100.3, 102.5, yE + 0.15, yE + 2.2, -55.65, -54.25);
-  S.g('esbGreen').box(100.24, 102.56, yE + 2.2, yE + 2.27, -55.71, -54.19); S.g('steel').box(101.385, 101.415, yE + 0.25, yE + 2.1, -54.255, -54.235);
+  S.g('esbGreen').box(100.24, 102.56, yE + 2.2, yE + 2.27, -55.71, -54.19, undefined, { bottom: true }); S.g('steel').box(101.385, 101.415, yE + 0.25, yE + 2.1, -54.255, -54.235);
   blockBox(101.4, -54.95, 1, 0, 1.3, 0.85);
 }
 // The corner by the construction workshop: a walk at floor level behind a stone-faced wall, and steps down to the paving.
@@ -156,6 +156,22 @@ function senTerrace(S) {
     for (let k = 0; k < 4; k++) { const t = tree(TREE_SITE, x0 + 0.65 + (k % 2) * 0.8, -48.6 + k * 0.62, 0.3, 'shrub'); if (t) t.y = y1; }
   }
 }
+// The treatment plant behind the ballcourt: four tanks and the pump sump under level concrete lids, the control kiosk, tarmac, a
+// mesh fence with a gate on each side.
+function treatmentPlant(S) {
+  const zN = -91.53, zS = -100.1;
+  groundPoly(S, 'asphalt', rectP(78.6, 95.6, zS, zN), 0.045);
+  meshFence(S, [[89.95, zN], [78.6, zN], [78.6, zS], [89.95, zS]]); meshFence(S, [[91.05, zS], [95.6, zS], [95.6, zN], [91.05, zN]]);
+  for (const z of [zN, zS]) meshFence(S, [[90.02, z], [90.98, z]], 2.1, true);
+  realLevels(S, () => {
+    const con = S.g('concrete'), st = S.g('steel'), gr = S.g('esbGreen'), lid = (x, z) => siteLevel(x, z) + 0.34;
+    for (const [x, z, r] of [[81.67, -97.6, 1.63], [85.07, -97.6, 1.63], [81.67, -94.15, 1.63], [85.07, -94.15, 1.63], [88.1, -97.8, 0.9]]) { con.cyl(x, z, r, lid(x, z) - 0.7, lid(x, z), 22); st.cyl(x, z, 0.32, lid(x, z), lid(x, z) + 0.06, 12); }
+    const [x0, x1, z0, z1] = [91.2, 93.55, -98.5, -93.1], y = siteLevel(92.4, -95.8) + 0.16, m = (z0 + z1) / 2;
+    con.box(x0 - 0.12, x1 + 0.12, y - 0.6, y, z0 - 0.12, z1 + 0.12); gr.box(x0, x1, y, y + 2.2, z0, z1); gr.box(x0 - 0.07, x1 + 0.07, y + 2.2, y + 2.3, z0 - 0.07, z1 + 0.07, undefined, { bottom: true });
+    for (const z of [m - 0.9, m, m + 0.9]) st.box(x0 - 0.012, x0, y + 0.06, y + 2.08, z - 0.015, z + 0.015);   // double door towards the tanks
+    st.box(x0 - 0.012, x0, y + 2.06, y + 2.09, m - 0.9, m + 0.9); for (let k = 0; k < 7; k++) for (const s of [-1, 1]) st.box(x0 - 0.02, x0, y + 0.3 + k * 0.06, y + 0.33 + k * 0.06, m + s * 0.45 - 0.28, m + s * 0.45 + 0.28); // louvres
+  });
+}
 // West of the SEN wing the ground is 0.8 to 1.4 m lower than the floors: bin store, gas compound, caretaker's office.
 function serviceYard(S) {
   const con = S.g('concrete'), st = S.g('steel'), tk = S.g('tank'), yP = -0.84;
@@ -174,8 +190,17 @@ function serviceYard(S) {
   COLLIDERS.push([90.5, 97, -37.7, -34.4]);
   // mesh fencing 2.2 m: round the compound and across the way in from the car park, whose gates stand open
   meshFence(S, [[96.95, -37.75], [96.95, -47]]); meshFence(S, [[96.95, -48.1], [96.95, -49.3]]); meshFence(S, [[96.95, -43.1], [89.6, -43.1]]); meshFence(S, [[87.6, -43.1], [87.2, -43.1]]); meshFence(S, [[90.45, -34.5], [88.46, -34.5]]);
-  meshFence(S, [[96.95, -47.055], [96.95, -48.045]], 2.0, true); st.box(96.92, 96.98, -1.75, 0.8, -53.53, -53.47);
-  for (const p of [[[96.9, -49.36], [94.9, -49.36]], [[96.9, -53.41], [94.9, -53.41]], [[89.57, -43.16], [89.57, -44.11]], [[87.63, -43.16], [87.63, -44.11]]]) meshFence(S, p, 2.0, true);
+  meshFence(S, [[96.95, -47.055], [96.95, -48.045]], 2.0, true);
+  for (const p of [[[89.57, -43.16], [89.57, -44.11]], [[87.63, -43.16], [87.63, -44.11]]]) meshFence(S, p, 2.0, true);
+  // the double gate of the service road, 4.2 m wide, open into the yard: square posts, leaves of framed mesh with a brace, on hinges
+  for (const [z, s] of [[-53.5, 1], [-49.3, -1]]) {
+    const y = terrainY(96.95, z), a = 1.3, ux = -Math.sin(a), uz = Math.cos(a) * s, U = V3(ux, 0, uz), W = V3(-uz, 0, ux), at = (d, h) => V3(96.95 + ux * d, y + h, z + uz * d);
+    st.box(96.89, 97.01, y - 0.4, y + 2.35, z - 0.06, z + 0.06); meshFence(S, [[96.95 + ux * 0.13, z + uz * 0.13], [96.95 + ux * 2.05, z + uz * 2.05]], 2.1, true);
+    for (const h of [0.35, 1.85]) st.obox(at(0.08, h), U, W, 0.05, 0.05, 0.02);
+    const D = at(2.03, 2.05).sub(at(0.15, 1.15)), l = D.length(); D.multiplyScalar(1 / l); st.obox(at(1.09, 1.6), D, W, l / 2, 0.018, 0.012);
+    st.obox(at(1.99, 0.28), U, W, 0.012, 0.27, 0.035);  // drop bolt
+    blockBox(96.95, z, 1, 0, 0.08, 0.08);
+  }
   // walled and covered bin store (SDG 02-03 11.6 c) against the fence, open to the yard
   { const x0 = 92.6, x1 = 96.4, z0 = -45, z1 = -43.3, g = S.g('render'), y = walkY(94.5, z0) + 0.02, h = 1.9;
     con.box(x0, x1, y - 0.5, y, z0 - 0.1, z1); g.box(x0, x0 + 0.2, y, y + h, z0, z1 - 0.2); g.box(x1 - 0.2, x1, y, y + h, z0, z1 - 0.2); g.box(x0, x1, y, y + h, z1 - 0.2, z1);
