@@ -22,7 +22,8 @@ function buildFittings() {
   try { windowsPass(R); } catch (e) { console.warn('windows', e); }
   try { safetyPass(); } catch (e) { console.warn('safety', e); }
   try { doorSignsPass(); } catch (e) { console.warn('door signs', e); }
-  try { corridorExtras(R); } catch (e) { console.warn('corridors', e); }
+  try { furnishCorridors(); } catch (e) { console.warn('corridors', e); }
+  try { corridorExtras(R); } catch (e) { console.warn('old corridors', e); }
   try { ceilingPass(); } catch (e) { console.warn('ceilings', e); }
 }
 
@@ -145,7 +146,7 @@ function safetyPass() {
     CUR_FY = null;
   }
   // drinking-water points with bottle filling, spread around the school, the PE foyer and changing rooms (SDG 02-03 9.7 g, 10.6 b)
-  for (const code of ['R.033', 'R.130', 'R.208', 'R.026n', 'R.035h', 'ER.022', 'R.001']) {
+  for (const code of ['R.035h', 'ER.022', 'R.001']) { // those of the corridors: 54-corridors.js
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     CUR_FY = r.y;
     for (const s of ['z0', 'z1', 'x0', 'x1']) {
@@ -167,8 +168,8 @@ function safetyPass() {
     const S = side(r, dd[0][1]), a = S.alongX ? x : z, [sx, sz] = S.at(a, 0.2); // a floor stand, clear of the wall
     CUR_FY = r.y; put('sanitiser', sx, r.y, sz, S.rot); CUR_FY = null;
   }
-  // refuge areas at upper-floor stairs: sign and emergency voice communication outstation
-  for (const code of ['R.132l', 'R.130l', 'R.204l', 'R.133', 'R.208', 'ER.107']) {
+  // refuge area of the special-needs wing: sign and emergency voice communication outstation (the others: 54-corridors.js)
+  for (const code of ['ER.107']) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect && q.y > 1); if (!r) continue;
     CUR_FY = r.y;
     for (const s of ['x0', 'x1', 'z0', 'z1']) {
@@ -226,7 +227,7 @@ function doorSignsPass() {
   }
   // floor numbers at every stair and lift lobby
   for (const r of SCHOOL.rooms) {
-    if (!r.rect || !/Stair lobby|Lift lobby|Landing|^Lobby$/i.test(r.name)) continue;
+    if (!r.rect || CORRIDORS[roomKey(r)] || !(/Stair lobby|Lift lobby|Landing/i.test(r.name) || (r.name === 'Lobby' && SCHOOL.doors.some((d) => d.L === r.level && (d.d.rooms || []).includes(r.code) && d.d.rooms.some((c) => ['stair', 'lift'].includes((ROOM_BY.get(r.level + '|' + c) || {}).type)))))) continue;
     const lv = r.y < -0.5 ? 3 : r.y < 1.6 ? 0 : r.y < 6.2 ? 1 : 2;
     CUR_FY = r.y;
     for (const s of ['x0', 'x1', 'z0', 'z1']) { const run = runsFree(r, s, { top: 2.2, min: 0.7, margin: 0.25 })[0]; if (!run) continue; wallSign(r, s, (run[0] + run[1]) / 2, r.y + 1.75, floorCell(lv), 0.42, 0.158); claim(r, s, (run[0] + run[1]) / 2 - 0.25, (run[0] + run[1]) / 2 + 0.25); break; }
@@ -249,7 +250,7 @@ function doorSignsPass() {
 // ---- corridors: notice boards, display, benches, emergency lighting, sounders ----
 function corridorExtras(R) {
   for (const r of SCHOOL.rooms) {
-    if (!r.rect || (r.type !== 'corridor' && r.type !== 'atrium')) continue;
+    if (!r.rect || (r.type !== 'corridor' && r.type !== 'atrium') || CORRIDORS[roomKey(r)]) continue; // the kept buildings and the atrium
     const F = roomFrame(r);
     if (F.L < 6) continue;
     CUR_FY = r.y;
