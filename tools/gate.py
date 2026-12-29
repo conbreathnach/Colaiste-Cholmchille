@@ -13,9 +13,13 @@ def overlap(d): # the largest pair of surfaces in one plane that both face the v
     return max([float(m.group(1)) for l in read(d, 'zfight.log').split('\n')[1:] if '(opp)' not in l for m in [re.match(r'\d+ ([\d.]+) ', l)] if m] or [0])
 def perf(d, f): t = read(d, f); return [int(re.search(rf'"{k}":(\d+)', t).group(1)) for k in ('mainCalls', 'mainTris')]
 def steps(d, k): return read(d, f'walk{k}.log').count('"x"')
+def flick(d): # places where two colours lie in one plane and can be seen; six when the older release had no such check
+    try: m = re.search(r'seen (\d+)', read(d, 'flicker.log')); return int(m.group(1)) if m else 999
+    except FileNotFoundError: return 6
 A, B = counts(new), counts(old)
 for k, room in (('loose', 25), ('hover', 6), ('sunk', 2), ('offwall', 2)): test(k, A.get(k, 0), B.get(k, 0), A.get(k, 0) <= B.get(k, 0) + room)
 test('overlapping surfaces m2', overlap(new), overlap(old), overlap(new) <= max(3.0, overlap(old) * 1.2))
+test('flicker spots', flick(new), flick(old), flick(new) <= max(flick(old), 4) + 2)
 for f, calls, tris in (('perf_over.json', 150, 600000), ('perf_walk.json', 185, 820000)):
     a, b = perf(new, f), perf(old, f); test(f, a, b, a[0] <= calls and a[1] <= tris)
 for k in (1, 2, 3): test(f'walk{k} steps', steps(new, k), steps(old, k), steps(new, k) >= steps(old, k) - 1)

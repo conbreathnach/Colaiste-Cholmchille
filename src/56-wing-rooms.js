@@ -212,7 +212,7 @@ WING_ROOMS['ER.005'] = (r) => { // lockers left and right of the way to the staf
   atWall(r, 'z0', 63.65, 'hooks', r.y + 1.6); atWall(r, 'x0', -4.7, 'hooks', r.y + 1.6);
 };
 WING_ROOMS['ER.010b'] = (r) => {
-  put('armchair', 52.9, r.y, -0.84, Math.PI + 0.7, '#8a6d5a'); put('armchair', 52.9, r.y, 0.38, Math.PI - 0.7, '#8a6d5a'); fc(53.1, r.y + 0.43, -0.24, 0.2, 0.03, C.beech); fc(53.1, r.y + 0.21, -0.24, 0.03, 0.42, C.grey); fc(53.1, r.y + 0.012, -0.24, 0.15, 0.024, C.grey);
+  for (const [z, s] of [[-0.94, 1], [0.5, -1]]) put('armchair', 52.98, r.y, z, Math.PI + s * 0.7, '#8a6d5a', [0.76, 0.95, 0.75]); fc(53.1, r.y + 0.43, -0.24, 0.2, 0.03, C.beech); fc(53.1, r.y + 0.21, -0.24, 0.03, 0.42, C.grey); fc(53.1, r.y + 0.012, -0.24, 0.15, 0.024, C.grey);
 };
 WING_ROOMS['ER.021'] = (r) => { // corridor before the ramps
   atWall(r, 'x1', -22.75, 'radiator', r.y, null, [1, 1, 1.2]);

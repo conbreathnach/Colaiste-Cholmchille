@@ -83,7 +83,7 @@ Building far: flat list `[x, z, width, depth, angle*100, kind]` per building. Pl
   takes screenshots and says what is at a pixel. Walk yaw: 0 looks to -z, PI to +z, -PI/2 to +x. Put many views in one call.
 - `node tools/probe.cjs out/test.html "js expression"`: evaluate in the page (`__dbg`, `__app`, `__scene`, `__PROP`, `__perf()`).
 - `node tools/roomshots.cjs`, `audit.cjs` (every room), `walktest.cjs`, `propwall.cjs` (objects through walls), `propprop.cjs`
-  (objects through objects), `zfight.cjs`, `facecheck.cjs`, `perf.cjs`, `qa.cjs`, `export.cjs`, `validate.cjs`.
+  (objects through objects), `flicker.cjs` (two colours in one plane, between different objects), `roomsweep.cjs` (every room from two corners on labelled sheets), `zfight.cjs`, `facecheck.cjs`, `perf.cjs`, `qa.cjs`, `export.cjs`, `validate.cjs`.
 - `tools/devices.cjs <page>` starts the page as six kinds of device (computer, phone, laptop, tablet, narrow panel, old computer); `tools/offline.cjs index.html` with the public
   library address blocked; `tools/peoplecheck.cjs` tests every person against furniture, walls and each other.
 - It also waits until the school is in the picture (edges in the middle of the screen), so an empty first picture counts as a failure.
