@@ -69,20 +69,34 @@ function stairRails(P, st) {
     for (let k = 0; k <= m; k++) { const p = mix(A, B, k / m); if (k && k < m || !stairWallAt(y + 0.5, p.x + (k ? 0.08 : -0.08) * Math.sign(bx - ax), p.z)) stick(p.x, p.z, y, y + 1.0, 0.02); }
     LOW_COLL.push([Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz) - 0.04, Math.max(az, bz) + 0.04]);
   }
-  // level skirting: along the walls of the landings and the foot of the walls under the flights
+  landingSkirting(sk, st);
+  for (const [x0, x1, z0, z1, y, ya, yb] of st.walls || []) {
+    if (z1 - z0 < x1 - x0) { sk.box(x0, x1, y, y + 0.1, z0 - 0.012, z1 + 0.012); continue; }
+    const c = (h) => z0 + ((h - ya) / (yb - ya)) * (z1 - z0), lim = c(y + 0.1), a = yb > ya ? Math.max(z0, lim) : z0, b = yb > ya ? z1 : Math.min(z1, lim);
+    if (b - a > 0.05) sk.box(x0 - 0.012, x1 + 0.012, y, y + 0.1, yb > ya ? a : a - 0.012, yb > ya ? b + 0.012 : b); // round the high end as well
+  }
+}
+// level skirting: along the walls of the landings and the foot of the walls under the flights; round the half landing of the old stair tower
+const UNDER_TOWER = [[70.55, 73.15, -32, -30.85, 0], ['c', 70.55, -32.1, 1.25, 0]]; // the floor below its second flight and its half landing
+function landingSkirting(sk, st) {
+  const lands = st.id === 'TWR' ? [...st.landings, ...UNDER_TOWER] : st.landings;
   for (const L of BLD.levels) for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
     if (BLD.mats[mi] !== 'int:stair' && BLD.mats[mi] !== 'int:ramp') continue;
     const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
-    for (const [x0, x1, z0, z1, y] of st.landings) {
+    for (const [x0, x1, z0, z1, y] of lands) {
+      if (x0 === 'c') continue;
       const [lo, hi, e] = ns ? [x0, x1, nrm > 0 ? z0 : z1] : [z0, z1, nrm > 0 ? x0 : x1], a = Math.max(a0, lo), b = Math.min(a1, hi);
       if (b - a < 0.03 || Math.abs(e - line) > 0.06 || !ivs.some(([p, q]) => p <= y + 0.02 && q >= y + 0.12)) continue;
       const w = [Math.min(line, line + nrm * 0.012), Math.max(line, line + nrm * 0.012)];
       if (ns) sk.box(a, b, y, y + 0.1, w[0], w[1]); else sk.box(w[0], w[1], y, y + 0.1, a, b);
     }
   }
-  for (const [x0, x1, z0, z1, y, ya, yb] of st.walls || []) {
-    if (z1 - z0 < x1 - x0) { sk.box(x0, x1, y, y + 0.1, z0 - 0.012, z1 + 0.012); continue; }
-    const c = (h) => z0 + ((h - ya) / (yb - ya)) * (z1 - z0), lim = c(y + 0.1), a = yb > ya ? Math.max(z0, lim) : z0, b = yb > ya ? z1 : Math.min(z1, lim);
-    if (b - a > 0.05) sk.box(x0 - 0.012, x1 + 0.012, y, y + 0.1, yb > ya ? a : a - 0.012, yb > ya ? b + 0.012 : b); // round the high end as well
+  for (const [c, cx, cz, r, y] of lands) {
+    if (c !== 'c') continue;
+    const at = (k, q, h) => { const a = Math.PI * (0.5 + k / 30); return V3(cx + Math.cos(a) * q, y + h, cz + Math.sin(a) * q); }, i = r - 0.012;
+    for (let k = 0; k < 30; k++) {
+      sk.face([at(k, i, 0), at(k + 1, i, 0), at(k + 1, i, 0.1), at(k, i, 0.1)], undefined, at(k + 0.5, r + 0.4, 0.05));
+      sk.face([at(k, i, 0.1), at(k + 1, i, 0.1), at(k + 1, r, 0.1), at(k, r, 0.1)], undefined, V3(cx, -9, cz));
+    }
   }
 }

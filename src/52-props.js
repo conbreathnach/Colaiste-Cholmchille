@@ -399,8 +399,8 @@ function buildSigns(grpI, grpX) {
   const tex = new THREE.CanvasTexture(SIGN.canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   SIGN.tex = tex;
-  MAT.sign2 = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  MAT.signLit = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  MAT.sign2 = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }); // no slope factor: seen edge-on it pulls a sign through the wall before it; signs hang 4 mm clear of their wall
+  MAT.signLit = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });
   MAT.decal = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   MAT.sign2.userData.pbr = { roughness: 0.6, metalness: 0 }; MAT.signLit.userData.exportGlow = 0; MAT.decal.userData.pbr = { roughness: 0.9, metalness: 0 };
   const indoors = (m) => { const c = m.clone(); c.emissive.setScalar(0.9); c.emissiveMap = tex; c.emissiveIntensity = 0.42 * DUSK; c.userData.em = true; INTERIOR_MATS.push(c); return c; }; // lit like the walls they hang on at night

@@ -755,7 +755,7 @@ function buildStairs() {
         SCHOOL.surfaces.push({ x0, x1, z0, z1, y, kind: 'landing' });
       }
     }
-    if (own) stairRails(P, st);
+    if (own) stairRails(P, st); else if (!st.ramp) landingSkirting(P.g('skirting'), st);
     else for (const [x0, z0, x1, z1, y] of st.guards || []) { // balustrade along the open edge of a landing: rail, posts and glass like the flights
       const A = V3(x0, y, z0), B = V3(x1, y, z1), U = B.clone().sub(A), len = U.length(); U.normalize();
       const Nn = V3(-U.z, 0, U.x), at = (s, h) => A.clone().addScaledVector(U, s).setY(y + h), n = Math.max(1, Math.round(len / 1.1));
