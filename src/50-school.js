@@ -142,19 +142,19 @@ function buildWalls() {
       if (ns) g.box(a0 - u, a1 + u, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
       else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0 - u, a1 + u, undefined, nrm > 0 ? { nx: false } : { px: false });
     }
-    // the dark top of a wall stops short of its face where a parapet stands on it: on the line of the wall it came through as a row of dots
-    const under = (y, dir, line, a0, a1) => (L.parapets.some((q) => q[0] === dir && Math.abs(q[1] - line) < 0.01 && Math.abs(q[4] - y) < 0.01 && q[2] < a0 + 0.02 && q[3] > a1 - 0.02) ? 0.02 : 0);
     for (const [kind, y, x0, x1, z0, z1] of L.caps) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
       if (kind === 'soffit') quadDown(P.g('x:reveal'), x0, x1, z0, z1, y);
-      else if (kind === 'top') underRoof(y, (x0 + x1) / 2, (z0 + z1) / 2) || quadUp(P.g('x:cap'), x0 + under(y, 'E', x0, z0, z1), x1 - under(y, 'W', x1, z0, z1), z0 + under(y, 'S', z0, x0, x1), z1 - under(y, 'N', z1, x0, x1), y);
-      else if (kind === 'sill' || !underRoof(y, (x0 + x1) / 2, (z0 + z1) / 2)) quadUp(P.g(kind === 'sill' ? 'x:sill' : 'x:cap'), x0, x1, z0, z1, y);
+      else if (kind === 'sill') quadUp(P.g('x:sill'), x0, x1, z0, z1, y);
+      else if (!underRoof(y, (x0 + x1) / 2, (z0 + z1) / 2)) quadUp(P.g('x:cap'), x0, x1, z0, z1, y);
     }
     // the round end of the stair tower, smooth: a blank wall (plans and survey), at the top its parapet, coping and roof
     for (const C of L.curved) {
       const P = spart(L.id, C.cx - 1, C.cz), roof = !BLD.levels.some((M) => M.y > L.y + 0.3 && M.curved.length), cope = TOWER_COPE, rim = C.y1 + (roof ? cope.h : 0);
+      // the round pieces lap 5 mm over the straight ones: light came through the joints as rows of dots
+      const segs = C.segs.map(([s0, s1]) => [s0 - 0.2, s1 + 0.2]), disc = (key, r, y, up) => halfDisc(P.g(key), C.cx + 0.005, C.cz, r + 0.01, y, up);
       const ring = (g, ra, ya, rb, yb, inR, inY) => {
-        for (const [s0, s1] of C.segs) for (let k = 0, n = Math.max(2, Math.round((s1 - s0) / 6)); k < n; k++) {
+        for (const [s0, s1] of segs) for (let k = 0, n = Math.max(2, Math.round((s1 - s0) / 6)); k < n; k++) {
           const at = (q, r, y) => { const a = ((s0 + ((s1 - s0) * q) / n) * Math.PI) / 180; return V3(C.cx + Math.cos(a) * r, y, C.cz + Math.sin(a) * r); };
           g.face([at(k, ra, ya), at(k + 1, ra, ya), at(k + 1, rb, yb), at(k, rb, yb)], undefined, at(k + 0.5, inR, inY));
         }
@@ -167,7 +167,7 @@ function buildWalls() {
       const g = P.g(cope.mat), a = C.r1 + cope.o, b = C.r1 - 0.32 - cope.o;
       wall(P.g('x:sen'), C.r1 - 0.32, C.y1, rim, 9);
       wall(g, a, rim, rim + cope.t, 0); ring(g, a, rim + cope.t, b, rim + cope.t, C.r1, 0); wall(g, b, rim, rim + cope.t, 9); ring(g, a, rim, C.r1, rim, C.r1, 99);
-      halfDisc(P.g('flatRoof'), C.cx, C.cz, C.r1 - 0.32, C.y1 + 0.03); halfDisc(P.g(finishOf('stair')[2]), C.cx, C.cz, C.r0, C.y1 - 0.35, false);
+      disc('flatRoof', C.r1 - 0.32, C.y1 + 0.03); disc(finishOf('stair')[2], C.r0, C.y1 - 0.35, false);
     }
   }
 }

@@ -14,7 +14,7 @@ north corner a place on the elevation is up to 0.3 m nearer than on the plan. Op
 - Mast with two dishes at the screen wall, box on the fascia, boxes and vents as on the sheet; fibre cement boards 0.32 wide.
 - South: the dark base stands 0.24 out and ends in a sill course at 0.58..0.66.
 - Courtyard doors: leaves 0.59 / 0.41 and 0.40 / 0.60, each with two rails and a solid foot; over the first door one light as wide as both leaves. Window by the link 4 x 2 panes over 4 x 2.
-- Courtyard side: the base has the colour of the wall down to the ground, only its upper edge shows as a line at 0.26..0.30 (2402 and section C-C on 2102; the dark base is on the west and south sides).
+- Courtyard side: the base has the colour of the wall down to the ground, only its upper edge shows as a line at 0.03..0.07, the level of the floor (2402 and the survey), until the lawn covers it from about z -20 on northwards. The dark base is on the west and south sides.
 - Stair tower: blank wall with a light coping 0.17 high that stands 0.08 out on both sides, top at 5.89.
 - Step before the first courtyard door: as wide as the frame, 0.36 deep (ground floor plan and 2402).
 - Panel between the two lights beside the tall boards: light grey, in the one frame that runs through both floors.
@@ -31,6 +31,8 @@ north corner a place on the elevation is up to 0.3 m nearer than on the plan. Op
   there: so the door stands at 0.42, only 1.86 high, without the light over it.
 - First courtyard door: threshold drawn at -0.17 (hall floor 28.11 on section B-B), here at the floor of the wing (0). The step before it is 0.03 above the lawn instead of 0.10.
 - A low wall 0.5 high under the courtyard windows (z -22.3..-14.7 on 2402 and 2102) is not on the ground floor plan: not built.
+- On elevation 1 only: a landing 0.16 high at the door of the stair tower (z -30.4..-28.75) and a sloping double line at 0.50..0.62 across the foot of the tower (z -33.65..-32.2). Not built: the paving is
+  level with the threshold here, and the ground floor plan shows nothing at the line.
 - The door of the stair tower (x 73.35..74.6, one wide leaf that opens out) is on the plan only: built like the other doors of the wing.
 - Roof edge of the link towards the courtyard: only a thin line at 3.63..3.68 on the sheet; the edge of the neighbouring roof (0.13) runs on.
 - The lamps over the doors of the link and of the stair tower are not on the sheets; every outside door has one here.

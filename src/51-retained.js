@@ -403,11 +403,11 @@ function senDoor(L, d) {
 const LEAF_RAIL = new THREE.Matrix4().makeScale(0.79, 0.055, 1).setPosition(0.105, 0.4, 0), _dm3 = new THREE.Matrix4();
 const LEAF_MID = new THREE.Matrix4().makeScale(0.79, 0.055, 1.36).setPosition(0.105, 0.433, 0), LEAF_KICK = new THREE.Matrix4().makeScale(0.79, 0.14, 1.36).setPosition(0.105, 0.105, 0);   // court doors: middle rail, solid panel at the foot
 // towards the courtyard the wall is painted down to the ground (2402 and 2102, against the dark base on the other sides): only the line of the base shows, [out, height]
-const plainFoot = (x, z) => x < 76 && z > -36.3, FOOT_BEAD = [[0, 0.3], [0.014, 0.286], [0, 0.262]];
+const plainFoot = (x, z) => x < 76 && z > -36.3, FOOT_BEAD = [[0, 0.07], [0.014, 0.056], [0, 0.032]];
 function courtFoot() {
   for (const f of LVL.G.faces) {
     const ns = f[0] === 'N' || f[0] === 'S', m = (f[2] + f[3]) / 2, x = ns ? m : f[1], z = ns ? f[1] : m;
-    if (BLD.mats[f[5]] !== 'ext:sen' || !plainFoot(x, z) || !f[4].some((q) => q[0] < 0 && q[1] > 0.3)) continue;
+    if (BLD.mats[f[5]] !== 'ext:sen' || !plainFoot(x, z) || !f[4].some((q) => q[0] < 0 && q[1] > 0.1)) continue;
     const F = wallAxes(f[0], f[1]), g = spart('G', x, z).g('x:sen'), [a, b, c] = FOOT_BEAD, back = F.p(m, -1, b[1]);
     for (const [p, q] of [[a, b], [b, c]]) g.face([F.p(f[2], ...p), F.p(f[3], ...p), F.p(f[3], ...q), F.p(f[2], ...q)], undefined, back);
   }
@@ -415,7 +415,7 @@ function courtFoot() {
   spart('G', 74.4, -24.1).g('concrete').box(74.24, 74.61, -0.3, -0.006, -25.53, -22.77); SCHOOL.surfaces.push({ x0: 74.24, x1: 74.62, z0: -25.53, z1: -22.77, y: -0.006, kind: 'landing' });
 }
 // the stair tower ends in a coping slab 0.17 high that stands 0.08 out on both sides (survey 0141 and 2402, elevation 1), top at 34.09 m
-const TOWER_COPE = { h: 0.26, t: 0.17, o: 0.08, e: 0, mat: 'x:sill' }, onTower = (x, z) => x > 68.5 && x < 74.7 && z > -33.9 && z < -30.3;
+const TOWER_COPE = { h: 0.26, t: 0.17, o: 0.08, e: 0, mat: 'x:cope' }, onTower = (x, z) => x > 68.5 && x < 74.7 && z > -33.9 && z < -30.3;
 // height of the dark painted base on the other sides of the wing
 const senPlinth = (dir, x, z) => (z < -11.3 && x > 74.9 && dir !== 'E' && !(dir === 'W' && x < 80) ? (dir === 'S' && z < -45 ? 0.62 : 0.74) : dir === 'S' && z < -45 ? 0.62 : 0.3);
 // fibre cement boards with open joints on a dark ground; a plain grey panel at the floor edge between two windows
