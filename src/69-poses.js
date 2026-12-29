@@ -350,14 +350,15 @@ function solidAt(x, y, z, skip) {
     if (skip && skip.test(it.name)) continue;
     const g = PROP.defs[it.name].geo, B = g.boundingBox, S = Array.isArray(it.s) ? it.s : [it.s, it.s, it.s], c = Math.cos(it.rot), s = Math.sin(it.rot), dx = x - it.x, dz = z - it.z, a = (dx * c - dz * s) / S[0], b = (dx * s + dz * c) / S[2], h = (y - it.y) / S[1];
     if (a < B.min.x || a > B.max.x || b < B.min.z || b > B.max.z || h < B.min.y || h > B.max.y) continue;
-    const P = g.attributes.position.array, I = g.index.array; let n = 0;
+    const P = g.attributes.position.array, I = g.index.array; let n = 0, m = 0, up = 1e9, top = 0;
     for (let t = 0; t < I.length; t += 3) {
       const i = I[t] * 3, j = I[t + 1] * 3, k = I[t + 2] * 3, x0 = P[i], z0 = P[i + 2], x1 = P[j] - x0, z1 = P[j + 2] - z0, x2 = P[k] - x0, z2 = P[k + 2] - z0, D = x1 * z2 - x2 * z1;
       if (Math.abs(D) < 1e-9) continue;
       const u = ((a - x0) * z2 - x2 * (b - z0)) / D, v = (x1 * (b - z0) - (a - x0) * z1) / D; if (u < 0 || v < 0 || u + v > 1) continue;
-      if (P[i + 1] + u * (P[j + 1] - P[i + 1]) + v * (P[k + 1] - P[i + 1]) > h) n += D < 0 ? 1 : -1;
+      const e = P[i + 1] + u * (P[j + 1] - P[i + 1]) + v * (P[k + 1] - P[i + 1]), w = D < 0 ? 1 : -1;
+      if (e <= h) m -= w; else { n += w; if (e < up) { up = e; top = w; } }
     }
-    if (n > 0) return true;
+    if (n > 0 && (m > 0 || top > 0)) return true; // open below a board or sheet whose underside was left out
   }
   return false;
 }
