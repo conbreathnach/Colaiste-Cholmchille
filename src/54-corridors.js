@@ -34,7 +34,7 @@ const BOARDS = Object.assign({}, DISPLAYS, {
   glas: { name: 'Scoileanna Glasa', cloth: '#2e6b4f', posters: [9, 4, 2], work: ['aeraid', 'carraig', 'taisteal'] },
   teic: { name: 'Teicneolaíocht', cloth: '#44515e', posters: [2, 1, 12], work: ['ciorcad', 'teilgean', 'triantain'] },
   grafaic: { name: 'Grafaic Dhearaidh', cloth: '#6a5a8c', posters: [1, 2, 13], work: ['teilgean', 'ciorcal', 'triantain'] },
-  eolas: { name: 'Eolaíocht', cloth: '#2c5e8a', posters: [2, 9, 4], work: ['cill', 'eilimint', 'ciorcad'] },
+  eolas: { name: 'Eolaíocht', cloth: '#2c5e8a', posters: [2, 9, 1], work: ['cill', 'eilimint', 'ciorcad'] },
   ceol: { name: 'Ceol', cloth: '#8a2c3b', posters: [7, 14, 10], work: ['scala', 'feilte'] },
   bia: { name: 'Eacnamaíocht Bhaile', cloth: '#2f7f86', posters: [11, 9, 10], work: ['oideas', 'pirimid'] },
   gairm: { name: 'Treoir Ghairme', cloth: '#44515e', posters: [18, 12, 5], work: ['swot', 'brabus'] },

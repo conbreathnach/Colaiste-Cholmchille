@@ -127,20 +127,23 @@ function buildWalls() {
       }
     }
     // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already), returned round the wall ends of open passages
-    for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-      const m = BLD.mats[mi], ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1, am = (a0 + a1) / 2;
-      const way = m === 'reveal' && openWay(L, ns ? am : line, ns ? line : am);
-      if (!(way || m.startsWith('int:')) || a1 - a0 < 0.03) continue;
-      const type = m.slice(4);
-      if (['void', 'lift', 'plant'].includes(type) || (way ? wayFinish(L, way) : finishOf(type)[0]) === 'p:tiles') continue;
-      const px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
-      const fl = L.floors.find((f) => f.rect && (f.room === 'door') === !!way && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
+    const wayOf = ([dir, line, a0, a1, , mi]) => { const ns = dir === 'N' || dir === 'S', am = (a0 + a1) / 2; return BLD.mats[mi] === 'reveal' && openWay(L, ns ? am : line, ns ? line : am); };
+    const skirted = (f) => { const m = BLD.mats[f[5]], type = m.slice(4), way = wayOf(f); return (way || m.startsWith('int:')) && f[3] - f[2] >= 0.03 && !['void', 'lift', 'plant'].includes(type) && (way ? wayFinish(L, way) : finishOf(type)[0]) !== 'p:tiles'; };
+    const turn = new Set(), corner = (dir, x, z, s) => [dir, x.toFixed(2), z.toFixed(2), s].join('|'); // outer corners: there the skirting of the N or S face runs round the end of the other one
+    for (const f of L.faces) if ((f[0] === 'W' || f[0] === 'E') && skirted(f)) { const s = f[0] === 'W' ? 1 : -1; turn.add(corner('S', f[1], f[2], s)); turn.add(corner('N', f[1], f[3], s)); }
+    for (const F of L.faces) {
+      const [dir, line, a0, a1, ivs] = F;
+      if (!skirted(F)) continue;
+      const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1, way = wayOf(F);
+      const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
+      const fl = L.floors.find((f) => f.rect && (f.room === 'door') === !!way && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3])
+        || (L.id === 'G' && !way && L.curved.some((C) => px > C.cx && px < C.cx + 4.35 && Math.abs(pz - C.cz) < C.r0) && { y: 0 }); // the foot of the stair tower has no floor entry of its own
       if (!fl) { if (!way) rampSkirting(L, dir, line, a0, a1, ivs); continue; }
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
-      const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1, u = way ? t : 0; // u: closes the outer corner
-      if (ns) g.box(a0 - u, a1 + u, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
-      else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0 - u, a1 + u, undefined, nrm > 0 ? { nx: false } : { px: false });
+      const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1;
+      if (ns) g.box(a0 - (turn.has(corner(dir, a0, line, -1)) ? t : 0), a1 + (turn.has(corner(dir, a1, line, 1)) ? t : 0), y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
+      else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0, a1, undefined, nrm > 0 ? { nx: false } : { px: false });
     }
     for (const [kind, y, x0, x1, z0, z1] of L.caps) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
@@ -163,6 +166,7 @@ function buildWalls() {
       wall(P.g('x:sen'), C.r1, C.y0, rim, 0);
       if (L.id === 'G') { const [[, ya], [o, yb], [, yc]] = FOOT_BEAD; ring(P.g('x:sen'), C.r1, ya, C.r1 + o, yb, 0, 0); ring(P.g('x:sen'), C.r1 + o, yb, C.r1, yc, 0, 9); }
       wall(gbFor(P, finishOf('stair')[0]), C.r0, C.y0, C.y1, 9);
+      if (L.id === 'G') { const g = P.g('skirting'), r = C.r0 - 0.012; wall(g, r, 0, 0.1, 9); ring(g, r, 0.1, C.r0, 0.1, C.r0, 0); } // its skirting, seen under the half landing
       if (!roof) continue;
       const g = P.g(cope.mat), a = C.r1 + cope.o, b = C.r1 - 0.32 - cope.o;
       wall(P.g('x:sen'), C.r1 - 0.32, C.y1, rim, 9);
@@ -704,8 +708,8 @@ function buildStairs() {
       P.g('c:plaster').face([ps(0, wid[0], sA), ps(0, wid[1], sA), ps(0, wid[1], y0 - 0.25), ps(0, wid[0], y0 - 0.25)], undefined, ps(1, wm, y0 - 0.3));
       for (const [wv, out] of [[wid[0] - 0.012, -1], [wid[1] + 0.012, 1]]) { // 12 mm of plaster: clear of the step ends
         if (own && open !== 2 && open !== out) continue; // the wall
-        P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(sE, wv, sB), ps(sE, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
-        if (own) for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [sE, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
+        P.g('c:plaster').face([ps(0, wv, sA), ps(sE, wv, sB), ps(sE, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
+        for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [sE, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
           P.g('c:plaster').face([ps(s, wv, lo), ps(s, wv - out * 0.012, lo), ps(s, wv - out * 0.012, hi), ps(s, wv, hi)], undefined, ps(q, wv, (lo + hi) / 2));
       }
     }

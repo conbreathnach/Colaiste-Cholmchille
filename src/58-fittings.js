@@ -67,7 +67,7 @@ function windowsPass(R) {
       // most blinds are up on a school day, some half down; the fabric is wider than the opening and hangs in front of it, so no light shows beside it
       const h = W.head - W.sill, k = R(), drop = calm ? h * 0.3 : k < 0.72 ? 0.12 + k * 0.14 : h * (0.25 + (k - 0.72) * 1.1);
       const col = lab ? '#41474e' : calm ? '#cfc6b3' : { G: '#d3c4a2', E: '#d3c4a2', F: '#9fb3a6', S: '#93a9ba' }[L.id] || '#d3c4a2';
-      const [lo, hi] = r.rect ? (ns ? [r.rect[0], r.rect[1]] : [r.rect[2], r.rect[3]]) : [-1e9, 1e9], top = Math.min(W.head + 0.05, ceilOf(r) - 0.01);
+      const [lo, hi] = r.rect ? (ns ? [r.rect[0], r.rect[1]] : [r.rect[2], r.rect[3]]) : [-1e9, 1e9], up = L.ceils.find((c) => c.slope && c.room === r.code), top = Math.min(W.head + 0.05, (up ? ceilAt(up, z) : ceilOf(r)) - 0.01); // under a sloping ceiling: as high as it is at the window
       const row = L.windows.filter((V) => V.dir === W.dir && Math.abs(V.plane - W.plane) < 0.05 && V.sill < W.head && V.head > W.sill).flatMap((V) => V.lights || [[V.a0, V.a1]]);
       for (const [p0, p1] of W.lights || [[W.a0, W.a1]]) {   // one blind to each light of a mullioned group, two neighbours meet at the mullion
         const e = W.lights ? 0.03 : 0.05, meets = (v, k) => row.some((q) => Math.abs(q[k] - v) < 0.05), b0 = Math.max(p0 - (meets(p0, 1) ? -0.004 : e), lo + 0.01), b1 = Math.min(p1 + (meets(p1, 0) ? -0.004 : e), hi - 0.01), [bx, bz] = at((b0 + b1) / 2), [cx, cz] = at(b1 - 0.03);

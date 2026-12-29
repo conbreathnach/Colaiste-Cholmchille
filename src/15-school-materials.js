@@ -221,7 +221,7 @@ const ROOM_FINISH = {
   wc: ['p:tiles', 'f:tiles', 'c:plaster'], changing: ['p:tiles', 'f:tiles', 'c:plaster'], store: ['p:white', 'f:vinylGrey', 'c:plaster'],
   plant: ['p:plant', 'f:concrete', 'c:plaster'], corridor: ['p:corridor', 'f:terrazzo', 'c:tile'], lobby: ['p:white', 'f:terrazzo', 'c:slats'],
   atrium: ['p:white', 'f:terrazzo', 'c:slats'], porch: ['x:render', 'f:terrazzo', 'c:plaster'], ramp: ['p:corridor', 'f:terrazzo', 'c:tile'],
-  stair: ['p:stair', 'f:terrazzo', 'c:plaster'], lift: ['p:white', 'f:vinylGrey', 'c:plaster'], hall: ['p:hall', 'f:sports', 'c:slats'],
+  stair: ['p:stair', 'tread', 'c:plaster'], lift: ['p:white', 'f:vinylGrey', 'c:plaster'], hall: ['p:hall', 'f:sports', 'c:slats'],
   void: ['p:white', 'f:terrazzo', 'c:slats'], threshold: ['p:white', 'f:terrazzo', 'c:plaster'],
 };
 const finishOf = (type) => ROOM_FINISH[type] || ROOM_FINISH.classroom;

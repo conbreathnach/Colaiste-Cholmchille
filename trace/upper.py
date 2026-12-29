@@ -86,6 +86,7 @@ F_INNER = [
     (21.05, 21.30, -36.90, -34.75),      # fitness suite: stub between the entrance and the machines
     (34.55, 35.20, -32.65, -32.35),      # staff WC R.124: end of the lobby
     (43.40, 44.25, -33.45, -33.25), (55.20, 56.00, -33.40, -33.20),      # labs: end wall of the tall units
+    (34.30, 35.15, -49.10, -48.35),      # classroom R.107: boxed shaft of the boiler flues in the corner
 ]
 # glazed panels in internal walls: (x, z, width, axis, sill, head), heights above the floor;
 # PANEL = the thin fixed panel drawn beside many room doors, as high as the door: made like a door leaf (assumed: same timber and vision glass);
