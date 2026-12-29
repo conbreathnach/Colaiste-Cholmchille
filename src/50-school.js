@@ -135,7 +135,8 @@ function buildWalls() {
       if (!skirted(F)) continue;
       const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1, way = wayOf(F);
       const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
-      const fl = L.floors.find((f) => f.rect && (f.room === 'door') === !!way && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
+      const fl = L.floors.find((f) => f.rect && (f.room === 'door') === !!way && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3])
+        || (L.id === 'G' && !way && L.curved.some((C) => px > C.cx && px < C.cx + 4.35 && Math.abs(pz - C.cz) < C.r0) && { y: 0 }); // the foot of the stair tower has no floor entry of its own
       if (!fl) { if (!way) rampSkirting(L, dir, line, a0, a1, ivs); continue; }
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
@@ -161,6 +162,7 @@ function buildWalls() {
       if (foot > C.y0) wall(P.g('x:plinth'), C.r1, C.y0, foot, 0);
       wall(P.g('x:sen'), C.r1, foot, rim, 0);
       wall(gbFor(P, finishOf('stair')[0]), C.r0, C.y0, C.y1, 9);
+      if (L.id === 'G') { const g = P.g('skirting'), r = C.r0 - 0.012; wall(g, r, 0, 0.1, 9); ring(g, r, 0.1, C.r0, 0.1, C.r0, 0); } // its skirting, seen under the half landing
       if (!roof) continue;
       const g = P.g('fascia'), a = C.r1 + 0.03, b = C.r1 - 0.35;
       wall(P.g('x:sen'), C.r1 - 0.32, C.y1, rim, 9);
@@ -702,8 +704,8 @@ function buildStairs() {
       P.g('c:plaster').face([ps(0, wid[0], sA), ps(0, wid[1], sA), ps(0, wid[1], y0 - 0.25), ps(0, wid[0], y0 - 0.25)], undefined, ps(1, wm, y0 - 0.3));
       for (const [wv, out] of [[wid[0] - 0.012, -1], [wid[1] + 0.012, 1]]) { // 12 mm of plaster: clear of the step ends
         if (own && open !== 2 && open !== out) continue; // the wall
-        P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(sE, wv, sB), ps(sE, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
-        if (own) for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [sE, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
+        P.g('c:plaster').face([ps(0, wv, sA), ps(sE, wv, sB), ps(sE, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
+        for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [sE, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
           P.g('c:plaster').face([ps(s, wv, lo), ps(s, wv - out * 0.012, lo), ps(s, wv - out * 0.012, hi), ps(s, wv, hi)], undefined, ps(q, wv, (lo + hi) / 2));
       }
     }

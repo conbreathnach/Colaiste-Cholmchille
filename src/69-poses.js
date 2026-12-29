@@ -374,6 +374,13 @@ function seatInfo(s) {
   I.tight = hit(0.36, -0.27, 0.5) || hit(0.36, 0.27, 0.5) || hit(0.36, -0.36, 0.5) || hit(0.36, 0.36, 0.5); // a drawer unit or side panel beside them
   return I;
 }
+// do a shin or shoe (ankle at a, side s) and the leg of a table meet? points on the outer half of them, in the sitter's own frame
+function legHit(p, s, a) {
+  const c = Math.cos(p.h) * p.s, n = Math.sin(p.h) * p.s;
+  return [[0.06, 0.1], [0.08, 0], [0.3, -0.03]].some(([y, z]) => [0, 0.03, 0.055].some((d) => {
+    const x = a[0] + s * d, f = a[2] + z; return solidAt(p.x + c * x + n * f, p.y + y, p.z + c * f - n * x, OWN_SEAT);
+  }));
+}
 // pupil or teacher on a seat: hips on it, thighs along it, feet on the floor (or the ring of a high stool), hands on the desk or lap
 function sitPose(p, I, style) {
   const u = 1 / p.s, o = p.o = newPose({ hk: p.hk }), top = I.top * u, desk = I.desk * u, edge = I.edge * u, skirt = p.bodySit.includes('Skirt'), g = p.i * 1.7, jit = (k, a) => a * Math.sin(g * k + k), stool = I.ring > 0;
@@ -385,7 +392,9 @@ function sitPose(p, I, style) {
     const B = s > 0 ? o.l : o.r, out = skirt ? 0.03 + jit(5 + s, 0.012) : turn || I.tight ? 0.03 + jit(4 + s, 0.015) : 0.075 + jit(4 + s, 0.05), sl = LIMB.sn * o.shin;
     if (stool) { B.a = [s * (0.085 + out * 0.3), I.ring * u + LIMB.an, 0.205 * u + jit(6 + s, 0.012)]; B.p = [s * (out * 1.3), 0.6, 1]; B.yaw = 8; continue; }
     const tilt = (8 + jit(7 + s * 2, 17) - small * 6) * RAD, kz = hz + Math.sqrt(LIMB.th ** 2 - out * out) * 0.996, ky = Math.max(LIMB.an + sl * Math.cos(tilt), hy - 0.034), ay = ky - sl * Math.cos(tilt), up = clamp((ay - LIMB.an) / 0.135, 0, 0.9);
-    B.a = [s * (p.T.hp + out), LIMB.an * Math.cos(up) + 0.13 * Math.sin(up), kz + sl * Math.sin(tilt)]; B.a[0] = s * Math.min(Math.abs(B.a[0]), 0.115 + 0.9 * Math.max(0, B.a[2] - 0.29)); B.pitch = up / RAD; B.p = [s * 0.12, 1, 0.55]; B.yaw = skirt ? 3 : 8 + jit(9 + s, 5);
+    B.a = [s * (p.T.hp + out), LIMB.an * Math.cos(up) + 0.13 * Math.sin(up), kz + sl * Math.sin(tilt)]; B.a[0] = s * Math.min(Math.abs(B.a[0]), 0.115 + 0.9 * Math.max(0, B.a[2] - 0.29));
+    while (I.desk && !turn && Math.abs(B.a[0]) > 0.08 && legHit(p, s, B.a)) B.a[0] -= s * 0.02;
+    B.pitch = up / RAD; B.p = [s * 0.12, 1, 0.55]; B.yaw = skirt ? 3 : 8 + jit(9 + s, 5);
   }
   o.hip = [0, hy, hz]; p.style = style;
   const lap = (s) => arm({ w: [s * (0.085 + (skirt ? 0 : 0.02)), hy + 0.112, hz + 0.25], p: [s * 1, -0.35, -0.5], f: [-s * 0.45, -0.28, 0.85], n: [0, -1, -0.15] });

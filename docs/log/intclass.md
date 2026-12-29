@@ -43,6 +43,11 @@
 - Blinds under a sloping ceiling hang as high as the ceiling is at the window (`windowsPass`), so no dark slot is left above them on the second floor.
 - Outer corners: the skirting of one wall runs round the end of the other, and the soft shading of both walls meets there (src/50-school.js, src/58-contact.js); before, a light line showed.
 - Headscarf: the hood hangs over the jaw into the part round the neck, which no longer lets collar and tie through; the sleeves are closed at the top (src/68-people.js).
+- Stairs ER.024 (1955 wing): one dark terrazzo floor in the whole room as in the other stairs (`ROOM_FINISH.stair`), skirting round its foot and round end, no slot under the string of the flight.
+- Feet at a table: shin and shoe keep clear of the table's legs (`legHit` in src/69-poses.js).
+- R.126b: the grey sliver seen from (40.2, -36.4) is the inside of the tall cupboard at (39.9, -36.32); a camera put there stands in it, a visitor cannot. Not a fault.
+- Thin dotted or upright lines in headless pictures (R.207 over the screen, R.206 across the presses, dots on long walls and in hair) come from the software renderer: they are gone when zoomed
+  from the same place, and rays find no gap.
 
 ## For others
 - Roof over fire stairs 3 (`F_FOOT` 67.20 to 71.35, 8.20): it was raised for headroom over the old half landing. That landing is at 5.26 now, so the roof can go down to its neighbours at 7.70 as
