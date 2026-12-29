@@ -56,13 +56,6 @@ function definePrefabs() {
     for (const z of [-0.63, 0, 0.63]) { P.sheet([[0.25, 0.43], [0.21, 0.452], [-0.1, 0.434], [-0.19, 0.475], [-0.225, 0.6], [-0.262, 0.87]], [0.25, 0.265, 0.27, 0.27, 0.265, 0.23], 0.022, PC.white, z); P.box(-0.07, 0.07, 0.395, 0.432, z - 0.1, z + 0.1, PC.steel); }
     for (const z of [-0.85, 0.85]) { P.box(-0.25, 0.25, 0, 0.04, z - 0.04, z + 0.04, PC.steel); P.box(-0.03, 0.03, 0.04, 0.36, z - 0.03, z + 0.03, PC.steel); }
   });
-  prefab('sofa', 'prop', (P) => { // two-seat, fabric: rounded arms, back and cushions
-    P.slab(-0.42, 0.42, 0.1, 0.42, -0.72, 0.72, 0.03, PC.white);
-    P.slab(-0.45, -0.22, 0.1, 0.82, -0.72, 0.72, 0.09, PC.white, 'z', 2);
-    for (const s of [-1, 1]) P.slab(-0.45, 0.43, 0.1, 0.62, s * 0.7, s * 0.85, 0.06, PC.white, 'x', 2);
-    for (const s of [-1, 1]) { P.slab(-0.24, 0.435, 0.4, 0.53, s * 0.005, s * 0.695, 0.045, PC.white, 'x'); P.rbox(-0.2, 0.66, s * 0.35, 0.12, 0.3, 0.64, 0, PC.white, 0, 0.14); }
-    for (const [x, z] of [[0.35, 0.78], [0.35, -0.78], [-0.38, 0.78], [-0.38, -0.78]]) P.cyl(x, z, 0.022, 0, 0.1, PC.black, 6, 0.03);
-  });
   prefab('armchair', 'prop', (P) => {
     P.slab(-0.4, 0.4, 0.1, 0.42, -0.28, 0.28, 0.03, PC.white); P.slab(-0.42, -0.2, 0.1, 0.85, -0.3, 0.3, 0.09, PC.white, 'z', 2);
     for (const s of [-1, 1]) P.slab(-0.42, 0.4, 0.1, 0.62, s * 0.27, s * 0.4, 0.055, PC.white, 'x', 2);
@@ -220,12 +213,25 @@ function definePrefabs() {
       F(0.172, 0.186, -0.063, 0.05, 0.0016, '#2f5f9a'); for (let k = 0; k < 6; k++) F(0.04 + k * 0.02, 0.046 + k * 0.02, -0.063, k % 3 ? 0.12 : 0.06, 0.0016, '#9aa4ad'); F(0.03, 0.09, -0.15, -0.09, 0.0011, '#e5b52a');
     });
   });
-  prefab('printer', 'prop', (P) => { P.box(-0.25, 0.25, 0, 0.3, -0.25, 0.25, PC.off); P.box(-0.2, 0.25, 0.3, 0.34, -0.2, 0.2, PC.dark); P.box(0.2, 0.3, 0.1, 0.13, -0.15, 0.15, PC.off); });
-  prefab('copier', 'prop', (P) => { // floor-standing photocopier
-    P.box(-0.33, 0.33, 0.05, 0.95, -0.3, 0.3, PC.off); P.box(-0.33, 0.33, 0.95, 1.15, -0.3, 0.3, PC.grey);
-    P.box(-0.3, 0.3, 1.15, 1.18, -0.28, 0.28, PC.dark); P.box(0.2, 0.36, 0.98, 1.08, 0.1, 0.27, PC.dark);
-    for (const y of [0.2, 0.45, 0.7]) P.box(0.33, 0.335, y, y + 0.2, -0.27, 0.27, PC.grey);
-    for (const [x, z] of [[0.28, 0.25], [0.28, -0.25], [-0.28, 0.25], [-0.28, -0.25]]) P.cyl(x, z, 0.025, 0, 0.05, PC.black, 5);
+  prefab('printer', 'prop', (P) => { // office laser printer: paper drawer, output slot with a sheet on its tray, flat scanner on top, tilted control panel
+    P.slab(-0.25, 0.24, 0, 0.26, -0.25, 0.25, 0.02, PC.off, 'y'); P.box(-0.225, 0.215, 0.26, 0.28, -0.225, 0.225, PC.dark); P.slab(-0.24, 0.225, 0.28, 0.32, -0.24, 0.24, 0.02, '#4d565b', 'y');
+    P.box(0.24, 0.252, 0.015, 0.125, -0.21, 0.21, '#dfe3e4'); P.label(0.2535, 0.088, 0.11, -0.07, 0.07, '#5b6469'); P.label(0.2415, 0.15, 0.225, -0.1, 0.21, PC.black);
+    P.box(0.235, 0.3, 0.142, 0.15, -0.09, 0.2, '#cdd3d5'); P.quad([[0.2425, 0.172, -0.05], [0.2425, 0.172, 0.16], [0.297, 0.154, 0.16], [0.297, 0.154, -0.05]], '#ffffff', [0, 1, 0]);
+    P.sub(0.243, 0.225, -0.175, 0.5, 0, 0, (Q) => { Q.box(-0.012, 0.012, -0.04, 0.045, -0.055, 0.055, '#2f373c'); Q.label(0.0135, 0, 0.035, -0.045, 0.02, '#8fd0e8'); Q.label(0.0135, 0.005, 0.03, 0.03, 0.046, '#6fcf7f'); Q.label(0.0135, -0.03, -0.012, -0.045, 0.045, '#8a9398'); });
+    for (let k = 0; k < 4; k++) P.quad([[-0.15 + k * 0.035, 0.12, 0.2505], [-0.15 + k * 0.035, 0.21, 0.2505], [-0.135 + k * 0.035, 0.21, 0.2505], [-0.135 + k * 0.035, 0.12, 0.2505]], '#8a9196', [0, 0, 1]);
+  });
+  prefab('copier', 'prop', (P) => { // floor-standing copier: four paper drawers, output bay with a tray, scanner, sheet feeder with a slanted tray, tilted touch panel, side tray
+    P.box(-0.29, 0.29, 0, 0.06, -0.26, 0.26, PC.black); P.slab(-0.33, 0.322, 0.06, 0.74, -0.3, 0.3, 0.015, PC.off, 'y');
+    for (const [y0, y1] of [[0.08, 0.235], [0.243, 0.4], [0.408, 0.512], [0.52, 0.624]]) { P.box(0.318, 0.334, y0, y1, -0.287, 0.287, '#d9dedf'); P.label(0.3355, y1 - 0.042, y1 - 0.018, -0.1, 0.1, '#59636a'); P.label(0.3355, y1 - 0.05, y1 - 0.02, 0.2, 0.25, '#ffffff'); }
+    P.label(0.3235, 0.632, 0.735, -0.287, 0.287, '#c3cacd');
+    P.box(-0.33, -0.12, 0.74, 0.93, -0.3, 0.3, PC.off); P.box(-0.12, 0.3, 0.74, 0.93, 0.25, 0.3, PC.off); P.box(-0.12, 0.3, 0.74, 0.748, -0.3, 0.25, '#59636a');
+    P.sub(0.08, 0.782, -0.03, 0.12, 0, 0, (Q) => { Q.box(-0.2, 0.2, -0.008, 0, -0.2, 0.2, '#7a848a'); Q.box(-0.17, 0.15, 0, 0.012, -0.105, 0.105, '#fbfbf8'); });
+    P.slab(-0.33, 0.305, 0.93, 1.045, -0.3, 0.3, 0.015, '#cfd5d8', 'y'); P.box(-0.3, 0.27, 1.045, 1.055, -0.28, 0.28, PC.dark);
+    P.slab(-0.32, 0.28, 1.055, 1.115, -0.29, 0.29, 0.02, '#4d565b', 'y'); P.prism([[-0.27, 1.115], [0.16, 1.115], [0.1, 1.165], [-0.22, 1.165]], 0.03, 0.29, '#4d565b', 'z');
+    P.sub(0, 1.15, -0.14, 0, 0.16, 0, (Q) => { Q.box(-0.17, 0.12, -0.006, 0.006, -0.14, 0.17, '#7a848a'); Q.box(-0.13, 0.08, 0.006, 0.014, -0.12, 0.17, '#fbfbf8'); });
+    P.rod(0.29, 0.985, -0.14, 0.325, 0.985, -0.14, 0.02, PC.dark);
+    P.sub(0.332, 1.0, -0.14, 0.75, 0, 0, (Q) => { Q.slab(-0.012, 0.012, -0.075, 0.075, -0.13, 0.13, 0.012, '#2f373c', 'x'); Q.label(0.0135, -0.05, 0.055, -0.055, 0.112, '#7cc4e4'); Q.label(0.0145, -0.04, 0.01, -0.045, 0.02, '#ffffff'); Q.label(0.0145, 0.02, 0.045, -0.045, 0.1, '#2f7fae'); Q.label(0.0135, 0.02, 0.05, -0.115, -0.08, '#5fbf6f'); Q.label(0.0135, -0.05, 0, -0.115, -0.08, '#8a9398'); });
+    P.box(-0.16, 0.16, 0.6, 0.72, -0.312, -0.3, '#d9dedf');
   });
   prefab('stProjector', 'prop', (P) => { // short-throw projector over its screen: wall plate, boom with a stay, cradle, case with vents, the glass of the lens underneath
     P.box(0, 0.016, 0.04, 0.32, -0.1, 0.1, PC.steel); P.box(0.016, 0.06, 0.15, 0.25, -0.045, 0.045, PC.steel);
@@ -368,9 +374,16 @@ function definePrefabs() {
     P.slab(0, 0.05, -0.045, 0.045, -0.045, 0.045, 0.008, PC.red, 'x'); P.box(0.05, 0.052, -0.03, 0.03, -0.03, 0.03, PC.off);
     P.disc(0.0525, 0, 0, 0.011, PC.black, 8); for (const s of [-1, 1]) { P.box(0.052, 0.0525, -0.002, 0.002, s * 0.016, s * 0.027, PC.black); P.box(0.052, 0.0525, s * 0.016, s * 0.027, -0.002, 0.002, PC.black); }
   });
-  prefab('sounder', 'small', (P) => { P.cylX(0, 0, 0.06, 0, 0.035, PC.red, 8); P.cylX(0, 0, 0.048, 0.035, 0.065, PC.red, 8); P.cylX(0, 0, 0.026, 0.065, 0.08, '#ff6a5f', 6); }); // sounder with beacon
+  prefab('sounder', 'small', (P) => { // fire sounder with its beacon
+    P.turnX(0, 0, [[0.057, 0], [0.06, 0.012], [0.053, 0.05], [0.04, 0.062]], PC.red, 14); P.turnX(0, 0, [[0.04, 0.062], [0.03, 0.078], [0, 0.084]], '#ff7a6e', 14);
+  });
   prefab('exitBox', 'prop', (P) => P.box(-0.03, 0.03, -0.085, 0.085, -0.175, 0.175, PC.off)); // housing for an illuminated exit sign, 350 x 170
-  prefab('aed', 'prop', (P) => { P.box(0, 0.14, 0, 0.44, -0.2, 0.2, '#11873f'); P.box(0.14, 0.145, 0.05, 0.39, -0.16, 0.16, '#d6efe0'); P.box(0.05, 0.13, 0.08, 0.3, -0.12, 0.12, '#f2c200'); });
+  prefab('aed', 'prop', (P) => { // defibrillator: open-fronted green cabinet, the yellow case with its heart inside
+    const g = '#11873f'; P.box(0, 0.01, 0, 0.44, -0.2, 0.2, '#dfe8e3'); for (const s of [-1, 1]) { P.box(0.01, 0.14, 0, 0.44, s * 0.186, s * 0.2, g); P.box(0.14, 0.15, 0, 0.44, s * 0.165, s * 0.2, g); }
+    P.box(0.01, 0.14, 0, 0.014, -0.186, 0.186, g); P.box(0.01, 0.14, 0.426, 0.44, -0.186, 0.186, g); P.box(0.14, 0.15, 0, 0.04, -0.165, 0.165, g); P.box(0.14, 0.15, 0.35, 0.44, -0.165, 0.165, g); P.label(0.1515, 0.37, 0.42, -0.12, 0.12, PC.white); P.box(0.15, 0.164, 0.16, 0.24, -0.192, -0.176, PC.chrome);
+    P.slab(0.02, 0.12, 0.014, 0.26, -0.13, 0.13, 0.025, '#f2c200', 'x'); P.hose([[0.07, 0.255, -0.05], [0.07, 0.295, -0.038], [0.07, 0.295, 0.038], [0.07, 0.255, 0.05]], 0.011, PC.dark);
+    P.label(0.1215, 0.035, 0.075, -0.1, 0.1, PC.black); for (const z of [-0.021, 0.021]) P.disc(0.122, 0.175, z, 0.026, PC.red, 10); P.quad([[0.1222, 0.164, -0.044], [0.1222, 0.164, 0.044], [0.1222, 0.112, 0]], PC.red, [1, 0, 0]); P.quad([[0.1235, 0.182, 0.006], [0.1235, 0.182, 0.018], [0.1235, 0.155, 0.002], [0.1235, 0.158, -0.012]], PC.white, [1, 0, 0]); P.quad([[0.1235, 0.158, 0.012], [0.1235, 0.155, 0], [0.1235, 0.125, -0.004]], PC.white, [1, 0, 0]);
+  });
   prefab('fountain', 'prop', (P) => { // stainless drinking-water point with bottle-fill recess (SDG 02-03 9.7)
     P.box(0, 0.18, 0, 1.3, -0.2, 0.2, '#c4cbcf');
     P.box(0.17, 0.181, 0.95, 1.25, -0.13, 0.13, '#8d959b');
@@ -402,7 +415,6 @@ function definePrefabs() {
     for (const [z, c] of [[-0.34, '#2e7d32'], [0, '#6d4c41'], [0.34, '#263238']]) { P.box(0.01, 0.35, 0, 0.62, z - 0.155, z + 0.155, c); P.box(0, 0.36, 0.62, 0.66, z - 0.165, z + 0.165, c); P.box(0.3, 0.361, 0.4, 0.5, z - 0.08, z + 0.08, '#f2f2f2'); } // back at x = 0, against the wall
   });
   prefab('signPlate', 'prop', (P) => P.box(0, 0.012, -0.5, 0.5, -0.5, 0.5, PC.white));     // backing plate for printed signs (scaled)
-  prefab('matting', 'prop', (P) => P.box(-0.5, 0.5, 0, 0.012, -0.5, 0.5, '#3b3f44'));      // barrier matting with aluminium inserts (scaled)
   // ---- plants: real leaves (PGeo.foliage), 12-sided pots. plantPot has three looks, chosen by the place it stands at (PROP_LOOKS, 52-props.js) ----
   const potOf = (P, r, h, col) => { // tapered pot with a lip, soil 3 cm below it
     P.lathe(0, 0, [[r * 0.74, 0], [r, h]], col, 12); P.lathe(0, 0, [[r, h], [r - 0.018, h], [r - 0.022, h - 0.04]], col, 12); P.lathe(0, 0, [[r - 0.02, h - 0.035], [0, h - 0.025]], '#4a3527', 12);
@@ -428,27 +440,17 @@ function definePrefabs() {
   });
 
   // ---- science (labs and prep rooms) ----
-  prefab('labIsland', 'prop', (P) => { // 2.4 x 1.2 student bench, epoxy top, central service spine (gas, power), cupboards both sides
-    P.box(-0.54, 0.54, 0.0, 0.1, -1.2, 1.2, PC.dark); P.box(-0.6, 0.6, 0.1, 0.88, -1.2, 1.2, PC.off);
-    P.box(-0.62, 0.62, 0.88, 0.92, -1.22, 1.22, PC.epoxy);
-    P.box(-0.07, 0.07, 0.92, 1.18, -1.1, 1.1, '#cfd5d8');
-    for (const z of [-0.8, -0.27, 0.27, 0.8]) for (const s of [-1, 1]) {
-      P.box(s * 0.07, s * 0.075, 1.0, 1.08, z - 0.05, z + 0.05, '#f5f5f5');
-      P.rod(s * 0.07, 1.07, z + 0.1, s * 0.12, 1.07, z + 0.1, 0.012, PC.chrome); P.rod(s * 0.12, 1.07, z + 0.1, s * 0.14, 1.035, z + 0.1, 0.008, PC.chrome); // gas tap with hose nozzle
-      P.box(s * 0.095, s * 0.11, 1.082, 1.095, z + 0.085, z + 0.115, '#e0a800');
-    }
-    for (const s of [-1, 1]) for (let k = 0; k < 4; k++) { P.box(s * 0.6, s * 0.605, 0.12, 0.84, -1.18 + k * 0.6, -0.62 + k * 0.6, '#d9ddde'); P.box(s * 0.605, s * 0.62, 0.66, 0.79, -0.69 + k * 0.6 - (k % 2) * 0.42, -0.675 + k * 0.6 - (k % 2) * 0.42, PC.chrome); }
-  });
   prefab('labBench', 'prop', (P) => { // 1.2 m perimeter bench module, epoxy top, cupboards with handles (back on wall)
     P.box(0, 0.54, 0, 0.1, -0.6, 0.6, PC.dark); P.box(0, 0.6, 0.1, 0.88, -0.6, 0.6, PC.off); P.box(0, 0.62, 0.88, 0.92, -0.6, 0.6, PC.epoxy);
     P.box(0.6, 0.605, 0.12, 0.84, -0.58, -0.01, '#d9ddde'); P.box(0.6, 0.605, 0.12, 0.84, 0.01, 0.58, '#d9ddde');
     for (const z of [-0.07, 0.07]) P.box(0.605, 0.625, 0.66, 0.79, z - 0.008, z + 0.008, PC.chrome);
     P.box(0, 0.06, 0.92, 1.05, -0.6, 0.6, '#cfd5d8');
   });
-  prefab('labSink', 'prop', (P) => { // epoxy sink with swan-neck tap and eye-wash tap (sits in a bench top)
-    P.box(0.12, 0.52, 0.72, 0.925, -0.28, 0.28, '#30363b'); P.box(0.17, 0.47, 0.924, 0.926, -0.22, 0.22, '#15191c');
-    P.cyl(0.08, 0, 0.018, 0.92, 1.2, PC.chrome, 6); P.rod(0.08, 1.2, 0, 0.26, 1.24, 0, 0.016, PC.chrome); P.rod(0.26, 1.24, 0, 0.3, 1.12, 0, 0.014, PC.chrome);
-    P.cyl(0.08, 0.2, 0.014, 0.92, 1.02, '#2e7d32', 6);
+  prefab('labSink', 'prop', (P) => { // epoxy sink with swan-neck tap and eye-wash tap (sits on a bench top)
+    P.frame([0.12, 0.52, -0.28, 0.28], [0.155, 0.485, -0.245, 0.245], 0.925, '#30363b'); P.bowl([0.155, 0.485, -0.245, 0.245], 0.925, 0.9215, 0.012, '#15191c', '#0f1214');
+    P.label(0.52, 0.915, 0.925, -0.28, 0.28, '#30363b'); P.quad([[0.12, 0.915, -0.28], [0.12, 0.925, -0.28], [0.12, 0.925, 0.28], [0.12, 0.915, 0.28]], '#30363b', [-1, 0, 0]); for (const s of [-1, 1]) P.quad([[0.12, 0.915, s * 0.28], [0.52, 0.915, s * 0.28], [0.52, 0.925, s * 0.28], [0.12, 0.925, s * 0.28]], '#30363b', [0, 0, s]);
+    P.lathe(0.08, 0, [[0.026, 0.92], [0.018, 0.95], [0, 0.95]], PC.chrome, 8); P.hose([[0.08, 0.945, 0], [0.08, 1.17, 0], [0.105, 1.225, 0], [0.165, 1.25, 0], [0.235, 1.235, 0], [0.275, 1.18, 0], [0.28, 1.11, 0]], 0.014, PC.chrome); P.hose([[0.08, 0.96, 0], [0.085, 0.98, -0.05], [0.1, 1.01, -0.08]], 0.008, '#2f7fae');
+    P.cyl(0.08, 0.2, 0.014, 0.92, 1.02, '#2e7d32', 8);
   });
   prefab('fumeCupboard', 'prop', (P) => { // 1.5 m fume cupboard, sash raised to working height, extract duct to the roof
     P.box(0, 0.8, 0, 0.9, -0.75, 0.75, PC.off); P.box(0, 0.82, 0.9, 0.95, -0.75, 0.75, PC.epoxy);
@@ -459,14 +461,44 @@ function definePrefabs() {
     for (const z of [-0.45, 0.02, 0.04, 0.45]) P.box(0.8, 0.805, 0.1, 0.82, z - 0.006, z + 0.006, PC.grey);
     P.cyl(0.35, 0, 0.16, 2.45, 3.2, PC.grey, 10);
   });
-  prefab('eyewash', 'small', (P) => { P.box(0, 0.06, 0, 0.42, -0.16, 0.16, '#11873f'); P.box(0.06, 0.065, 0.28, 0.4, -0.1, 0.1, PC.white); for (const z of [-0.07, 0.07]) P.cyl(0.04, z, 0.035, 0.04, 0.24, '#e8f4fd', 8); });
-  prefab('gasStop', 'small', (P) => { P.box(0, 0.04, -0.08, 0.08, -0.08, 0.08, '#f2c200'); P.cylX(0, 0, 0.035, 0.04, 0.07, PC.red, 10); });
+  prefab('eyewash', 'small', (P) => { // eye-wash station: two bottles with blue eye cups in a holder, mirror above
+    P.box(0, 0.02, 0, 0.42, -0.16, 0.16, '#11873f'); P.label(0.0215, 0.29, 0.4, -0.12, 0.12, '#cfdfe6'); P.box(0.02, 0.1, 0.02, 0.036, -0.13, 0.13, '#0d6b31'); P.box(0.094, 0.1, 0.036, 0.1, -0.13, 0.13, '#0d6b31');
+    for (const z of [-0.066, 0.066]) { P.lathe(0.057, z, [[0.033, 0.036], [0.035, 0.05], [0.035, 0.17], [0.014, 0.2], [0.014, 0.215]], '#e3f1f8', 10); P.lathe(0.057, z, [[0.016, 0.212], [0.03, 0.238], [0.03, 0.258], [0.024, 0.258], [0, 0.236]], '#2f7fae', 10); }
+  });
+  prefab('gasStop', 'small', (P) => { P.box(0, 0.04, -0.08, 0.08, -0.08, 0.08, '#f2c200'); P.label(0.0415, 0.05, 0.068, -0.06, 0.06, PC.black); P.turnX(-0.01, 0, [[0.018, 0.04], [0.018, 0.05], [0.036, 0.055], [0.036, 0.064], [0.02, 0.071], [0, 0.072]], PC.red, 12); });
   prefab('coshh', 'prop', (P) => { // yellow chemical store: two doors, handles, hazard diamonds, vent
     P.box(0, 0.5, 0, 1.8, -0.45, 0.45, '#f2c200'); P.box(0.5, 0.505, 0.05, 1.75, -0.003, 0.003, PC.dark);
     for (const z of [-0.06, 0.045]) P.box(0.5, 0.52, 0.9, 1.08, z, z + 0.015, PC.dark);
     for (const z of [-0.23, 0.23]) { P.rbox(0.502, 1.4, z, 0.004, 0.17, 0.17, 0, PC.red, Math.PI / 4); P.rbox(0.504, 1.4, z, 0.002, 0.12, 0.12, 0, PC.off, Math.PI / 4); P.box(0.505, 0.506, 1.37, 1.43, z - 0.012, z + 0.012, PC.black); P.box(0.5, 0.503, 0.15, 0.19, z - 0.1, z + 0.1, PC.dark); }
   });
-  prefab('labFridge', 'prop', (P) => { P.box(0, 0.6, 0, 0.85, -0.3, 0.3, PC.off); P.box(0.6, 0.62, 0.6, 0.8, 0.18, 0.22, PC.grey); });
+  // ---- kitchens: the fronts stand 2 mm off a dark carcass face, so that the gaps between doors and drawers show; bar handles on two posts ----
+  const KIT = { front: '#e7ecee', gap: '#4f585d', wood: '#7d6a58', bar: '#8f979c', white: '#f1f3f2', seal: '#6d767a', ink: '#14202a' };
+  const kFront = (P, x, y0, y1, z0, z1, col = KIT.front) => P.box(x - 0.02, x, y0, y1, z0, z1, col); // door or drawer front, its face at x
+  const kBar = (P, x, y, z, L, up = false) => {
+    const h = L / 2, q = h - 0.02;
+    if (up) P.box(x + 0.022, x + 0.032, y - h, y + h, z - 0.006, z + 0.006, KIT.bar); else P.box(x + 0.022, x + 0.032, y - 0.006, y + 0.006, z - h, z + h, KIT.bar);
+    for (const s of [-q, q]) P.rod(x, y + (up ? s : 0), z + (up ? 0 : s), x + 0.024, y + (up ? s : 0), z + (up ? 0 : s), 0.0045, KIT.bar);
+  };
+  const kBase = (P, z0, z1, sink = false) => { P.box(0, 0.53, 0, 0.1, z0, z1, PC.dark); P.box(0, 0.578, 0.1, 0.88, z0, z1, PC.off).face('+x', KIT.gap); if (sink) P.open('+y'); }; // plinth and carcass
+  const kTop = (P, z0, z1) => { P.box(0, 0.62, 0.88, 0.92, z0, z1, KIT.wood); P.box(0, 0.016, 0.92, 0.97, z0, z1, KIT.wood); }; // worktop with an upstand
+  const kSink = (P, zA, zB, z0, z1) => { // worktop from zA to zB with a steel bowl let in from z0 to z1 and a swan-neck tap
+    const m = (z0 + z1) / 2, b = [0.145, 0.475, z0 + 0.03, z1 - 0.03];
+    P.frame([0, 0.62, zA, zB], [0.13, 0.49, z0 + 0.015, z1 - 0.015], 0.92, KIT.wood); P.box(0, 0.016, 0.92, 0.97, zA, zB, KIT.wood);
+    P.label(0.62, 0.88, 0.92, zA, zB, KIT.wood); P.quad([[0.57, 0.88, zA], [0.62, 0.88, zA], [0.62, 0.88, zB], [0.57, 0.88, zB]], KIT.wood, [0, -1, 0]);
+    for (const [z, s] of [[zA, -1], [zB, 1]]) P.quad([[0, 0.88, z], [0.62, 0.88, z], [0.62, 0.92, z], [0, 0.92, z]], KIT.wood, [0, 0, s]);
+    P.frame([0.115, 0.505, z0, z1], b, 0.9225, '#c9d0d3'); P.bowl(b, 0.9225, 0.76, 0.03, '#a4adb1', '#949ea2'); P.lathe(0.31, m, [[0.028, 0.7615], [0, 0.7615]], '#3c4144', 8);
+    P.lathe(0.066, m, [[0.024, 0.92], [0.017, 0.955], [0, 0.955]], PC.chrome, 8); P.hose([[0.066, 0.95, m], [0.066, 1.1, m], [0.085, 1.155, m], [0.13, 1.18, m], [0.18, 1.165, m], [0.205, 1.12, m], [0.205, 1.075, m]], 0.012, PC.chrome);
+    P.hose([[0.066, 0.94, m], [0.07, 0.96, m - 0.05], [0.09, 0.995, m - 0.08]], 0.007, PC.chrome);
+  };
+  const kWall = (P, z0, z1, y0, y1, n) => { // wall cupboard with n doors, the handles low down where two doors meet
+    const w = (z1 - z0) / n; P.box(0, 0.328, y0, y1, z0, z1, PC.off).face('+x', KIT.gap);
+    for (let k = 0; k < n; k++) { const a = z0 + k * w; kFront(P, 0.35, y0 + 0.003, y1 - 0.003, a + 0.003, a + w - 0.003); kBar(P, 0.35, y0 + 0.13, k % 2 || n === 1 ? a + 0.05 : a + w - 0.05, 0.16, true); }
+  };
+  prefab('labFridge', 'prop', (P) => { // under-bench fridge for chemicals: bevelled door on a grey seal, bar handle, lock, temperature display, warning triangle
+    P.box(0.03, 0.55, 0, 0.05, -0.28, 0.28, PC.dark); P.box(0, 0.55, 0.05, 0.85, -0.3, 0.3, PC.off); P.box(0.55, 0.558, 0.07, 0.835, -0.285, 0.285, KIT.seal); P.slab(0.558, 0.6, 0.055, 0.848, -0.3, 0.3, 0.014, KIT.white, 'y');
+    kBar(P, 0.6, 0.62, 0.25, 0.26, true); P.label(0.6015, 0.77, 0.805, -0.07, 0.07, KIT.ink); P.label(0.6025, 0.778, 0.797, -0.03, 0.03, '#69f0ae'); P.disc(0.602, 0.79, 0.2, 0.012, KIT.bar, 8);
+    P.quad([[0.6015, 0.58, -0.075], [0.6015, 0.58, 0.075], [0.6015, 0.71, 0]], PC.black, [1, 0, 0]); P.quad([[0.6025, 0.59, -0.058], [0.6025, 0.59, 0.058], [0.6025, 0.69, 0]], '#f2c200', [1, 0, 0]); P.label(0.6035, 0.615, 0.655, -0.006, 0.006, PC.black); P.label(0.6035, 0.598, 0.608, -0.006, 0.006, PC.black);
+  });
   prefab('shelving', 'prop', (P) => { // steel store shelving 1.0 x 0.45 x 2.0 with boxes and bottles
     for (const z of [-0.5, 0.5]) for (const x of [0.02, 0.43]) P.box(x - 0.015, x + 0.015, 0, 2.0, z - 0.015, z + 0.015, PC.steel);
     for (const y of [0.15, 0.6, 1.05, 1.5, 1.95]) P.box(0, 0.45, y - 0.012, y + 0.012, -0.5, 0.5, PC.grey);
@@ -474,38 +506,57 @@ function definePrefabs() {
   });
 
   // ---- home economics ----
-  prefab('kitchenBay', 'prop', (P) => { // 2.4 m kitchen bay: base units, worktop, sink, cooker with hob, extract hood, wall cupboards
-    P.box(0, 0.6, 0.1, 0.88, -1.2, 1.2, PC.off); P.box(0, 0.6, 0, 0.1, -1.2, 1.2, PC.dark);
-    P.box(0, 0.62, 0.88, 0.92, -1.2, 1.2, '#7d6a58');
-    for (let k = 0; k < 4; k++) P.box(0.6, 0.605, 0.14, 0.84, -1.18 + k * 0.6, -0.62 + k * 0.6, '#e7ecee');
-    P.box(0.6, 0.61, 0.2, 0.82, 0.02, 0.58, PC.black); P.box(0.61, 0.62, 0.66, 0.68, 0.1, 0.5, PC.chrome);     // oven
-    P.box(0.08, 0.56, 0.92, 0.925, 0.04, 0.56, PC.black);                                                     // hob
-    for (const [x, z] of [[0.2, 0.17], [0.2, 0.43], [0.44, 0.17], [0.44, 0.43]]) P.cyl(x, z, 0.07, 0.925, 0.93, '#3a3a3a', 10);
-    P.box(0.12, 0.5, 0.86, 0.925, -0.85, -0.35, '#b8bdbf'); P.box(0.15, 0.47, 0.924, 0.926, -0.82, -0.38, '#6e7477');   // sink
-    P.cyl(0.08, -0.6, 0.016, 0.92, 1.15, PC.chrome, 6); P.rod(0.08, 1.15, -0.6, 0.25, 1.17, -0.6, 0.014, PC.chrome);
-    P.box(0.05, 0.55, 1.62, 1.72, 0.02, 0.58, PC.steel); P.box(0.0, 0.22, 1.72, 2.4, 0.2, 0.4, PC.steel);        // hood + duct
-    P.box(0, 0.35, 1.5, 2.2, -1.2, -0.02, PC.off); for (let k = 0; k < 2; k++) P.box(0.35, 0.355, 1.52, 2.18, -1.18 + k * 0.59, -0.62 + k * 0.59, '#e7ecee');
-    P.box(0, 0.02, 0.92, 1.5, -1.2, 1.2, '#dfe6e8');                                                         // splashback
+  prefab('kitchenBay', 'prop', (P) => { // 2.4 m: two cupboards with the sink, oven under a hob with its hood, three drawers, wall cupboards
+    kBase(P, -1.2, 1.2, true); kSink(P, -1.2, 1.2, -0.85, -0.35); kWall(P, -1.2, -0.02, 1.5, 2.2, 2); kWall(P, 0.62, 1.2, 1.5, 2.2, 1);
+    for (const s of [-1, 1]) { kFront(P, 0.6, 0.112, 0.866, -0.6 + s * 0.003, -0.6 + s * 0.597); kBar(P, 0.6, 0.74, -0.6 + s * 0.05, 0.2, true); }
+    for (const [y0, y1] of [[0.112, 0.4], [0.406, 0.65], [0.656, 0.866]]) { kFront(P, 0.6, y0, y1, 0.603, 1.197); kBar(P, 0.6, y1 - 0.06, 0.9, 0.24); }
+    kFront(P, 0.6, 0.112, 0.19, 0.003, 0.597); kFront(P, 0.6, 0.196, 0.744, 0.003, 0.597, PC.black); P.label(0.6015, 0.29, 0.62, 0.09, 0.51, '#2c3439'); kBar(P, 0.6, 0.685, 0.3, 0.46);
+    kFront(P, 0.6, 0.75, 0.866, 0.003, 0.597, '#b4bcc0'); P.label(0.6015, 0.785, 0.832, 0.24, 0.36, KIT.ink); for (const z of [0.08, 0.165, 0.435, 0.52]) P.turnX(0.808, z, [[0.018, 0.6], [0.015, 0.62], [0, 0.62]], PC.dark, 8);
+    P.box(0.07, 0.57, 0.92, 0.927, 0.03, 0.57, PC.black); for (const [x, z, q] of [[0.2, 0.165, 0.07], [0.2, 0.43, 0.09], [0.44, 0.165, 0.09], [0.44, 0.43, 0.07]]) P.lathe(x, z, [[q, 0.9285], [q - 0.008, 0.9285]], '#8a9398', 12);
+    P.box(0, 0.012, 0.97, 1.5, -1.2, 1.2, '#dfe6e8'); P.box(0.012, 0.016, 0.97, 1.62, 0.02, 0.58, '#b4bcc0'); P.box(0, 0.5, 1.62, 1.67, 0.02, 0.58, PC.steel).face('-y', '#59636a');
+    P.loft([[1.67, 0.5, 0.28], [1.88, 0.24, 0.11]].map(([y, x, w]) => [[0, y, 0.3 - w], [x, y, 0.3 - w], [x, y, 0.3 + w], [0, y, 0.3 + w]]), PC.steel); P.box(0, 0.24, 1.88, 2.4, 0.19, 0.41, PC.steel);
   });
-  prefab('fridge', 'prop', (P) => { P.box(0, 0.65, 0, 1.85, -0.3, 0.3, PC.off); P.box(0.65, 0.655, 1.2, 1.22, -0.29, 0.29, PC.grey); for (const y of [0.9, 1.5]) P.box(0.65, 0.68, y, y + 0.25, 0.22, 0.25, PC.grey); });
-  prefab('washer', 'prop', (P) => { P.box(0, 0.6, 0, 0.85, -0.3, 0.3, PC.off); P.cylX(0.42, 0.0, 0.19, 0.6, 0.63, '#a7b4ba', 16); P.cylX(0.42, 0.0, 0.14, 0.62, 0.64, '#2f3b43', 16); P.box(0.6, 0.61, 0.72, 0.8, -0.25, 0.1, PC.grey); });
-  prefab('microwave', 'small', (P) => { P.box(0, 0.38, 0, 0.28, -0.25, 0.25, PC.off); P.box(0.38, 0.385, 0.04, 0.24, -0.22, 0.1, PC.black); P.box(0.38, 0.385, 0.04, 0.24, 0.13, 0.22, PC.grey); });
-  prefab('boiler', 'small', (P) => { P.box(0, 0.2, 0, 0.42, -0.2, 0.2, PC.chrome); P.box(0.2, 0.205, 0.05, 0.1, -0.15, 0.15, PC.black); P.box(0.2, 0.24, 0.004, 0.024, -0.008, 0.008, PC.chrome); P.cyl(0.24, 0, 0.012, -0.05, 0.03, PC.black, 6); }); // wall-mounted water boiler
-  prefab('kettle', 'small', (P) => { // jug kettle with spout, handle and base
-    P.cyl(0, 0, 0.085, 0, 0.025, PC.dark, 8); P.lathe(0, 0, [[0.08, 0.025], [0.075, 0.15], [0.06, 0.205], [0, 0.22]], PC.off, 8);
-    P.rod(0.05, 0.17, 0, 0.095, 0.2, 0, 0.018, PC.off); P.pipe([[-0.055, 0.19, 0], [-0.105, 0.185, 0], [-0.105, 0.07, 0], [-0.07, 0.06, 0]], 0.012, PC.dark);
+  prefab('fridge', 'prop', (P) => { // fridge over freezer: bevelled doors on a grey seal, bar handles, kick plate, badge, a note under a magnet
+    P.box(0.03, 0.58, 0, 0.05, -0.28, 0.28, PC.dark); P.box(0, 0.6, 0.05, 1.85, -0.3, 0.3, PC.off); P.box(0.6, 0.609, 0.07, 1.835, -0.285, 0.285, KIT.seal);
+    for (const [y0, y1] of [[0.055, 0.695], [0.707, 1.848]]) P.slab(0.609, 0.655, y0, y1, -0.3, 0.3, 0.014, KIT.white, 'y');
+    kBar(P, 0.655, 0.47, 0.25, 0.36, true); kBar(P, 0.655, 1.05, 0.25, 0.5, true); P.label(0.6565, 1.76, 1.782, -0.05, 0.05, '#9aa4a9'); P.label(0.6565, 1.34, 1.5, -0.13, -0.01, '#fbf3cf'); P.disc(0.658, 1.488, -0.07, 0.014, PC.red, 8);
+    for (const y of [1.45, 1.42, 1.39]) P.label(0.6575, y, y + 0.006, -0.12, -0.03, '#7a848a');
   });
-  prefab('dishwasher', 'prop', (P) => { P.box(0.05, 0.55, 0, 0.1, -0.3, 0.3, PC.dark); P.box(0, 0.6, 0.1, 0.85, -0.3, 0.3, PC.off); P.box(0.6, 0.605, 0.75, 0.82, -0.25, 0.25, PC.grey); });
-  prefab('kitchenUnit', 'prop', (P) => { // 1.2 m base units, worktop and wall cupboard (no sink): the rest of a kitchen run
-    P.box(0, 0.55, 0, 0.1, -0.6, 0.6, PC.dark); P.box(0, 0.6, 0.1, 0.88, -0.6, 0.6, PC.off); P.box(0, 0.62, 0.88, 0.92, -0.6, 0.6, '#7d6a58');
-    P.box(0.6, 0.605, 0.72, 0.84, -0.58, 0.58, '#e7ecee'); P.box(0.6, 0.605, 0.14, 0.7, -0.58, -0.01, '#e7ecee'); P.box(0.6, 0.605, 0.14, 0.7, 0.01, 0.58, '#e7ecee');
-    P.box(0, 0.35, 1.45, 2.15, -0.6, 0.6, PC.off); P.box(0.35, 0.355, 1.47, 2.13, -0.58, 0.58, '#e7ecee');
+  prefab('washer', 'prop', (P) => { // front loader: control strip with soap drawer, dial and display, door ring with a domed glass, kick plate and filter flap
+    P.box(0.02, 0.57, 0, 0.03, -0.28, 0.28, PC.dark); P.box(0, 0.6, 0.03, 0.85, -0.3, 0.3, PC.off); P.box(0.6, 0.606, 0.735, 0.842, -0.295, 0.295, '#d5dbdd'); P.box(0.606, 0.611, 0.748, 0.83, 0.09, 0.285, KIT.white); P.label(0.6125, 0.755, 0.772, 0.14, 0.235, KIT.seal);
+    P.turnX(0.789, 0, [[0.032, 0.606], [0.027, 0.63], [0, 0.632]], KIT.bar, 12); P.label(0.6075, 0.768, 0.812, -0.2, -0.075, KIT.ink); P.label(0.6085, 0.78, 0.8, -0.16, -0.09, '#8fe0c0'); for (const z of [-0.225, -0.25, -0.275]) P.label(0.6075, 0.782, 0.798, z - 0.008, z + 0.008, KIT.seal);
+    P.turnX(0.42, 0, [[0.205, 0.6], [0.2, 0.622], [0.16, 0.632], [0.15, 0.616]], '#c3ccd1', 18); P.turnX(0.42, 0, [[0.151, 0.616], [0.1, 0.632], [0, 0.639]], '#26323a', 18); P.box(0.622, 0.64, 0.375, 0.465, -0.196, -0.168, KIT.seal);
+    P.label(0.6015, 0.128, 0.132, -0.3, 0.3, KIT.seal); P.box(0.6, 0.604, 0.045, 0.115, -0.26, -0.15, '#d5dbdd');
   });
-  prefab('kitchenRun', 'prop', (P) => { // 1.2 m staff / SEN kitchen unit with sink, worktop and wall cupboard
-    P.box(0, 0.55, 0, 0.1, -0.6, 0.6, PC.dark); P.box(0, 0.6, 0.1, 0.88, -0.6, 0.6, PC.off); P.box(0, 0.62, 0.88, 0.92, -0.6, 0.6, '#7d6a58');
-    P.box(0.12, 0.5, 0.86, 0.925, -0.45, 0.05, '#b8bdbf'); P.cyl(0.08, -0.2, 0.016, 0.92, 1.12, PC.chrome, 6); P.rod(0.08, 1.12, -0.2, 0.25, 1.14, -0.2, 0.014, PC.chrome);
-    P.box(0.6, 0.605, 0.14, 0.84, -0.58, -0.01, '#e7ecee'); P.box(0.6, 0.605, 0.14, 0.84, 0.01, 0.58, '#e7ecee');
-    P.box(0, 0.35, 1.45, 2.15, -0.6, 0.6, PC.off); P.box(0.35, 0.355, 1.47, 2.13, -0.58, 0.58, '#e7ecee');
+  prefab('microwave', 'small', (P) => { // door with a dark window and a bar handle, controls on the right: display, keys, start button
+    P.box(0.02, 0.34, 0, 0.012, -0.22, 0.22, PC.dark); P.box(0, 0.36, 0.012, 0.28, -0.25, 0.25, '#dfe3e4'); P.box(0.36, 0.378, 0.016, 0.276, -0.11, 0.247, '#2a3035'); P.label(0.3795, 0.06, 0.235, -0.045, 0.215, '#11161a'); kBar(P, 0.378, 0.146, -0.085, 0.2, true);
+    P.box(0.36, 0.374, 0.016, 0.276, -0.247, -0.115, '#3b4449'); P.label(0.3755, 0.222, 0.256, -0.232, -0.13, '#9fe6d0'); for (let k = 0; k < 9; k++) { const y = 0.182 - Math.floor(k / 3) * 0.034, z = -0.147 - (k % 3) * 0.036; P.label(0.3755, y, y + 0.022, z - 0.014, z + 0.014, '#aeb7bb'); }
+    P.label(0.3755, 0.045, 0.085, -0.232, -0.185, '#5fbf6f'); P.label(0.3755, 0.045, 0.085, -0.177, -0.13, '#d9685c');
+  });
+  prefab('boiler', 'small', (P) => { // wall-mounted water boiler: rounded steel case, control strip, sight glass, tap with a lever, pipe down to the worktop
+    P.slab(0, 0.2, 0, 0.42, -0.2, 0.2, 0.035, PC.chrome, 'y'); P.slab(0, 0.204, 0.385, 0.424, -0.204, 0.204, 0.036, '#59636a', 'y'); P.label(0.2015, 0.29, 0.36, -0.11, 0.11, KIT.ink); for (const [z, c] of [[0.07, '#69f0ae'], [0.03, '#ff7a6b']]) P.disc(0.203, 0.325, z, 0.008, c, 6); P.label(0.2025, 0.31, 0.34, -0.09, -0.02, '#8fd0e8');
+    P.box(0.2, 0.207, 0.09, 0.25, 0.115, 0.13, '#dfeef2'); P.quad([[0.2015, 0.14, -0.13], [0.2015, 0.14, -0.07], [0.2015, 0.192, -0.1]], '#f2c200', [1, 0, 0]);
+    P.rod(0.195, 0.045, 0, 0.234, 0.045, 0, 0.012, PC.chrome); P.cyl(0.236, 0, 0.013, -0.03, 0.06, PC.chrome, 8); P.rbox(0.25, 0.069, 0, 0.055, 0.012, 0.022, 0, PC.black, 0, 0.4); P.rod(0.03, 0.01, 0.12, 0.03, -0.06, 0.12, 0.009, '#b87a4b');
+  });
+  prefab('kettle', 'small', (P) => { // jug kettle on its base: spout with a lip, lid with a knob, water gauge, loop handle
+    P.cyl(0, 0, 0.085, 0, 0.02, PC.dark, 12); P.lathe(0, 0, [[0.08, 0.02], [0.082, 0.04], [0.074, 0.15], [0.064, 0.2], [0.05, 0.21]], PC.off, 12);
+    P.lathe(0, 0, [[0.053, 0.2085], [0.042, 0.219], [0, 0.223]], PC.dark, 12); P.cyl(0, 0, 0.01, 0.221, 0.234, PC.dark, 6);
+    for (const s of [-1, 1]) P.quad([[0.068, 0.13, s * 0.006], [0.05, 0.204, s * 0.036], [0.11, 0.207, s * 0.01]], PC.off, [0.3, -0.3, s]);
+    P.quad([[0.068, 0.13, -0.006], [0.068, 0.13, 0.006], [0.11, 0.207, 0.01], [0.11, 0.207, -0.01]], PC.off, [1, -0.5, 0]); P.quad([[0.05, 0.204, -0.036], [0.05, 0.204, 0.036], [0.11, 0.207, 0.01], [0.11, 0.207, -0.01]], '#c9cccb', [0, 1, 0]);
+    P.quad([[-0.008, 0.055, 0.0825], [0.008, 0.055, 0.0825], [0.008, 0.145, 0.0765], [-0.008, 0.145, 0.0765]], '#8fb8c8', [0, 0, 1]);
+    P.hose([[-0.055, 0.192, 0], [-0.1, 0.198, 0], [-0.118, 0.172, 0], [-0.112, 0.09, 0], [-0.076, 0.055, 0]], 0.013, PC.dark);
+  });
+  prefab('dishwasher', 'prop', (P) => { // steel front with a bar handle, control strip with display and keys, recessed plinth
+    P.box(0.05, 0.53, 0, 0.1, -0.3, 0.3, PC.dark); P.box(0, 0.578, 0.1, 0.85, -0.3, 0.3, PC.off).face('+x', KIT.gap); kFront(P, 0.6, 0.112, 0.715, -0.297, 0.297, '#d3d9db'); kFront(P, 0.6, 0.721, 0.846, -0.297, 0.297, '#b4bcc0'); kBar(P, 0.6, 0.66, 0, 0.44);
+    P.label(0.6015, 0.765, 0.805, -0.06, 0.06, KIT.ink); P.label(0.6025, 0.777, 0.793, -0.025, 0.03, '#8fe0c0'); for (let k = 0; k < 4; k++) P.disc(0.602, 0.785, -0.13 - k * 0.04, 0.011, '#4f585d', 8); P.disc(0.602, 0.785, 0.24, 0.016, '#4f585d', 10); P.label(0.6015, 0.775, 0.795, 0.12, 0.19, '#e7ecee');
+  });
+  prefab('kitchenUnit', 'prop', (P) => { // 1.2 m of base units, two drawers over two doors, worktop with an upstand, wall cupboard
+    kBase(P, -0.6, 0.6); kTop(P, -0.6, 0.6); kWall(P, -0.6, 0.6, 1.45, 2.15, 2);
+    for (const s of [-1, 1]) { kFront(P, 0.6, 0.716, 0.866, s * 0.003, s * 0.597); kBar(P, 0.6, 0.79, s * 0.3, 0.2); kFront(P, 0.6, 0.112, 0.71, s * 0.003, s * 0.597); kBar(P, 0.6, 0.59, s * 0.05, 0.18, true); }
+  });
+  prefab('kitchenRun', 'prop', (P) => { // 1.2 m staff / SEN kitchen unit: sink with a tap over two doors, worktop, wall cupboard
+    kBase(P, -0.6, 0.6, true); kSink(P, -0.6, 0.6, -0.45, 0.05); kWall(P, -0.6, 0.6, 1.45, 2.15, 2);
+    for (const s of [-1, 1]) { kFront(P, 0.6, 0.112, 0.866, s * 0.003, s * 0.597); kBar(P, 0.6, 0.74, s * 0.05, 0.2, true); }
   });
 
   // ---- art ----
@@ -516,13 +567,13 @@ function definePrefabs() {
   });
   prefab('dryRack', 'prop', (P) => { P.box(-0.28, 0.28, 0, 1.6, -0.33, -0.3, PC.frame); P.box(-0.28, 0.28, 0, 1.6, 0.3, 0.33, PC.frame); for (let k = 0; k < 18; k++) P.box(-0.27, 0.27, 0.2 + k * 0.075, 0.205 + k * 0.075, -0.3, 0.3, PC.chrome); for (let k = 0; k < 6; k++) P.box(-0.2, 0.2, 0.207 + k * 0.225, 0.21 + k * 0.225, -0.28, 0.28, ['#f4e3c1', '#cde0f0', '#f6d3d3'][k % 3]); });
   prefab('planChest', 'prop', (P) => { P.box(0, 0.9, 0, 0.75, -0.65, 0.65, PC.oak); for (let k = 0; k < 6; k++) P.box(0.9, 0.905, 0.07 + k * 0.115, 0.165 + k * 0.115, -0.6, 0.6, PC.ply); for (let k = 0; k < 6; k++) P.box(0.905, 0.92, 0.1 + k * 0.115, 0.13 + k * 0.115, -0.1, 0.1, PC.chrome); });
-  prefab('artSink', 'prop', (P) => { P.box(0, 0.6, 0, 0.82, -0.6, 0.6, PC.off); for (const z of [-0.3, 0.3]) { P.box(0.05, 0.605, 0.62, 0.896, z - 0.27, z + 0.27, PC.ceramic); P.box(0.1, 0.55, 0.895, 0.897, z - 0.22, z + 0.22, '#c3c9c9'); P.cyl(0.08, z, 0.016, 0.9, 1.12, PC.chrome, 6); P.rod(0.08, 1.12, z, 0.25, 1.14, z, 0.014, PC.chrome); } });
-  prefab('kiln', 'prop', (P) => { // front-loading electric kiln (900 x 700) inside a protective mesh cage
-    P.box(-0.35, 0.35, 0.1, 1.2, -0.45, 0.45, '#9aa1a6'); P.box(0.35, 0.37, 0.25, 1.1, -0.4, 0.4, '#8a9196'); P.box(0.37, 0.39, 0.6, 0.75, 0.32, 0.38, PC.dark);
-    P.box(-0.3, 0.3, 0, 0.1, -0.4, 0.4, PC.dark); P.box(0.36, 0.4, 1.0, 1.15, -0.42, -0.25, PC.black);
-    for (const [x, z] of [[-0.55, -0.65], [-0.55, 0.65], [0.6, -0.65], [0.6, 0.65]]) P.box(x - 0.02, x + 0.02, 0, 1.9, z - 0.02, z + 0.02, PC.frame);
-    for (const y of [0.05, 0.95, 1.88]) { P.box(-0.55, 0.6, y, y + 0.02, -0.67, -0.63, PC.frame); P.box(-0.55, 0.6, y, y + 0.02, 0.63, 0.67, PC.frame); P.box(-0.57, -0.53, y, y + 0.02, -0.65, 0.65, PC.frame); }
-    P.box(-0.55, 0.6, 1.9, 1.92, -0.65, 0.65, '#59606a');
+  prefab('artSink', 'prop', (P) => { // two deep glazed sinks side by side in a cupboard, a tap over each
+    P.box(0, 0.55, 0, 0.1, -0.58, 0.58, PC.dark); P.box(0, 0.578, 0.1, 0.62, -0.6, 0.6, PC.off).face('+x', KIT.gap); for (const s of [-1, 1]) { kFront(P, 0.6, 0.112, 0.614, s * 0.003, s * 0.597); kBar(P, 0.6, 0.52, s * 0.06, 0.14, true); }
+    P.box(0, 0.08, 0.62, 0.9, -0.6, 0.6, PC.ceramic);
+    for (const z of [-0.3, 0.3]) {
+      P.box(0.08, 0.605, 0.62, 0.9, z - 0.3, z + 0.3, PC.ceramic).open('+y'); P.frame([0.08, 0.605, z - 0.3, z + 0.3], [0.115, 0.57, z - 0.262, z + 0.262], 0.9, PC.ceramic); P.bowl([0.115, 0.57, z - 0.262, z + 0.262], 0.9, 0.67, 0.02, '#dfe3e1', '#d3d8d6'); P.lathe(0.34, z, [[0.03, 0.6715], [0, 0.6715]], '#6e7477', 8);
+      P.lathe(0.045, z, [[0.024, 0.9], [0.016, 0.93], [0, 0.93]], PC.chrome, 8); P.hose([[0.045, 0.925, z], [0.045, 1.1, z], [0.07, 1.15, z], [0.13, 1.165, z], [0.2, 1.15, z], [0.225, 1.1, z]], 0.012, PC.chrome); for (const s of [-1, 1]) P.hose([[0.045, 0.945, z + s * 0.01], [0.05, 0.96, z + s * 0.055]], 0.009, PC.chrome);
+    }
   });
   prefab('wheel', 'prop', (P) => { // potter's wheel: tray, wheel head with a thrown pot, seat
     P.slab(-0.28, 0.28, 0.06, 0.45, -0.28, 0.28, 0.06, PC.grey); for (const [x, z] of [[0.22, 0.22], [0.22, -0.22], [-0.22, 0.22], [-0.22, -0.22]]) P.cyl(x, z, 0.025, 0, 0.06, PC.black, 6);
@@ -532,12 +583,6 @@ function definePrefabs() {
   });
 
   // ---- technology, construction studies and engineering ----
-  prefab('workbench', 'prop', (P) => { // 2.4 x 1.2 woodwork bench: beech top, two vices each side, steel frame, under-shelf
-    P.box(-0.6, 0.6, 0.82, 0.88, -1.2, 1.2, PC.beech);
-    for (const [x, z] of [[0.5, 1.1], [0.5, -1.1], [-0.5, 1.1], [-0.5, -1.1]]) P.box(x - 0.03, x + 0.03, 0, 0.82, z - 0.03, z + 0.03, PC.frame);
-    P.box(-0.55, 0.55, 0.18, 0.21, -1.15, 1.15, PC.frame); P.box(-0.5, 0.5, 0.21, 0.23, -1.1, 1.1, PC.ply);
-    for (const s of [-1, 1]) for (const z of [-0.6, 0.6]) { P.box(s * 0.6, s * 0.68, 0.7, 0.88, z - 0.17, z + 0.17, PC.beech); P.rod(s * 0.68, 0.79, z, s * 0.8, 0.79, z, 0.012, PC.steel); P.box(s * 0.6 - 0.02, s * 0.6 + 0.02, 0.8, 0.85, z - 0.2, z + 0.2, PC.steel); }
-  });
   prefab('pillarDrill', 'prop', (P) => { // bench-height pillar drill: cast base, column, slotted table, head, chuck and feed levers
     P.slab(-0.25, 0.25, 0, 0.05, -0.2, 0.2, 0.06, PC.dark); P.cyl(-0.12, 0, 0.045, 0.05, 1.65, PC.steel, 8);
     P.slab(-0.12, 0.25, 0.75, 0.79, -0.17, 0.17, 0.05, '#566a6e'); P.cyl(-0.12, 0, 0.07, 0.7, 0.8, '#3f6f5f', 8);
@@ -578,10 +623,14 @@ function definePrefabs() {
     for (const [x, y, z] of [[0.3, 0.9, -0.06], [0.0, 1.1, 0.9]]) { P.rod(x, y - 0.07, z, x, y + 0.07, z, 0.007, PC.black); if (x) { P.torus(x, y, z, 0.07, 0.01, PC.black, 10, 0, Math.PI / 2); P.rod(0.26, y, z, 0.31, y, z, 0.012, PC.chrome); P.rod(x, y, z - 0.07, x, y, z + 0.07, 0.007, PC.black); } else { P.torus(x, y, z, 0.07, 0.01, PC.black, 10, 0); P.rod(x, y, 0.85, x, y, 0.9, 0.012, PC.chrome); P.rod(x - 0.07, y, z, x + 0.07, y, z, 0.007, PC.black); } }
     P.box(0.25, 0.27, 1.18, 1.26, -0.92, -0.84, '#2e7d32'); P.box(0.25, 0.28, 1.18, 1.26, -0.8, -0.72, PC.red);
   });
-  prefab('hearth', 'prop', (P) => { // brazing hearth with extract hood (engineering hot-metal area)
-    P.box(-0.45, 0.45, 0, 0.85, -0.6, 0.6, '#4d5f73'); P.box(-0.45, 0.45, 0.85, 0.95, -0.6, 0.6, '#8a6d5a');
-    for (let k = 0; k < 10; k++) P.box(-0.35 + (k % 5) * 0.16, -0.25 + (k % 5) * 0.16, 0.95, 1.0, -0.45 + Math.floor(k / 5) * 0.4, -0.15 + Math.floor(k / 5) * 0.4, '#c7b8a4');
-    P.box(-0.5, -0.45, 0.95, 1.8, -0.6, 0.6, '#59606a'); P.box(-0.5, 0.45, 1.8, 2.1, -0.65, 0.65, PC.steel); P.cyl(-0.1, 0, 0.15, 2.1, 3.0, PC.grey, 10);
+  prefab('hearth', 'prop', (P) => { // brazing hearth: steel cabinet with doors and gas taps, pan lined with fire bricks, back plate, hood with its duct, torch on a hook
+    P.box(-0.43, 0.4, 0, 0.08, -0.56, 0.56, PC.dark); P.box(-0.45, 0.43, 0.08, 0.84, -0.6, 0.6, '#3f4e60');
+    for (const s of [-1, 1]) { P.box(0.43, 0.446, 0.095, 0.7, s * 0.004, s * 0.595, '#54687f'); P.box(0.446, 0.46, 0.48, 0.6, s * 0.035, s * 0.055, KIT.bar); P.turnX(0.77, s * 0.42, [[0.03, 0.43], [0.024, 0.45], [0, 0.45]], '#f2c200', 8); P.box(-0.43, 0.45, 0.87, 0.93, s * 0.575, s * 0.6, '#2f373c'); }
+    P.box(-0.45, 0.45, 0.84, 0.87, -0.6, 0.6, '#2f373c'); P.box(0.425, 0.45, 0.87, 0.93, -0.575, 0.575, '#2f373c'); P.box(-0.45, -0.43, 0.87, 1.76, -0.6, 0.6, '#59606a');
+    for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) P.box(-0.34 + i * 0.25, -0.1 + i * 0.25, 0.87, 0.905, -0.564 + k * 0.283, -0.287 + k * 0.283, (i + k) % 3 ? '#d9c9ae' : '#c9b392');
+    for (let k = 0; k < 4; k++) P.box(-0.425, -0.35, 0.87, 1.0 + (k % 2) * 0.06, -0.564 + k * 0.283, -0.287 + k * 0.283, k % 2 ? '#cfbd9f' : '#dccdb4'); for (const [x, z] of [[-0.05, -0.15], [0.02, 0.12]]) P.rbox(x, 0.94, z, 0.21, 0.07, 0.1, z * 2, '#d2bf9f');
+    P.box(-0.5, 0.45, 1.75, 1.82, -0.65, 0.65, PC.steel).face('-y', '#59636a'); P.loft([[1.82, -0.5, 0.45, 0.65], [2.12, -0.27, 0.07, 0.17]].map(([y, a, b, w]) => [[a, y, -w], [b, y, -w], [b, y, w], [a, y, w]]), PC.steel); P.cyl(-0.1, 0, 0.15, 2.1, 3.0, PC.grey, 12);
+    P.hose([[-0.43, 1.2, 0.5], [-0.38, 1.24, 0.5], [-0.33, 1.16, 0.5]], 0.012, PC.chrome); P.hose([[-0.36, 1.18, 0.5], [-0.3, 1.08, 0.49], [-0.2, 1.0, 0.47]], 0.016, '#b87a4b'); P.hose([[-0.36, 1.18, 0.5], [-0.4, 1.0, 0.54], [-0.38, 0.93, 0.56]], 0.012, '#e0702e');
   });
   prefab('dustUnit', 'prop', (P) => { // central dust collector: fan, cyclone and bins
     P.cyl(0, 0, 0.42, 0.95, 2.4, '#6f8c5a', 14); P.cyl(0, 0, 0.42, 0.55, 0.95, '#6f8c5a', 14, 0.15); P.cyl(0, 0, 0.32, 0, 0.55, PC.dark, 12);
@@ -589,32 +638,10 @@ function definePrefabs() {
   });
   prefab('duct', 'prop', (P) => P.cylX(0, 0, 0.15, -0.5, 0.5, '#b8bfc4', 10));           // galvanised extract duct, 1 m (scaled along x)
   prefab('ductDrop', 'prop', (P) => P.cyl(0, 0, 0.08, 0, 1, '#b8bfc4', 8));              // vertical drop, 1 m (scaled in y)
-  prefab('toolBoard', 'prop', (P) => { // shadow board with hand tools
-    P.box(0, 0.02, 0, 1.0, -0.9, 0.9, '#e9e4d6');
-    for (let k = 0; k < 12; k++) { const z = -0.75 + (k % 6) * 0.3, y = k < 6 ? 0.65 : 0.25; P.box(0.02, 0.035, y, y + 0.22, z - 0.03, z + 0.03, PC.dark); P.box(0.02, 0.04, y + 0.18, y + 0.24, z - 0.06, z + 0.06, ['#c62828', '#455a64', '#b07a52'][k % 3]); }
-  });
   prefab('timberRack', 'prop', (P) => { P.box(0, 0.06, 0, 2.2, -1.2, 1.2, PC.frame); for (let k = 0; k < 4; k++) { const y = 0.4 + k * 0.5; for (const z of [-1, 0, 1]) P.box(0.06, 0.5, y - 0.03, y, z - 0.03, z + 0.03, PC.frame); for (let b = 0; b < 4; b++) P.box(0.1 + b * 0.09, 0.18 + b * 0.09, y, y + 0.05 + (b % 2) * 0.03, -1.15, 1.15, ['#d8b787', '#c9a370', '#e0c79b'][(b + k) % 3]); } });
-  prefab('weldScreen', 'prop', (P) => { P.box(-0.02, 0.02, 0.05, 1.9, -0.9, 0.9, '#6d2a24'); for (const z of [-0.9, 0.9]) { P.box(-0.25, 0.25, 0, 0.04, z - 0.03, z + 0.03, PC.frame); P.box(-0.025, 0.025, 0, 1.95, z - 0.025, z + 0.025, PC.frame); } });
-  prefab('eStop', 'small', (P) => { P.box(0, 0.06, -0.06, 0.06, -0.06, 0.06, '#f2c200'); P.cylX(0, 0, 0.035, 0.06, 0.1, PC.red, 10); });
+  prefab('eStop', 'small', (P) => { P.slab(0, 0.05, -0.06, 0.06, -0.06, 0.06, 0.012, '#f2c200', 'x'); P.turnX(0, 0, [[0.02, 0.05], [0.02, 0.07], [0.036, 0.076], [0.036, 0.09], [0.022, 0.1], [0, 0.101]], PC.red, 12); }); // yellow box, red mushroom button
 
   // ---- music ----
-  prefab('piano', 'prop', (P) => { // upright piano: lid, fallboard, keyboard with black keys in twos and threes, pedals
-    const C = '#1a1514';
-    P.box(-0.3, 0.3, 0.04, 1.21, -0.73, 0.73, C); P.slab(-0.32, 0.33, 1.21, 1.25, -0.75, 0.75, 0.02, '#241b19');
-    P.box(0.3, 0.55, 0.72, 0.77, -0.7, 0.7, C); P.box(0.3, 0.52, 0.77, 0.788, -0.66, 0.66, PC.off);
-    for (let k = 0; k < 29; k++) if (![2, 6].includes(k % 7)) P.box(0.32, 0.43, 0.788, 0.8, -0.645 + k * 0.0445, -0.625 + k * 0.0445, PC.black);
-    for (const z of [-0.685, 0.685]) { P.box(0.3, 0.55, 0.77, 0.83, z - 0.025, z + 0.025, C); P.box(0.47, 0.53, 0.06, 0.72, z - 0.025, z + 0.025, C); P.box(0.3, 0.55, 0, 0.06, z - 0.045, z + 0.045, C); }
-    P.box(0.3, 0.31, 0.86, 1.12, -0.6, 0.6, '#241b19'); P.box(0.3, 0.36, 0.86, 0.875, -0.4, 0.4, C);
-    for (const z of [-0.09, 0, 0.09]) P.box(0.3, 0.36, 0.08, 0.095, z - 0.015, z + 0.015, '#d4af37');
-  });
-  prefab('keyboard', 'prop', (P) => { // stage piano of 61 keys on an X stand, the player on the +x side
-    for (const s of [-1, 1]) { P.rod(s * 0.02, 0.03, s * 0.42, s * 0.02, 0.75, -s * 0.42, 0.016, PC.black); P.box(-0.2, 0.2, 0, 0.03, s * 0.42 - 0.015, s * 0.42 + 0.015, PC.black); P.box(-0.17, 0.17, 0.735, 0.76, s * 0.42 - 0.015, s * 0.42 + 0.015, PC.black); }
-    P.box(-0.2, 0.2, 0.76, 0.82, -0.6, 0.6, PC.black); P.slab(-0.2, 0.03, 0.82, 0.868, -0.6, 0.6, 0.02, PC.black, 'z'); for (const s of [-1, 1]) P.box(0.03, 0.2, 0.82, 0.845, s * 0.6, s * 0.43, PC.black);
-    P.box(0.04, 0.195, 0.82, 0.838, -0.43, 0.43, PC.off);
-    const top = (x0, x1, z0, z1, y, c) => P.quad([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]], c, [0, 1, 0]);
-    for (let k = 1; k < 36; k++) { const z = 0.43 - k * 0.02389; top(0.04, 0.1955, z - 0.0009, z + 0.0009, 0.8385, '#6b6f72'); if (![0, 3].includes(k % 7)) { P.quad([[0.13, 0.838, z - 0.006], [0.13, 0.838, z + 0.006], [0.126, 0.848, z + 0.006], [0.126, 0.848, z - 0.006]], PC.black, [1, 0, 0]); top(0.04, 0.126, z - 0.006, z + 0.006, 0.848, PC.black); for (const s of [-1, 1]) P.quad([[0.04, 0.838, z + s * 0.006], [0.13, 0.838, z + s * 0.006], [0.126, 0.848, z + s * 0.006], [0.04, 0.848, z + s * 0.006]], PC.black, [0, 0, s]); } }
-    top(-0.13, -0.03, -0.09, 0.09, 0.8688, '#4a6f86'); for (let k = 0; k < 6; k++) for (const s of [-1, 1]) top(-0.1, -0.07, s * (0.15 + k * 0.05) - 0.014, s * (0.15 + k * 0.05) + 0.014, 0.8688, k % 3 ? '#565c61' : '#c62828');
-  });
   prefab('drumkit', 'prop', (P) => { // five-drum kit, the player on the -x side: every drum on its own legs, the two toms on the post of the bass drum
     const RED = '#b0262f', C = PC.chrome;
     const drum = (Q, r, h, y = 0) => { Q.lathe(0, 0, [[0, y - h], [r, y - h], [r, y]], RED, 12); Q.lathe(0, 0, [[r + 0.006, y - 0.022], [r + 0.006, y + 0.004], [r - 0.01, y + 0.004]], C, 12); Q.lathe(0, 0, [[r - 0.01, y], [0, y]], '#f3f1ea', 12); };
@@ -644,7 +671,12 @@ function definePrefabs() {
     P.cyl(0, 0, 0.012, 0.02, 1.17, PC.black, 5); for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; P.rod(0, 0.14, 0, Math.cos(a) * 0.25, 0.007, Math.sin(a) * 0.25, 0.008, PC.black); }
     P.box(-0.016, 0.038, 1.13, 1.18, -0.022, 0.022, PC.black); P.rbox(0.03, 1.2, 0, 0.012, 0.3, 0.48, 0, PC.black, 0, 0.3); P.rbox(0.092, 1.063, 0, 0.05, 0.01, 0.48, 0, PC.black, 0, 0.3);
   });
-  prefab('amp', 'prop', (P) => { P.box(-0.15, 0.15, 0, 0.55, -0.3, 0.3, PC.black); P.box(0.15, 0.155, 0.05, 0.45, -0.26, 0.26, '#3a3a3a'); P.box(0.0, 0.16, 0.47, 0.53, -0.26, 0.26, '#c9a04a'); });
+  prefab('amp', 'prop', (P) => { // guitar amplifier: grille cloth in its frame, control strip with knobs, handle, corner caps
+    P.box(-0.15, 0.14, 0.02, 0.55, -0.3, 0.3, PC.black); for (const s of [-1, 1]) { P.box(0.14, 0.155, 0.02, 0.55, s * 0.275, s * 0.3, PC.black); P.box(-0.12, 0.12, 0, 0.02, s * 0.2, s * 0.26, PC.rubber); }
+    P.box(0.14, 0.155, 0.02, 0.045, -0.275, 0.275, PC.black); P.box(0.14, 0.147, 0.045, 0.44, -0.275, 0.275, '#4a4f52'); P.box(0.14, 0.158, 0.44, 0.45, -0.275, 0.275, '#c9a04a'); P.box(0.14, 0.152, 0.45, 0.55, -0.275, 0.275, '#c9a04a');
+    for (let k = 0; k < 6; k++) P.turnX(0.5, -0.2 + k * 0.075, [[0.016, 0.152], [0.013, 0.17], [0, 0.17]], PC.black, 8); P.disc(0.1535, 0.5, 0.245, 0.009, PC.red, 6); P.label(0.1485, 0.37, 0.41, 0.12, 0.25, '#d9dedf');
+    P.hose([[-0.02, 0.55, -0.12], [-0.02, 0.585, -0.09], [-0.02, 0.585, 0.09], [-0.02, 0.55, 0.12]], 0.014, PC.rubber);
+  });
 
   // ---- library ----
   prefab('displayStand', 'prop', (P) => { // double-sided book display: two boards leaning on each other, a ledge with a lip under each row of books
@@ -686,7 +718,11 @@ function definePrefabs() {
     P.box(-0.37, 0.37, 0.09, 0.11, -0.37, 0.37, '#7d868b');
     for (let k = 0; k < 13; k++) { const t = k < 9 ? 0 : 1, q = t ? k - 9 : k, m = t ? 2 : 3; P.sph(((q % m) - (m - 1) / 2) * 0.235, 0.225 + t * 0.165, (Math.floor(q / m) - (m - 1) / 2) * 0.235, 0.115, ['#c8591f', '#f4f4f4', '#2a64ad', '#f2c200'][(k * 3 + t) % 4], 1, 1, 1, 9, 6); } });
   prefab('hurleyRack', 'prop', (P) => { P.box(0, 0.35, 0, 0.05, -0.9, 0.9, PC.frame); P.box(0, 0.35, 0.9, 0.95, -0.9, 0.9, PC.frame); for (const z of [-0.88, 0.88]) P.box(0, 0.05, 0.05, 0.9, z - 0.02, z + 0.02, PC.frame); for (let k = 0; k < 14; k++) { const z = -0.8 + k * 0.123; P.rbox(0.15, 0.5, z, 0.03, 0.95, 0.06, 0, '#d9b98a', 0, 0.06); P.rbox(0.16, 0.09, z, 0.05, 0.08, 0.1, 0, '#d9b98a'); } for (let k = 0; k < 6; k++) P.sph(0.2, 1.054, -0.7 + k * 0.28, 0.12, ['#1f4e8c', '#c62828', '#1b1d1f'][k % 3], 1, 0.9, 1, 7, 5); });
-  prefab('benchPE', 'prop', (P) => { P.box(-0.14, 0.14, 0.27, 0.32, -1.8, 1.8, '#c99a5f'); for (const z of [-1.6, 0, 1.6]) P.box(-0.12, 0.12, 0, 0.27, z - 0.04, z + 0.04, '#c99a5f'); });
+  prefab('benchPE', 'prop', (P) => { // gym bench: board, balance beam below, three splayed legs on rubber feet, hooks at one end
+    P.box(-0.14, 0.14, 0.285, 0.32, -1.8, 1.8, '#c99a5f'); P.box(-0.05, 0.05, 0.09, 0.15, -1.66, 1.66, '#b98a50');
+    for (const z of [-1.5, 0, 1.5]) { P.prism([[-0.165, 0.015], [0.165, 0.015], [0.11, 0.285], [-0.11, 0.285]], z - 0.025, z + 0.025, '#c08f54', 'z'); for (const s of [-1, 1]) P.box(s * 0.1, s * 0.17, 0, 0.015, z - 0.03, z + 0.03, PC.rubber); }
+    for (const s of [-1, 1]) { P.box(s * 0.07 - 0.015, s * 0.07 + 0.015, 0.265, 0.285, 1.7, 1.84, PC.steel); P.box(s * 0.07 - 0.015, s * 0.07 + 0.015, 0.235, 0.265, 1.825, 1.84, PC.steel); }
+  });
   prefab('tableTennis', 'prop', (P) => { // table tennis table folded upright on its trolley: white edge lines, legs, castors
     for (const s of [-1, 1]) {
       P.box(-0.75, 0.75, 0.18, 1.42, s * 0.02, s * 0.045, '#1f4e8c');
@@ -733,7 +769,7 @@ function definePrefabs() {
     P.box(-0.2, 0.22, 0.47, 0.52, -0.23, 0.23, '#1f2b3a'); P.rbox(-0.235, 0.72, 0, 0.03, 0.4, 0.45, 0, '#1f2b3a', 0, 0.1);
   });
   prefab('firstAidBox', 'small', (P) => { P.box(0, 0.12, 0, 0.35, -0.22, 0.22, '#11873f'); P.box(0.12, 0.125, 0.12, 0.23, -0.03, 0.03, PC.white); P.box(0.12, 0.125, 0.155, 0.195, -0.08, 0.08, PC.white); });
-  prefab('panicBtn', 'small', (P) => { P.box(0, 0.03, -0.03, 0.03, -0.05, 0.05, PC.red); });
+  prefab('panicBtn', 'small', (P) => { P.box(0, 0.022, -0.03, 0.03, -0.05, 0.05, PC.off); P.turnX(0, 0, [[0.022, 0.022], [0.02, 0.031], [0, 0.034]], PC.red, 10); }); // staff alarm under a desk
 
   // ---- special educational needs (SDG 02-04) ----
   prefab('softMat', 'prop', (P) => P.box(-0.5, 0.5, 0, 0.1, -0.5, 0.5, PC.white));       // padded floor mat 1 x 1 (scaled)
@@ -770,14 +806,22 @@ function definePrefabs() {
     P.loft([[-0.1, 0.012, 0.028], [-0.075, 0.038, 0.048], [0.075, 0.038, 0.048], [0.1, 0.012, 0.028]].map(([z, w, h]) => [[-w, 0, z], [-w * 0.75, h, z], [w * 0.75, h, z], [w, 0, z]]), PC.white);
   });
   prefab('bottle', 'small', (P) => { // drinks bottle with shoulder, neck and screw cap
-    P.lathe(0, 0, [[0, 0], [0.035, 0.004], [0.035, 0.165], [0.019, 0.215]], PC.white, 6);
-    P.lathe(0, 0, [[0.023, 0.213], [0.023, 0.25], [0, 0.25]], PC.dark, 6);
+    P.lathe(0, 0, [[0.033, 0], [0.035, 0.006], [0.035, 0.165], [0.019, 0.215]], PC.white, 8);
+    P.lathe(0, 0, [[0.023, 0.213], [0.023, 0.25], [0, 0.25]], PC.dark, 8);
   });
   prefab('mug', 'small', (P) => { // hollow mug with a handle
-    P.lathe(0, 0, [[0, 0], [0.038, 0], [0.042, 0.008], [0.042, 0.1], [0.037, 0.1], [0.036, 0.014], [0, 0.014]], PC.white, 8);
-    P.pipe([[0, 0.08, 0.04], [0, 0.072, 0.062], [0, 0.035, 0.06], [0, 0.025, 0.04]], 0.007, PC.white);
+    P.lathe(0, 0, [[0.038, 0], [0.042, 0.008], [0.042, 0.1], [0.037, 0.1], [0.036, 0.014], [0, 0.014]], PC.white, 12);
+    P.hose([[0, 0.084, 0.039], [0, 0.082, 0.056], [0, 0.066, 0.067], [0, 0.042, 0.063], [0, 0.028, 0.039]], 0.0075, PC.white);
   });
-  prefab('phone', 'small', (P) => { P.box(-0.08, 0.08, 0, 0.05, -0.1, 0.1, PC.dark); P.box(-0.06, 0.04, 0.05, 0.08, -0.11, 0.11, PC.black); });
+  prefab('phone', 'small', (P) => { // desk phone, its keys towards +x: sloping case, display, twelve keys, handset in its cradle with a cord
+    P.prism([[0.1, 0], [0.1, 0.02], [-0.065, 0.07], [-0.085, 0.066], [-0.085, 0]], -0.1, 0.1, PC.dark, 'z');
+    P.sub(0.0175, 0.045, 0, -0.294, 0, 0, (Q) => {
+      const key = (x, z, a, b, c) => Q.quad([[x - a, 0.0015, z - b], [x + a, 0.0015, z - b], [x + a, 0.0015, z + b], [x - a, 0.0015, z + b]], c, [0, 1, 0]);
+      Q.box(-0.074, -0.034, -0.001, 0.008, -0.088, 0.022, PC.black).face('+y', '#a9c4b4'); for (let k = 0; k < 12; k++) key(-0.014 + Math.floor(k / 3) * 0.022, -0.052 + (k % 3) * 0.026, 0.008, 0.01, '#c4cbce'); for (const x of [-0.014, 0.008, 0.03]) key(x, -0.083, 0.006, 0.006, '#7d868b');
+      Q.slab(-0.078, -0.036, 0, 0.026, 0.038, 0.088, 0.01, PC.black, 'y'); Q.slab(0.036, 0.078, 0, 0.026, 0.038, 0.088, 0.01, PC.black, 'y'); Q.box(-0.06, 0.06, 0.018, 0.034, 0.045, 0.081, PC.black);
+    });
+    P.hose([[0.09, 0.028, 0.063], [0.115, 0.012, 0.075], [0.105, 0.006, 0.115], [0.04, 0.006, 0.122], [0, 0.012, 0.098]], 0.0045, PC.black);
+  });
   prefab('sewing', 'prop', (P) => { // sewing machine: bed, pillar, arm, head with needle, handwheel and spool
     P.slab(-0.1, 0.1, 0, 0.07, -0.2, 0.2, 0.03, PC.off); P.slab(-0.08, 0.02, 0.07, 0.3, 0.11, 0.2, 0.03, PC.off);
     P.slab(-0.075, 0.015, 0.22, 0.3, -0.19, 0.11, 0.03, PC.off, 'x'); P.box(-0.07, 0.01, 0.15, 0.22, -0.19, -0.13, PC.off);
@@ -794,7 +838,20 @@ function definePrefabs() {
     P.prism([[-0.055, 0.58], [0.055, 0.58], [0.05, 0.46], [0, 0.38], [-0.05, 0.46]], 0.9, 0.94, '#7fa8c9'); P.pipe([[0, 0.935, 0.565], [0, 0.99, 0.55], [0, 0.99, 0.46], [0, 0.935, 0.44]], 0.014, PC.dark);
   });
   // ---- fitness suite / PE lab ----
-  prefab('treadmill', 'prop', (P) => { P.box(-0.38, 0.38, 0, 0.2, -0.9, 0.9, PC.dark); P.box(-0.3, 0.3, 0.2, 0.22, -0.8, 0.8, PC.black); for (const s of [-1, 1]) P.box(s * 0.35 - 0.03, s * 0.35 + 0.03, 0.2, 1.3, 0.75, 0.82, PC.dark); P.box(-0.4, 0.4, 1.25, 1.45, 0.7, 0.85, PC.dark); P.box(-0.25, 0.25, 1.3, 1.45, 0.66, 0.7, '#4fc3f7'); });
+  prefab('treadmill', 'prop', (P) => { // deck with the belt round its roller, foot rails, motor hood, leaning uprights with hand rails, tilted console; the runner looks to +z
+    for (const s of [-1, 1]) {
+      P.box(s * 0.28, s * 0.38, 0.03, 0.2, -0.86, 0.5, PC.dark); P.box(s * 0.285, s * 0.375, 0.2, 0.207, -0.8, 0.44, KIT.bar); for (const z of [-0.8, 0.42]) P.box(s * 0.3, s * 0.36, 0, 0.03, z - 0.04, z + 0.04, PC.rubber);
+      P.hose([[s * 0.35, 0.16, 0.74], [s * 0.35, 1.0, 0.63], [s * 0.35, 1.18, 0.583]], 0.034, KIT.bar); P.hose([[s * 0.35, 0.985, 0.64], [s * 0.35, 1.0, 0.3], [s * 0.35, 0.97, 0.1], [s * 0.35, 0.9, 0.05]], 0.022, PC.rubber);
+      P.quad([[s * 0.21, 0.1765, -0.84], [s * 0.225, 0.1765, -0.84], [s * 0.225, 0.1765, 0.42], [s * 0.21, 0.1765, 0.42]], '#565e63', [0, 1, 0]);
+    }
+    P.box(-0.28, 0.28, 0.1, 0.175, -0.84, 0.5, '#24292c'); P.cylX(0.1375, -0.84, 0.0375, -0.28, 0.28, '#24292c', 10);
+    P.loft([[0.42, 0.19], [0.52, 0.29], [0.8, 0.3], [0.9, 0.17]].map(([z, y]) => [[-0.385, 0.02, z], [-0.385, y, z], [0.385, y, z], [0.385, 0.02, z]]), '#3b4349');
+    P.sub(0, 1.24, 0.6, 0, 0.5, 0, (Q) => { // console, its top leaning away from the runner
+      Q.slab(-0.4, 0.4, -0.13, 0.17, -0.03, 0.03, 0.05, PC.dark, 'z'); const lab = (x0, x1, y0, y1, c, d = 0) => Q.quad([[x0, y0, -0.0315 - d], [x1, y0, -0.0315 - d], [x1, y1, -0.0315 - d], [x0, y1, -0.0315 - d]], c, [0, 0, -1]);
+      lab(-0.17, 0.17, -0.03, 0.14, '#0f1a20'); lab(-0.15, 0.15, 0.0, 0.05, '#2f7fae', 0.001); lab(-0.15, 0.02, 0.05, 0.085, '#4fc3f7', 0.001); lab(-0.15, 0.15, 0.1, 0.125, '#dfe9ec', 0.001);
+      lab(-0.06, -0.01, -0.095, -0.055, '#4caf50'); lab(0.01, 0.06, -0.095, -0.055, PC.red); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) lab(s * 0.27 - 0.035, s * 0.27 + 0.035, -0.06 + k * 0.06, -0.03 + k * 0.06, '#7d868b');
+    });
+  });
   prefab('exBike', 'prop', (P) => { // upright exercise bike: floor feet, flywheel housing, crank and pedals, saddle, handlebar
     for (const z of [-0.5, 0.5]) P.slab(-0.25, 0.25, 0, 0.05, z - 0.05, z + 0.05, 0.04, PC.dark);
     P.box(-0.04, 0.04, 0.05, 0.12, -0.5, 0.5, PC.dark);
@@ -804,18 +861,15 @@ function definePrefabs() {
     P.pipe([[-0.23, 1.1, 0.34], [-0.22, 1.12, 0.42], [0.22, 1.12, 0.42], [0.23, 1.1, 0.34]], 0.018, PC.black); P.box(-0.07, 0.07, 1.06, 1.14, 0.42, 0.46, PC.dark);
     for (const s of [-1, 1]) { P.rod(s * 0.07, 0.34, 0.02, s * 0.07, 0.34 + s * 0.13, 0.06, 0.012, PC.chrome); P.box(s * 0.07, s * 0.17, 0.33 + s * 0.13, 0.355 + s * 0.13, 0.02, 0.1, PC.black); }
   });
-  prefab('rower', 'prop', (P) => { P.box(-0.1, 0.1, 0.2, 0.28, -1.1, 1.0, PC.steel); P.box(-0.2, 0.2, 0, 0.55, 0.85, 1.15, PC.dark); P.cylX(0.35, 1.0, 0.28, -0.08, 0.08, PC.black, 14); P.box(-0.15, 0.15, 0.28, 0.33, -0.4, -0.1, PC.black); P.box(-0.25, 0.25, 0.25, 0.35, 0.55, 0.7, PC.dark); });
-  prefab('crossTrainer', 'prop', (P) => { // elliptical trainer, long axis along z, the user faces +z: base with a ramp, drive housing, console mast, two swing arms on one axle, each carrying its pedal beam
-    for (const z of [-0.8, 0.78]) P.slab(-0.3, 0.3, 0, 0.07, z - 0.05, z + 0.05, 0.03, PC.dark); P.box(-0.045, 0.045, 0.03, 0.1, -0.8, 0.78, PC.dark);
-    P.slab(-0.13, 0.13, 0.06, 0.6, 0.34, 0.8, 0.1, PC.dark, 'x', 2); P.cylX(0.33, 0.57, 0.17, -0.137, 0.137, '#8d959b', 14); // housing with the flywheel cover
-    P.rod(0, 0.55, 0.62, 0, 1.24, 0.52, 0.036, PC.dark); P.sub(0, 1.3, 0.51, 0, 0.35, 0, (Q) => { Q.slab(-0.15, 0.15, -0.09, 0.09, -0.02, 0.025, 0.03, PC.black, 'z'); Q.box(-0.12, 0.12, -0.06, 0.06, -0.023, -0.02, '#3c6e8f'); }); // the screen faces the user
-    P.cylX(0.95, 0.562, 0.02, -0.25, 0.25, PC.steel);
-    for (const s of [-1, 1]) {
-      const k = s > 0 ? 0.1 : -0.1; // one arm forward, the other back
-      P.pipe([[s * 0.24, 1.6, 0.4 - k], [s * 0.235, 1.33, 0.47 - k * 0.6], [s * 0.235, 0.95, 0.562], [s * 0.2, 0.42, 0.5 + k]], 0.017, PC.steel); P.rod(s * 0.24, 1.6, 0.4 - k, s * 0.236, 1.38, 0.457 - k * 0.68, 0.0215, PC.black);
-      P.pipe([[s * 0.2, 0.42, 0.5 + k], [s * 0.2, 0.22 + (s > 0 ? 0.07 : 0), -0.3], [s * 0.2, 0.15, -0.72]], 0.02, PC.steel); P.box(s * 0.2 - 0.07, s * 0.2 + 0.07, 0.245 + (s > 0 ? 0.07 : 0), 0.28 + (s > 0 ? 0.07 : 0), -0.5, -0.12, PC.black); // beam and tread
-      P.cylX(0.14, -0.72, 0.045, s * 0.2 - 0.02, s * 0.2 + 0.02, PC.black, 8); P.box(s * 0.2 - 0.04, s * 0.2 + 0.04, 0.05, 0.096, -0.8, -0.55, PC.dark); // roller on its track
-    }
+  prefab('rower', 'prop', (P) => { // air rower: flywheel in its cage on a cross foot, foot boards with straps, rail with the rolling seat, handle on its chain, monitor on an arm; the rower looks to +z
+    P.cylX(0.36, 0.98, 0.27, -0.06, 0.06, '#24292d', 18); P.cylX(0.36, 0.98, 0.21, -0.068, 0.068, '#4b545a', 16); P.cylX(0.36, 0.98, 0.07, -0.078, 0.078, KIT.bar, 10);
+    P.box(-0.28, 0.28, 0, 0.04, 1.07, 1.13, PC.dark); P.box(-0.2, 0.2, 0, 0.035, -1.09, -1.03, PC.dark); P.box(-0.025, 0.025, 0.035, 0.23, -1.08, -1.04, PC.dark); for (const s of [-1, 1]) P.rod(s * 0.055, 0.24, 1.02, s * 0.17, 0.03, 1.1, 0.02, PC.dark);
+    P.box(-0.03, 0.03, 0.225, 0.28, -1.1, 0.8, '#b3bbbf'); P.box(-0.05, 0.05, 0.28, 0.31, -0.36, -0.2, PC.dark); P.slab(-0.15, 0.15, 0.31, 0.345, -0.4, -0.17, 0.05, PC.rubber, 'y');
+    P.box(-0.18, 0.18, 0.195, 0.225, 0.47, 0.62, PC.dark);
+    for (const s of [-1, 1]) P.sub(s * 0.115, 0.31, 0.58, 0, 0.7, 0, (Q) => { Q.slab(-0.055, 0.055, -0.15, 0.15, -0.01, 0.01, 0.03, '#3b4349', 'z'); Q.box(-0.06, 0.06, 0.02, 0.05, -0.04, -0.03, KIT.bar); for (const e of [-1, 1]) Q.box(e * 0.055, e * 0.06, 0.02, 0.05, -0.03, 0.01, KIT.bar); });
+    P.hose([[-0.24, 0.5, 0.58], [-0.08, 0.5, 0.62], [0.08, 0.5, 0.62], [0.24, 0.5, 0.58]], 0.016, PC.rubber); P.rod(0, 0.5, 0.62, 0, 0.47, 0.76, 0.005, PC.chrome);
+    P.hose([[0, 0.58, 0.9], [0, 0.78, 0.88], [0, 0.915, 0.742]], 0.016, PC.dark);
+    P.sub(0, 0.93, 0.74, 0, 0.35, 0, (Q) => { Q.slab(-0.085, 0.085, -0.07, 0.07, -0.018, 0.018, 0.02, PC.dark, 'z'); Q.quad([[-0.065, -0.03, -0.0195], [0.065, -0.03, -0.0195], [0.065, 0.055, -0.0195], [-0.065, 0.055, -0.0195]], '#b9d3c4', [0, 0, -1]); for (const x of [-0.04, 0, 0.04]) Q.quad([[x - 0.013, -0.056, -0.0195], [x + 0.013, -0.056, -0.0195], [x + 0.013, -0.04, -0.0195], [x - 0.013, -0.04, -0.0195]], KIT.bar, [0, 0, -1]); });
   });
   prefab('weightBench', 'prop', (P) => { // flat bench, long axis along z: two feet, two posts, spine, pad in two parts
     P.slab(-0.13, 0.13, 0.42, 0.48, -0.62, 0.2, 0.025, '#1b1d1f', 'z'); P.slab(-0.13, 0.13, 0.42, 0.48, 0.225, 0.55, 0.025, '#1b1d1f', 'z'); P.box(-0.035, 0.035, 0.36, 0.42, -0.55, 0.5, PC.steel);
@@ -827,9 +881,23 @@ function definePrefabs() {
     for (const z of [-0.6, 0.6]) P.box(0, 0.4, 0, 0.45, z - 0.025, z + 0.025, PC.dark);
     for (let k = 0; k < 10; k++) { const y = k < 5 ? 0.05 : 0.42, z = -0.48 + (k % 5) * 0.24, r = 0.07 + (k % 5) * 0.008, c = k % 5 === 4 ? '#b3402e' : PC.black; P.sph(0.2, y + r * 0.96, z, r, c, 1, 1, 1, 8, 5); const t = y + r * 1.6, h = y + 2 * r + 0.06; P.pipe([[0.2, t, z - 0.045], [0.2, h, z - 0.034], [0.2, h, z + 0.034], [0.2, t, z + 0.045]], 0.013, c); }
   });
-  prefab('dumbbells', 'prop', (P) => { P.box(-0.3, 0.3, 0, 0.8, -0.53, -0.47, PC.dark); P.box(-0.3, 0.3, 0, 0.8, 0.47, 0.53, PC.dark); for (const y of [0.35, 0.75]) { P.rbox(0, y, 0, 0.5, 0.04, 1.06, 0, PC.dark, 0, 0.3); for (let k = 0; k < 5; k++) { const z = -0.4 + k * 0.2; P.cylZ(0.05, y + 0.06, 0.05, z - 0.08, z - 0.05, PC.black, 8); P.cylZ(0.05, y + 0.06, 0.05, z + 0.05, z + 0.08, PC.black, 8); P.cylZ(0.05, y + 0.06, 0.015, z - 0.06, z + 0.06, PC.chrome, 5); } } });
+  prefab('dumbbells', 'prop', (P) => { // two-tier rack, the shelves tilted to the front, with hexagonal dumbbells that grow along the rack
+    for (const z of [-0.5, 0.5]) { P.box(-0.3, 0.3, 0, 0.045, z - 0.03, z + 0.03, PC.dark); P.rod(0.02, 0.03, z, -0.2, 0.86, z, 0.032, PC.dark); }
+    for (const [y, x, t] of [[0.36, 0.03, 1], [0.74, -0.08, 0]]) {
+      P.rbox(x, y, 0, 0.36, 0.02, 1.06, 0, PC.dark, 0, -0.3); P.rbox(x + 0.176, y - 0.03, 0, 0.012, 0.06, 1.05, 0, KIT.bar, 0, -0.3);
+      for (let k = 0; k < 5; k++) for (const e of t ? [0] : [0.075, -0.075]) { const r = (t ? 0.066 : 0.034) + k * 0.004, z = -0.4 + k * 0.2, X = x + e + (t ? 0.03 : 0), Y = y - (X - x) * 0.31 + 0.012 + r * 0.92; for (const s of [-1, 1]) P.cylZ(X, Y, r, z + s * 0.045 - 0.018, z + s * 0.045 + 0.018, PC.black, 6); P.rod(X, Y, z - 0.03, X, Y, z + 0.03, 0.015, PC.chrome); }
+    }
+  });
   // ---- data and comms ----
-  prefab('serverRack', 'prop', (P) => { P.box(-0.4, 0.4, 0, 2.0, -0.3, 0.3, PC.black); for (let k = 0; k < 12; k++) P.box(0.4, 0.402, 0.2 + k * 0.14, 0.3 + k * 0.14, -0.25, 0.25, '#2b3036'); });
+  prefab('serverRack', 'prop', (P) => { // rack with its frame: servers with grips, two patch panels and a switch with patch leads (the lights are serverLeds)
+    P.box(-0.36, 0.36, 0, 0.04, -0.26, 0.26, PC.dark); P.box(-0.4, 0.385, 0.04, 2.0, -0.3, 0.3, PC.black); for (const s of [-1, 1]) P.box(0.385, 0.41, 0.04, 2.0, s * 0.268, s * 0.3, PC.dark); P.box(0.385, 0.41, 1.88, 2.0, -0.268, 0.268, PC.dark); P.box(0.385, 0.41, 0.04, 0.16, -0.268, 0.268, PC.dark);
+    for (let k = 0; k < 12; k++) {
+      const y = 0.2 + k * 0.14, net = k > 7 && k < 11; P.box(0.385, 0.402, y - 0.012, y + 0.112, -0.262, 0.262, net ? '#33393d' : ['#4a5359', '#2b3036', '#59636a'][k % 3]);
+      if (net) for (const q of [0.006, 0.074]) for (let j = 0; j < 4; j++) P.label(0.4035, y + q, y + q + 0.02, -0.235 + j * 0.122, -0.131 + j * 0.122, '#14181a');
+      else { P.label(0.4035, y + 0.012, y + 0.088, 0.085, 0.215, '#1b1f22'); for (const s of [-1, 1]) P.box(0.402, 0.418, y + 0.015, y + 0.085, s * 0.238, s * 0.25, KIT.bar); }
+    }
+    for (const [z0, z1, k, c] of [[-0.2, -0.17, 8, '#2f7fae'], [-0.13, -0.15, 9, '#e8b52c'], [-0.05, -0.02, 8, '#d9685c'], [0.03, 0.01, 9, '#2f7fae'], [0.12, 0.14, 8, '#5fbf6f'], [0.2, 0.18, 9, '#2f7fae']]) { const a = 0.284 + k * 0.14, b = 0.216 + (k + 1) * 0.14; P.hose([[0.4, a, z0], [0.422, a - 0.012, z0], [0.428, (a + b) / 2, (z0 + z1) / 2], [0.422, b - 0.012, z1], [0.4, b, z1]], 0.0045, c); }
+  });
   prefab('serverLeds', 'glow', (P) => { for (let k = 0; k < 12; k++) for (let j = 0; j < 6; j++) if ((k * 5 + j * 3) % 4) P.box(0.402, 0.404, 0.24 + k * 0.14, 0.255 + k * 0.14, -0.2 + j * 0.05, -0.19 + j * 0.05, ['#69f0ae', '#40c4ff', '#ffd740'][(k + j) % 3]); });
 
   // ---- outdoors (school grounds; SDG 02-03 section 11, landscape plan 1020) ----
@@ -903,7 +971,13 @@ function definePrefabs() {
   prefab('orienteer', 'prop', (P) => { // post of the orienteering course: timber, bevelled top; its small white and orange plaque is a sign (45-grounds.js)
     P.box(-0.045, 0.045, 0, 0.98, -0.045, 0.045, '#8b6b43'); P.box(-0.03, 0.03, 0.98, 1.0, -0.03, 0.03, '#a08055');
   });
-  prefab('waterFeature', 'prop', (P) => { P.cyl(0, 0, 0.6, 0, 0.35, '#8d8a82', 14, 0.55); P.cyl(0, 0, 0.5, 0.3, 0.33, '#4f86a8', 14); P.cyl(0, 0, 0.12, 0.33, 0.75, '#8d8a82', 8); P.sph(0, 0.8, 0, 0.14, '#8d8a82', 1, 0.6, 1, 8, 4); });
+  prefab('waterFeature', 'prop', (P) => { // stone basin with a column and two bowls, the water running over their rims
+    const c = '#9a968c', d = '#858177', w = '#5d93b1', f = '#d5e6ee';
+    P.lathe(0, 0, [[0.6, 0], [0.6, 0.05], [0.55, 0.09], [0.55, 0.27], [0.6, 0.31], [0.6, 0.36], [0.5, 0.36], [0.49, 0.2]], c, 18); P.lathe(0, 0, [[0.497, 0.31], [0, 0.31]], w, 18); P.lathe(0, 0, [[0.36, 0.312], [0.31, 0.312]], '#a9cbd9', 18);
+    P.lathe(0, 0, [[0.13, 0.3], [0.1, 0.36], [0.07, 0.42], [0.075, 0.5], [0.14, 0.545], [0.27, 0.6], [0.3, 0.63], [0.285, 0.635], [0.26, 0.6]], d, 14); P.lathe(0, 0, [[0.277, 0.622], [0, 0.622]], w, 14);
+    P.lathe(0, 0, [[0.06, 0.61], [0.042, 0.68], [0.05, 0.76], [0.13, 0.82], [0.155, 0.85], [0.143, 0.853], [0.12, 0.82]], c, 12); P.lathe(0, 0, [[0.138, 0.845], [0, 0.845]], w, 12); P.lathe(0, 0, [[0.02, 0.84], [0.04, 0.875], [0.028, 0.91], [0, 0.935]], d, 8);
+    for (const [n, r0, y0, r1, y1] of [[9, 0.29, 0.635, 0.335, 0.31], [6, 0.148, 0.853, 0.19, 0.622]]) for (let k = 0; k < n; k++) { const a = (k + 0.3) / n * Math.PI * 2, p = (r, y) => [Math.cos(a) * r, y, Math.sin(a) * r]; P.hose([p(r0 - 0.01, y0 - 0.004), p(r1 - 0.012, y0 - 0.02), p(r1, y0 - 0.1), p(r1 + 0.006, y1)], 0.006, f); }
+  });
   prefab('bicycle', 'prop', (P) => { // along local x, wheels on y 0; the frame takes the tint
     for (const x of [-0.52, 0.52]) { P.torus(x, 0.33, 0, 0.31, 0.022, '#141414', 14, 0); P.cylZ(x, 0.33, 0.025, -0.04, 0.04, '#777d82', 6); }
     const f = (ax, ay, bx, by) => P.rod(ax, ay, 0, bx, by, 0, 0.018, '#ffffff');
