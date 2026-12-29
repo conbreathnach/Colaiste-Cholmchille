@@ -26,7 +26,7 @@ function groundPoly(part, key, poly, lift) {
   const X = poly.map((p) => p[0]), Z = poly.map((p) => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z);
   const cut = (P, a, b) => { // the part of the convex outline P to the left of a -> b
     const out = [], side = ([x, z]) => (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
-    P.forEach((p, i) => { const q = P[(i + 1) % P.length], s = side(p), t = side(q); if (s >= 0) out.push(p); if ((s > 1e-9 && t < -1e-9) || (s < -1e-9 && t > 1e-9)) { const k = s / (s - t); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); } });
+    P.forEach((p, i) => { const q = P[(i + 1) % P.length], s = side(p), t = side(q); if (s > -1e-9) out.push(p); if ((s > 1e-9 && t < -1e-9) || (s < -1e-9 && t > 1e-9)) { const k = s / (s - t); out.push([p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]); } });
     return out;
   };
   const crossed = (ax, bx, az, bz) => poly.some((p, i) => { let P = [p, poly[(i + 1) % poly.length]], t0 = 0, t1 = 1; const d = [P[1][0] - P[0][0], P[1][1] - P[0][1]]; // does an edge run through the cell?
@@ -205,7 +205,7 @@ function serviceYard(S) {
   { const x0 = 92.6, x1 = 96.4, z0 = -45, z1 = -43.3, g = S.g('render'), y = walkY(94.5, z0) + 0.02, h = 1.9;
     con.box(x0, x1, y - 0.5, y, z0 - 0.1, z1); g.box(x0, x0 + 0.2, y, y + h, z0, z1 - 0.2); g.box(x1 - 0.2, x1, y, y + h, z0, z1 - 0.2); g.box(x0, x1, y, y + h, z1 - 0.2, z1);
     st.box(x0 - 0.1, x1 + 0.1, y + h + 0.25, y + h + 0.32, z0 - 0.3, z1 + 0.1); for (const x of [x0 + 0.1, x1 - 0.1]) for (const z of [z0 + 0.1, z1 - 0.1]) st.box(x - 0.05, x + 0.05, y + h, y + h + 0.3, z - 0.05, z + 0.05);
-    [['#2e7d32', 93.4], ['#1565c0', 94.5], ['#6d4c41', 95.6]].forEach(([col, x]) => putX('eurobin', x, y, -44.2, Math.PI / 2, col));
+    [['#2e7d32', 93.65], ['#1565c0', 95.35]].forEach(([col, x]) => putX('eurobin', x, y, -44.2, Math.PI / 2, col));
     for (const x of [x0, x1 - 0.2]) COLLIDERS.push([x, x + 0.2, z0, z1]); COLLIDERS.push([x0, x1, z1 - 0.2, z1]); }
   // the plant room door under the escape stair (plan, elevation 3 on 2402): down two steps in the opening of the parapet to a landing, three more to
   // the yard; along the open side a kerb (its rail: senStair), on the other a low wall in line with the screen wall

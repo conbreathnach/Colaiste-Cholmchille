@@ -28,7 +28,7 @@ LEVELS = [
     dict(id='G', y=0.0, foot=O.tops('G', G.FOOT), circ=G.FOOT_CIRC, spaces=G.SPACES, scirc=G.SPACE_CIRC, doors=G.DOORS),
     dict(id='E', y=2.91, foot=O.tops('E', U.E_FOOT), circ=U.E_FOOT_CIRC, spaces=U.E_SPACES, scirc=U.E_SPACE_CIRC, doors=U.E_DOORS),
     dict(id='F', y=3.825, foot=U.F_FOOT, circ=[], spaces=U.F_SPACES, scirc=[], doors=U.F_DOORS),
-    dict(id='S', y=7.65, foot=U.S_FOOT, circ=[], spaces=U.S_SPACES, scirc=[], doors=U.S_DOORS),
+    dict(id='S', y=7.65, foot=U.S_FOOT, circ=[], spaces=U.S_SPACES, scirc=[], doors=U.S_DOORS, over=U.S_OVER),
 ]
 ROOF_TYPES = ['none', 'flat', 'mono_east', 'mono_south', 'hall', 'butterfly', 'sen', 'old55', 'edge', 'band']     # edge: a flat roof with a low trim, no parapet; band: its edge is drawn by 52-newroofs.js
 NOFLOOR = {'void', 'stair', 'lift', 'ramp'}
@@ -434,7 +434,8 @@ for L in LEVELS:
 for L in LEVELS:
     yb = GROUND if L['id'] == 'G' else L['y'] - 0.32
     wall, doorid, winid, topE = L['wall'], L['doorid'], L['winid'], L['topEff']
-    ybmap = np.where(L['onWall'], L['y'], yb).astype(np.float32)
+    ybmap = np.where(L['onWall'], L['y'], yb).astype(np.float32); L['raised'] = np.zeros((NZ, NX), bool)
+    for *r_, y_ in L.get('over', []): ybmap[sl(*r_)] = y_; L['raised'][sl(*r_)] = True
     L['ybmap'] = ybmap
     curved = L['circm'] & wall
     sig = {}
@@ -539,6 +540,7 @@ for L in LEVELS:
                     iv = tuple((max(y0, lt + 0.03), y1) for (y0, y1) in iv if y1 - max(y0, lt + 0.03) > 0.01)
                     if not iv: continue
             elif nopen[j, i] or opening[j, i]: mat = 'reveal'
+            elif shift(L['raised'], di, dj, False)[j, i]: mat = 'int:stair'
             else:
                 x = X0 + (i + 0.5) * R; z = Z0 + (j + 0.5) * R
                 mat = 'ext:' + facade_style(L['id'], x, z)
@@ -765,7 +767,7 @@ for L in LEVELS:
     out['levels'].append(dict(id=L['id'], y=L['y'],
         rooms=[dict(code=s['code'], name=s['name'], type=s['type'], rect=s.get('rect'), circle=s.get('circle'), y=round(s['y'], 3)) for s in L['sp']],
         faces=L['faces'], caps=L['caps'], doors=L['doorsOut'], windows=L['winsOut'], panels=L['panelsOut'], floors=L['floors'], ceils=L['ceils'],
-        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'], inner=[list(q) for q in INNER.get(L['id'], [])], low=LOW.get(L['id'], []), collLow=L['collLow'],
+        roofs=L['roofs'], parapets=L['parapets'], special=L['special'], coll=L['coll'], curved=L['curvedOut'], inner=[list(q) for q in INNER.get(L['id'], [])], low=LOW.get(L['id'], []), collLow=L['collLow'], over=[list(q) for q in L.get('over', [])],
         foot=[list(f) for f in L['foot_src']] if 'foot_src' in L else None))
 for k, L in enumerate(LEVELS): out['levels'][k]['foot'] = [list(f) for f in L['footIn']]
 js = json.dumps(out, separators=(',', ':'))

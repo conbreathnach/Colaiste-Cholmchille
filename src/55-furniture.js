@@ -491,14 +491,14 @@ function furnishDrawnWC(r, T) {
       const k = out ? 1 : -1, lx = ux * sg * Math.cos(ja) + k * nx * Math.sin(ja), lz = uz * sg * Math.cos(ja) + k * nz * Math.sin(ja);
       put('cubDoor', ...P2(S.at(hinge, D), y + 0.12), Math.atan2(lx, lz), '#5f8f8a', [1, 0.97, (hi - lo) / 0.8]);
       put('wc', ...P2(S.at(pan, 0), y), S.rot);
-      const e0 = A0 > first ? A0 + t / 2 : A0, e1 = A1 < last ? A1 - t / 2 : A1, s1 = e1 - pan < pan - e0 ? 1 : -1; // s1: the nearer partition
+      const e0 = A0 > first ? A0 + t / 2 : A0, e1 = A1 - t / 2, s1 = e1 - pan < pan - e0 ? 1 : -1; // s1: the nearer partition
       const on = (s) => (s > 0 ? e1 : e0), face = (s) => away(-s * ux, -s * uz);
       put('rollHolder', ...P2(S.at(on(s1), out ? 1.1 : 0.55), y + 0.7), face(s1));
       if (out) for (const s of [-1, 1]) put('grabRail', ...P2(S.at(on(s), 0.68), y + 0.7), face(s), RAIL); // rails on both sides of the ambulant cubicle
       else if (bins) put('sanBin', ...P2(S.at(pan - s1 * 0.4, 0.2), y), S.rot);
       put('hooks', ...P2(S.at(on(-s1), 1.05), y + 1.55), face(-s1), null, [1, 1, 0.22]);
     }
-    slab(last - t / 2, last + t / 2, D / 2, D, y, top);
+    slab(last - t / 2, last + t / 2, D / 2 - 0.002, D - 0.004, y, top); // ends short of the wall it may be a lining of
   }
   if (T.pan) { // staff cubicle: the room itself is the cubicle
     const [s, a, w] = T.pan, S = side(r, s), W = side(r, w), sg = Math.sign(W.c - a), rot = away(S.alongX ? -sg : 0, S.alongX ? 0 : -sg);
@@ -670,8 +670,15 @@ function furnishPlant(r) {
     }
     pipe(0.3, W - 0.3, 0.52, y + 2.5, 0.11, LAG);    // insulated flow header
     pipe(0.3, W - 0.3, 0.52, y + 2.3, 0.11, LAG);    // return header
-    // pump set on the end wall: twin circulating pumps between valves, and the pressurisation unit + expansion vessel
-    for (const db of [-0.35, 0.35]) { box(A1 - 0.35, db, y + 0.45, 0.25, 0.3, 0.22, '#2f6db0'); rise(A1 - 0.35, db, y + 0.75, y + 2.3, 0.07, COP); }
+    // pump set before the end wall: twin circulating pumps, each in its pipe between two valves, from the return header down to a low one that goes through the floor
+    const P0 = A1 - 0.35, low = y + 0.32, main = y + 2.3;
+    if (door) { run(A0 + 0.52, P0, B1 - 0.3, main, 0.11, LAG); across(P0, -0.4, B1 - 0.25, main, 0.11, LAG); } else across(P0, B0 + 0.47, 0.4, main, 0.11, LAG);
+    across(P0, -0.6, 0.6, low, 0.11, LAG); for (const e of [-0.55, 0.55]) { rise(P0, e, y, low, 0.11, LAG); box(P0, e, y, 0.2, 0.03, 0.2, '#8e9498'); }
+    for (const db of [-0.35, 0.35]) {
+      rise(P0, db, low, main, 0.06, COP); rise(P0, db, y + 0.86, y + 1.1, 0.2, '#2f6db0');                               // the pump's casing in the pipe
+      run(P0 - 0.36, P0 - 0.08, db, y + 0.98, 0.15, '#2a62a0'); box(P0 - 0.37, db, y + 0.905, 0.02, 0.15, 0.15, '#263038'); // its motor
+      for (const v of [0.62, 1.3]) { rise(P0, db, y + v - 0.04, y + v + 0.04, 0.1, '#7a848a'); box(P0 - 0.09, db, y + v - 0.012, 0.13, 0.024, 0.03, '#c0392b'); }
+    }
     rise(A1 - 0.55, B1 - 0.6, y + 0.15, y + 1.0, 0.55, '#c0392b');  // expansion vessel
     box(A1 - 0.55, B1 - 0.6, y, 0.6, 0.15, 0.6, '#8e9498');
     box(A1 - 1.3, B1 - 0.35, y, 0.55, 0.75, 0.4, '#d9dcde');       // pressurisation unit
@@ -683,15 +690,19 @@ function furnishPlant(r) {
   } else if (/Switch/i.test(r.name)) {
     // main LV switchboard: a row of cubicles with a rubber safety mat in front
     const cells = Math.max(3, Math.min(6, Math.floor((F.L - 1.2) / 0.8)));
+    const mid = A0 + 0.7 + (cells - 1) * 0.4, f = B1 - 0.575; // f: the cubicles' front
     for (let k = 0; k < cells; k++) {
       const a = A0 + 0.7 + k * 0.8;
-      box(a, B1 - 0.3, y, 0.78, 2.1, 0.55, '#a7afb4');
-      box(a, B1 - 0.57, y + 1.35, 0.5, 0.35, 0.01, '#8c959a');
-      box(a, B1 - 0.575, y + 1.55, 0.12, 0.08, 0.01, '#20262b');
+      box(a, B1 - 0.29, y, 0.78, 0.1, 0.5, '#33393e'); box(a, B1 - 0.3, y + 0.1, 0.78, 2.0, 0.55, '#a7afb4');
+      box(a, f - 0.004, y + 0.13, 0.73, 1.13, 0.008, '#bcc4c8'); box(a, f - 0.004, y + 1.29, 0.73, 0.78, 0.008, '#bcc4c8'); // two doors
+      for (const h of [0.62, 1.42]) box(a + 0.31, f - 0.017, y + h, 0.026, 0.13, 0.018, '#263038');                         // their handles
+      box(a - 0.02, f - 0.0105, y + 1.5, 0.3, 0.2, 0.005, '#20262b');                                                      // meters behind glass
+      ['#c0392b', '#e3b21b', '#2e8b57'].forEach((c, j) => box(a - 0.09 + j * 0.07, f - 0.013, y + 1.79, 0.028, 0.028, 0.01, c)); // phase lamps
+      box(a - 0.02, f - 0.0095, y + 1.93, 0.3, 0.05, 0.003, '#f2f2ee');                                                      // label
     }
-    box(A0 + 0.7 + (cells - 1) * 0.4, B1 - 0.9, y, cells * 0.8, 0.012, 0.6, '#1d2023');
-    box(0, B1 - 0.3, y + 2.1, cells * 0.8, top - y - 2.1 - 0.05, 0.25, '#8f989d'); // cable trunking up to the tray
-    box(A1 - 0.6, B0 + 0.08, y + 1.2, 0.6, 0.8, 0.15, PANEL);                    // meter cabinet
+    box(mid, B1 - 0.92, y, cells * 0.8, 0.012, 0.65, '#33383c');                          // rubber mat
+    box(mid, B1 - 0.3, y + 2.1, cells * 0.8 - 0.4, top - y - 2.1 - 0.05, 0.25, '#8f989d'); // cable trunking up to the tray
+    box(A1 - 0.6, B0 + 0.08, y + 1.2, 0.6, 0.8, 0.15, PANEL); box(A1 - 0.6, B0 + 0.158, y + 1.22, 0.56, 0.76, 0.006, '#b6bec2'); box(A1 - 0.6, B0 + 0.1625, y + 1.62, 0.3, 0.2, 0.003, '#20262b'); // meter cabinet
   } else if (F.L * F.W < 3) {
     // plant cupboard: unvented cylinder in the corner furthest from the door, expansion vessel, risers, controls
     const doors = doorPts(r);

@@ -46,6 +46,9 @@ From the site layout plan 1010, the landscape plan 1020, the elevations 2000 and
 - Ground at the wing's west wall as on drawing 2402 and on 2100, section C-C, which agree within 5 cm: 0.0 (z -11 to -18), -0.24 (z -21 to -25), then down to
   -0.86 at z -27.1 and level to z -36, -1.06 at z -40, -1.36 at z -46. In the south the play area runs down a bank to that level, so the low hatch at
   z -27.7 to -28.4 is free. One difference: in front of the second door (z -21.3) the floor stays level with the threshold instead of 0.24 below it.
+- Wildflower meadow over the whole strip between the ballcourt and the old wall with its narrow concrete path (0.55 m), as on both plans
+  (`src/44-planting.js`). The school garden (polytunnel, raised beds, shed, weather station, sundial) was on no drawing and is gone with its prefabs.
+- The kerb of the ballcourt is a rim now. It was a plate under the whole court and came through the tarmac at the north end after piece A.
 - The playing pitch was under the grass after piece A (its south corners took the height of the ground beyond the field); it lies 3 cm above it again.
 
 ## Left

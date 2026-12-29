@@ -302,23 +302,24 @@ function hairPt(S, deg, t, extra = 0) {
   }
   return p;
 }
+const HAIR_INK = 0.22; // how much the strands darken hair on average (figureAtlas): made up for here, so near and far show the same colour
 function buildHair(S, lod) {
-  const M = new FigGeo(), J = bindJoints(BODY[0]), L = LODS[lod], cols = HEAD_COLS[lod], tex = lod < 2, up = (g) => g.map((r) => r.map((p) => [p[0], p[1] + CHIN, p[2]]));
+  const M = new FigGeo(), J = bindJoints(BODY[0]), L = LODS[lod], cols = HEAD_COLS[lod], tex = lod < 2, lift = tex && !S.cloth ? 1 / (1 - HAIR_INK) : 1, up = (g) => g.map((r) => r.map((p) => [p[0], p[1] + CHIN, p[2]]));
   const bone = (p) => [BN.chest, BN.head, p[1] - CHIN > -0.01 ? 1 : clamp(1 + (p[1] - CHIN + 0.01) * 2.2, 0.5, 1)]; // long hair rests partly on the back
   const P = L.hr.map((t) => cols.map((d) => hairPt(S, d, t, [0, 0.002, 0.009][lod]))), zone = ZN.hair, k = tex ? undefined : 0;
   P.push(cols.map((d) => { const p = hairPt(S, d, 1); return S.drop && S.drop(sideDeg(d)) ? [p[0] * 0.72, p[1] + 0.02, p[2] * 0.72] : [p[0] * 0.93, p[1] - 0.001, p[2] * 0.93]; })); // tucked in, so no open edge shows
   const nR = P.length;
-  M.grid(up(P), { J, bone, rows: P.map((r, i) => ({ z: zone, k, ao: i === nR - 1 ? 0.55 : lerp(1.06, 0.84, i / (nR - 1)) })), runs: [[0, cols.length, UVK.hair, (r, c) => cellUV(ATL.hair, c / cols.length, 1 - r / (nR - 1))]] });
+  M.grid(up(P), { J, bone, rows: P.map((r, i) => ({ z: zone, k, ao: lift * (i === nR - 1 ? 0.55 : lerp(1.06, 0.84, i / (nR - 1))) })), runs: [[0, cols.length, UVK.hair, (r, c) => cellUV(ATL.hair, c / cols.length, 1 - r / (nR - 1))]] });
   const [tn, tr] = L.tube, oval = (x, y, z, rx, rz, tilt = 0) => Array.from({ length: tn }, (_, c) => { const a = ((c + 0.5) / tn) * 2 * Math.PI; return [x + Math.sin(a) * rx, y + Math.cos(a) * tilt, z + Math.cos(a) * rz]; });
   const R = Array.from({ length: tr }, (_, i) => {
     const u = i / (tr - 1);
-    if (S.scarf) return oval(0, lerp(0.012, -0.105, u), lerp(-0.006, -0.012, u), lerp(0.069, 0.148, u ** 1.5), lerp(0.082, 0.112, u ** 1.4), lerp(-0.004, -0.04, u)); // round the neck and over the shoulders
+    if (S.scarf) return oval(0, lerp(0.034, -0.105, u), lerp(-0.006, -0.012, u), lerp(0.073, 0.148, u ** 1.5), lerp(0.083, 0.112, u ** 1.4), lerp(-0.026, -0.04, u)); // from under the chin and up over the nape, round the neck and over the shoulders
     if (S.peak) return Array.from({ length: tn }, (__, c) => { const a = (c / tn) * 2 * Math.PI, w = 0.07 * Math.sqrt(1 - (u * 0.86) ** 2); return [Math.cos(a) * w, 0.17 + (Math.sin(a) > 0.01 ? 0.003 : -0.003) - 0.012 * u - 0.012 * Math.cos(a) ** 2, 0.082 + u * 0.075]; });
     if (!S.tube) return oval(0, 0.1, 0, 0, 0);
     const q = u * (S.tube.length - 1), A = S.tube[Math.floor(q)], B = S.tube[Math.ceil(q)], m = A.map((v, j) => lerp(v, B[j], q % 1));
     return oval(m[0], m[1], m[2], m[3], m[3], S.id === 'pony' && u < 0.3 ? m[3] * 0.8 : 0);
   });
-  M.grid(up(R), { J, bone: S.scarf ? (p) => [BN.chest, BN.head, clamp((p[1] - CHIN + 0.08) / 0.09, 0, 1)] : bone, rows: R.map((r, i) => ({ z: zone, k, ao: S.scarf ? lerp(0.7, 1, i / (tr - 1)) : 0.95 })), runs: [[0, tn, UVK.hair, (r, c) => cellUV(ATL.hair, c / tn, 1 - r / (tr - 1))]] });
+  M.grid(up(R), { J, bone: S.scarf ? (p) => [BN.chest, BN.head, clamp((p[1] - CHIN + 0.08) / 0.09, 0, 1)] : bone, rows: R.map((r, i) => ({ z: zone, k, ao: S.scarf ? lerp(0.7, 1, i / (tr - 1)) : 0.95 * lift })), runs: [[0, tn, UVK.hair, (r, c) => cellUV(ATL.hair, c / tn, 1 - r / (tr - 1))]] });
   const en = [6, 4, 0][lod], prof = lod ? [[-1, 0], [0, 1], [1, 0]] : [[-1, 0], [-0.55, 0.8], [0.35, 1], [1, 0]]; // ears: flattened shells
   if (en) for (const s of [1, -1]) {
     const e = [s * 0.0735, CHIN + 0.099, -0.014], ca = Math.cos(0.42), sa = Math.sin(0.42);
@@ -490,9 +491,11 @@ function figureAtlas() {
     if (k) for (let i = 0; i < 3; i++) st(46 + i * 8, 20, 38 + i * 8, 44, 'rgba(245,246,246,0.92)', 3.2); else { st(92, 4, 88, 50, 'rgba(0,0,0,0.5)', 1.4); st(30, 14, 40, 50, 'rgba(255,255,255,0.1)', 1.6); }
     c.fillStyle = 'rgba(255,255,255,0.14)'; c.beginPath(); c.ellipse(106, 24, 12, 7, 0, 0, 7); c.fill();
   });
-  // hair: strands, curls
-  cell(704, 740, 128, 128, () => { for (let i = 0; i < 190; i++) { const x = R() * 128, l = R() < 0.42; c.strokeStyle = l ? `rgba(255,232,196,${0.03 + R() * 0.07})` : `rgba(0,0,0,${0.06 + R() * 0.16})`; c.lineWidth = 0.7 + R() * 1.5; c.beginPath(); const y = R() * 50 - 10; c.moveTo(x, y); c.bezierCurveTo(x + (R() - 0.5) * 9, y + 34, x + (R() - 0.5) * 9, y + 68, x + (R() - 0.5) * 7, y + 100); c.stroke(); } });
-  cell(832, 740, 128, 128, () => { for (let i = 0; i < 330; i++) { const x = R() * 128, y = R() * 128, r = 3 + R() * 5, l = R() < 0.4; c.strokeStyle = l ? `rgba(255,228,190,${0.08 + R() * 0.16})` : `rgba(0,0,0,${0.16 + R() * 0.24})`; c.lineWidth = 1 + R() * 1.5; c.beginPath(); c.arc(x, y, r, R() * 6, R() * 6 + 3.6); c.stroke(); } });
+  // hair: strands, curls. Black ink only, and ink over a colour scales it: a light strand is a line with less ink, so it is never more than a little
+  // lighter than the hair itself (white lines looked like chalk on black hair)
+  const ink = (light, a) => { c.globalCompositeOperation = light ? 'destination-out' : 'source-over'; c.strokeStyle = `rgba(0,0,0,${a})`; }, ground = () => { c.fillStyle = `rgba(0,0,0,${HAIR_INK * 0.8})`; c.fillRect(0, 0, 128, 128); };
+  cell(704, 740, 128, 128, () => { ground(); for (let i = 0; i < 190; i++) { const x = R() * 128, l = R() < 0.42, a = R(); ink(l, l ? 0.25 + a * 0.6 : 0.06 + a * 0.16); c.lineWidth = 0.7 + R() * 1.5; c.beginPath(); const y = R() * 50 - 10; c.moveTo(x, y); c.bezierCurveTo(x + (R() - 0.5) * 9, y + 34, x + (R() - 0.5) * 9, y + 68, x + (R() - 0.5) * 7, y + 100); c.stroke(); } });
+  cell(832, 740, 128, 128, () => { ground(); for (let i = 0; i < 330; i++) { const x = R() * 128, y = R() * 128, r = 3 + R() * 5, l = R() < 0.4, a = R(); ink(l, l ? 0.3 + a * 0.6 : 0.14 + a * 0.2); c.lineWidth = 1 + R() * 1.5; c.beginPath(); c.arc(x, y, r, R() * 6, R() * 6 + 3.6); c.stroke(); } });
   // bag, seen from behind
   cell(0, 836, 192, 186, () => {
     const g = c.createLinearGradient(0, 0, 192, 0); g.addColorStop(0, 'rgba(0,0,0,0.45)'); g.addColorStop(0.14, 'rgba(0,0,0,0)'); g.addColorStop(0.86, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.45)'); c.fillStyle = g; c.fillRect(0, 0, 192, 186);
