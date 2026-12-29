@@ -350,14 +350,15 @@ function solidAt(x, y, z, skip) {
     if (skip && skip.test(it.name)) continue;
     const g = PROP.defs[it.name].geo, B = g.boundingBox, S = Array.isArray(it.s) ? it.s : [it.s, it.s, it.s], c = Math.cos(it.rot), s = Math.sin(it.rot), dx = x - it.x, dz = z - it.z, a = (dx * c - dz * s) / S[0], b = (dx * s + dz * c) / S[2], h = (y - it.y) / S[1];
     if (a < B.min.x || a > B.max.x || b < B.min.z || b > B.max.z || h < B.min.y || h > B.max.y) continue;
-    const P = g.attributes.position.array, I = g.index.array; let n = 0;
+    const P = g.attributes.position.array, I = g.index.array; let n = 0, m = 0, up = 1e9, top = 0;
     for (let t = 0; t < I.length; t += 3) {
       const i = I[t] * 3, j = I[t + 1] * 3, k = I[t + 2] * 3, x0 = P[i], z0 = P[i + 2], x1 = P[j] - x0, z1 = P[j + 2] - z0, x2 = P[k] - x0, z2 = P[k + 2] - z0, D = x1 * z2 - x2 * z1;
       if (Math.abs(D) < 1e-9) continue;
       const u = ((a - x0) * z2 - x2 * (b - z0)) / D, v = (x1 * (b - z0) - (a - x0) * z1) / D; if (u < 0 || v < 0 || u + v > 1) continue;
-      if (P[i + 1] + u * (P[j + 1] - P[i + 1]) + v * (P[k + 1] - P[i + 1]) > h) n += D < 0 ? 1 : -1;
+      const e = P[i + 1] + u * (P[j + 1] - P[i + 1]) + v * (P[k + 1] - P[i + 1]), w = D < 0 ? 1 : -1;
+      if (e <= h) m -= w; else { n += w; if (e < up) { up = e; top = w; } }
     }
-    if (n > 0) return true;
+    if (n > 0 && (m > 0 || top > 0)) return true; // open below a board or sheet whose underside was left out
   }
   return false;
 }
@@ -374,6 +375,13 @@ function seatInfo(s) {
   I.tight = hit(0.36, -0.27, 0.5) || hit(0.36, 0.27, 0.5) || hit(0.36, -0.36, 0.5) || hit(0.36, 0.36, 0.5); // a drawer unit or side panel beside them
   return I;
 }
+// do a shin or shoe (ankle at a, side s) and the leg of a table meet? points on the outer half of them, in the sitter's own frame
+function legHit(p, s, a) {
+  const c = Math.cos(p.h) * p.s, n = Math.sin(p.h) * p.s;
+  return [[0.06, 0.1], [0.08, 0], [0.3, -0.03]].some(([y, z]) => [0, 0.03, 0.055].some((d) => {
+    const x = a[0] + s * d, f = a[2] + z; return solidAt(p.x + c * x + n * f, p.y + y, p.z + c * f - n * x, OWN_SEAT);
+  }));
+}
 // pupil or teacher on a seat: hips on it, thighs along it, feet on the floor (or the ring of a high stool), hands on the desk or lap
 function sitPose(p, I, style) {
   const u = 1 / p.s, o = p.o = newPose({ hk: p.hk }), top = I.top * u, desk = I.desk * u, edge = I.edge * u, skirt = p.bodySit.includes('Skirt'), g = p.i * 1.7, jit = (k, a) => a * Math.sin(g * k + k), stool = I.ring > 0;
@@ -385,7 +393,9 @@ function sitPose(p, I, style) {
     const B = s > 0 ? o.l : o.r, out = skirt ? 0.03 + jit(5 + s, 0.012) : turn || I.tight ? 0.03 + jit(4 + s, 0.015) : 0.075 + jit(4 + s, 0.05), sl = LIMB.sn * o.shin;
     if (stool) { B.a = [s * (0.085 + out * 0.3), I.ring * u + LIMB.an, 0.205 * u + jit(6 + s, 0.012)]; B.p = [s * (out * 1.3), 0.6, 1]; B.yaw = 8; continue; }
     const tilt = (8 + jit(7 + s * 2, 17) - small * 6) * RAD, kz = hz + Math.sqrt(LIMB.th ** 2 - out * out) * 0.996, ky = Math.max(LIMB.an + sl * Math.cos(tilt), hy - 0.034), ay = ky - sl * Math.cos(tilt), up = clamp((ay - LIMB.an) / 0.135, 0, 0.9);
-    B.a = [s * (p.T.hp + out), LIMB.an * Math.cos(up) + 0.13 * Math.sin(up), kz + sl * Math.sin(tilt)]; B.a[0] = s * Math.min(Math.abs(B.a[0]), 0.115 + 0.9 * Math.max(0, B.a[2] - 0.29)); B.pitch = up / RAD; B.p = [s * 0.12, 1, 0.55]; B.yaw = skirt ? 3 : 8 + jit(9 + s, 5);
+    B.a = [s * (p.T.hp + out), LIMB.an * Math.cos(up) + 0.13 * Math.sin(up), kz + sl * Math.sin(tilt)]; B.a[0] = s * Math.min(Math.abs(B.a[0]), 0.115 + 0.9 * Math.max(0, B.a[2] - 0.29));
+    while (I.desk && !turn && Math.abs(B.a[0]) > 0.08 && legHit(p, s, B.a)) B.a[0] -= s * 0.02;
+    B.pitch = up / RAD; B.p = [s * 0.12, 1, 0.55]; B.yaw = skirt ? 3 : 8 + jit(9 + s, 5);
   }
   o.hip = [0, hy, hz]; p.style = style;
   const lap = (s) => arm({ w: [s * (0.085 + (skirt ? 0 : 0.02)), hy + 0.112, hz + 0.25], p: [s * 1, -0.35, -0.5], f: [-s * 0.45, -0.28, 0.85], n: [0, -1, -0.15] });

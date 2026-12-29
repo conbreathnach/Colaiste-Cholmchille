@@ -107,9 +107,12 @@ function buildSiteDetail() {
   for (const [x, z, rot] of [[18.3, 2.4, Math.PI / 2], [27.2, 2.4, Math.PI / 2], [22.8, 8.9, Math.PI / 2], [31.4, 8.9, Math.PI / 2], [21.0, terraceZ(21) - 1.0, Math.PI / 2], [30.0, terraceZ(30) - 1.0, Math.PI / 2], [62.0, terraceZ(62) - 1.0, Math.PI / 2], [73.0, terraceZ(73) - 1.0, Math.PI / 2]]) putX('parkBench', x, siteY(x, z), z, rot);
   // benches beside the car park paths (site layout plan)
   for (const [x, z, rot] of [[95.3, -31.8, -0.37], [92.2, -25.6, -0.56], [119.15, -22.1, Math.PI], [117.95, -13.2, Math.PI - 0.3]]) {
-    const c = Math.cos(rot), s = Math.sin(rot), Y = [-1, 0, 1].map((k) => standY(x + s * k, z + c * k)), hi = Math.max(...Y), lo = Math.min(...Y), pad = hi - lo > 0.03; // on a slope: a level slab under the bench
-    if (pad) S.g('pathConcrete').obox(V3(x, (hi + lo - 0.1) / 2 + 0.01, z), V3(c, 0, -s), V3(s, 0, c), 0.42, (hi - lo + 0.12) / 2, 1.1);
-    putX('parkBench', x, pad ? hi + 0.02 : Y[1], z, rot);
+    const c = Math.cos(rot), s = Math.sin(rot);
+    realLevels(S, () => { // on a slope: a level slab under the bench
+      const Y = [[-1, -0.4], [-1, 0.4], [1, -0.4], [1, 0.4], [0, 0]].map(([k, m]) => walkY(x + s * k + c * m, z + c * k - s * m)), hi = Math.max(...Y), lo = Math.min(...Y), pad = hi - lo > 0.03;
+      if (pad) S.g('pathConcrete').obox(V3(x, (hi + lo) / 2 - 0.04, z), V3(c, 0, -s), V3(s, 0, c), 0.42, (hi - lo + 0.12) / 2, 1.1);
+      putX('parkBench', x, pad ? hi + 0.02 : Y[4], z, rot);
+    });
   }
   // courtyard: two benches along the garden wall, one by the wing, tables in the open part (outdoor learning)
   for (const [x, z, rot] of [[50.5, -9.85, 2.28], [53.45, -12.4, 2.28], [57.0, -28.15, -Math.PI / 2]]) putX('parkBench', x, Y_PAVE - 0.01, z, rot);
@@ -145,17 +148,6 @@ function buildSiteDetail() {
     putX('orienteer', x, y, z, rot); signQuad(controlCell(i + 1), x + Math.cos(rot) * 0.048, y + 0.86, z - Math.sin(rot) * 0.048, rot, 0.085, 0.12, 'sign', 0, true);
   });
 
-  // ---- construction studies yard (SDG 02-03 11.6): concrete bays, covered area, student block panels, mesh fence ----
-  { const x0 = -4.3, x1 = -0.7, z0 = -19.5, z1 = -5.5;
-    surf(S, 'concrete', rectP(x0, x1, z0, z1), 0.1);
-    for (let z = z0 + 2; z < z1; z += 2) lineMark(S, 'kerb', x0, z, x1, z, 0.03, 0.105);
-    fenceLine(S, [[x0 - 0.05, z0], [x0 - 0.05, z1]], 2.0, 2.5);
-    for (let z = z0; z < z1 - 0.1; z += 2.5) S.g('netting').face([V3(x0 - 0.05, 0.12, z), V3(x0 - 0.05, 0.12, z + 2.5), V3(x0 - 0.05, 2.0, z + 2.5), V3(x0 - 0.05, 2.0, z)], 1, V3(0, 1, z + 1.25));
-    for (const [x, z] of [[x0 + 0.2, -12.0], [x0 + 0.2, -6.2]]) S.g('steel').box(x - 0.05, x + 0.05, 0.1, 2.76, z - 0.05, z + 0.05);
-    S.g('steel').box(x0, x1 + 0.2, 2.7, 2.78, -12.2, -6.0);
-    S.g('stone').box(-4.2, -4.0, 0.1, 0.9, -17.2, -16.0); S.g('stone').box(-4.0, -3.4, 0.1, 0.9, -16.2, -16.0); // block-laying practice L, against the fence
-    S.g('render').box(-4.2, -4.0, 0.1, 0.7, -10.6, -9.4); } // rendering practice panel under the canopy
-
   // ---- ball-stop netting behind the pitch goals, 4 m high (not on the drawings) ----
   for (const gx of [1.6, 77.75]) { const zc = -82.15; for (const z of [zc - 9, zc - 3, zc + 3, zc + 9]) S.g('steel').box(gx - 0.05, gx + 0.05, Y_PITCH, Y_PITCH + 4, z - 0.05, z + 0.05); S.g('netting').face([V3(gx, Y_PITCH + 0.1, zc - 9), V3(gx, Y_PITCH + 0.1, zc + 9), V3(gx, Y_PITCH + 4, zc + 9), V3(gx, Y_PITCH + 4, zc - 9)], 1, V3(gx + (gx < 20 ? -1 : 1), 0, zc)); }
 
@@ -168,12 +160,12 @@ function buildSiteDetail() {
     const c = door.center, n = door.nrm, y = door.d.base;
     const inside = roomAt(c.x + n.x * 0.8, c.z + n.z * 0.8, y + 0.2);
     const s = inside ? -1 : 1, fx = n.x * s, fz = n.z * s, rot = Math.atan2(-fz, fx);
-    const [ox, yl, oz] = retainedDoorLight(door, fx, fz) || (door.d.top ? [0, null, 0] : [c.x + fx * doorSet(door.d), door.d.head + 0.35, c.z + fz * doorSet(door.d)]); // on the drawn face of the wall; none on the glass over a door
+    const [ox, yl, oz, sc] = retainedDoorLight(door, fx, fz) || (door.d.top ? [0, null, 0] : [c.x + fx * doorSet(door.d), door.d.head + 0.35, c.z + fz * doorSet(door.d)]); // on the drawn face of the wall; none on the glass over a door
     if (yl === null || insideFoot(ox + fx * 0.06, oz + fz * 0.06)) { // (the footprint is known to 10 cm) a door that stands in a glass front: the light of the room behind falls out through it
       if (door.d.top && door.L !== 'F') wallLamp(c.x + fx * 0.45, door.d.head + 0.1, c.z + fz * 0.45, fx, fz, 0.32);
       continue;
     }
-    putX('wallLight', ox, yl, oz, rot); putX('wallLightLens', ox, yl, oz, rot); wallLamp(ox + fx * 0.25, yl - 0.05, oz + fz * 0.25, fx, fz);
+    putX('wallLight', ox, yl, oz, rot, null, sc); putX('wallLightLens', ox, yl, oz, rot, null, sc); wallLamp(ox + fx * 0.25, yl - 0.05, oz + fz * 0.25, fx, fz);
   }
   for (const [x, y, z] of [[-0.6, 3.6, -0.6], [-0.6, 3.6, -47.8], [86.15, 2.7, -45.4], [86.15, 2.7, -11.8], [37.1, 3.4, -0.2]]) { // each on a wall face near a corner, clear of the downpipes
     const wf = wallFaceNear(x, y, z, 3.0, 0, 0, 0.5); if (wf) putX('cctvCam', wf.x, y, wf.z, Math.atan2(-wf.nz, wf.nx));

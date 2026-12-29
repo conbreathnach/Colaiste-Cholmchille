@@ -282,6 +282,16 @@ const MAT = {};
 MAT.plain = MAT.plainFlat = mkMat({ color: 0xffffff, vertexColors: true }); MAT.plain.shadowSide = THREE.DoubleSide;     // the shared mesh of the plain colours, see Part.build()
 const NO_CAST = new Set(['plainFlat', 'markings', 'yellowPaint', 'paving', 'pathConcrete', 'tactile', 'bark', 'asphalt', 'grass', 'pitch', 'court', 'water', 'sea', 'soft', 'softOrange', 'softRed', 'softRose', 'meadow', 'gravel', 'sign', 'kerb']);
 
+// welded mesh of a sports fence: upright wires every 50 mm, a pair of level wires every 200 mm. One picture is 200 mm; from afar it blends to a film
+function texWeldMesh() {
+  const N = 128, d = new Uint8Array(N * N * 4), wire = (v, at, w) => Math.max(0, Math.min(1, w / 2 + 0.5 - Math.abs(v - at)));
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    let a = 0; for (let k = 0; k < 4; k++) a = Math.max(a, wire(x + 0.5, 16 + 32 * k, 4)); for (const q of [58, 70]) a = Math.max(a, wire(y + 0.5, q, 4));
+    d.set([79, 86, 85, Math.round(a * 255)], (y * N + x) * 4);
+  }
+  const t = new THREE.DataTexture(d, N, N); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5);
+  t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
+}
 function buildMaterials() {
   TEX.grass = texGrass();
   TEX.stone = texStone(['#7c7366', '#8f8576', '#6b655d', '#9b907f', '#5f5a53', '#857b6c'], '#3a3733', [26, 60], 512, 11);
@@ -358,7 +368,7 @@ function buildMaterials() {
   MAT.shed = std({ color: 0x8e8c83, map: TEX.seam, roughness: 0.7, metalness: 0.35, side: THREE.DoubleSide });
   MAT.lamp = std({ color: 0xe9eef0, emissive: 0xfff1c9, emissiveIntensity: 0, roughness: 0.4 });
   MAT.rubber = std({ color: 0x1d1f21, roughness: 0.9 });
-  MAT.fenceMesh = std({ color: 0x59605f, roughness: 0.8, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  MAT.fenceMesh = std({ color: 0xffffff, map: texWeldMesh(), roughness: 0.8, transparent: true, depthWrite: false, side: THREE.DoubleSide });
   MAT.netting = std({ color: 0xf0f0f0, roughness: 0.8, transparent: true, opacity: 0.35, depthWrite: false });
   MAT.tank = std({ color: 0xd7d9d6, roughness: 0.5, metalness: 0.2 });
   MAT.sand = std({ color: 0xcdbb94, roughness: 1 });

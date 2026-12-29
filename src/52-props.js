@@ -278,9 +278,19 @@ function prefab(name, kind, fn) { const P = new PGeo(); fn(P); PROP.defs[name] =
 const LVL_GROUP = (y) => (y < 1.6 ? 0 : y < 6.2 ? 1 : 2); // ground | first (and the SEN wing's mezzanine) | second
 // place a prefab: rot turns its local +x (its "front") to face (cos rot, -sin rot); s = scale (number or [x,y,z])
 let CUR_FY = null; // floor of the room being furnished (so ceiling fittings stay with their floor)
-function put(name, x, y, z, rot = 0, tint = null, s = 1, floorY = CUR_FY ?? y) { PROP.items.push({ name, x, y, z, rot, tint, s, g: LVL_GROUP(floorY) }); }
+function putAll(name, x, y, z, rot, tint, s, g) {
+  // a plain box stretched to a long thin strip is laid in pieces like the strips of the building (inPieces)
+  if (name === 'unitBox' && Array.isArray(s)) for (const k of [0, 2]) {
+    const n = inPieces(s[k], Math.min(s[1], s[2 - k])); if (n < 2) continue;
+    const q = [...s]; q[k] /= n; const ux = k ? Math.sin(rot) : Math.cos(rot), uz = k ? Math.cos(rot) : -Math.sin(rot);
+    for (let i = 0; i < n; i++) { const o = ((i + 0.5) / n - 0.5) * s[k]; PROP.items.push({ name, x: x + ux * o, y, z: z + uz * o, rot, tint, s: q, g }); }
+    return;
+  }
+  PROP.items.push({ name, x, y, z, rot, tint, s, g });
+}
+function put(name, x, y, z, rot = 0, tint = null, s = 1, floorY = CUR_FY ?? y) { putAll(name, x, y, z, rot, tint, s, LVL_GROUP(floorY)); }
 const _tilt = new THREE.Quaternion(), _tiltAxis = new THREE.Vector3(0, 0, 1), _leanAxis = new THREE.Vector3(-1, 0, 0);
-function putX(name, x, y, z, rot = 0, tint = null, s = 1) { PROP.items.push({ name, x, y, z, rot, tint, s, g: -1 }); }
+function putX(name, x, y, z, rot = 0, tint = null, s = 1) { putAll(name, x, y, z, rot, tint, s, -1); }
 
 // ---- signs, posters and screens: one canvas atlas, quads baked like the props --------------------------------
 const SIGN = { canvas: null, ctx: null, tex: null, cells: new Map(), shelves: [], top: 0, quads: [], W: 2048, H: 3456, full: false };
@@ -399,8 +409,8 @@ function buildSigns(grpI, grpX) {
   const tex = new THREE.CanvasTexture(SIGN.canvas);
   tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = MAX_ANISO; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
   SIGN.tex = tex;
-  MAT.sign2 = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  MAT.signLit = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  MAT.sign2 = new THREE.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 }); // no slope factor: seen edge-on it pulls a sign through the wall before it; signs hang 4 mm clear of their wall
+  MAT.signLit = new THREE.MeshBasicMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -2 });
   MAT.decal = new THREE.MeshLambertMaterial({ map: tex, transparent: true, alphaTest: 0.35, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
   MAT.sign2.userData.pbr = { roughness: 0.6, metalness: 0 }; MAT.signLit.userData.exportGlow = 0; MAT.decal.userData.pbr = { roughness: 0.9, metalness: 0 };
   const indoors = (m) => { const c = m.clone(); c.emissive.setScalar(0.9); c.emissiveMap = tex; c.emissiveIntensity = 0.42 * DUSK; c.userData.em = true; INTERIOR_MATS.push(c); return c; }; // lit like the walls they hang on at night

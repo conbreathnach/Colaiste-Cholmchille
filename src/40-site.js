@@ -443,7 +443,7 @@ function buildCarPark(S) {
   const W = [[108.1, LANE_ENDS.wGate + 0.5], [108.1, -26.7], [109.05, -29.86], [112.45, -41.8], [113.17, -44.3], [118.2, -66.5], [118.3, -67]];
   groundPoly(S, 'asphalt', E.concat([...W].reverse()), 0.045);
   // the mouth of the service road behind the building (its gates are at x 97)
-  groundPoly(S, 'asphalt', [[96.9, -53.9], [109.4, -53.9], [108.4, -49], [96.9, -49]], 0.044);
+  groundPoly(S, 'asphalt', [[96.9, -53.9], [109.4, -53.9], [108.44, -49.2], [96.9, -49.2]], 0.044); groundPoly(S, 'asphalt', [...YARD_CORNER, [108.4, -49], [108.44, -49.2]], 0.044);
   // the right of way carries on between the old wall and the bank of the stream to the neighbouring field
   groundPoly(S, 'asphalt', [[112.2, -67], [118.3, -67], [119.6, -70], [120.4, -75], [121.3, -80], [121.9, -85], [122.5, -90], [122.9, -95], [123.2, -100], [123.2, -102.6], [118.5, -102.4], [115.45, -88.6], [112.55, -75], [110.9, -69.9], [112, -68.5]], 0.045);
   // bays
@@ -475,10 +475,13 @@ function buildCarPark(S) {
   hatch(100.86, 102.0, -11.55, -2.8);
   for (const [z0, z1] of [[-9.6, -2.75]]) { let z = z0; for (const [a, b] of zones.filter((q) => q[1] > z0)) { if (a > z) surf(S, 'paving', rectP(95, 96, z, a), Y_PAVE); z = b; } if (z < z1) surf(S, 'paving', rectP(95, 96, z, z1), Y_PAVE); }
   surf(S, 'paving', rectP(95, 96, -11.6, -9.6), 0.047);
+  // kerbs where grass and planting meet the road; low where the western path begins
+  for (const pts of [[[103.86, -33.5], [102.02, -26.8]], [[112.48, -41.9], [113.14, -44.2]], [[108.13, -26.8], [108.55, -28.2]], [[108.13, -11.5], [108.13, -10.35]]]) groundKerb(S, pts);
+  groundKerb(S, [[108.55, -28.2], [109, -29.7]], 0.15, 0.066);
   // tree island between the two western runs of bays
   groundQuad(S, 'bark', [[108.15, -11.5], [112.85, -11.5], [112.85, -10.35], [108.15, -10.35]], 0.08);
   // the paths either side of the bays, through the planting
-  groundStrip(S, 'paving', [[101.7, -49], [100, -42.9], [98.6, -38.3], [96.9, -32.5], [95, -27.5], [93, -24.2], [92.7, -23], [96, -18.9], [96.2, -13.4]], 1.6, 0.05, 3);
+  groundStrip(S, 'paving', [[92.7, -23], [96, -18.9], [96.2, -13.4]], 1.6, 0.05, 3); // the part beside the old wall: WALL_PATH
   groundStrip(S, 'paving', [[108.9, -28.9], [114.05, -27.3], [117.4, -24.3], [118.1, -17.8], [115.1, -8.1], [117.6, -0.7], [108.15, -0.7]], 1.5, 0.065, 3);
   // blue wheelchair signs on posts at the head of each accessible bay
   const sym = baySymbolCell('wc');

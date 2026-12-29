@@ -180,6 +180,9 @@ const UVS = {
   water: 5, sea: 30,
 };
 
+// A strip many metres long and a few centimetres high gets a wrong depth on some graphics cards and shines through what stands before it as a
+// row of dots. Such strips are laid in pieces: the number of pieces for a length and the smallest other measure
+const inPieces = (len, thin) => (len > 9 && thin < 0.12 ? Math.ceil(len / 6) : 1);
 class GB {
   constructor(s = 1) { this.s = s; this.p = []; this.n = []; this.u = []; this.c = null; this.col = null; }
   get empty() { return this.p.length === 0; }
@@ -187,6 +190,12 @@ class GB {
   // flipped when its normal points towards that interior point.
   face(pts, s = this.s, inside = null, uvOff = null) {
     if (pts.length < 3) return this;
+    if (pts.length === 4) for (const k of [0, 1]) {
+      const [a, b, c, d] = k ? [pts[1], pts[2], pts[3], pts[0]] : pts, n = inPieces(a.distanceTo(b), Math.max(b.distanceTo(c), a.distanceTo(d)));
+      if (n < 2) continue;
+      for (let i = 0; i < n; i++) { const f = i / n, g = (i + 1) / n; this.face([a.clone().lerp(b, f), a.clone().lerp(b, g), d.clone().lerp(c, g), d.clone().lerp(c, f)], s, inside, uvOff); }
+      return this;
+    }
     _e1.subVectors(pts[1], pts[0]);
     _e2.subVectors(pts[2], pts[0]);
     _n.crossVectors(_e1, _e2);
@@ -219,6 +228,9 @@ class GB {
   box(x0, x1, y0, y1, z0, z1, s = this.s, opt = {}) {
     if (x1 < x0) [x0, x1] = [x1, x0];
     if (z1 < z0) [z0, z1] = [z1, z0];
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, nx = inPieces(dx, Math.min(dy, dz)), nz = nx > 1 ? 1 : inPieces(dz, Math.min(dx, dy));
+    if (nx > 1) { for (let i = 0; i < nx; i++) this.box(x0 + (dx * i) / nx, x0 + (dx * (i + 1)) / nx, y0, y1, z0, z1, s, { ...opt, nx: i ? false : opt.nx, px: i < nx - 1 ? false : opt.px }); return this; }
+    if (nz > 1) { for (let i = 0; i < nz; i++) this.box(x0, x1, y0, y1, z0 + (dz * i) / nz, z0 + (dz * (i + 1)) / nz, s, { ...opt, nz: i ? false : opt.nz, pz: i < nz - 1 ? false : opt.pz }); return this; }
     const ins = V3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
     const P = (x, y, z) => V3(x, y, z);
     if (opt.top !== false) this.face([P(x0, y1, z1), P(x1, y1, z1), P(x1, y1, z0), P(x0, y1, z0)], s, ins);

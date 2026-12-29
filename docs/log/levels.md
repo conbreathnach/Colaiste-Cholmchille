@@ -65,6 +65,16 @@ From the site layout plan 1010, the landscape plan 1020, the elevations 2000 and
 - The height grid under the bank keeps complete `flat` and `real` values, because site code (the walk, the right of way, meadows) asks for them there.
 - The normal map of the water runs over its edge into itself, so no line shows every 5 m on the stream (30 m on the sea).
 
+## Piece E: thresholds, the yard east of the workshops, benches
+- All 36 outside doors measured: outside the door the surface lies level with the floor (landings, plinths) or 1.2 to 2.5 cm below it.
+  Behind the building the paving was 5 to 10.7 cm above the floors at the lower doors (-1.125); it is at -1.14 now and falls to the printed
+  levels at the grass (26.930 m, 26.784 m). The walk at the construction workshop was 2 cm too high, the play area 2.3 cm at its two doors.
+- Main entrance of the 1955 school: the landing had a gap of 15 cm, 0.8 m deep, before the sill. Closed.
+- West door of the entrance hall: block paving since piece B, 2 cm below the floor; no grass there any more.
+- Yard east of the workshops: site plan, landscape plan and ground floor plan show a plain concrete yard behind its wall (28.050 m), block
+  paving in front of it, and the three pairs of workshop doors. The canopy, the mesh fence, the practice walls and the bay joints are gone.
+- The benches beside the car park paths stand on a slab laid at the real slope (one hovered 4 cm).
+
 ## Checks changed
 - `tools/floatcheck.cjs`: trees of the grounds are measured against the finished surface under the trunk (lawns and beds may be raised).
 - `tools/flicker.cjs`: two planes are compared at the place where their faces overlap, not only by their distance from the middle of the world.

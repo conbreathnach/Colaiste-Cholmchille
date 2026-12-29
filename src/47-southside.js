@@ -11,6 +11,9 @@ const SOUTH_PAVE = joinPts([[-3.7, -60.9]], GRASS_LINE, MEADOW_LINE, [[96.9, -43
 const YARD_FLOOR = [[85.2, -43.1], [96.9, -43.1], [96.9, -37.6], [90.6, -37.6], [90.6, -34.6], [85.2, -34.6]]; // brushed concrete round the gas compound
 const FOOTWAY_KERB = [[107.2, -53.9], [108.4, -54.3], [109.2, -55.05], [109.67, -56], [112.2, -67]];
 const ROW_FOOTWAY = joinPts([[105.75, -53.9], [109.1, -66.5], [110.6, -69.6], [112, -68.5]], [...FOOTWAY_KERB].reverse()); // between the low wall and the car park road
+// south of the service road's mouth: the paved corner with its curved kerb, and the path from there along the bays and the old wall (site layout plan)
+const YARD_CORNER = Array.from({ length: 13 }, (_, i) => { const t = i / 12, u = 1 - t, b = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t]; return [101.17 * b[0] + 104.1 * b[1] + 106.45 * b[2] + 106.68 * b[3], -49.2 * b[0] - 49.2 * b[1] - 46.4 * b[2] - 43.35 * b[3]]; });
+const WALL_PATH = [...YARD_CORNER, [101.86, -44.72], [100.4, -39.4], [100.1, -39.2], [98.7, -34.2], [97.8, -30.8], [96.6, -28.1], [95.1, -25], [93.98, -22.67], [93.32, -23.5], [92.08, -22.5], [92, -23.2], [94.6, -27], [96.2, -30], [97.3, -33.9]];
 const COURT = { x0: 78.5, x1: 95.5, z0: -91.4, z1: -61.2 };                                                    // tarmac of the ballcourt
 // how far the surface under a foot lies above the ground there
 function groundLift(x, z) {
@@ -120,16 +123,31 @@ function buildSouthSide(S) {
     blockBox(x + U.x * 2.1, z + U.z * 2.1, U.x, U.z, 2, 0.05);
   }
   // footway between the low wall and the car park road
-  groundPoly(S, 'paving', ROW_FOOTWAY, 0.05); groundKerb(S, FOOTWAY_KERB);
+  groundPoly(S, 'paving', ROW_FOOTWAY, 0.05); crossingKerb(S, FOOTWAY_KERB, [107.55, -54.02], [109.55, -55.76]);
+  groundPoly(S, 'paving', WALL_PATH, 0.05); crossingKerb(S, [[96.95, -49.2], ...YARD_CORNER], [103.17, -48.72], [105.42, -46.75]);
+  // the way for people on foot across the mouth of the service road: two broken lines
+  for (const [a, b] of [[[105.9, -53.5], [104.62, -47.95]], [[109.28, -54.9], [106.85, -43.9]]]) {
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let s = 0; s < l - 0.3; s += 1.42) { const at = (t) => [a[0] + ((b[0] - a[0]) * t) / l, a[1] + ((b[1] - a[1]) * t) / l]; paintLine(S, 'markings', at(s), at(Math.min(l, s + 1)), 0.1); }
+  }
   groundPoly(S, 'asphalt', [[107.2, -53.9], [109.278, -53.9], [109.6, -55.7], [109.67, -56], [109.2, -55.05], [108.4, -54.3]], 0.044);
   // ESB kiosk on its plinth
   const yE = terrainY(101.4, -55); S.g('concrete').box(100.1, 102.7, yE - 0.3, yE + 0.15, -55.8, -54.1); S.g('esbGreen').box(100.3, 102.5, yE + 0.15, yE + 2.2, -55.65, -54.25);
   S.g('esbGreen').box(100.24, 102.56, yE + 2.2, yE + 2.27, -55.71, -54.19, undefined, { bottom: true }); S.g('steel').box(101.385, 101.415, yE + 0.25, yE + 2.1, -54.255, -54.235);
   blockBox(101.4, -54.95, 1, 0, 1.3, 0.85);
 }
+// A kerb along `pts`, let down to the road between the points nearest to `from` and `to`, with blister paving behind the low part
+function crossingKerb(S, pts, from, to) {
+  const near = (q) => { let best = null; for (let i = 0; i + 1 < pts.length; i++) { const [ax, az] = pts[i], [bx, bz] = pts[i + 1], dx = bx - ax, dz = bz - az, t = clamp(((q[0] - ax) * dx + (q[1] - az) * dz) / (dx * dx + dz * dz), 0, 1), p = [ax + dx * t, az + dz * t], d = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || d < best.d) best = { d, i, p }; } return best; };
+  const A = near(from), B = near(to), low = [A.p, ...pts.slice(A.i + 1, B.i + 1), B.p].filter((p, i, L) => !i || Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) > 0.02);
+  groundKerb(S, [...pts.slice(0, A.i + 1), A.p].filter((p, i, L) => !i || Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) > 0.02)); groundKerb(S, [B.p, ...pts.slice(B.i + 1)].filter((p, i, L) => !i || Math.hypot(p[0] - L[i - 1][0], p[1] - L[i - 1][1]) > 0.02));
+  groundKerb(S, low, 0.15, 0.056);
+  // which side of the kerb the footway lies on: the inside of the bend
+  const m = low[Math.floor(low.length / 2)], mx = (A.p[0] + B.p[0]) / 2 - m[0], mz = (A.p[1] + B.p[1]) / 2 - m[1], [q0, q1] = [low[0], low[low.length - 1]], cx = q1[0] - q0[0], cz = q1[1] - q0[1], l = Math.hypot(cx, cz), s = Math.sign(-cz * mx + cx * mz) || 1, nx = (-cz / l) * s, nz = (cx / l) * s;
+  const lay = low.map((p) => [p[0] + nx * 0.1, p[1] + nz * 0.1]); groundPoly(S, 'tactile', [...lay, [q1[0] + nx * 0.9, q1[1] + nz * 0.9], [q0[0] + nx * 0.9, q0[1] + nz * 0.9]], 0.056);
+}
 // The corner by the construction workshop: a walk at floor level behind a stone-faced wall, and steps down to the paving.
 function southEastCorner(S) {
-  const top = 0.02, lo = -1.7, c = S.g('pathConcrete'), foot = walkY(5.5, -51.2), n = 7, rise = (top - foot) / n;
+  const top = -0.015, lo = -1.7, c = S.g('pathConcrete'), foot = walkY(5.5, -51.2), n = 7, rise = (top - foot) / n;
   const y0 = siteLevel(-1.5, -45.5) + LEVEL_OFF.c; c.face([V3(-2.7, y0, -45.5), V3(-0.45, y0, -45.5), V3(-0.45, top, -46.7), V3(-2.7, top, -46.7)], undefined, V3(-1.5, -9, -46)); // up from the east yard
   for (const [x0, x1, z0, z1] of [[-2.7, -0.45, -50, -46.7], [-0.45, 8.2, -50, -47.9], [8.2, 10.35, -52.1, -47.9], [8.1, 10.15, -47.9, -47.2]]) c.box(x0, x1, lo, top, z0, z1);
   for (let k = 1; k < n; k++) S.g('concrete').box(8.2 - k * 0.3, 8.2 - (k - 1) * 0.3, lo, top - k * rise, -52.1, -50.25);

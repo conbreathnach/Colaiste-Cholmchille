@@ -11,8 +11,8 @@ def drawn(style):               # are the windows of this piece of facade given 
     return style in ('sen', 'stone')
 def retained(lv, x, z):         # outside doors here replace those of gf.py
     return lv == 'G' and (x > 36.9 and z > -7.3 or x > 74.0 and z < -7.05)
-def stone(x, z):                # the west wing's stone walls run on south of the main range
-    return 72.5 < x < 83.0 and z > -8.78
+def stone(x, z):                # the west wing's stone walls run on south of the main range; towards the courtyard the new link takes over at z -8.4 (2402)
+    return 72.5 < x < 83.0 and z > (-8.41 if x < 77 else -8.78)
 
 # ---------------------------------------------------------------- levels
 # roof levels by roof type and place: (level, roof type, x0, x1, z0, z1 of the part's centre, new level)
@@ -142,7 +142,7 @@ casement('G', 'N', NB, 83.5, 84.55, 1.0, 2.6, 'a', xW=85.6)
 # --- link to the school house (new)
 door('G', 'E', EB, -11.11, -8.86, None, 2.71, 'ext2', look='sen')
 door('G', 'W', (79.4, 81.0), -10.85, -9.04, None, 2.71, 'ext2', look='sen', split=0.38)
-win('G', 'E', (72.4, 75.4), -8.0, -7.1, 1.46, 2.58, 1, 0, SASH4)           # small window in the stone just north of it
+win('G', 'E', (72.4, 75.4), -8.12, -6.96, 1.47, 2.61, 1, 0, SASH4)         # small window in the stone just north of it
 
 # ---------------------------------------------------------------- placing them on the traced plan
 DI = {'N': (0, 1), 'S': (0, -1), 'W': (1, 0), 'E': (-1, 0)}

@@ -210,7 +210,7 @@ DOORS = [
     (69.15, -37.07, 3.7, 'x', 'open', None, {'head': 2.49}),
     (74.9, -34.83, 1.5, 'z', 'open', None, {'head': 2.4}),
     # stair tower
-    (75.0, -32.95, 0.8, 'z', 'single', None, {'sw': -1}), (74.0, -30.68, 1.3, 'x', 'ext', None, {'hi': 1, 'thick': 0.35}),
+    (75.0, -32.95, 0.8, 'z', 'single', None, {'sw': -1}), (74.0, -30.68, 1.3, 'x', 'ext', None, {'hi': 1, 'thick': 0.35, 'look': 'sen'}),
     # SEN wing
     (76.02, -36.28, 0.95, 'x', 'single', None, {'sw': -1}), (78.12, -36.98, 0.95, 'z', 'single', None, {'hi': 1, 'sw': -1}),      # ER.025
     (78.82, -38.40, 0.95, 'x', 'single', None, {'sw': -1}), (79.68, -36.98, 0.95, 'z', 'single', None, {'hi': 1, 'sw': 1}),       # ER.S08, ER.S07

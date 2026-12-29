@@ -70,10 +70,22 @@ A seat can carry `staff: true`: an adult always sits there (71-crowd.js).
 | Radiators ran through cupboards (ER.106, ER.109, ER.S01) and a worktop (R.203) | A radiator stands in the longest stretch under its window that is free, lower under a worktop (`underWindow`, 58-fittings.js) |
 | Roller blinds of neighbouring lights overlapped by 60 mm (134 places) | They meet at the mullion |
 | Plates standing half in the food well of the servery | Beside it |
-| Thin light lines across the floors of 50 upper rooms (676 m): the walls below ended 2 mm above the floor | They end 1 mm under it (`buildWalls`, 50-school.js) |
+| Thin light lines across the floors of 50 upper rooms (676 m): the walls below ended 2 mm above the floor | They end 10 mm under it (`buildWalls`, 50-school.js) |
 | Wall ends in open passages without skirting (44 places) | The skirting goes round them |
 | Door leaves that met furniture: soft mat in the sensory room ER.S03, bench in the lobby R.038b, lockers beside the hoist cupboard R.131h | Mat and bench moved clear; the four lockers have the front the plan draws, so the leaf passes. No other leaf in the building meets a fitting |
 | Alarm sounder and emergency light in the same place in the changing corridor R.026 | Apart |
+
+## Third look: upper floor of the wing (ER.101 to ER.112), landing, lift and lobbies
+Every room laid over plan 1111 again and looked at from two corners.
+
+| Was wrong | Now |
+|---|---|
+| ER.102: teacher's chair 0.9 m and corner cupboard 0.2 m from their places on the plan | Where they are drawn |
+| ER.S02: blind and radiator of one window beside the wall they belong to. R.023: sink through the edge of the worktop | On their own wall; behind the edge |
+| Hairlines on walls: soft shading bands and signs seen exactly edge-on came through the wall in front of them (slope factor of the polygon offset; signs in 14 of 28 places tested) | Factor 0 for the shading (58-contact.js), wall signs and screens (52-props.js): they stand 4 mm clear of their wall and do not need it |
+| Pale patches at the foot of a wall: wall ends in open passages (lobby R.038) and walls beside stair landings (R.033e at the dining space) | The shading runs on along them |
+| Dark round patches hanging in the air over the open edge of stairs (ER.107) | No shading where there is no floor |
+| Old stair tower ER.024 without skirting | Skirting along the landing, round the half landing and under the second flight (`landingSkirting`, 51-stairrails.js) |
 
 ## For others
 - Plaza paving lies at y 0.10, a tenth of a metre above the floor, and comes 0.1 m through the leaves of the east entrance doors (x 39.1 to 39.2, z -12.3 to -10.1): a strip of brick inside the hall.
@@ -81,3 +93,6 @@ A seat can carry `staff: true`: an adult always sits there (71-crowd.js).
 - Plan 1111 draws glazing between the fitness suite and the hall (z -29, x 20.9 to 23.6 and 28.8 to 31.45); the model has a solid wall there. If it is built, the lettering and slats of the hall's south wall have to make room (`hallWalls`).
 - Boiler room R.014: two boxes and two pipes under the ceiling (x 34.9 and 36.8, z -44.9) touch nothing (floatcheck).
 - Call point at (49.65, -29.22), 1.4 m up, hangs 0.26 m off the wall (floatcheck).
+- Smoke detector at (83.275, -27.875) in ER.S04 sits in the track of the ceiling hoist.
+- Lettering on walls (`MAT.decal`, 52-props.js), `signMat` (50-school.js) and the signs in 51-retained.js still have a slope factor in their polygon offset, so they can show through a wall when seen edge-on.
+- Faint dashes on a near wall in pictures from the test browser (seen in ER.111) are far roofs less than half a pixel high: a depth error of the software renderer, not a fault of the model.

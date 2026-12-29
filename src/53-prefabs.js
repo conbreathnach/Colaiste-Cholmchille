@@ -916,7 +916,12 @@ function definePrefabs() {
     for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.52; P.rod(Math.cos(a) * 0.255, 0.72, Math.sin(a) * 0.255, Math.cos(a) * 0.255, 0.9, Math.sin(a) * 0.255, 0.022, '#2b3d33'); }
     P.lathe(0, 0, [[0.24, 0.7], [0.24, 0.9]], '#0c100e', 12); for (const y of [0.12, 0.66]) P.lathe(0, 0, [[0.273, y], [0.273, y + 0.04]], '#c9a04a', 12);
   });
-  prefab('recycleBinX', 'prop', (P) => { P.box(-0.3, 0.3, 0, 1.0, -0.3, 0.3, PC.white); P.box(-0.32, 0.32, 1.0, 1.08, -0.32, 0.32, PC.white); P.box(0.3, 0.31, 0.7, 0.9, -0.15, 0.15, '#f2f2f2'); });
+  prefab('recycleBinX', 'prop', (P) => { // street recycling unit: dark steel body on a plinth, door, surround of the slot and hood in the colour of what goes in
+    P.box(-0.25, 0.25, 0, 0.07, -0.25, 0.25, '#4a4f52'); P.box(-0.28, 0.28, 0.07, 1.02, -0.28, 0.28, '#8d9599');
+    P.box(0.28, 0.292, 0.12, 0.74, -0.245, 0.245, PC.white); P.box(0.28, 0.305, 0.79, 0.985, -0.245, 0.245, PC.white); P.label(0.3065, 0.85, 0.93, -0.17, 0.17, '#0b0d0e');
+    P.label(0.2935, 0.46, 0.66, -0.12, 0.12, '#f4f4ef'); P.box(0.292, 0.302, 0.36, 0.4, 0.17, 0.2, '#aab0b3');
+    P.box(-0.31, 0.33, 1.02, 1.05, -0.31, 0.31, PC.white); P.box(-0.29, 0.29, 1.05, 1.085, -0.29, 0.29, PC.white);
+  });
   prefab('bollard', 'prop', (P) => { P.cyl(0, 0, 0.08, 0, 0.95, '#2b3036', 10); P.cyl(0, 0, 0.082, 0.78, 0.84, '#e6e6e6', 10); });
   prefab('litBollard', 'prop', (P) => { P.cyl(0, 0, 0.1, 0, 0.9, '#3a4046', 10); P.cyl(0, 0, 0.105, 0.9, 0.95, '#3a4046', 10); });
   prefab('litBollardLamp', 'glow', (P) => { P.cyl(0, 0, 0.095, 0.72, 0.88, '#fff3d6', 10); });

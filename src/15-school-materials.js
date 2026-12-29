@@ -166,6 +166,7 @@ function buildSchoolMaterials() {
   MAT['x:reveal'] = sectionShade(std({ color: 0xe9e8e3, map: TEX.render, roughness: 0.9 }));
   MAT['x:cap'] = std({ color: 0x55585a, roughness: 0.95 });
   MAT['x:sill'] = std({ color: 0xcfd1d0, roughness: 0.6, metalness: 0.2 });
+  MAT['x:cope'] = std({ color: 0xcfd1d0, roughness: 0.6, metalness: 0.2 });     // the light coping of the stair tower: like the sills, but it throws a shadow
   // floors
   const fl = (o) => { const m = std(Object.assign({ roughness: 0.75 }, o)); INTERIOR_MATS.push(m); return m; };
   MAT['f:terrazzo'] = fl({ color: 0xffffff, map: TEX.terrazzo, roughness: 0.35 });
@@ -220,7 +221,7 @@ const ROOM_FINISH = {
   wc: ['p:tiles', 'f:tiles', 'c:plaster'], changing: ['p:tiles', 'f:tiles', 'c:plaster'], store: ['p:white', 'f:vinylGrey', 'c:plaster'],
   plant: ['p:plant', 'f:concrete', 'c:plaster'], corridor: ['p:corridor', 'f:terrazzo', 'c:tile'], lobby: ['p:white', 'f:terrazzo', 'c:slats'],
   atrium: ['p:white', 'f:terrazzo', 'c:slats'], porch: ['x:render', 'f:terrazzo', 'c:plaster'], ramp: ['p:corridor', 'f:terrazzo', 'c:tile'],
-  stair: ['p:stair', 'f:terrazzo', 'c:plaster'], lift: ['p:white', 'f:vinylGrey', 'c:plaster'], hall: ['p:hall', 'f:sports', 'c:slats'],
+  stair: ['p:stair', 'tread', 'c:plaster'], lift: ['p:white', 'f:vinylGrey', 'c:plaster'], hall: ['p:hall', 'f:sports', 'c:slats'],
   void: ['p:white', 'f:terrazzo', 'c:slats'], threshold: ['p:white', 'f:terrazzo', 'c:plaster'],
 };
 const finishOf = (type) => ROOM_FINISH[type] || ROOM_FINISH.classroom;

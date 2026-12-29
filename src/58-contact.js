@@ -27,15 +27,25 @@ function contactQuad(key, P, cell, UV, k, n) {
 const SQ = [[0, 0], [1, 0], [1, 1], [0, 1]];
 function contactWalls() {
   const inR = (r, x, z) => r && x >= r[0] && x <= r[1] && z >= r[2] && z <= r[3];
-  const floors = BLD.levels.flatMap((L) => L.floors.filter((f) => f.rect && f.room !== 'door')), ceils = BLD.levels.flatMap((L) => L.ceils.filter((c) => c.rect && c.type !== 'stair' && !ceilCuts(L, c).length));
+  const grounds = BLD.levels.flatMap((L) => L.floors.filter((f) => f.rect)), floors = grounds.filter((f) => f.room !== 'door'), ways = grounds.filter((f) => f.room === 'door');
+  const flat = (list) => list.filter((l) => l[0] !== 'c').map((l) => ({ rect: l.slice(0, 4), y: l[4] })); grounds.push(...BLD.stairs.flatMap((st) => flat(st.landings)));
+  const lands = [...BLD.stairs.flatMap((st) => flat(st.landings.filter((l) => !st.landings.some((c) => c[0] === 'c' && c[4] === l[4])))), ...flat(UNDER_TOWER)]; // a round wall has no band, nor have the ends beside it
+  const ceils = BLD.levels.flatMap((L) => L.ceils.filter((c) => c.rect && c.type !== 'stair' && !ceilCuts(L, c).length));
   const yOf = new Map(); for (const L of BLD.levels) for (const r of L.rooms) yOf.set(L.id + '|' + r.code, r.y);
   const runs = { floor: [], ceil: [] };                          // [ns, line, side, from, to, height, layer, height of the skirting]
   for (const L of BLD.levels) for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-    const m = BLD.mats[mi]; if (!m.startsWith('int:') || ['void', 'lift', 'plant'].includes(m.slice(4))) continue;
-    const ns = dir === 'N' || dir === 'S', side = dir === 'N' || dir === 'W' ? 1 : -1, am = (a0 + a1) / 2, px = ns ? am : line + side * 0.2, pz = ns ? line + side * 0.2 : am;
+    const m = BLD.mats[mi], ns = dir === 'N' || dir === 'S', side = dir === 'N' || dir === 'W' ? 1 : -1, am = (a0 + a1) / 2;
+    const way = m === 'reveal' && openWay(L, ns ? am : line, ns ? line : am); // the wall ends of open passages are painted like the room beside them
+    if (!way && (!m.startsWith('int:') || ['void', 'lift', 'plant'].includes(m.slice(4)))) continue;
+    const px = ns ? am : line + side * 0.2, pz = ns ? line + side * 0.2 : am;
     for (const [y0, y1] of ivs) {
-      const f = floors.find((q) => y0 <= q.y + 0.02 && y1 >= q.y + 0.3 && inR(q.rect, px, pz)), ex = existingAt(L.id, px, pz) ? 'x' : 'n';
-      if (f) runs.floor.push([ns, line, side, a0, a1, f.y, ex + LVL_GROUP(f.y), finishOf(m.slice(4))[0] === 'p:tiles' ? 0.0075 : 0.1]);
+      const f = (way ? ways : floors).find((q) => y0 <= q.y + 0.02 && y1 >= q.y + 0.3 && inR(q.rect, px, pz)), ex = existingAt(L.id, px, pz) ? 'x' : 'n';
+      if (f) runs.floor.push([ns, line, side, a0, a1, f.y, ex + LVL_GROUP(f.y), (way ? wayFinish(L, way) : finishOf(m.slice(4))[0]) === 'p:tiles' ? 0.0075 : 0.1]);
+      if (way) continue;
+      if (!f) for (const { rect: q, y } of lands) { // walls along the landings of the stairs
+        if (y0 > y + 0.02 || y1 < y + 0.3 || Math.abs(line - q[(ns ? 2 : 0) + (side > 0 ? 0 : 1)]) > 0.06) continue;
+        const s = Math.max(a0, q[ns ? 0 : 2]), t = Math.min(a1, q[ns ? 1 : 3]); if (t - s > 0.1) runs.floor.push([ns, line, side, s, t, y, ex + LVL_GROUP(y), 0.1]);
+      }
       const c = ceils.find((q) => y1 >= q.y - 0.03 && y0 <= q.y - 0.08 && inR(q.rect, px, pz));
       if (c) runs.ceil.push([ns, line, side, a0, a1, c.y, ex + LVL_GROUP(c.y - 2), 0, c.slope && c, [[a0, a1, Math.min(CONTACT.wall, c.y - y0)]]]); // over a door or window the wall ends sooner
     }
@@ -55,18 +65,21 @@ function contactWalls() {
       contactQuad(layer, [at(a0, o0), at(a0, W), at(a1, W), at(a1, o0)], 'strip', [[0, 0.5], [1, 0.5], [1, 0.5], [0, 0.5]], K, n);
       // the wall itself: a band along its foot (over the skirting) or its top
       const face = ns ? [0, 0, side] : [side, 0, 0], h0 = floor ? y + sk : y - 0.0075;
+      const inner = [0, 1].map((end) => meets(r, end, y)), past = (b) => (b === a0 && !inner[0] ? b - 0.004 : b === a1 && !inner[1] ? b + 0.004 : b); // round an outer corner the bands of the two walls touch
       for (const [b0, b1, len] of r[9] || [[a0, a1, CONTACT.wall]]) {
-        const h1 = floor ? h0 + len : y - len, t = len / CONTACT.wall;
-        contactQuad(layer, [at(b0, 0.004, h0), at(b1, 0.004, h0), at(b1, 0.004, h1), at(b0, 0.004, h1)], 'strip', [[0, 0.5], [0, 0.5], [t, 0.5], [t, 0.5]], floor ? CONTACT_K.foot : CONTACT_K.head, face);
+        const h1 = floor ? h0 + len : y - len, t = len / CONTACT.wall, c0 = past(b0), c1 = past(b1);
+        contactQuad(layer, [at(c0, 0.004, h0), at(c1, 0.004, h0), at(c1, 0.004, h1), at(c0, 0.004, h1)], 'strip', [[0, 0.5], [0, 0.5], [t, 0.5], [t, 0.5]], floor ? CONTACT_K.foot : CONTACT_K.head, face);
       }
       for (const end of [0, 1]) {
         const a = end ? a1 : a0, s = end ? 1 : -1;
-        if (meets(r, end, y)) { // an inner corner: a band up the wall
+        if (inner[end]) { // an inner corner: a band up the wall
           if (floor && a1 - a0 > 0.2) { const top = cornerTop(ceils, ns ? a - s * 0.2 : line + side * 0.2, ns ? line + side * 0.2 : a - s * 0.2, y), w = Math.min(0.4, a1 - a0); if (top) contactQuad(layer, [at(a - s * 0.0055, 0.005, y + sk), at(a - s * w, 0.005, y + sk), at(a - s * w, 0.005, top), at(a - s * 0.0055, 0.005, top)], 'strip', [[0, 0.5], [w / 0.4, 0.5], [w / 0.4, 0.5], [0, 0.5]], CONTACT_K.corner, face); }
           continue;
         }
         const cx = ns ? a : line, cz = ns ? line : a, sx = ns ? s : side, sz = ns ? side : s, key = [cx.toFixed(2), cz.toFixed(2), sx, sz, y.toFixed(2)].join(); // round the end of the wall
-        if (fans.has(key) || !floor && !ceils.some((q) => Math.abs(q.y - y) < 0.01 && inR(q.rect, cx + sx * W / 2, cz + sz * W / 2))) continue; fans.add(key);     // no ceiling there: the open edge at a stair
+        if (fans.has(key) || !floor && !ceils.some((q) => Math.abs(q.y - y) < 0.01 && inR(q.rect, cx + sx * W / 2, cz + sz * W / 2))) continue;     // no ceiling there: the open edge at a stair
+        if (floor && ![0.05, W / 2].some((o) => grounds.some((q) => Math.abs(q.y - y) < 0.01 && inR(q.rect, cx + sx * o, cz + sz * o)))) continue; // no floor there either
+        fans.add(key);
         const Ya = Y + up(cz), Yb = Y + up(cz + sz * W); contactQuad(layer, [[cx, Ya, cz], [cx + sx * W, Ya, cz], [cx + sx * W, Yb, cz + sz * W], [cx, Yb, cz + sz * W]], 'fan', SQ, K, n);
       }
     }
@@ -97,7 +110,7 @@ function contactFurniture() {
 }
 function buildContact() {
   contactWalls(); contactFurniture();
-  MAT.contact = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: contactTexture(), vertexColors: true, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -3 });
+  MAT.contact = new THREE.MeshBasicMaterial({ color: 0x000000, alphaMap: contactTexture(), vertexColors: true, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -3 }); // no slope factor: it pulls bands seen edge-on through the wall before them
   for (const [key, L] of CONTACT.layers) {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(L.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(L.uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(new Uint8Array(L.col), 4, true));
