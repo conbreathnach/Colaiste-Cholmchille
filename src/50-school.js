@@ -94,9 +94,12 @@ function buildWalls() {
       if (ns) g.box(a0, a1, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
       else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0, a1, undefined, nrm > 0 ? { nx: false } : { px: false });
     }
+    // the dark top of a wall stops short of its face where a parapet stands on it: on the line of the wall it came through as a row of dots
+    const under = (y, dir, line, a0, a1) => (L.parapets.some((q) => q[0] === dir && Math.abs(q[1] - line) < 0.01 && Math.abs(q[4] - y) < 0.01 && q[2] < a0 + 0.02 && q[3] > a1 - 0.02) ? 0.02 : 0);
     for (const [kind, y, x0, x1, z0, z1] of L.caps) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
       if (kind === 'soffit') quadDown(P.g('x:reveal'), x0, x1, z0, z1, y);
+      else if (kind === 'top') quadUp(P.g('x:cap'), x0 + under(y, 'E', x0, z0, z1), x1 - under(y, 'W', x1, z0, z1), z0 + under(y, 'S', z0, x0, x1), z1 - under(y, 'N', z1, x0, x1), y);
       else quadUp(P.g(kind === 'sill' ? 'x:sill' : 'x:cap'), x0, x1, z0, z1, y);
     }
     // the round end of the stair tower, smooth: a blank wall (plans and survey), at the top its parapet, coping and roof

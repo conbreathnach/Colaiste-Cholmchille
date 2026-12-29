@@ -411,6 +411,8 @@ function courtFoot() {
     const F = wallAxes(f[0], f[1]), g = spart('G', x, z).g('x:sen'), [a, b, c] = FOOT_BEAD, back = F.p(m, -1, b[1]);
     for (const [p, q] of [[a, b], [b, c]]) g.face([F.p(f[2], ...p), F.p(f[3], ...p), F.p(f[3], ...q), F.p(f[2], ...q)], undefined, back);
   }
+  // the step before the first courtyard door, as wide as its frame (ground floor plan and 2402)
+  spart('G', 74.4, -24.1).g('concrete').box(74.24, 74.61, -0.3, -0.006, -25.53, -22.77); SCHOOL.surfaces.push({ x0: 74.24, x1: 74.62, z0: -25.53, z1: -22.77, y: -0.006, kind: 'landing' });
 }
 // the stair tower ends in a coping slab 0.17 high that stands 0.08 out on both sides (survey 0141 and 2402, elevation 1), top at 34.09 m
 const TOWER_COPE = { h: 0.26, t: 0.17, o: 0.08, e: 0, mat: 'x:sill' }, onTower = (x, z) => x > 68.5 && x < 74.7 && z > -33.9 && z < -30.3;
