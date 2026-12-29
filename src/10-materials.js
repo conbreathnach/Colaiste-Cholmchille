@@ -226,9 +226,13 @@ function texWaterNormal() {
   const [c, x] = mkCanvas(S, S);
   const img = x.createImageData(S, S);
   const hgt = (i, j) => fbm(i / 24, j / 24, 4) + 0.5 * fbm(i / 7 + 9, j / 7 + 3, 2);
+  const H = new Float32Array(S * S), at = (i, j) => H[((j + S) % S) * S + ((i + S) % S)]; // the last pixels run over into the first ones, so that no line shows between two tiles
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const hx = hgt((i + 1) % S, j) - hgt((i - 1 + S) % S, j);
-    const hz = hgt(i, (j + 1) % S) - hgt(i, (j - 1 + S) % S);
+    const u = smoothstep(S - 40, S, i), v = smoothstep(S - 40, S, j), row = (q) => (u ? lerp(hgt(i, q), hgt(i - S, q), u) : hgt(i, q));
+    H[j * S + i] = v ? lerp(row(j), row(j - S), v) : row(j);
+  }
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const hx = at(i + 1, j) - at(i - 1, j), hz = at(i, j + 1) - at(i, j - 1);
     const n = new THREE.Vector3(-hx * 2.2, -hz * 2.2, 1).normalize();
     const k = (j * S + i) * 4;
     img.data[k] = (n.x * 0.5 + 0.5) * 255; img.data[k + 1] = (n.y * 0.5 + 0.5) * 255; img.data[k + 2] = (n.z * 0.5 + 0.5) * 255; img.data[k + 3] = 255;

@@ -99,7 +99,10 @@ const THREE_DIR = path.join(__dirname, '../node_modules/three');
       if (stands) for (const i of L) { const it = items[i], g = G[i]; if (g.gap > 0.015) hover.push([name, R(it.x), R(it.y), R(it.z), 'gap ' + R(Math.min(g.gap, 99)), room(it.x, it.y + 0.5, it.z)]); if (g.sunk > 0.03) sunk.push([name, R(it.x), R(it.y), R(it.z), 'by ' + R(g.sunk), room(it.x, it.y + 0.5, it.z)]); }
       else { const W = L.map((i) => { const I = ITEM[i]; let d = 1; near(I.b, 0.4, (t) => { if (OWN[t] === i && t >= nStatic) return; for (let s = I.t0; s < I.t1 && d > 0.005; s += Math.max(1, ((I.t1 - I.t0) / 40) | 0)) d = Math.min(d, triTri(s, t, 0.005)); }); return d; }); if (med(W.slice()) < 0.02) L.forEach((i, k) => { if (W[k] > 0.03) { const it = items[i]; offwall.push([name, R(it.x), R(it.y), R(it.z), 'off ' + R(W[k]), room(it.x, it.y, it.z)]); } }); }
     }
-    const trees = []; const gy = __dbg.terrainY || __dbg.groundHeight; for (const [k, L] of [['site', __dbg.TREE_SITE], ['context', __dbg.TREE_CTX]]) for (const t of L || []) { const d = t.y - gy(t.x, t.z); if (d > 0.06 || d < -0.25) trees.push([k + ' ' + t.type, R(t.x), R(t.y), R(t.z), 'off ' + R(d)]); }
+    const trees = []; const gy = __dbg.terrainY || __dbg.groundHeight;
+    // the finished surface at the foot of a tree of the grounds: lawns and beds lie on the terrain, some of them raised
+    const lies = (t) => { let y = null; for (const [h, k] of vhits(t.x, t.z)) if (k < nStatic && h < t.y + 0.3 && (y === null || h > y) && normY(k) > 0.5) y = h; return y === null ? gy(t.x, t.z) : y; };
+    for (const [k, L] of [['site', __dbg.TREE_SITE], ['context', __dbg.TREE_CTX]]) for (const t of L || []) { const d = t.y - (k === 'site' ? lies(t) : gy(t.x, t.z)); if (d > 0.06 || d < -0.25) trees.push([k + ' ' + t.type, R(t.x), R(t.y), R(t.z), 'off ' + R(d)]); }
     return { triangles: nT, objects: items.length, staticPieces: PL.length, loose, hover, sunk, offwall, trees };
   });
   console.log(`checked ${res.objects} objects and ${res.staticPieces} static pieces (${res.triangles} triangles)`);
