@@ -50,7 +50,7 @@ function groundPoly(part, key, poly, lift) {
 }
 // An old dry stone wall that follows the ground: wider at the foot, uneven on top, loose cope stones; the same section as the
 // field walls of the surroundings (63-walls.js). Stops the walker.
-function stoneWall(part, pts, { h = 1.05, t = 0.5, cope = true, seed = 5 } = {}) {
+function stoneWall(part, pts, { h = 1.05, t = 0.5, cope = true, seed = 5, size = 1.15 } = {}) {
   const g = part.g('fieldStone'), R = mulberry32(seed), N = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 1.1));
@@ -66,7 +66,7 @@ function stoneWall(part, pts, { h = 1.05, t = 0.5, cope = true, seed = 5 } = {})
   });
   for (let i = 0; i + 1 < S.length; i++) {
     const p = S[i], q = S[i + 1], m = p.m.clone().add(q.m).multiplyScalar(0.5);
-    g.face([p.a, q.a, q.b, p.b], 1.15, m); g.face([p.d, q.d, q.c, p.c], 1.15, m); g.face([p.b, q.b, q.c, p.c], 1.15, m);
+    g.face([p.a, q.a, q.b, p.b], size, m); g.face([p.d, q.d, q.c, p.c], size, m); g.face([p.b, q.b, q.c, p.c], size, m);
     if (!cope) continue;
     const U = q.t.clone().sub(p.t), L = U.length(); U.multiplyScalar(1 / L);
     for (let s = 0; s < L - 0.08;) {
@@ -111,7 +111,7 @@ function buildSouthSide(S) {
   stoneWall(S, [[87.9, -3.7], [87.2, 5.1]], { seed: 11 }); stoneWall(S, [[118, -39.8], [124, -39.45]], { seed: 12 });
   // new low walls of salvaged stone, and the high ones round the ESB kiosk
   stoneWall(S, [[109, -66.5], [105.6, -54], [103.75, -53.9]], { h: 0.6, t: 0.6, seed: 13 }); stoneWall(S, [[118.3, -67.2], [123.7, -65.8], [122.5, -61.6]], { h: 0.6, t: 0.6, seed: 14 });
-  stoneWall(S, [[97.05, -53.95], [99.2, -53.95]], { h: 2.15, seed: 15 }); stoneWall(S, [[99.45, -53.5], [99.45, -56.6], [103.35, -56.6], [103.35, -53.5]], { h: 2.15, seed: 16 });
+  stoneWall(S, [[97.05, -53.95], [99.2, -53.95]], { h: 2.15, size: 0.8, seed: 15 }); stoneWall(S, [[99.45, -53.5], [99.45, -56.6], [103.35, -56.6], [103.35, -53.5]], { h: 2.15, size: 0.8, seed: 16 });
   { // field gate, standing open into the meadow
     const [x, z] = [110.62, -70.2], U = V3(-0.86, 0, 0.51), W = V3(-U.z, 0, U.x), y = terrainY(x, z), g = S.g('steel'), at = (s, up) => V3(x + U.x * s, y + up, z + U.z * s);
     for (const [px, pz] of [[x, z], [111.8, -74.25]]) S.g('timber').box(px - 0.09, px + 0.09, terrainY(px, pz) - 0.3, terrainY(px, pz) + 1.35, pz - 0.09, pz + 0.09);
