@@ -275,9 +275,10 @@ function courtRamps() {
   const xe = (z) => 73.52 - 0.22927 * (z + 17.47), z0 = -14.95, z1 = -12.25, XF = 73.4, hd = (x, z) => { const t = clamp((x - xe(z)) / (XF - xe(z)), 0, 1); return h2(x, z) * (1 - t) + YD * t; };
   for (let k = 0; k < 6; k++) { const a = z0 + (k * (z1 - z0)) / 6, b = a + (z1 - z0) / 6; patch(pave, [[xe(a), a], [XF, a], [XF, b], [xe(b), b]], hd); }
   patch(pave, [[XF, z0], [WX, z0], [WX, z1], [XF, z1]], level(YD));
-  patch(green, [B[1], [WX, -20.9], [WX, -18.98], B[2]], (x, z) => -0.04 + (Y1 + 0.04) * clamp((z + 20.9) / 1.92, 0, 1)); patch(green, [B[2], [WX, -18.98], [WX, -17.47], B[3]], level(Y1));
-  patch(green, [B[3], [WX, -17.47], [WX, z0], [xe(z0), z0]], h2); patch(green, [[xe(z1), z1], [WX, z1], [WX, -11.35], B[4]], h2);
-  [[74.25, -17.0], [74.0, -16.1], [73.6, -15.5], [74.3, -15.4], [74.25, -18.4], [73.5, -11.8], [74.2, -11.75], [73.9, -19.7], [73.5, -20.2]].forEach(([x, z], k) => TUFTS.push([x, h2(x, z) - 0.02 - (z < -19 ? 0.05 : 0), z, 0.36 + (k % 3) * 0.06, k % 3 ? 'grass' : 'meadow', k % 2 ? '#ffffff' : '#e6efd8']));
+  const zb = (x) => B[1][1] - 0.443 * (x - B[1][0]), low = (x, z) => -0.04 + (Y1 + 0.04) * clamp((z - zb(x)) / (-18.98 - zb(x)), 0, 1); // rises from the bed along the whole of its slanting edge
+  patch(green, [B[1], [WX, -20.9], [WX, -18.98], B[2]], low); patch(green, [B[2], [WX, -18.98], [WX, -17.47], B[3]], level(Y1));
+  patch(green, [B[3], [WX, -17.47], [WX, z0], [xe(z0), z0]], h2); patch(green, [[xe(z1), z1], [WX, z1], [WX, -11.35], B[4]], (x, z) => lerp(h2(x, z), Y2, clamp((z - z1) / (-11.35 - z1), 0, 1)));     // level with the landing where they meet
+  [[74.25, -17.0], [74.0, -16.1], [73.6, -15.5], [74.3, -15.4], [74.25, -18.4], [73.5, -11.8], [74.2, -11.75], [73.9, -19.7], [73.5, -20.2]].forEach(([x, z], k) => TUFTS.push([x, (z < -19 ? low : h2)(x, z) - 0.02, z, 0.36 + (k % 3) * 0.06, k % 3 ? 'grass' : 'meadow', k % 2 ? '#ffffff' : '#e6efd8']));
   // upstands along the open edges, handrails on both sides of the slopes
   const shifted = (pts, d) => pts.map((p, k) => { // the line moved sideways, mitred at the corners
     const dir = (i) => { const a = pts[i], b = pts[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
@@ -288,7 +289,7 @@ function courtRamps() {
     const o = shifted(pts, d), q = (p, y) => V3(p[0], y, p[1]), n = pts.length - 1;
     for (let k = 0; k < n; k++) {
       const a = pts[k], b = pts[k + 1], c = o[k], e = o[k + 1], ya = ys[k] + up, yb = ys[k + 1] + up, m = V3((a[0] + b[0] + c[0] + e[0]) / 4, 0, (a[1] + b[1] + c[1] + e[1]) / 4);
-      con.face([q(a, ya), q(b, yb), q(e, yb), q(c, ya)], undefined, m.clone().setY(-9)); con.face([q(c, -0.4), q(e, -0.4), q(e, yb), q(c, ya)], undefined, m); con.face([q(a, ys[k] - 0.03), q(b, ys[k + 1] - 0.03), q(b, yb), q(a, ya)], undefined, m);
+      con.face([q(a, ya), q(b, yb), q(e, yb), q(c, ya)], undefined, m.clone().setY(-9)); con.face([q(c, -0.4), q(e, -0.4), q(e, yb), q(c, ya)], undefined, m); con.face([q(a, ys[k] - 0.12), q(b, ys[k + 1] - 0.12), q(b, yb), q(a, ya)], undefined, m); // down past the paving, which lies a little lower in places
     }
     for (const [k, j] of [[0, 1], [n, n - 1]]) con.face([q(pts[k], -0.4), q(o[k], -0.4), q(o[k], ys[k] + up), q(pts[k], ys[k] + up)], undefined, V3(pts[j][0], 0, pts[j][1]));
   };

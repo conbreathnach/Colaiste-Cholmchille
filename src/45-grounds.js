@@ -168,12 +168,12 @@ function buildSiteDetail() {
     const c = door.center, n = door.nrm, y = door.d.base;
     const inside = roomAt(c.x + n.x * 0.8, c.z + n.z * 0.8, y + 0.2);
     const s = inside ? -1 : 1, fx = n.x * s, fz = n.z * s, rot = Math.atan2(-fz, fx);
-    const [ox, yl, oz] = retainedDoorLight(door, fx, fz) || (door.d.top ? [0, null, 0] : [c.x + fx * doorSet(door.d), door.d.head + 0.35, c.z + fz * doorSet(door.d)]); // on the drawn face of the wall; none on the glass over a door
+    const [ox, yl, oz, sc] = retainedDoorLight(door, fx, fz) || (door.d.top ? [0, null, 0] : [c.x + fx * doorSet(door.d), door.d.head + 0.35, c.z + fz * doorSet(door.d)]); // on the drawn face of the wall; none on the glass over a door
     if (yl === null || insideFoot(ox + fx * 0.06, oz + fz * 0.06)) { // (the footprint is known to 10 cm) a door that stands in a glass front: the light of the room behind falls out through it
       if (door.d.top && door.L !== 'F') wallLamp(c.x + fx * 0.45, door.d.head + 0.1, c.z + fz * 0.45, fx, fz, 0.32);
       continue;
     }
-    putX('wallLight', ox, yl, oz, rot); putX('wallLightLens', ox, yl, oz, rot); wallLamp(ox + fx * 0.25, yl - 0.05, oz + fz * 0.25, fx, fz);
+    putX('wallLight', ox, yl, oz, rot, null, sc); putX('wallLightLens', ox, yl, oz, rot, null, sc); wallLamp(ox + fx * 0.25, yl - 0.05, oz + fz * 0.25, fx, fz);
   }
   for (const [x, y, z] of [[-0.6, 3.6, -0.6], [-0.6, 3.6, -47.8], [86.15, 2.7, -45.4], [86.15, 2.7, -11.8], [37.1, 3.4, -0.2]]) { // each on a wall face near a corner, clear of the downpipes
     const wf = wallFaceNear(x, y, z, 3.0, 0, 0, 0.5); if (wf) putX('cctvCam', wf.x, y, wf.z, Math.atan2(-wf.nz, wf.nx));

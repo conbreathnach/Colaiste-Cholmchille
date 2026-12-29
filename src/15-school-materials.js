@@ -166,6 +166,7 @@ function buildSchoolMaterials() {
   MAT['x:reveal'] = sectionShade(std({ color: 0xe9e8e3, map: TEX.render, roughness: 0.9 }));
   MAT['x:cap'] = std({ color: 0x55585a, roughness: 0.95 });
   MAT['x:sill'] = std({ color: 0xcfd1d0, roughness: 0.6, metalness: 0.2 });
+  MAT['x:cope'] = std({ color: 0xcfd1d0, roughness: 0.6, metalness: 0.2 });     // the light coping of the stair tower: like the sills, but it throws a shadow
   // floors
   const fl = (o) => { const m = std(Object.assign({ roughness: 0.75 }, o)); INTERIOR_MATS.push(m); return m; };
   MAT['f:terrazzo'] = fl({ color: 0xffffff, map: TEX.terrazzo, roughness: 0.35 });
