@@ -55,13 +55,14 @@ function contactWalls() {
       contactQuad(layer, [at(a0, o0), at(a0, W), at(a1, W), at(a1, o0)], 'strip', [[0, 0.5], [1, 0.5], [1, 0.5], [0, 0.5]], K, n);
       // the wall itself: a band along its foot (over the skirting) or its top
       const face = ns ? [0, 0, side] : [side, 0, 0], h0 = floor ? y + sk : y - 0.0075;
+      const inner = [0, 1].map((end) => meets(r, end, y)), past = (b) => (b === a0 && !inner[0] ? b - 0.004 : b === a1 && !inner[1] ? b + 0.004 : b); // round an outer corner the bands of the two walls touch
       for (const [b0, b1, len] of r[9] || [[a0, a1, CONTACT.wall]]) {
-        const h1 = floor ? h0 + len : y - len, t = len / CONTACT.wall;
-        contactQuad(layer, [at(b0, 0.004, h0), at(b1, 0.004, h0), at(b1, 0.004, h1), at(b0, 0.004, h1)], 'strip', [[0, 0.5], [0, 0.5], [t, 0.5], [t, 0.5]], floor ? CONTACT_K.foot : CONTACT_K.head, face);
+        const h1 = floor ? h0 + len : y - len, t = len / CONTACT.wall, c0 = past(b0), c1 = past(b1);
+        contactQuad(layer, [at(c0, 0.004, h0), at(c1, 0.004, h0), at(c1, 0.004, h1), at(c0, 0.004, h1)], 'strip', [[0, 0.5], [0, 0.5], [t, 0.5], [t, 0.5]], floor ? CONTACT_K.foot : CONTACT_K.head, face);
       }
       for (const end of [0, 1]) {
         const a = end ? a1 : a0, s = end ? 1 : -1;
-        if (meets(r, end, y)) { // an inner corner: a band up the wall
+        if (inner[end]) { // an inner corner: a band up the wall
           if (floor && a1 - a0 > 0.2) { const top = cornerTop(ceils, ns ? a - s * 0.2 : line + side * 0.2, ns ? line + side * 0.2 : a - s * 0.2, y), w = Math.min(0.4, a1 - a0); if (top) contactQuad(layer, [at(a - s * 0.0055, 0.005, y + sk), at(a - s * w, 0.005, y + sk), at(a - s * w, 0.005, top), at(a - s * 0.0055, 0.005, top)], 'strip', [[0, 0.5], [w / 0.4, 0.5], [w / 0.4, 0.5], [0, 0.5]], CONTACT_K.corner, face); }
           continue;
         }

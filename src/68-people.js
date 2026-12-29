@@ -216,7 +216,7 @@ function buildBody(T, lod) {
   for (const s of [1, -1]) { // arms: sleeve or bare arm, then the hand
     const [ua, fa, ha] = s > 0 ? [BN.uaL, BN.faL, BN.haL] : [BN.uaR, BN.faR, BN.haR], x0 = s * T.sh, n = L.limb, tee = T.short;
     const k = (T.f ? 0.9 : 1) * (T.adult ? 1.06 : 1) * (T.id === 'coat' ? 1.2 : 1), t = (long, bare) => (tee ? bare : long);
-    const AR = [[0.022, 0.004], [0.017, 0.026], [0.001, 0.043], [-0.04, 0.0525], [-0.1, 0.05], [-0.185, t(0.045, 0.052)], [-0.186, t(0.045, 0.037)], [-0.25, t(0.041, 0.034)],
+    const AR = [[0.022, 0], [0.017, 0.026], [0.001, 0.043], [-0.04, 0.0525], [-0.1, 0.05], [-0.185, t(0.045, 0.052)], [-0.186, t(0.045, 0.037)], [-0.25, t(0.041, 0.034)],
       [-0.284, t(0.0405, 0.0325)], [-0.318, t(0.0405, 0.0335)], [-0.4, t(0.037, 0.0305)], [-0.51, t(0.0305, 0.0225)], [-0.527, t(0.0315, 0.0215)], [-0.52, 0.016]];
     const bones = (i) => (i < 5 ? [BN.chest, ua, [0.08, 0.16, 0.32, 0.58, 0.88][i]] : i < 8 ? [ua, ua, 0] : i > 8 ? [fa, fa, 0] : [ua, fa, 0.5]); // the cap of the shoulder stays with the chest
     M.grid(L.arm.map((i) => ringAt(n, s, (a) => [x0 + Math.sin(a) * AR[i][1] * k * 0.96, LIMB.sho + AR[i][0], -0.012 + Math.cos(a) * AR[i][1] * k * 1.04])), {
@@ -286,17 +286,17 @@ const HAIR_STYLES = [
   { id: 'curlyLong', noEar: 1, th: (d, t) => lerp(0.028, 0.044, t), drop: (d) => (d < 50 ? 0 : lerp(0.17, 0.2, smoothstep(80, 180, d))), end: (d) => (d < 50 ? 0.176 - 0.03 * smoothstep(20, 50, d) : 0.112), noise: 0.011, curl: 1, in: 0.1 },
   { id: 'wavy', noEar: 1, th: (d, t) => lerp(0.015, 0.027, t), drop: (d) => (d < 40 ? 0 : lerp(0.17, 0.19, smoothstep(60, 180, d))), end: (d) => (d < 40 ? 0.182 - 0.04 * smoothstep(12, 40, d) : 0.112), noise: 0.004, in: 0.3 },
   { id: 'thin', th: () => 0.004, end: (d) => (d < 50 ? 0.203 - 0.02 * smoothstep(20, 50, d) : lut(HAIRLINE, d)), noise: 0.0006 },
-  { id: 'hijab', noEar: 1, cloth: 1, th: (d, t) => lerp(0.017, 0.0125, t), end: (d) => (d < 30 ? 0.176 : lut([[30, 0.174], [44, 0.13], [58, 0.05], [70, 0.012], [90, 0.0], [180, 0.0]], d)), scarf: 1 },
+  { id: 'hijab', noEar: 1, cloth: 1, th: (d, t) => lerp(0.017, 0.0125, t), drop: (d) => 0.042 * smoothstep(54, 84, d), end: (d) => (d < 30 ? 0.176 : lut([[30, 0.174], [44, 0.13], [58, 0.05], [70, 0.037], [180, 0.037]], d)), scarf: 1 }, // hangs over the jaw into the part round the neck
   { id: 'beanie', cloth: 1, th: (d, t) => lerp(0.022, 0.013, smoothstep(0, 0.5, t)) + (t > 0.72 ? 0.004 : 0), end: (d) => lut([[0, 0.152], [60, 0.147], [90, 0.126], [130, 0.1], [180, 0.09]], d) },
   { id: 'cap', cloth: 1, th: (d, t) => lerp(0.017, 0.009, t), end: (d) => lut([[0, 0.166], [60, 0.156], [90, 0.138], [180, 0.12]], d), peak: 1 },
 ];
 const hairId = (id) => HAIR_STYLES.findIndex((s) => s.id === id);
 function hairPt(S, deg, t, extra = 0) {
-  const d = sideDeg(deg), side = deg < 0 || deg > 180 ? -1 : 1, ye = S.end ? S.end(d) : lut(HAIRLINE, d), dl = S.drop ? S.drop(d) : 0, k = dl ? 0.56 : 1, s = Math.min(1, t / k);
+  const d = sideDeg(deg), side = deg < 0 || deg > 180 ? -1 : 1, ye = S.end ? S.end(d) : lut(HAIRLINE, d), dl = S.drop ? S.drop(d) : 0, k = S.drop ? 0.56 : 1, s = Math.min(1, t / k); // all columns alike, or the temple shows through where the hanging hair begins
   const q = skullPt(deg, ye + (CROWN - ye) * (1 - s ** 1.75)), o = [q[0], q[1] - 0.115, q[2] + 0.004], l = Math.hypot(...o) || 1;
   const bump = (S.noise || 0) * (Math.sin(deg * 0.11 + t * 19 + 1.3) + Math.sin(deg * 0.071 - t * 31)) * (0.4 + 0.6 * Math.min(1, t * 3));
   const h = S.th(d, S.drop ? t : s, side) + bump + extra, p = [q[0] + (o[0] / l) * h, q[1] + (o[1] / l) * h, q[2] + (o[2] / l) * h];
-  if (t > k) { // hanging: straight down, a little in at the tips
+  if (t > k && dl) { // hanging: straight down, a little in at the tips
     const u = (t - k) / (1 - k), i = S.in || 0;
     p[0] *= 1 - i * 0.45 * u * u; p[2] = -0.005 + (p[2] + 0.005) * (1 - i * 0.35 * u * u) + (d > 100 ? 0.012 : 0.006) * u; p[1] -= dl * u + 0.012 * u * Math.sin(deg * 0.21);
   }
@@ -313,7 +313,7 @@ function buildHair(S, lod) {
   const [tn, tr] = L.tube, oval = (x, y, z, rx, rz, tilt = 0) => Array.from({ length: tn }, (_, c) => { const a = ((c + 0.5) / tn) * 2 * Math.PI; return [x + Math.sin(a) * rx, y + Math.cos(a) * tilt, z + Math.cos(a) * rz]; });
   const R = Array.from({ length: tr }, (_, i) => {
     const u = i / (tr - 1);
-    if (S.scarf) return oval(0, lerp(0.034, -0.105, u), lerp(-0.006, -0.012, u), lerp(0.073, 0.148, u ** 1.5), lerp(0.083, 0.112, u ** 1.4), lerp(-0.026, -0.04, u)); // from under the chin and up over the nape, round the neck and over the shoulders
+    if (S.scarf) return oval(0, lerp(0.034, -0.105, u), lerp(-0.006, -0.008, u), lerp(0.064, 0.148, u ** 1.2), lerp(0.07, 0.117, u ** 1.2), lerp(-0.03, -0.04, u)); // starts inside the cap and under the chin, so no neck shows between, and goes round the neck and over the shoulders
     if (S.peak) return Array.from({ length: tn }, (__, c) => { const a = (c / tn) * 2 * Math.PI, w = 0.07 * Math.sqrt(1 - (u * 0.86) ** 2); return [Math.cos(a) * w, 0.17 + (Math.sin(a) > 0.01 ? 0.003 : -0.003) - 0.012 * u - 0.012 * Math.cos(a) ** 2, 0.082 + u * 0.075]; });
     if (!S.tube) return oval(0, 0.1, 0, 0, 0);
     const q = u * (S.tube.length - 1), A = S.tube[Math.floor(q)], B = S.tube[Math.ceil(q)], m = A.map((v, j) => lerp(v, B[j], q % 1));

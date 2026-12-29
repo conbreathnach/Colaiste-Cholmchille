@@ -30,7 +30,7 @@
 - `S_OVER` in trace/upper.py: a wall of the second floor over the open landing of fire stairs 3 starts at the ceiling, not at the floor above; `cutCeiling` leaves the cells beside it alone.
 - Soffits, strings and their ends are closed: 1 cm lower than the steps, as wide as the strings, up to the face at the top of the flight.
 
-## Second look (switches, ceilings, people beside each other)
+## Second look (all classrooms, first-floor corridors, stairs)
 - Light switches of the classrooms are on the handle side of the door.
 - `ceilGrid(c)` in src/50-school.js: where two ceilings meet without a wall, the 600 mm lines run on (each direction on its own; the longest corridor with one row of lights keeps its lights
   in the middle). 50 joints, none broken; tiles, lights and everything that src/58-fittings.js puts into a tile use the same grid.
@@ -38,11 +38,14 @@
 - Neighbours at a table or on a bench (within 1.7 m) differ in hair and face; two headscarves are never side by side (`dressPerson`).
 - Hair (`figureAtlas`, `buildHair` in src/68-people.js): the strands are drawn with black ink only (`HAIR_INK`), so the lightest one is 1.25 times the hair's own colour; black and dark brown
   hair used to show white and yellow lines. The far figures have the same average colour.
+- Things that lie or hang side by side (school bags, bottles, pencil cases, jackets) never have the same colour (`freeColour`); no bag stands in a chair leg or in another bag.
+- R.006: the radiator the plan draws in front of the glass wall is there, a low one on two feet. R.107: the shaft in the corner is a piece of wall (`F_INNER` in trace/upper.py) with skirting.
+- Blinds under a sloping ceiling hang as high as the ceiling is at the window (`windowsPass`), so no dark slot is left above them on the second floor.
+- Outer corners: the skirting of one wall runs round the end of the other, and the soft shading of both walls meets there (src/50-school.js, src/58-contact.js); before, a light line showed.
+- Headscarf: the hood hangs over the jaw into the part round the neck, which no longer lets collar and tie through; the sleeves are closed at the top (src/68-people.js).
 
 ## For others
-- R.008 (graphics) and R.005 (music) are laid out differently from the plan.
 - Roof over fire stairs 3 (`F_FOOT` 67.20 to 71.35, 8.20): it was raised for headroom over the old half landing. That landing is at 5.26 now, so the roof can go down to its neighbours at 7.70 as
   the sections draw it (ceiling at 7.30 stays).
-- Furniture less than 0.9 m from a door, in its way (x, z): sofas ER.004/ER.003 (66.2, -1.2) and ER.002b/ER.019 (78.05, 0.7); sanitiser
-  ER.002b/ER.001 (75.0, 4.5); shelves R.132/R.116 and R.117 (11.59, -17.3) and ER.105/ER.104 (80.0, -29.43); guitars R.033/R.005 (57.6, -36.2); swivel chair R.017/R.018 (6.65, -28.6);
-  planter in front of the outside door of ER.S02 (87.0, -18.2).
+- Less than 0.7 m from a door, in its way (x, z): shelves R.132/R.116 and R.117 (11.59, -17.3) and ER.105/ER.104 (80.0, -29.43); bin ER.S06b/ER.S04 (82.35, -26.64).
+- R.008: two pairs of school bags stand in each other (61.05, -44.97 and 64.8, -46.8).

@@ -48,6 +48,7 @@ function foldingWalls() {
   }
 }
 const JACKET_COLS = ['#2b3a55', '#1f1f23', '#3d4a3a', '#24375a', '#5a1f2b', '#2b3a55'];
+const BAG_COLS = ['#1f2f4d', '#2b2b2b', '#7a2531', '#3e5c3a', '#24486b', '#4a4f57', '#b36b2a', '#2d6a6e', '#4d3f66'];
 
 HOOK.prefabs.push(() => {
   prefab('jacket', 'small', (P) => { // school jacket hung over a chair back (the chair faces +x, its back rail is at x -0.23 and ends at 0.87)
@@ -84,8 +85,13 @@ HOOK.prefabs.push(() => {
   });
 });
 
+// things that lie or hang side by side never have the same colour: the first free one from place q (0 to 1) of the list
+const freeColour = (A, q, taken) => { const i = Math.floor(q * A.length); return A.map((_, k) => A[(i + k) % A.length]).find((c) => !taken(c)) || A[i]; };
+const JACKETS = [];
 function chairJacket(R, x, y, z, rot) {
-  if (R() < 0.17) put('jacket', x, y, z, rot, JACKET_COLS[Math.floor(R() * JACKET_COLS.length)]);
+  if (R() >= 0.17) return;
+  const c = freeColour(JACKET_COLS, R(), (c2) => JACKETS.some((j) => j[3] === c2 && Math.abs(j[1] - y) < 1 && Math.hypot(j[0] - x, j[2] - z) < 2.2));
+  put('jacket', x, y, z, rot, c); JACKETS.push([x, y, z, c]);
 }
 // nearest place to `near` along a side for a piece w wide and d deep that is clear of the boxes in occ, of doors and (below `top`) of windows
 function fitAlong(r, s, w, d, occ, near, top = 1.2, gap = 0.05) {
@@ -111,7 +117,7 @@ function furnishClassroom(r) {
   const y = r.y, R = mulberry32(Math.round(T.board * 100) + r.code.charCodeAt(r.code.length - 1) * 977), D = DISPLAYS[T.sub], S = side(r, T.wall), rot = S.rot;
   const along = ([x, z]) => (S.alongX ? x : z), clock = Math.min(y + 2.5, ceilOf(r) - 0.22), occ = doorZones(r);
   const box = (x, z, h, k = h) => occ.push([x - h, x + h, z - k, z + k]);
-  if (T.shaft) { const [a0, a1, b0, b1] = T.shaft, h = ceilOf(r) - y; fb((a0 + a1) / 2, y + h / 2, (b0 + b1) / 2, a1 - a0, h, b1 - b0, 0, '#eceff0'); occ.push(T.shaft); }
+  if (T.shaft) occ.push(T.shaft);
   // ---- teaching wall: panel on the board line drawn, whiteboards beside it where there is room, clock above, the two presses ----
   const [bx, bz] = S.at(T.board), [fx, fz] = facing(rot), runs = freeRuns(r, S, { top: 2.2, min: 1.2 }), fits = (a, h) => runs.some(([p, q]) => a - h > p - 0.13 && a + h < q + 0.13);
   put('ifpd', bx, y + 0.95, bz, rot);
@@ -135,9 +141,10 @@ function furnishClassroom(r) {
   if (D.desk) onDesk(D.desk, 0.22, 0.8, R() * 6);
   { const away = along([dx, dz]) > T.board ? -1 : 1, [x, z] = S.at(T.board + away * 1.25, 0.8); STANDS.push({ x, y, z, h: rot, room: r.code }); }
   // ---- round tables with their chairs, and what a class leaves on and beside them ----
-  const col = D.chairs;
+  const col = D.chairs, bags = [];
   for (const [x, z, ...a] of T.tables) {
-    const square = a.length > 0; put('rtable', x, y, z, square ? Math.PI / 4 : 0); box(x, z, 0.52);
+    const square = a.length > 0, lies = new Set(), fresh = (A, q) => { const c = freeColour(A, q, (c2) => lies.has(c2)); lies.add(c); return c; };
+    put('rtable', x, y, z, square ? Math.PI / 4 : 0); box(x, z, 0.52);
     for (const deg of square ? a : [45, 135, 225, 315]) {
       const t = ((deg + (R() - 0.5) * 8) * Math.PI) / 180, away = T.idle ? 0.65 : 0.745 + R() * 0.05, cx = x + Math.cos(t) * away, cz = z + Math.sin(t) * away, cr = Math.atan2(Math.sin(t), -Math.cos(t)) + (R() - 0.5) * 0.12;
       chair(cx, y, cz, cr, col, true, r.code); box(cx, cz, 0.3);
@@ -145,9 +152,12 @@ function furnishClassroom(r) {
       chairJacket(R, cx, y, cz, cr);
       const on = (name, d, q, turn, c) => { const [px, pz] = lp(x, z, cr, -d, q); put(name, px, y + 0.73, pz, cr + turn, c); };
       if (R() < 0.78) on('copies', 0.25, -0.04 + R() * 0.03, (R() - 0.5) * 0.25, null);
-      if (R() < 0.45) on('pencilCase', 0.09, 0.09 + R() * 0.05, 1.2 + R() * 0.8, ['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21', '#8e44ad'][Math.floor(R() * 5)]);
-      else if (R() < 0.4) on('bottle', 0.1, 0.12 + R() * 0.04, 0, ['#4fc3f7', '#ff8a65', '#aed581', '#e0e0e0'][Math.floor(R() * 4)]);
-      if (R() < 0.6) { const [px, pz] = lp(cx, cz, cr, -0.02, 0.36 * (R() < 0.5 ? -1 : 1)), h = 0.17; if (!occ.slice(0, -1).some((o) => boxHit(o, [px - h, px + h, pz - h, pz + h], 0.06))) { put('bag', px, y, pz, cr + (R() - 0.5) * 0.9, ['#1f2f4d', '#2b2b2b', '#7a2531', '#3e5c3a', '#24486b', '#b36b2a'][Math.floor(R() * 6)]); box(px, pz, h); } }
+      if (R() < 0.45) on('pencilCase', 0.09, 0.09 + R() * 0.05, 1.2 + R() * 0.8, fresh(['#c0392b', '#2f63a8', '#2e8b57', '#1d1f21', '#8e44ad'], R()));
+      else if (R() < 0.4) on('bottle', 0.1, 0.12 + R() * 0.04, 0, fresh(['#4fc3f7', '#ff8a65', '#aed581', '#e0e0e0'], R()));
+      if (R() < 0.6) { // the bag stands beside the chair, on the other side if that place is taken
+        const q = R() < 0.5 ? -1 : 1, h = 0.17, at = [q, -q].map((k) => lp(cx, cz, cr, -0.02, 0.385 * k)).find(([px, pz]) => !occ.slice(0, -1).some((o) => boxHit(o, [px - h, px + h, pz - h, pz + h], 0.06)) && !bags.some((b) => Math.hypot(b[0] - px, b[1] - pz) < 0.37));
+        if (at) { const turn = (R() - 0.5) * 0.9, c = freeColour(BAG_COLS, R(), (c2) => bags.some((b) => b[2] === c2 && Math.hypot(b[0] - at[0], b[1] - at[1]) < 2)); put('bag', at[0], y, at[1], cr + turn, c); bags.push([...at, c]); box(...at, h); }
+      }
     }
   }
   // ---- radiator as drawn, or the nearest place under the window that is free ----
@@ -155,6 +165,9 @@ function furnishClassroom(r) {
     if (run) {
       const sill = LEVEL_BY_ID[r.level].windows.reduce((m, w) => (w.room === r.code && Math.abs(w.plane - W.c) < 0.8 && w.a0 < run[1] + run[2] / 2 && w.a1 > run[1] - run[2] / 2 ? Math.min(m, w.sill - y) : m), 9);
       atWall(r, s, run[1], 'radiator', y, null, [1, Math.min(1, (sill - 0.04) / 0.77), run[2]]); occ.push(wallBox(r, s, run[1], run[2], 0.14));
+    } else { // glass down to the floor: a low one on two feet stands in front of it, where the plan draws it
+      atWall(r, s, want, 'radiator', y, null, [1, 0.62, 2.1]); occ.push(wallBox(r, s, want, 2.1, 0.17));
+      for (const d of [-0.7, 0.7]) { const [fx, fz] = W.at(want + d, 0.09); fb(fx, y + 0.005, fz, 0.16, 0.01, 0.05, W.rot, PC.off); fb(fx, y + 0.06, fz, 0.03, 0.12, 0.03, W.rot, PC.off); }
     } }
   // ---- displays on the other walls, bins by the door, a plant in a free corner ----
   occ.push(wallBox(r, T.wall, T.board, 1.96, 0.9));
@@ -170,7 +183,7 @@ function furnishClassroom(r) {
     const Q = side(r, dS), a = Q.alongX ? doors[0][0] : doors[0][1], stood = occ.length;
     const at = fitAlong(r, dS, 1.05, 0.36, occ, a, 1.0);
     if (at !== null) { atWall(r, dS, at, 'bins3', y, null, 1, 0.02); occ.push(wallBox(r, dS, at, 1.05, 0.4)); }
-    else for (const s of [dS, ...walls]) { const W = side(r, s), b = fitAlong(r, s, 0.66, 0.32, occ, W.alongX ? doors[0][0] : doors[0][1], 0.5); if (b === null) continue; for (const k of [-1, 1]) atWall(r, s, b + k * 0.17, 'wasteBin', y, k > 0 ? '#2e7d32' : null, 1, 0.17); occ.push(wallBox(r, s, b, 0.66, 0.34)); break; }
+    else for (const s of [dS, ...walls]) { const W = side(r, s), b = fitAlong(r, s, 0.66, 0.32, occ, W.alongX ? doors[0][0] : doors[0][1], 0.5); if (b === null) continue; for (const k of [-1, 1]) atWall(r, s, b + k * 0.17, 'wasteBin', y, k > 0 ? '#2e7d32' : null, 0.85, 0.175); occ.push(wallBox(r, s, b, 0.66, 0.34)); break; }
     // light switch beside the door at 1.1 m, the fire notice above it; not in front of a glazed panel next to the door
     const lv = LEVEL_BY_ID[r.level].doors.find((d) => d.rooms && d.rooms.includes(r.code) && !d.ext), half = lv ? lv.w / 2 : 0.5, along = V3(Q.alongX ? 1 : 0, 0, Q.alongX ? 0 : 1);
     const lock = lv && lv.hi ? -1 : 1;      // on the side of the handle, not behind the open leaf

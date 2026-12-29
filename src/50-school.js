@@ -100,11 +100,12 @@ function buildWalls() {
       }
     }
     // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already)
-    for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-      const m = BLD.mats[mi];
-      if (!m.startsWith('int:') || a1 - a0 < 0.03) continue;
-      const type = m.slice(4);
-      if (['void', 'lift', 'plant'].includes(type) || finishOf(type)[0] === 'p:tiles') continue;
+    const skirted = ([, , a0, a1, , mi]) => { const m = BLD.mats[mi], type = m.slice(4); return m.startsWith('int:') && a1 - a0 >= 0.03 && !['void', 'lift', 'plant'].includes(type) && finishOf(type)[0] !== 'p:tiles'; };
+    const turn = new Set(), corner = (dir, x, z, s) => [dir, x.toFixed(2), z.toFixed(2), s].join('|'); // outer corners: there the skirting of the N or S face runs round the end of the other one
+    for (const f of L.faces) if ((f[0] === 'W' || f[0] === 'E') && skirted(f)) { const s = f[0] === 'W' ? 1 : -1; turn.add(corner('S', f[1], f[2], s)); turn.add(corner('N', f[1], f[3], s)); }
+    for (const F of L.faces) {
+      const [dir, line, a0, a1, ivs] = F;
+      if (!skirted(F)) continue;
       const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
       const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
       const fl = L.floors.find((f) => f.rect && f.room !== 'door' && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
@@ -112,7 +113,7 @@ function buildWalls() {
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
       const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1;
-      if (ns) g.box(a0, a1, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
+      if (ns) g.box(a0 - (turn.has(corner(dir, a0, line, -1)) ? t : 0), a1 + (turn.has(corner(dir, a1, line, 1)) ? t : 0), y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
       else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0, a1, undefined, nrm > 0 ? { nx: false } : { px: false });
     }
     for (const [kind, y, x0, x1, z0, z1] of L.caps) {
