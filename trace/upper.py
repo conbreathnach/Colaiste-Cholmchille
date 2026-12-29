@@ -110,7 +110,7 @@ F_DOORS = [
     (10.4, -40.85, 1.55, 'z', 'double', None, {'split': 0.35}), (10.4, -11.93, 1.6, 'z', 'double', None, {'split': 0.62, 'sw': 1}),
     # south wing, hoist cupboard
     (23.22, -41.2, 1.0, 'x', 'single'), (32.76, -41.2, 1.0, 'x', 'single', None, 'hi'), (35.35, -41.2, 1.0, 'x', 'single'),
-    (38.33, -40.28, 0.95, 'z', 'single', None, {'sw': -1}),
+    (38.33, -40.17, 0.70, 'z', 'single', None, {'sw': -1}),     # hoist cupboard: the door opens in front of the lockers, not into them
     # toilets: open entrances, the accessible WC in a recess, an opening under a beam between the two halves
     (12.225, -37.03, 1.85, 'x', 'open'), (16.58, -37.03, 1.95, 'x', 'open'), (14.40, -31.95, 1.5, 'z', 'open'),
     (14.65, -36.0, 1.1, 'x', 'single', None, {'hi': 1, 'sw': -1}),
@@ -197,6 +197,8 @@ S_FOOT = [
     (43.10, 69.05, -46.45, -37.95, 11.17, 'butterfly'),
     (43.10, 67.20, -37.95, -30.05, 11.17, 'butterfly'),
 ]
+# wall over the open half landing of the atrium stairs: it starts at the ceiling there (at floor height it would hang 1.6 m above the landing)
+S_OVER = [(43.50, 45.00, -46.45, -46.20, 7.85)]
 S_SPACES = [
     ('R.204', 'Atrium stairs', 'stair', 43.50, 45.00, -46.20, -40.80, 0),
     ('LIFT', 'Lift', 'lift', 45.30, 47.05, -44.90, -43.00, 0),

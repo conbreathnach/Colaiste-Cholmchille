@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 const WK = { cell: 0.1, x0: -3, z0: -52, nx: 930, nz: 610, grids: {}, foot: null, idx: new Map(), B: 2 };
 const LEVEL_SPAN = { low: [-1.45, 1.5], G: [-1.45, 3.2],   // G: up to the knees of someone on the old building's first floor (2.91): its walls and doors stand elsewhere
-  E: [2.6, 6.05], F: [3.5, 7.8], S: [7.3, 11.1] };
+  E: [2.6, 6.05], F: [3.5, 7.8], S: [7.35, 11.1] };
 function buildWalkData() {
   const { cell, x0, z0, nx, nz } = WK;
   const fill = (g, r, v = 1) => {

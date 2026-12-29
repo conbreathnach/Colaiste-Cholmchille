@@ -177,7 +177,7 @@ const CORRIDORS = {
   'G|R.036': [['z0', 12.3, 'floor']],
   'G|R.106r': [['x1', -46.4, 'floor']],
   'G|R.038': [['x1', -38.7, 'exit', 'right'], ['x1', -38.66, 'mural'], ['x1', -37.55, 'way', 'thiar'], ['z0', 70.6, 'floor']],
-  'G|R.038b': [['x0', -36.0, 'bench'], ['x0', -36.0, 'board', 'fograi', 1]],
+  'G|R.038b': [['x0', -36.05, '!bench'], ['x0', -36.0, 'board', 'fograi', 1]],
   'G|R.038c': [['z0', 72.8, 'pics', [4, 7, 0, 5]]],
   // first floor
   'F|R.132': [['x0', -38.35, 'exit', 'right'], ['x0', -40.2, 'way', 'chead'], ['x0', -37.6, 'pics', [0, 1, 2, 3, 4]], ['x0', -26.6, 'board', 'bia', 0], ['x0', -23.2, 'pics', [8, 7, 6]], ['x0', -16.0, 'board', 'mata', 0], ['x0', -12.7, 'pics', ['b23', 'b24', 'b25']],
@@ -227,7 +227,7 @@ function nearFree(runs, want, w, reach) {
 function corridorHigh(r) {
   const F = roomFrame(r), sides = F.alongX ? ['z0', 'z1'] : ['x0', 'x1'], S = side(r, sides[0]), y = Math.min(r.y + 2.45, ceilOf(r) - 0.12), n = Math.max(1, Math.round(F.L / 8));
   const runs = sides.map((s) => freeRuns(r, s, { top: 2.7, min: 0.5, margin: 0.2 }));
-  const fix = (name, i, want, h) => { for (const j of [i, 1 - i]) { const a = nearFree(runs[j], want, 0.45, 2.4); if (a !== null) { atWall(r, sides[j], a, name, h); return; } } };
+  const fix = (name, i, want, h) => { for (const j of [i, 1 - i]) { const a = nearFree(runs[j], want, 0.45, 2.4); if (a !== null) { atWall(r, sides[j], a, name, h); runs[j] = runs[j].flatMap(([p, q]) => [[p, Math.min(q, a - 0.3)], [Math.max(p, a + 0.3), q]]).filter(([p, q]) => q - p > 0.5); return; } } }; // the next piece keeps clear of this one
   for (let k = 0; k < n; k++) { const a = S.a0 + ((k + 0.5) * F.L) / n; fix('emLight', k % 2, a, y); if (k % 2 === (n > 1 ? 1 : 0) && F.L > 6) fix('sounder', 1 - (k % 2), a + 1.2, y - 0.02); }
 }
 // lit signs over both sides of the corridor doors: the way out goes on through them, to a stair or a door outside at either end
