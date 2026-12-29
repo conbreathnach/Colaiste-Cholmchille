@@ -569,10 +569,10 @@ function definePrefabs() {
   prefab('planChest', 'prop', (P) => { P.box(0, 0.9, 0, 0.75, -0.65, 0.65, PC.oak); for (let k = 0; k < 6; k++) P.box(0.9, 0.905, 0.07 + k * 0.115, 0.165 + k * 0.115, -0.6, 0.6, PC.ply); for (let k = 0; k < 6; k++) P.box(0.905, 0.92, 0.1 + k * 0.115, 0.13 + k * 0.115, -0.1, 0.1, PC.chrome); });
   prefab('artSink', 'prop', (P) => { // two deep glazed sinks side by side in a cupboard, a tap over each
     P.box(0, 0.55, 0, 0.1, -0.58, 0.58, PC.dark); P.box(0, 0.578, 0.1, 0.62, -0.6, 0.6, PC.off).face('+x', KIT.gap); for (const s of [-1, 1]) { kFront(P, 0.6, 0.112, 0.614, s * 0.003, s * 0.597); kBar(P, 0.6, 0.52, s * 0.06, 0.14, true); }
-    P.box(0, 0.08, 0.62, 0.896, -0.6, 0.6, PC.ceramic);
+    P.box(0, 0.08, 0.62, 0.894, -0.6, 0.6, PC.ceramic);
     for (const z of [-0.3, 0.3]) {
-      P.box(0.08, 0.605, 0.62, 0.896, z - 0.3, z + 0.3, PC.ceramic).open('+y'); P.frame([0.08, 0.605, z - 0.3, z + 0.3], [0.115, 0.57, z - 0.262, z + 0.262], 0.896, PC.ceramic); P.bowl([0.115, 0.57, z - 0.262, z + 0.262], 0.896, 0.67, 0.02, '#dfe3e1', '#d3d8d6'); P.lathe(0.34, z, [[0.03, 0.6715], [0, 0.6715]], '#6e7477', 8);
-      P.lathe(0.045, z, [[0.024, 0.895], [0.016, 0.93], [0, 0.93]], PC.chrome, 8); P.hose([[0.045, 0.925, z], [0.045, 1.1, z], [0.07, 1.15, z], [0.13, 1.165, z], [0.2, 1.15, z], [0.225, 1.1, z]], 0.012, PC.chrome); for (const s of [-1, 1]) P.hose([[0.045, 0.945, z + s * 0.01], [0.05, 0.96, z + s * 0.055]], 0.009, PC.chrome);
+      P.box(0.08, 0.605, 0.62, 0.894, z - 0.3, z + 0.3, PC.ceramic).open('+y'); P.frame([0.08, 0.605, z - 0.3, z + 0.3], [0.115, 0.57, z - 0.262, z + 0.262], 0.894, PC.ceramic); P.bowl([0.115, 0.57, z - 0.262, z + 0.262], 0.894, 0.67, 0.02, '#dfe3e1', '#d3d8d6'); P.lathe(0.34, z, [[0.03, 0.6715], [0, 0.6715]], '#6e7477', 8);
+      P.lathe(0.045, z, [[0.024, 0.893], [0.016, 0.93], [0, 0.93]], PC.chrome, 8); P.hose([[0.045, 0.925, z], [0.045, 1.1, z], [0.07, 1.15, z], [0.13, 1.165, z], [0.2, 1.15, z], [0.225, 1.1, z]], 0.012, PC.chrome); for (const s of [-1, 1]) P.hose([[0.045, 0.945, z + s * 0.01], [0.05, 0.96, z + s * 0.055]], 0.009, PC.chrome);
     }
   });
   prefab('wheel', 'prop', (P) => { // potter's wheel: tray, wheel head with a thrown pot, seat

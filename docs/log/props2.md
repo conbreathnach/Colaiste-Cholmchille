@@ -67,6 +67,11 @@ facing +x), `frame` (level rectangle with a hole), `bowl`, `hose` (four-sided tu
 The search for hidden faces was rewritten (same faces left out, a little quicker). It costs about 0.13 s of processor time once at the start
 on the build machine, for the 208 objects of 53-prefabs.js.
 
+Last check: all 289 objects drawn from 14 sides with and without the left-out faces: no hole in any view a visitor can have; differences only
+from below or behind (cookSide and cookEasy 42 pixels from the wall side, milkFridge 15 pixels from its own flicker). Rooms looked at: staff
+kitchenette, canteen kitchen, special-needs kitchens, home economics, print room, offices, fitness suite, hall, workshops, art rooms, court.
+All 93 pinboards carry papers. The rim of the art sinks is 6 mm below the window board beside them.
+
 ## For others (seen, not mine)
 - 54-public.js: milkFridge chrome strips and dark base in one plane with the red sides (flicker); trays of trayStack 8 mm apart;
   fruit of fruitBowl not touching; edges of saladCase in one plane; balls of ballCage 3 cm above the floor plate.
