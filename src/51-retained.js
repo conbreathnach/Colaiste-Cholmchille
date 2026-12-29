@@ -17,7 +17,8 @@ function wallAxes(dir, plane) {
     // a closed outline [[o, y], ...] carried along the wall, with its two ends
     sweep(gb, a0, a1, prof, ends = true) {
       const co = prof.reduce((t, q) => t + q[0], 0) / prof.length, cy = prof.reduce((t, q) => t + q[1], 0) / prof.length, ins = this.p((a0 + a1) / 2, co, cy);
-      prof.forEach((q, i) => { const r = prof[(i + 1) % prof.length]; gb.face([this.p(a0, q[0], q[1]), this.p(a1, q[0], q[1]), this.p(a1, r[0], r[1]), this.p(a0, r[0], r[1])], undefined, ins); });
+      const n = inPieces(Math.abs(a1 - a0), Math.min(...prof.map((q, i) => { const r = prof[(i + 1) % prof.length]; return Math.hypot(r[0] - q[0], r[1] - q[1]); })));
+      prof.forEach((q, i) => { const r = prof[(i + 1) % prof.length]; for (let k = 0; k < n; k++) { const s = a0 + ((a1 - a0) * k) / n, t = a0 + ((a1 - a0) * (k + 1)) / n; gb.face([this.p(s, q[0], q[1]), this.p(t, q[0], q[1]), this.p(t, r[0], r[1]), this.p(s, r[0], r[1])], undefined, ins); } });
       if (ends) for (const a of [a0, a1]) gb.face(prof.map((q) => this.p(a, q[0], q[1])), undefined, ins);
     },
   };
