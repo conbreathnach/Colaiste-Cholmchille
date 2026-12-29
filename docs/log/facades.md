@@ -100,11 +100,18 @@ Measured on the stills of the architects' 3D model and on the three views; the e
 - Wall over the way into the link: rendered outside (it had the paint of the corridor and vanished from afar).
 - The crossed squares over fire stairs 1 and 2 on the roof plan are smoke vents, 1.2 by 1.2 m (were white boxes).
 - Tops of walls directly under a roof are not drawn: their edges came through the walls as dotted lines.
+- The three-storey wing's wall over the atrium roof (x 43.1 to 47.2, 0.65 m high) was missing: one looked into the building from the plaza side.
+- Stones of the 2.15 m high walls at the pitch gate: pattern 0.8 m instead of 1.15 m, the blocks looked too big on so high a wall.
 
 Kept because the elevations win over the 3D views: atrium screen in three columns with a pale band (view: two panes, brown), louvred door of the boiler
 room (view: black), white porch before the atrium stairs (view: glass box), wide windows in the south gable of the east wing (view: narrow strips).
+Also kept: six columns 3.94 m apart before the hall and one at the corner (plan, elevation A-A; the view draws them wider apart), the hall roof with a ridge and four
+hips (roof plan; the view has a flat top), five windows on the south side of the second floor (elevation D-D; the view has seven).
 
 ## For others
 - rooms: the plan shows folding partitions between the classrooms R.205, R.206 and R.207, parked at x 50.7 to 51.6 and 58.6 to 59.5, z -31.1 to -30.5.
 - grounds: grass lies in front of the west door of the entrance hall (x 45.3 to 47, z -12 to -10); the plan shows paving there.
 - grounds: the paving behind the building lies at -1.05 to -1.08 (ground -1.125 in `siteHeightF` plus 0.05), 5 to 7 cm above the floors at the lower doors (-1.125).
+- special needs wing: elevation C-C puts notes 1, 2 and 3 on it (render, cladding panels, new aluminium windows) and a dark base up to y 0.8; the stills of
+  the architects' model show dark window frames, the model has white ones. From afar the dark wall of the escape stair (x 85 to 88, z -38 to -34) shows short white dashes.
+- grounds: the canopy on posts, the mesh fence and the practice walls in the yard east of the workshops are on no drawing and on none of the 3D views.

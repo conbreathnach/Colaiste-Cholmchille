@@ -4,11 +4,12 @@
 // Walls, poles, trees and car parks stand where the map has them. The gaps come from the roads, lanes and drives that cross
 // a wall. Garden fronts beside a drive, bushes along the walls, rushes and stones are illustrative.
 const WALLS = { X: null, Z: null, H: null, S: null, C: null, n: 0, grid: new Map(), piers: [], gates: [] }; // points about every 2.5 m; H: height (0 = gap), S: style, C: number of the wall
-const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], [126.5, -50], [130.5, 20.6]]; // the school's own boundaries are in 40-site.js
+const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], ...STREAM.filter((p) => p[1] > -106 && p[1] < 20).reverse(), [133.2, 20.6]]; // the school's own boundaries are in 40-site.js
 const SCHOOL_WALLS = [ // the old walls round the school (site sections): line, least height, level of the top
   { line: WALL_EAST, low: 0.6, top: (x, z) => lerp(-0.3, -0.05, smoothstep(6, -8, z)) + 0.42 * smoothstep(-12, -50, z) - 0.6 * smoothstep(-62, -104, z) },
   { line: WALL_SOUTH, low: 0.6, top: (x, z) => siteLevel(x, z + 1) + 1, deep: 0.9 },
   { line: [[-26.1, 18.85], [-31, 18.8], [-37.5, 18.75]], low: 0.3, top: (x) => siteLevel(x, 19.4) + 0.8, deep: 2.2 }, // it holds the verge of the main road at its pier
+  { line: [[135.5, 18.75], [138, 18.5]], low: 0.3, top: (x) => siteLevel(x, 19.6) + 0.75, deep: 2.4 }, // from the culvert to the wall on the map
 ];
 const inHandPlot = (x, z) => typeof NEIGHBOUR_PLOTS !== 'undefined' && NEIGHBOUR_PLOTS.some((p) => inPoly(x, z, p)), inPlot = (x, z) => inPoly(x, z, SCHOOL_PLOT) || inHandPlot(x, z); // plots of the neighbours modelled by hand
 const WALL_DEEP = new Map(); // by wall: how far its foot goes below the ground in its middle, where that is not 0.3 m
@@ -17,6 +18,17 @@ function* prepWalls() {
   const X = [], Z = [], C = [], S = [], DX = [], DZ = [], occ = new Set(), key = (x, z) => Math.round(x / 3) * 4001 + Math.round(z / 3); let id = 0;
   const add = (p, style) => { let any = false; for (let i = 0; i < p.length - 1; i++) { const [ax, az] = p[i], [bx, bz] = p[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 0.05) continue; const n = Math.max(1, Math.round(l / 2.5)); for (let k = 0; k <= n; k++) { if (k === n && i < p.length - 2) break; X.push(lerp(ax, bx, k / n)); Z.push(lerp(az, bz, k / n)); C.push(id); S.push(style); DX.push((bx - ax) / l); DZ.push((bz - az) / l); any = true; } } if (any) id++; };
   for (const w of NV.walls) add(w.p, WSTYLE.stone); const own = X.length; for (const w of SCHOOL_WALLS) add(w.line, WSTYLE.stone); const mapped = X.length; for (let i = 0; i < mapped; i++) occ.add(key(X[i], Z[i])); yield;
+  // beyond the reach of the council's map (about 700 m) few walls are recorded: the roads there get walls beside the fields, broken by gaps
+  for (const c of ROADS.chains) if (c.c <= 2) for (const side of [1, -1]) {
+    const R = mulberry32(c.o * 2 + side + 5); let P = [], on = R() < 0.8, left = 30 + R() * 70; const end = () => { if (P.length > 3) add(P, WSTYLE.stone); P = []; };
+    for (let k = c.o; k < c.o + c.n; k++) {
+      const [dx, dz] = roadDir(k), o = (ROADS.W[k] + (c.c ? 1.5 : 2.6)) * side, x = ROADS.X[k] + dz * o, z = ROADS.Z[k] - dx * o; left -= k > c.o ? Math.hypot(ROADS.X[k] - ROADS.X[k - 1], ROADS.Z[k] - ROADS.Z[k - 1]) : 0; if (left < 0) { on = R() < 0.8; left = 30 + R() * 90; end(); }
+      let ok = on && inNear(x, z) && Math.hypot(x - 48, z) > 720 && !houseAt(x, z, 2) && landY(x, z) > SEA_Y + 2.5; if (ok) { const t = groundTint(x, z); if (t[0] > t[1] * 0.95) ok = false; } for (let a = -9; ok && a <= 9; a += 3) for (let b = -9; b <= 9; b += 3) if (occ.has(key(x + a, z + b))) { ok = false; break; }
+      if (ok) P.push([x, z]); else end();
+    }
+    end(); if (R() < 0.2) yield;
+  }
+  yield; for (let i = mapped; i < X.length; i++) occ.add(key(X[i], Z[i])); const fronts = X.length;
   // garden fronts: a low rendered wall or a hedge along the road where a house has a drive and the map shows no wall
   for (const D of DRIVES.list) {
     const R = mulberry32(D.H.i + 333), q = R(); if (q > 0.8) continue; const r = roadNear(D.x + D.ux * D.len, D.z + D.uz * D.len, 12, 3); if (!r) continue; const k = r.k, side = r.side, half = Math.min(D.H.rects[0].area ** 0.5 + 5, 16), style = q < 0.5 ? WSTYLE.render : WSTYLE.hedge, P = [], ch = ROADS.C[k];
@@ -37,7 +49,7 @@ function* prepWalls() {
     if (i % 1500 === 1499) yield;
   }
   for (let i = 0; i < n; i++) if (H[i] && (i === 0 || C[i - 1] !== C[i] || !H[i - 1]) && (i === n - 1 || C[i + 1] !== C[i] || !H[i + 1])) H[i] = 0; // no single points
-  for (let i = mapped, j; i < n; i = j) { for (j = i + 1; j < n && C[j] === C[i] && !!H[j] === !!H[i]; j++); if (H[i] && j - i < 4) H.fill(0, i, j); } // garden fronts: no short bits
+  for (let i = fronts, j; i < n; i = j) { for (j = i + 1; j < n && C[j] === C[i] && !!H[j] === !!H[i]; j++); if (H[i] && j - i < 4) H.fill(0, i, j); } // garden fronts: no short bits
   for (let i = 1; i < n - 1; i++) if (H[i]) for (const o of [-1, 1]) if (C[i + o] === C[i] && why[i + o] === 2) WALLS.piers.push([WALLS.X[i], WALLS.Z[i], S[i], i]); // a pier where a drive goes through
   for (const g of gates) if (g[3] !== null) WALLS.gates.push([g[0], g[1], DX[g[3]], DZ[g[3]], 0]);
   for (let i = 1; i < n - 1; i++) if (why[i] === 3 && C[i - 1] === C[i] && why[i - 1] !== 3 && H[i - 1]) { const r = roadNear(WALLS.X[i], WALLS.Z[i], 9); if (r) { const [dx, dz] = roadDir(r.k), gx = WALLS.X[i - 1] + DX[i] * 0.3, gz = WALLS.Z[i - 1] + DZ[i] * 0.3; if (![0, 1.6, 3.2].some((q) => nearRoad(gx + dx * q, gz + dz * q, 0.1))) WALLS.gates.push([gx, gz, dx, dz, 1]); } } // tracks: the gate stands open beside the way
@@ -51,7 +63,7 @@ const BLOCKG = new Map(), BLOCKK = new Set();
 function nearBlock(p, m = 0.28) { const k = p[0].map((v) => Math.round(v * 10)).join(); if (BLOCKK.has(k)) return; BLOCKK.add(k); let area = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z], i) => { const [u, w] = p[(i + 1) % p.length]; area += x * w - u * z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); const b = { p: area > 0 ? p : p.slice().reverse(), m }; for (let j = Math.floor((z0 - m) / 8); j <= Math.floor((z1 + m) / 8); j++) for (let i = Math.floor((x0 - m) / 8); i <= Math.floor((x1 + m) / 8); i++) { const c = j * 4001 + i; if (!BLOCKG.has(c)) { BLOCKG.set(c, []); } BLOCKG.get(c).push(b); } }
 const blockBox = (x, z, dx, dz, a, b, m) => nearBlock([[-a, -b], [a, -b], [a, b], [-a, b]].map(([s, t]) => [x + dx * s - dz * t, z + dz * s + dx * t]), m);
 function blockedNear(x, z) { const l = BLOCKG.get(Math.floor(z / 8) * 4001 + Math.floor(x / 8)); if (l) for (const { p, m } of l) { let inside = true; for (let i = 0; inside && i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], dx = b[0] - a[0], dz = b[1] - a[1]; if ((x - a[0]) * dz - (z - a[1]) * dx > m * Math.hypot(dx, dz)) inside = false; } if (inside) return true; } return false; }
-const STONEC = ['#a4a198', '#99978f', '#aca89d', '#93928b', '#a69f93'], HEDGEC = ['#4f6b38', '#5a7440', '#476236'];
+const STONEC = ['#94918a', '#8a8881', '#9b978d', '#84837d', '#958e83'], HEDGEC = ['#4f6b38', '#5a7440', '#476236'];
 function wallDir(i) { const { X, Z, C, n } = WALLS, a = i && C[i - 1] === C[i] ? i - 1 : i, b = i < n - 1 && C[i + 1] === C[i] ? i + 1 : i, dx = X[b] - X[a], dz = Z[b] - Z[a], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
 const HEDGE = [[-0.4, -0.3, -0.9, 0.1], [-0.52, 0.42, -1, 0.15], [-0.36, 0.86, -0.75, 0.7], [0, 1, 0, 1], [0.36, 0.86, 0.75, 0.7], [0.52, 0.42, 1, 0.15], [0.4, -0.3, 0.9, 0.1]]; // across, height (of 1), normal
 function hedgePiece(mb, i) {
@@ -142,21 +154,23 @@ function farThings(mb, inside) {
   }
   for (const t of TREES) if (inside(t.x, t.z)) plantTree(mb, t, true);
 }
-TILE_PARTS.push((mb, t) => { const T = plantTiles; for (const i of T.wall[t.id]) wallPiece(mb, i); for (const i of T.pier[t.id]) { const [x, z, st] = WALLS.piers[i], [dx, dz] = wallDir(WALLS.piers[i][3]), y = landY(x, z); if (st === 2) continue; mb.set(st ? '#eceae3' : '#a4a198', st ? NL.render : NL.dry).box(x, z, dx, dz, 0.24, 0.24, y - 0.3, y + 1.3, 2); mb.set('#b9b7ae', NL.conc).box(x, z, dx, dz, 0.29, 0.29, y + 1.3, y + 1.38, 2); } for (const i of T.gate[t.id]) fieldGate(mb, ...WALLS.gates[i]); });
+TILE_PARTS.push((mb, t) => { const T = plantTiles; for (const i of T.wall[t.id]) wallPiece(mb, i); for (const i of T.pier[t.id]) { const [x, z, st] = WALLS.piers[i], [dx, dz] = wallDir(WALLS.piers[i][3]), y = landY(x, z); if (st === 2) continue; mb.set(st ? '#eceae3' : '#94918a', st ? NL.render : NL.dry).box(x, z, dx, dz, 0.24, 0.24, y - 0.3, y + 1.3, 2); mb.set('#b9b7ae', NL.conc).box(x, z, dx, dz, 0.29, 0.29, y + 1.3, y + 1.38, 2); } for (const i of T.gate[t.id]) fieldGate(mb, ...WALLS.gates[i]); });
 TILE_PARTS.push((mb, t) => {
   const T = plantTiles, R = mulberry32(t.id * 31 + 5), free = (x, z, m) => !inPlot(x, z) && !nearRoad(x, z, m) && !houseAt(x, z, m + 0.3) && !driveAt(x, z, m) && !yardAt(x, z, m), k = IS_TOUCH ? 0.5 : 1;
   for (const i of T.tree[t.id]) plantTree(mb, TREES[i], false); for (const i of T.pole[t.id]) poleShape(mb, POLES[i]); mb.casts = 0; for (const i of T.span[t.id]) wires(mb, SPANS[i]); for (const i of T.park[t.id]) carPark(mb, NV.parking[i], i); mb.casts = 1;
   for (const i of T.wall[t.id]) if (WALLS.S[i] === 0 && ((i * 2654435761) >>> 0) / 4294967296 < 0.042 * k) { const [dx, dz] = wallDir(i), s = 0.6 + R() * 0.75, o = (0.55 + s * 0.4) * (R() < 0.5 ? 1 : -1), x = WALLS.X[i] - dz * o, z = WALLS.Z[i] + dx * o; if (free(x, z, s * 0.9) && fineCell(x, z) < 0) bush(mb, x, z, s, i); } // bushes and gorse in the shelter of the walls
-  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes
+  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes; beside the school the bank is a stepped one without it (38-stream.js)
     const S = STREAMS[s], a = S.pts[i - 1], b = S.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, own = b[0] > 95 && b[0] < 150 && b[1] < 42 && b[1] > -126, m = Math.max(1, Math.round(l / 2)); if (landY(b[0], b[1]) < SEA_Y + 0.5) continue;
     for (const sg of [1, -1]) {
-      mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
+      mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !(own && z < 30 && z > BANK.z0) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
       for (let q = 0; q < 2; q++) if (R() < 0.75 * k) { const u = R(), [w, , bw] = channel(S, b[0], b[1]), o = (bw * 1.55 + 0.5 + R() * R() * (w - bw)) * sg; rushTuft(mb, lerp(a[0], b[0], u) + nx * o, lerp(a[1], b[1], u) + nz * o, R, i * 7 + q, free, 2 + Math.floor(R() * 3)); }
     }
   }
   for (let q = 0; q < 14 * k; q++) { const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, c = groundTint(x, z); if (c[0] < c[1] * 0.86 || fineCell(x, z) >= 0 || landY(x, z) < SEA_Y + 3) continue; for (let j = 0; j < 5; j++) rushTuft(mb, x + (R() - 0.5) * 14, z + (R() - 0.5) * 14, R, q * 50 + j, free, 3); } // rushes in the poorer fields
-  const w = WGRID.near_water; for (let q = 0; q < 90 * k; q++) { // stones on the shore, a few in the rough ground
-    const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, d = w ? w.at(x, z) : 99, c = groundTint(x, z), rough = c[0] > c[1] * 0.98; if (!(d > -9 && d < 13 && landY(x, z) < SEA_Y + 4) && !(rough && R() < 0.12 && d > 20)) continue; if (!free(x, z, 0.8)) continue; const s = 0.3 + R() * R() * 1.3; lump(mb, x, landY(x, z) + 0.12 * s, z, s * (0.8 + R() * 0.5), s * 0.5, s, R() < 0.5 ? '#a39f94' : '#8d8a82', NL.conc, q * 3 + t.id, s > 0.7 ? 1 : 0, 0.35, null, -0.3);
+  const w = WGRID.near_water, shore = w && [0, 0.5, 1].some((a) => [0, 0.5, 1].some((b) => Math.abs(w.at(t.x0 + a * TILE, t.z0 + b * TILE)) < 180)), sand = shore ? NV.coast.filter((l) => l.k === 'beach' || l.k === 'sand') : []; // boulders, slabs and stones along the shore, a few in the rough ground
+  for (let q = 0; q < (shore ? 1500 : 90) * k; q++) {
+    const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, d = w ? w.at(x, z) : 99; if (d > -11 && d < 15 && landY(x, z) < SEA_Y + 4.5) { if (d > 5 && R() < 0.5 || sand.some((l) => inPoly(x, z, l.p)) && R() < 0.93) continue; } else if (q > 90 || d < 20 || R() > 0.12 || groundTint(x, z)[0] < groundTint(x, z)[1] * 0.98) continue; if (!free(x, z, 0.8)) continue;
+    const y = landY(x, z), big = R() < 0.07 && d < 15, s = big ? 1.6 + R() * 2.2 : 0.22 + R() * R() * R() * 1.5, wet = d < 0 ? 0.72 : 1, c = rgbOf(R() < 0.5 ? '#a19d93' : '#8b8881').map((v) => v * wet); mb.casts = big ? 1 : 0; lump(mb, x, y + (big ? 0.02 : 0.1) * s, z, s * (0.8 + R() * 0.6), s * (big ? 0.26 : 0.52), s, c, NL.conc, q * 3 + t.id, big ? 1 : 0, 0.4, null, -0.3);
   }
   mb.casts = 1;
 });

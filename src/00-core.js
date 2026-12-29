@@ -83,6 +83,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const smoothstep = (e0, e1, x) => smooth01((x - e0) / (e1 - e0));
+const alongLine = (pts, z) => { let i = 1; while (i < pts.length - 1 && z < pts[i][1]) i++; const [a, za] = pts[i - 1], [b, zb] = pts[i]; return a + (b - a) * clamp((z - za) / (zb - za), 0, 1); }; // a value along a table [[value, z], ...] with falling z
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- value noise ---------------------------------------------------------

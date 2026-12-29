@@ -205,7 +205,11 @@ function buildCommon() {
   lineMark(P, 'yellowPaint', -60, 21.0, 160, 21.0, 0.12, Y_ROAD + 0.012);
   lineMark(P, 'yellowPaint', -60, 27.8, 160, 27.8, 0.12, Y_ROAD + 0.012);
   // stream culvert parapets, down to the bed of the stream (its openings: 61-roads.js)
-  realLevels(P, () => { for (const [z0, z1] of [[19.6, 20.2], [28.6, 29.2]]) P.g('concrete').box(124.0, 131.5, -3.4, siteLevel(127.7, 24.4) + 0.95, z0, z1); });
+  realLevels(P, () => { // the south one as on the site plan: a wall that holds the verge, a parapet of 2.5 m on it, and an upstand to the old stone wall
+    const c = P.g('concrete'), y = siteLevel(132.9, 24.4), v = siteLevel(131, 19.2) + 0.03;
+    c.box(130.4, 135.6, -3.7, v, 18.45, 19.05); c.box(131.65, 134.15, v, y + 0.95, 18.45, 19.05); c.box(134.15, 135.6, v, y + 0.75, 18.65, 18.85); c.box(131.3, 138.9, -3.4, y + 0.95, 28.6, 29.2);
+    blockBox(133.6, 18.75, 1, 0, 1.97, 0.3); blockBox(135.1, 28.9, 1, 0, 3.8, 0.3);
+  });
   P.build();
 
   // Grass playing pitch (retained) + goals
@@ -238,15 +242,15 @@ function buildCommon() {
     for (let k = 0; k < n; k++) sp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
   }
   sp.push(STREAM[STREAM.length - 1]);
-  const north = [...sp.filter((p) => p[1] > 30), [127.1, 29.22]], south = [[127.6, 19.58], ...sp.filter((p) => p[1] < 19)]; // up to the culvert's walls
-  realLevels(st, () => { for (const seg of [north, south]) strip(st, 'water', seg, 2.6, (x, z) => { const s = streamAt(x, z); return siteLevel(s.x, s.z) - 0.65; }); // 0.45 m deep, level across
+  const north = [...sp.filter((p) => p[1] > 30), [streamX(29.22), 29.22]], south = [[streamX(18.43), 18.43], ...sp.filter((p) => p[1] < 18)]; // up to the culvert's walls
+  realLevels(st, () => { for (const seg of [north, south]) strip(st, 'water', seg, 2.5, (x, z) => { const s = streamAt(x, z); return s.z < 19 && s.z > BANK.z0 ? streamWater(s.z) : siteLevel(s.x, s.z) - 0.65; }); // level across
     strip(st, 'water', bendLine(DRAIN, 0.02), 0.8, (x, z) => terrainY(x, z) + 0.05); }); // the open drain inside the east wall
   st.build({ cast: false });
-  for (let i = 0; i < sp.length; i += 2) {
-    const [x, z] = sp[i]; if (Math.abs(z - 24.4) < 8 || z < -400) continue;
+  for (let i = 0; i < sp.length; i += 4) {
+    const [x, z] = sp[i]; if (Math.abs(z - 24.4) < 8) continue;
     if (rnd() < 0.55) {
       const tx = x + rr(2.5, 5) * (rnd() < 0.5 ? -1 : 1), tz = z + rr(-2, 2), ts = rr(0.7, 1.25), ty = rnd() < 0.3 ? 'shrub' : 'broad';
-      if (tz > -108 && tz < 19 && tx < 126) continue; // the school's side of the stream is planted to the landscape plan
+      if (tz > -108 && tz < 19 && tx < streamX(tz)) continue; // the school's side of the stream is planted to the landscape plan
       tree(tz > -110 && tz < 25 ? TREE_SITE : TREE_CTX, tx, tz, ts, ty);
     }
   }

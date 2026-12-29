@@ -229,7 +229,8 @@ function paintLand(water, px) {
   for (const l of NV.landuse) if (LU[l.k]) { ring(l.p); g.fillStyle = LU[l.k]; g.fill(); }
   fieldTints(g, k, D, grade);
   // the school grounds
-  ring([[-34, 20], [-21.5, -8.5], [-9.5, -42.6], [-6, -54], [-3.5, -70], [1.5, -106], [119, -106], [124, -50], [127, 20]]); g.fillStyle = `rgb(${LAWN})`; g.fill();
+  ring([[-34, 20], [-21.5, -8.5], [-9.5, -42.6], [-6, -54], [-3.5, -70], [1.5, -106], [119, -106], ...STREAM.filter((p) => p[1] > -105 && p[1] < 20).reverse()]); g.fillStyle = `rgb(${LAWN})`; g.fill();
+  ring([...BANK_ROWS.map((r) => [r[11][0], r[11][2]]), ...BANK_ROWS.map((r) => [r[4][0], r[4][2]]).reverse()]); g.fillStyle = 'rgba(92,110,52,0.5)'; g.fill(); // the bank of the stream is not mown
   // roads and tracks a little narrower than they are: the road surfaces themselves are laid on top near the viewer
   g.lineCap = g.lineJoin = 'round';
   for (const [cls, col, less] of [[4, 'rgba(142,131,108,0.8)', 0.9], [3, 'rgba(140,136,126,0.85)', 0.8], [2, '#77776f', 0.6], [1, '#6c6e6c', 0.7], [0, '#5e6163', 1.2]]) {
@@ -241,6 +242,12 @@ function paintLand(water, px) {
   for (const s of STREAMS) { g.strokeStyle = 'rgba(58,66,44,0.55)'; g.lineWidth = (s.big ? 5 : 2.6) * k; path(s.pts); g.stroke(); }
   TEX.land = toTex(c, { repeat: false }); TEX.land.name = 'land';
   LAND.canvas = c;
+}
+// the far land's colours are known a little later: the outer 420 m of this map run over into them
+function onFarTint() {
+  if (!LAND.canvas) return; const n = 600, [m, mg] = mkCanvas(n, n), im = mg.createImageData(n, n), O = im.data, c = [0, 0, 0];
+  for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < n; i++, q += 4) { const e = Math.min(i, j, n - 1 - i, n - 1 - j) * 8; if (e > 420) continue; if (!farTint(LAND.X0 + (i + 0.5) * 8, LAND.Z1 - (j + 0.5) * 8, c)) return; O[q] = c[0] * 255; O[q + 1] = c[1] * 255; O[q + 2] = c[2] * 255; O[q + 3] = 255 * (1 - smoothstep(20, 420, e)); }
+  mg.putImageData(im, 0, 0); const g = LAND.canvas.getContext('2d'); g.drawImage(m, 0, 0, LAND.canvas.width, LAND.canvas.height); TEX.land.needsUpdate = true;
 }
 // each field between its walls and roads gets its own shade: found by flooding the gaps between the lines on a 4 m raster
 function fieldTints(g, k, D, grade) {

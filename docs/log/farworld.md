@@ -45,3 +45,28 @@
 - Sun against the NOAA formulas for 15 September: height within 0.5°, direction within 0.4° at 8, 13, 15 and 20 h. Compass shows the true bearing (277, 280, 120
   and 20° looked at, same shown).
 - Same tone in the three pictures: near_tint and img_mid differ by 1-6 of 255 on average round the edge; the step seen before came from the brightening alone.
+- Cost (old dev-v6 c188c0a against the same with this work, software renderer, 1000 x 600, mean of two runs, ms per frame): overview 473 / 473, roof looking
+  south 382 / 317, 120 m up 414 / 351, R336 305 / 264. With the detailed land of nearworld added: 635 / 466 / 521 / 356. Far part: 3-5 draw calls and
+  50,000-192,000 triangles over the 14 travel places; touch variant 5 calls, 47,000-90,000.
+- Popping: three flights in steps of 2-5 m (Carraroe 300 m up, Burren 700 to 560 m, the Bens 900 m), each frame compared with the one before: the change stays
+  within 1 % from step to step, no spike.
+- Loading, in the software renderer with four cores shared: land and houses in pieces of about 6-20 ms; the two pictures take 44-50 ms each (one upload and one
+  conversion on the graphics side, not split further). The house list is no longer parsed in one piece (was 12-33 ms).
+- Window of the library (glass) at 13 h and 20 h, floor cutaway, dusk and night (coast lights), walking height at the shore and on the R336, all 14 travel
+  places: looked at. GLB download: nothing of the far scene in it, Galway Bay with an ordinary water material.
+
+## Left
+
+- The height map has 80 m cells: ridges of the Bens are rounder than in reality, and summits can be about 10 m low.
+- The cliffs of the land model are 183-189 m high where the highest edge at Moher is 214 m; Dún Aonghasa stands about 16 m too high.
+- Bicycle-thin things (piers, sea stacks under 40 m, small rocks) are not in the map data at this distance.
+- Frame times are from a software renderer only; nothing has been measured on a real graphics card or phone.
+
+## For others
+
+- 85-travel.js parses the whole far_vec.json (2.2 MB, 12-33 ms in one block) only for its place names. The part from `"places":[` on is enough.
+- 66-landmarks.js: the far land has upright cliffs at Moher, Inis Mór and Inis Meáin; `buildCliffs` there would draw them twice.
+- Things inside the detailed square belong in `scene`, things outside in `FAR.scene`; heights from `worldY` in both.
+- The Bens stand at 314-318° from the school, not 330-340° as the brief says (330-339° are the Maumturks). The brief's point for the lighthouse of Inis Oírr
+  (53.0390, -9.5140) lies in the open sea.
+- `grade` in 31-far.js repeats the brightening of paintLand in 59-land.js: change both together.

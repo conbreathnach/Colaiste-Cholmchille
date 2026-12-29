@@ -64,6 +64,7 @@ function bandRoofs() {
   quadDown(P.g('c:slats'), 14.75, 39.6, -12.85, zn - t, Y0); quadDown(P.g('c:slats'), 39.6, xw - t, -14.0, zn - t, Y0); quadDown(Q.g('frameWhite'), 47.6, xw - t, -28.8, -14.0, Y0);
   quadUp(P.g('flatRoof'), 14.75, 39.6, -12.85, zn - t, top); quadUp(P.g('flatRoof'), 39.6, xw - t, -14.0, zn - t, top); quadUp(Q.g('flatRoof'), 47.6, xw - t, -28.8, -14.0, top);
   const band = (p, x0, x1, z0, z1, c) => { p.g('x:render').box(x0, x1, Y0, Y1, z0, z1, undefined, { top: false, bottom: true }); p.g('fascia').box(x0 - c[0], x1 + c[1], Y1, Y1 + 0.025, z0 - c[2], z1 + c[3], undefined, { bottom: true }); };
+  Q.g('x:render').box(43.1, 47.2, 7.5, 8.21, -28.95, -28.8, undefined, { top: false });     // foot of the three-storey wing's wall over the atrium roof
   band(P, 14.75, xw, zn - t, zn, [0, 0.02, 0.02, 0.02]); band(Q, xw - t, xw, -28.8, zn - t, [0.02, 0.02, 0, -0.02]);
   band(F1, 8.12, 14.85, -4.2, -4.1, [0, 0.02, 0.1, 0.02]); band(F1, 14.75, 14.85, zn, -4.2, [0.1, 0.02, 0, -0.1]);
   const blade = (p, x0, x1, z0, z1) => { p.g('x:render').box(x0, x1, -0.6, Y0, z0, z1, undefined, { top: false }); LVL.G.coll.push([x0, x1, z0, z1]); };
