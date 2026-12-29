@@ -4,11 +4,12 @@
 // Walls, poles, trees and car parks stand where the map has them. The gaps come from the roads, lanes and drives that cross
 // a wall. Garden fronts beside a drive, bushes along the walls, rushes and stones are illustrative.
 const WALLS = { X: null, Z: null, H: null, S: null, C: null, n: 0, grid: new Map(), piers: [], gates: [] }; // points about every 2.5 m; H: height (0 = gap), S: style, C: number of the wall
-const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], [126.5, -50], [130.5, 20.6]]; // the school's own boundaries are in 40-site.js
+const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], ...STREAM.filter((p) => p[1] > -106 && p[1] < 20).reverse(), [133.2, 20.6]]; // the school's own boundaries are in 40-site.js
 const SCHOOL_WALLS = [ // the old walls round the school (site sections): line, least height, level of the top
   { line: WALL_EAST, low: 0.6, top: (x, z) => lerp(-0.3, -0.05, smoothstep(6, -8, z)) + 0.42 * smoothstep(-12, -50, z) - 0.6 * smoothstep(-62, -104, z) },
   { line: WALL_SOUTH, low: 0.6, top: (x, z) => siteLevel(x, z + 1) + 1, deep: 0.9 },
   { line: [[-26.1, 18.85], [-31, 18.8], [-37.5, 18.75]], low: 0.3, top: (x) => siteLevel(x, 19.4) + 0.8, deep: 2.2 }, // it holds the verge of the main road at its pier
+  { line: [[135.5, 18.75], [138, 18.5]], low: 0.3, top: (x) => siteLevel(x, 19.6) + 0.75, deep: 2.4 }, // from the culvert to the wall on the map
 ];
 const inHandPlot = (x, z) => typeof NEIGHBOUR_PLOTS !== 'undefined' && NEIGHBOUR_PLOTS.some((p) => inPoly(x, z, p)), inPlot = (x, z) => inPoly(x, z, SCHOOL_PLOT) || inHandPlot(x, z); // plots of the neighbours modelled by hand
 const WALL_DEEP = new Map(); // by wall: how far its foot goes below the ground in its middle, where that is not 0.3 m
@@ -158,10 +159,10 @@ TILE_PARTS.push((mb, t) => {
   const T = plantTiles, R = mulberry32(t.id * 31 + 5), free = (x, z, m) => !inPlot(x, z) && !nearRoad(x, z, m) && !houseAt(x, z, m + 0.3) && !driveAt(x, z, m) && !yardAt(x, z, m), k = IS_TOUCH ? 0.5 : 1;
   for (const i of T.tree[t.id]) plantTree(mb, TREES[i], false); for (const i of T.pole[t.id]) poleShape(mb, POLES[i]); mb.casts = 0; for (const i of T.span[t.id]) wires(mb, SPANS[i]); for (const i of T.park[t.id]) carPark(mb, NV.parking[i], i); mb.casts = 1;
   for (const i of T.wall[t.id]) if (WALLS.S[i] === 0 && ((i * 2654435761) >>> 0) / 4294967296 < 0.042 * k) { const [dx, dz] = wallDir(i), s = 0.6 + R() * 0.75, o = (0.55 + s * 0.4) * (R() < 0.5 ? 1 : -1), x = WALLS.X[i] - dz * o, z = WALLS.Z[i] + dx * o; if (free(x, z, s * 0.9) && fineCell(x, z) < 0) bush(mb, x, z, s, i); } // bushes and gorse in the shelter of the walls
-  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes
+  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes; beside the school the bank is a stepped one without it (38-stream.js)
     const S = STREAMS[s], a = S.pts[i - 1], b = S.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, own = b[0] > 95 && b[0] < 150 && b[1] < 42 && b[1] > -126, m = Math.max(1, Math.round(l / 2)); if (landY(b[0], b[1]) < SEA_Y + 0.5) continue;
     for (const sg of [1, -1]) {
-      mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
+      mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !(own && z < 30 && z > BANK.z0) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
       for (let q = 0; q < 2; q++) if (R() < 0.75 * k) { const u = R(), [w, , bw] = channel(S, b[0], b[1]), o = (bw * 1.55 + 0.5 + R() * R() * (w - bw)) * sg; rushTuft(mb, lerp(a[0], b[0], u) + nx * o, lerp(a[1], b[1], u) + nz * o, R, i * 7 + q, free, 2 + Math.floor(R() * 3)); }
     }
   }

@@ -51,11 +51,28 @@ From the site layout plan 1010, the landscape plan 1020, the elevations 2000 and
 - The kerb of the ballcourt is a rim now. It was a plate under the whole court and came through the tarmac at the north end after piece A.
 - The playing pitch was under the grass after piece A (its south corners took the height of the ground beyond the field); it lies 3 cm above it again.
 
+## Piece D: the stream and the west boundary (`src/38-stream.js`)
+- The middle of the Aille is the boundary line of the site layout plan (it lay up to 5.7 m beside it; the map's own line agrees with the plan).
+- The bank on the school's side goes down in planted terraces as on the landscape plan (type 9): 0.72 m from the bed to the first, then 0.47 and
+  0.48 m, stretched where the ground is higher. The edges follow the thin lines on the plans; south of z -38 there is one terrace.
+- Levels: sections B-B and E-E (bed -3.17 at z -6 and 2.6 m wide, top of the bank -1.7 at 3.45 m from the middle, field opposite -2.6) and the
+  survey's spot levels in the field by the road (-1.95 to -2.36). The bed between them is interpolated; the fall is about 1 in 110.
+- The bank is one strip mesh (64 cross-sections) sewn into the 2 m grid of the ground without a gap; `bankY(x, z)` gives its height and
+  `terrainY`, `walkY` and `siteLift` know it. The flat reference has no channel there.
+- Culvert: head wall and parapet of 2.5 m at z 18.45 to 19.05 as drawn, upstand to the old stone wall from x 135.5; north wall at x 131.3 to 138.9.
+- The 2.4 m rail runs from the car park round the turning head to the parapet: (118.95, 4.85) (126.15, 14.2) (126.15, 18.9) (131.6, 18.85).
+- Planting mixes NV1 and NV2 as far as the water, three more trees by the turning head, old wall piece at z -39.4 to x 126.2.
+- The height grid under the bank keeps complete `flat` and `real` values, because site code (the walk, the right of way, meadows) asks for them there.
+- The normal map of the water runs over its edge into itself, so no line shows every 5 m on the stream (30 m on the sea).
+
+## Checks changed
+- `tools/floatcheck.cjs`: trees of the grounds are measured against the finished surface under the trunk (lawns and beds may be raised).
+- `tools/flicker.cjs`: two planes are compared at the place where their faces overlap, not only by their distance from the middle of the world.
+  Sloping planes that lean 0.001 differently can agree there and lie 2 to 3 cm apart at x 35. The line `treeGrate <> wall:paving` at (35.4, 6.5)
+  was such a pair: mulch 0.560, paving 0.536. Nothing is wrong at the grille.
+
 ## Left
-- Stream Aille: the site plan has its middle at (x, z): (130.9, 48) (133.8, 38) (134.9, 33) (133.8, 29.5) (133.2, 22) (132.9, 18.3) (130, 12) (127.3, 6) (125.5, 2)
-  (124.4, -0.5) (123.7, -4.5) (124.8, -9) (124.1, -14) (125, -21) (125.4, -24.3) (128.2, -28.8) (129.1, -34) (129.7, -41) (128.6, -48) (126.8, -56.4)
-  (125.8, -61.5) (126.7, -64.5) (125.4, -70) (127.2, -78) (128.4, -89) (126.2, -96.5) (125.2, -103). With it go the culvert walls and the end of the
-  west fence (126.15, 14.2) (126.15, 18.9) (131.6, 18.9).
+- Nothing on the drawings' lines that I know of. Not on any drawing: the exact level of the stream's bed at the culvert and south of z -27.
 
 ## For others
 - Wall lights without a wall behind them: (74.55, z -24.15 and -13.6), (74.9, -10), (85.55, -35.38).

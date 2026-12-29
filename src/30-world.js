@@ -2,9 +2,6 @@
 // Terrain, sea, sky, sun
 // ---------------------------------------------------------------------------
 const SEA_LEVEL = SEA_Y;
-// Aille Stream along the western boundary of the school, from just north of the R336 to the south boundary. Its real
-// course beyond that comes with the map data (59-land.js) and joins on at both ends.
-const STREAM = [[126.2, 44], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [126.2, -62], [125.7, -70], [127.1, -78], [127.4, -90], [126.1, -99], [125.2, -106], [124.6, -113], [126.5, -120], [134, -127]];
 function distToPolyline(x, z, pl) {
   let best = 1e9;
   for (let i = 0; i < pl.length - 1; i++) {
@@ -47,10 +44,7 @@ function flatHeightF(x, z) { // the flat reference; the real levels: siteLevel (
 function siteDesignY(x, z) {
   if (!LEVELS.flat) return channelLevel(x, z);
   let h = flatHeightF(x, z);
-  if (x > 95 && Math.abs(z - 24.4) > 4.7) {
-    const d = distToPolyline(x, z, STREAM), w = 9 - 2.5 * smoothstep(-20, -6, z); // steeper banks beside the west turning head
-    if (d < w) h -= 1.1 * (1 - smoothstep(1.2, w, d));
-  }
+  if (x > 95 && (z > 29.1 || z < -103.9)) { const d = distToPolyline(x, z, STREAM); if (d < 9) h -= 1.1 * (1 - smoothstep(1.2, 9, d)); } // between them the stepped bank (38-stream.js), which the flat reference does not know
   return h;
 }
 // ground level: as designed on the site, the drawn land elsewhere in the detailed square, the map beyond it
@@ -72,6 +66,7 @@ function terrainY(x, z, of = 'h') {
     if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
     const i = gridCell(T.xs, x), j = gridCell(T.zs, z), k = j * T.xs.length + i, m = k + T.xs.length;
     const H = T[of], ha = H[k], hb = H[k + 1], hc = H[m], hd = H[m + 1];
+    if (T.off && T.off[k] && H === T.real) { const y = bankY(x, z); if (y !== null) return y; }
     if (ha + hb + hc + hd !== ha + hb + hc + hd) continue;
     const u = (x - T.xs[i]) / (T.xs[i + 1] - T.xs[i]), v = (z - T.zs[j]) / (T.zs[j + 1] - T.zs[j]); // cells are split along the b-c diagonal (u + v = 1)
     return u + v <= 1 ? ha + u * (hb - ha) + v * (hc - ha) : hd + (1 - u) * (hc - hd) + (1 - v) * (hb - hd);
@@ -86,7 +81,7 @@ function buildTerrain() {
   // vertices), so the levels join without cracks. The land beyond is drawn by 59-land.js.
   const LV = [
     { x: [[-70, 170, 8]], z: [[-140, 100, 8]], rect: SITE_GRID },
-    { x: [[-52, 148, 4], [98, 138, 4]], z: [[-124, 36, 2], [17.35, 17.35, 1], [19.4, 19.4, 1], [19.65, 19.8, 0.15], [20.6, 28.2, 3.8], [29, 29.15, 0.15], [29.4, 29.4, 1]], rect: [-52, 148, -124, 36] }, // the lines at 19.7 and 29.1: the walls at the ends of the culvert
+    { x: [[-52, 148, 4], [98, 138, 4]], z: [[-124, 36, 2], [17.35, 17.35, 1], [19.4, 19.4, 1], [18.8, 18.8, 1], [20.6, 28.2, 3.8], [29, 29.15, 0.15], [29.4, 29.4, 1]], rect: [-52, 148, -124, 36] }, // the lines at 18.8 and 29.1: in the walls at the ends of the culvert
     { x: [[-32, -20, 2], [-20, 96, 1]], z: [[-66, 20, 1], [17.35, 17.35, 1], [19.4, 19.4, 1]], rect: [-32, 96, -66, 20.6] },
   ];
   // under the building the ground drops away: just inside the walls to below the ground floor, and well inside
@@ -119,6 +114,7 @@ function buildTerrain() {
     if (L === 0) { xs = uniq(xs); zs = uniq(zs); }     // the lattice's own lines plus the edges of the site grid
     xs = uniq(xs.filter((v) => inR(v, R[0], R[1]))); zs = uniq(zs.filter((v) => inR(v, R[2], R[3])));
     const nx = xs.length, nz = zs.length, vid = new Int32Array(nx * nz).fill(-1), hs = new Float32Array(nx * nz).fill(NaN), fs = new Float32Array(nx * nz).fill(NaN), dip = new Uint8Array(nx * nz);
+    const off = L === 1 ? bankCells(xs, zs) : null; // the stepped bank of the stream takes the place of these cells
     // height on this grid's border: the parent's drawn edge, so the two grids meet exactly
     const V = (i, j) => {
       const k = j * nx + i;
@@ -136,10 +132,15 @@ function buildTerrain() {
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
       if (child && xs[i] >= child[0] - 1e-6 && xs[i + 1] <= child[1] + 1e-6 && zs[j] >= child[2] - 1e-6 && zs[j + 1] <= child[3] + 1e-6) continue; // the finer grid covers this cell
       if (L === 0 && fineCell(xs[i] + 0.01, zs[j] + 0.01) >= 0) { fineCellMesh(pos, idx, xs[i], xs[i + 1], zs[j], zs[j + 1]); V(i, j); V(i + 1, j); V(i, j + 1); V(i + 1, j + 1); continue; } // stream banks
+      if (off && off[j * nx + i]) continue;
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1);
       if (L > 1 && hiddenGround(xs[i], xs[i + 1], zs[j], zs[j + 1])) continue;
       if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c * 3 + 1], pos[d * 3 + 1]) < -1.699 && dip[j * nx + i] && dip[j * nx + i + nx + 1]) continue; // deep under the building
       idx.push(a, c, b, b, c, d);
+    }
+    if (off) {
+      bankMesh(xs, zs, off, V, pos, idx);
+      for (let k = 0; k < off.length; k++) if (off[k]) for (const m of [k, k + 1, k + nx, k + nx + 1]) if (fs[m] !== fs[m]) { const x = xs[m % nx], z = zs[Math.floor(m / nx)]; hs[m] = hAt(x, z, L); LEVELS.flat = true; fs[m] = hAt(x, z, L); LEVELS.flat = false; } // site code asks for heights there too
     }
     // the next level needs this grid's heights along its hole edge (and its lines)
     if (child) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -147,7 +148,7 @@ function buildTerrain() {
       if ((x === child[0] || x === child[1]) && z >= child[2] && z <= child[3] || (z === child[2] || z === child[3]) && x >= child[0] && x <= child[1]) V(i, j);
     }
     parent = { xs, zs, rect: R, vid, h: hs, flat: fs };
-    if (L) TERRAIN_LV.push({ rect: R, xs, zs, h: hs, real: hs, flat: fs, dip });
+    if (L) TERRAIN_LV.push({ rect: R, xs, zs, h: hs, real: hs, flat: fs, dip, off });
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));

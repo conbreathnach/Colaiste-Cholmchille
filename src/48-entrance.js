@@ -75,7 +75,7 @@ function buildEntrance(S) {
   // the gate for people between that wall and the corner of the east wing: two leaves, folded back against wall and building
   { const A = [-1.52, 2.2], B = [-0.58, 0.5]; postAt(S, ...A, 2.45, 0.045); postAt(S, ...B, 2.45, 0.045); gateLeaf(S, ...A, -0.86, -0.51, 0.98); gateLeaf(S, ...B, -0.2, -0.98, 0.98); }
   // ---- the way to the car park: railing from the SEN play area to the road, the sliding gate drawn back beside it, two gates for people ----
-  railing(S, [[86.05, -10.9], [94.35, 0.1]]); railing(S, [[95.45, 0.1], [101.85, 0.1]]); railing(S, [[109.6, 0.1], [118.85, 0.1], [118.95, 4.85], [124, 11.35]]);
+  railing(S, [[86.05, -10.9], [94.35, 0.1]]); railing(S, [[95.45, 0.1], [101.85, 0.1]]); railing(S, [[109.6, 0.1], [118.85, 0.1], [118.95, 4.85], [126.15, 14.2], [126.15, 18.9], [131.6, 18.85]]);
   for (const [x, z, dz, xb] of [[94.4, 0.1, 1, 95.4], [108.2, 0.1, -1, 109.55]]) { postAt(S, x, z, 2.45, 0.05); postAt(S, xb, z, 2.45, 0.05); gateLeaf(S, x, z, 0, dz, Math.abs(xb - x) - 0.06); }
   postAt(S, 101.9, 0.1, 2.5, 0.06); postAt(S, 108.05, 0.1, 2.5, 0.06);
 }

@@ -229,7 +229,8 @@ function paintLand(water, px) {
   for (const l of NV.landuse) if (LU[l.k]) { ring(l.p); g.fillStyle = LU[l.k]; g.fill(); }
   fieldTints(g, k, D, grade);
   // the school grounds
-  ring([[-34, 20], [-21.5, -8.5], [-9.5, -42.6], [-6, -54], [-3.5, -70], [1.5, -106], [119, -106], [124, -50], [127, 20]]); g.fillStyle = `rgb(${LAWN})`; g.fill();
+  ring([[-34, 20], [-21.5, -8.5], [-9.5, -42.6], [-6, -54], [-3.5, -70], [1.5, -106], [119, -106], ...STREAM.filter((p) => p[1] > -105 && p[1] < 20).reverse()]); g.fillStyle = `rgb(${LAWN})`; g.fill();
+  ring([...BANK_ROWS.map((r) => [r[11][0], r[11][2]]), ...BANK_ROWS.map((r) => [r[4][0], r[4][2]]).reverse()]); g.fillStyle = 'rgba(92,110,52,0.5)'; g.fill(); // the bank of the stream is not mown
   // roads and tracks a little narrower than they are: the road surfaces themselves are laid on top near the viewer
   g.lineCap = g.lineJoin = 'round';
   for (const [cls, col, less] of [[4, 'rgba(142,131,108,0.8)', 0.9], [3, 'rgba(140,136,126,0.85)', 0.8], [2, '#77776f', 0.6], [1, '#6c6e6c', 0.7], [0, '#5e6163', 1.2]]) {
