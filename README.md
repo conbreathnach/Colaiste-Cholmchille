@@ -55,9 +55,8 @@
   - benches, picnic tables, litter and recycling bins, bollards and bike racks;
   - three flagpoles, the school sign, a notice board, a fingerpost and an assembly point;
   - Slí na Sláinte markers and orienteering posts;
-  - trees, shrub beds, native hedges and a wildflower meadow planted as on the landscape plan;
-  - a school garden with a polytunnel, raised beds, a weather station and a sundial;
-  - a sensory garden for the special-needs base, a walled bin store, the sliding gate, and staked native trees (birch, rowan, Scots pine, alder).
+  - trees, shrub beds, native hedges and a wildflower meadow with its narrow path, planted as on the landscape plan;
+  - a play area in poured rubber for the special-needs base, a walled bin store, the sliding gate, and staked native trees (birch, rowan, Scots pine, alder).
 
 ## Getting around
 
@@ -82,7 +81,7 @@ The main parts are named:
 - `Existing_Buildings_Refurbished`
 - `New_Site_Works`, with these parts:
   - `Landscape_Hard_*`
-  - `Site_Fittings_*`: street furniture and garden
+  - `Site_Fittings_*`: street furniture
   - `Site_Signs_*`
   - `Trees_New_Landscaping_*`
 - `Common_Site`

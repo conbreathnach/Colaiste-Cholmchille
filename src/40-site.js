@@ -325,7 +325,7 @@ function buildSiteWorks() {
   const cg = new THREE.PlaneGeometry(CW, CH); cg.rotateX(-Math.PI / 2);
   const cm = new THREE.Mesh(cg, MAT.court); cm.position.set(cx0 + CW / 2, Y_PITCH + 0.06, cz0 + CH / 2);
   cm.receiveShadow = true; cm.name = 'Ballcourt_Surface'; G.site.add(cm); liftMesh(cm);
-  S.g('kerb').prism(rectP(cx0 - 0.1, cx0 + CW + 0.1, cz0 - 0.1, cz0 + CH + 0.1), Y_PITCH - 0.1, Y_PITCH + 0.04);
+  for (const [a, b, c, d] of [[-0.1, CW + 0.1, -0.1, 0], [-0.1, CW + 0.1, CH, CH + 0.1], [-0.1, 0, 0, CH], [CW, CW + 0.1, 0, CH]]) S.g('kerb').prism(rectP(cx0 + a, cx0 + b, cz0 + c, cz0 + d), Y_PITCH - 0.1, Y_PITCH + 0.04); // a rim only: a plate under the tarmac shows through on the slope
   for (const [zp, dir] of [[cz0 + 0.45, 1], [cz0 + CH - 0.45, -1]]) { // the boards hang 1.2 m inside the base lines
     const xm = cx0 + CW / 2;
     S.g('steel').box(xm - 0.08, xm + 0.08, Y_PITCH, Y_PITCH + 3.4, zp - 0.08, zp + 0.08);

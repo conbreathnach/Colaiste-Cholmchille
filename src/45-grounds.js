@@ -1,6 +1,6 @@
 // ---------------------------------------------------------------------------
-// Grounds detail: crossings, bays and road markings, street furniture, signage, flags, the school garden and
-// sensory garden, bin store and technology yard (SDG 02-03 section 11 and the school's landscape plan 1020).
+// Grounds detail: crossings, bays and road markings, street furniture, signage, flags,
+// bin store and technology yard (SDG 02-03 section 11 and the school's landscape plan 1020).
 // ---------------------------------------------------------------------------
 function flagAt(x, z, top, cell, dirRot, R) { // a flag of six slightly waving strips, printed on both faces
   if (!cell) return;
@@ -144,17 +144,6 @@ function buildSiteDetail() {
     const y = Math.abs(z + 66.5) < 1 ? Y_PITCH - 0.01 : Math.abs(z + 27.6) < 1 ? Y_PAVE : x > 86 ? standY(x, z) : siteY(x, z), rot = R() * 3;
     putX('orienteer', x, y, z, rot); signQuad(controlCell(i + 1), x + Math.cos(rot) * 0.048, y + 0.86, z - Math.sin(rot) * 0.048, rot, 0.085, 0.12, 'sign', 0, true);
   });
-
-  // ---- school garden by the wildflower meadow: raised beds, polytunnel, compost, water butt, shed; weather station and sundial ----
-  const yG = Y_PITCH + 0.03;
-  putX('polytunnel', 104.6, yG, -64.3, 0);
-  for (const x of [100.0, 102.6, 105.2]) putX('raisedBed', x, yG, -70.4, 0);
-  for (const x of [100.0, 102.6, 105.2]) putX('raisedBed', x, yG, -74.0, 0);
-  putX('compost', 98.0, yG, -76.6, 0); putX('compost', 98.0, yG, -77.7, 0);
-  putX('waterButt', 102.4, yG, -60.7, 0); putX('shed', 99.6, yG, -66.9, Math.PI / 2);
-  putX('weatherStation', 107.5, yG, -78.2, 0.4); putX('sundial', 101.2, yG, -77.6, 0);
-  putX('parkBench', 103.8, yG, -77.8, -Math.PI / 2);
-  groundPoly(S, 'pathConcrete', rectP(98.0, 111.0, -72.7, -71.7), 0.07);
 
   // ---- construction studies yard (SDG 02-03 11.6): concrete bays, covered area, student block panels, mesh fence ----
   { const x0 = -4.3, x1 = -0.7, z0 = -19.5, z1 = -5.5;

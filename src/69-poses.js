@@ -129,12 +129,16 @@ const HEIGHT = { m: [1.53, 1.61, 1.68, 1.73, 1.76, 1.78], f: [1.54, 1.59, 1.62, 
 // kit: 'uniform', 'pe' (T-shirt, shorts or leggings), 'bib' (with o.top as its colour), 'staff', 'warden'
 function dressPerson(p, o) {
   const student = p.student, kit = o.kit || (student ? 'uniform' : 'staff'), f = o.female ?? rnd() < (kit === 'warden' ? 0 : 0.5), pal = (k) => pick(PAL[k]);
-  const [face, hairC, skinC] = o.face !== undefined ? (student ? (f ? GIRLS : BOYS) : f ? WOMEN : MEN)[o.face] : pick(student ? (f ? GIRLS : BOYS) : f ? WOMEN : MEN);
+  let [face, hairC, skinC] = o.face !== undefined ? (student ? (f ? GIRLS : BOYS) : f ? WOMEN : MEN)[o.face] : pick(student ? (f ? GIRLS : BOYS) : f ? WOMEN : MEN);
   const year = o.year || 1 + Math.floor(rnd() * 6), H = o.height || (student ? clamp(HEIGHT[f ? 'f' : 'm'][year - 1] + rr(-0.075, 0.075), 1.45, 1.85) : f ? rr(1.58, 1.74) : rr(1.7, 1.87));
   let hair = o.hair || (student ? pick(f ? HAIR_GIRL : HAIR_BOY) : pick(f ? HAIR_WOMAN : hairC === 'grey' ? ['thin', 'crop', 'parted'] : HAIR_MAN)), body, bodySit, torso, sleeve = 0, leg = 0, shoe = 0;
   if (!o.hair && face === 8 && kit !== 'pe' && rnd() < 0.4) hair = 'hijab';
   if (!o.hair && !f && skinC === 'deep') hair = pick(['curls', 'crop']);
   if (!o.hair && !f && o.hat && rnd() < 0.14) hair = pick(['beanie', 'cap']);
+  if (o.face === undefined && !o.hair && (p.kind === 'sit' || p.kind === 'idle') && (hair === 'hijab' || !HAIR_STYLES[hairId(hair)].cloth)) { // not the face or the hair of the person beside them (own dice, so everybody else stays the same)
+    const near = PEOPLE.filter((q) => q !== p && q.f === f && q.hairC && Math.abs(q.y - p.y) < 2 && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 2.9), R = mulberry32(p.i * 97 + 5), any = (A) => A[Math.floor(R() * A.length)];
+    for (let k = 0; k < 30 && near.some((q) => (q.hair === hair && (q.hairC === hairC || hair === 'hijab')) || (k < 20 && q.face === face)); k++) { [face, hairC, skinC] = any(student ? (f ? GIRLS : BOYS) : f ? WOMEN : MEN); hair = !f && skinC === 'deep' ? any(['curls', 'crop']) : student ? any(f ? HAIR_GIRL : HAIR_BOY) : any(f ? HAIR_WOMAN : hairC === 'grey' ? ['thin', 'crop', 'parted'] : HAIR_MAN); }
+  }
   const skin = pal(skinC), c = { skin, hair: pal(hairC), top: pal('navy'), collar: '#e9ebee', sleeve: null, bottom: pal('leg'), shin: null, shoe: pal('shoe'), bag: pal('bag'), held: '#1a1c20' };
   if (kit === 'uniform') {
     const skirt = f && (o.skirt ?? rnd() < 0.55);
@@ -154,7 +158,7 @@ function dressPerson(p, o) {
   const S = HAIR_STYLES[hairId(hair)];
   if (hair === 'hijab') c.hair = student ? pick(PAL.scarf.slice(0, 3)) : pal('scarf'); else if (S.cloth && kit !== 'warden') c.hair = pick(['#23283a', '#5a2f35', '#3c4247', '#1f3f36']);
   c.sleeve = c.sleeve || c.top; c.shin = c.shin || c.bottom;
-  Object.assign(p, { f, H, s: H / 1.7, hk: clamp(1 + (1.7 - H) * 0.35, 0.96, 1.09), body, bodySit: bodySit || body, T: BODY[bodyId(body)], hair, year, kit });
+  Object.assign(p, { f, H, s: H / 1.7, hk: clamp(1 + (1.7 - H) * 0.35, 0.96, 1.09), body, bodySit: bodySit || body, T: BODY[bodyId(body)], face, hair, hairC, year, kit });
   const W = FIG.W, at = p.i * WHO_W * 4, off = (k, px, py) => { const q = at + 4 + Math.floor(k / 2) * 4 + (k & 1) * 2; W[q] = px / ATL.S; W[q + 1] = -py / ATL.S; };
   figureParts(p, bodyId(p.kind === 'sit' ? p.bodySit : body), hairId(hair), p.hasBag ? 1 + (p.i % 2) : 0, p.held || 0);
   off(UVK.face, (face % 8) * 128, Math.floor(face / 8) * 176); off(UVK.torso, torso * 128, 0); off(UVK.sleeve, sleeve * 64, 0); off(UVK.leg, leg * 64, 0); off(UVK.shoe, shoe * 128, 0);
