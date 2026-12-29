@@ -89,6 +89,21 @@ Measured on elevations B-B, C-C, D-D, G-G and section F-F at 100 px per metre.
 - Third downpipe on the courtyard side at x 66.95.
 - The surface of a flat roof stops inside its parapet: on the line of the wall its dark edge came through as a row of dots.
 
+## Step 10: greys, cappings, small holes
+Measured on the stills of the architects' 3D model and on the three views; the elevations' legend names no colours.
+- Metal roofs, their edges, window frames and flat roofs are neutral dark greys now. Before, their metallic shine made the same roof navy from the
+  south-west and nearly white from the north-east. Views: roofs and second floor walls 116 to 120, flat roofs 139, frames 52 (of 255).
+- Boards a little less orange (views 146, 135, 126; elevations 118, 87, 69 to 155, 119, 98).
+- Hall roof: cappings on the ridge and the four hips.
+- The high west wall of the east wing starts on the flat roof beside it: 0.22 m of it was open, from afar one saw the grass through it. Its thicker
+  piece beside stairs 2 goes on up to the roof.
+- Wall over the way into the link: rendered outside (it had the paint of the corridor and vanished from afar).
+- The crossed squares over fire stairs 1 and 2 on the roof plan are smoke vents, 1.2 by 1.2 m (were white boxes).
+- Tops of walls directly under a roof are not drawn: their edges came through the walls as dotted lines.
+
+Kept because the elevations win over the 3D views: atrium screen in three columns with a pale band (view: two panes, brown), louvred door of the boiler
+room (view: black), white porch before the atrium stairs (view: glass box), wide windows in the south gable of the east wing (view: narrow strips).
+
 ## For others
 - rooms: the plan shows folding partitions between the classrooms R.205, R.206 and R.207, parked at x 50.7 to 51.6 and 58.6 to 59.5, z -31.1 to -30.5.
 - grounds: grass lies in front of the west door of the entrance hall (x 45.3 to 47, z -12 to -10); the plan shows paving there.

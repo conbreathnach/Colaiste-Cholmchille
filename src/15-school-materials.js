@@ -161,7 +161,7 @@ function buildSchoolMaterials() {
   MAT['x:render'] = sectionShade(std({ color: 0xf4f3ee, map: TEX.render, roughness: 0.92 }));
   MAT['x:stone'] = sectionShade(std({ color: 0xffffff, map: TEX.stone, roughness: 0.95 }));
   MAT['x:sen'] = sectionShade(std({ color: 0xeee7d8, map: TEX.render, roughness: 0.93 }));
-  MAT['x:metal'] = sectionShade(std({ color: 0x4a5056, map: TEX.seam, roughness: 0.5, metalness: 0.45 }));
+  MAT['x:metal'] = sectionShade(std({ color: 0x6e6e6f, map: TEX.seam, roughness: 0.65 }));
   MAT['x:plinth'] = sectionShade(std({ color: 0x6b6d6c, map: TEX.render, roughness: 0.95 }));
   MAT['x:reveal'] = sectionShade(std({ color: 0xe9e8e3, map: TEX.render, roughness: 0.9 }));
   MAT['x:cap'] = std({ color: 0x55585a, roughness: 0.95 });

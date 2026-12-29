@@ -80,36 +80,63 @@ function faceKey(mname) {
 
 const wayFinish = (L, d) => finishOf((L.rooms.find((r) => d.rooms.includes(r.code)) || { type: 'corridor' }).type)[0]; // paint of the room beside an open doorway
 // ---------------------------------------------------------------- walls
+const openWay = (L, x, z) => L.doors.find((d) => d.kind === 'open' && x > d.box[0] - 0.02 && x < d.box[1] + 0.02 && z > d.box[2] - 0.02 && z < d.box[3] + 0.02);
+// height over which the side of a wall is outdoors: the top of the building next to it (99: the check does not apply, no building there)
+function outsideFrom(dir, line, a0, a1) {
+  const n = dir === 'N' || dir === 'W' ? 0.06 : -0.06, m = (a0 + a1) / 2, [x, z] = dir === 'N' || dir === 'S' ? [m, line + n] : [line + n, m];
+  let top = -99; for (const M of BLD.levels) for (const f of M.foot) if (x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > top) top = f[4];
+  return top > 0 ? top : 99;
+}
+// top of a wall with the roof lying on it: never seen, and its edge came through the outside of the wall as a dotted line
+const underRoof = (y, x, z) => BLD.levels.some((M) => M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y - 0.02 && f[4] < y + 0.4))
+  && !BLD.levels.some((M) => M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y + 0.4));
 function buildWalls() {
+  // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines. Where a piece
+  // ends under a floor of the storey above it stops a centimetre short of it, or its edge draws a light line across that floor
+  const upper = BLD.levels.flatMap((L) => L.floors.filter((f) => f.rect && f.y > 2)), e = 0.002;
+  const wallPiece = (gb, dir, line, a0, a1, y0, y1) => {
+    const ns = dir === 'N' || dir === 'S', low = []; let rest = [[a0, a1]];
+    for (const { y, rect: [x0, x1, z0, z1] } of upper) {
+      if (Math.abs(y - y1) > 0.003 || !(ns ? line > z0 && line < z1 : line > x0 && line < x1)) continue;
+      const s = Math.max(a0, ns ? x0 : z0), t = Math.min(a1, ns ? x1 : z1); if (t - s < 0.001) continue;
+      low.push([s, t]); rest = rest.flatMap(([p, q]) => [[p, Math.min(q, s)], [Math.max(p, t), q]]).filter(([p, q]) => q - p > 0.001);
+    }
+    for (const [p, q] of low) addFace(gb, dir, line, p - e, q + e, y0, y1 - 0.01);
+    for (const [p, q] of rest) addFace(gb, dir, line, p - e, q + e, y0, y1 + e);
+  };
   for (const L of BLD.levels) {
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
       const mx = dir === 'N' || dir === 'S' ? (a0 + a1) / 2 : line, mz = dir === 'N' || dir === 'S' ? line : (a0 + a1) / 2;
-      const way = BLD.mats[mi] === 'reveal' && L.doors.find((d) => d.kind === 'open' && mx > d.box[0] - 0.02 && mx < d.box[1] + 0.02 && mz > d.box[2] - 0.02 && mz < d.box[3] + 0.02); // an open doorway inside: painted like the room, not rendered
+      const way = BLD.mats[mi] === 'reveal' && openWay(L, mx, mz); // an open doorway inside: painted like the room, not rendered
       const key = way ? wayFinish(L, way) : faceKey(BLD.mats[mi]);
       const P = spart(L.id, mx, mz);
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
+        const free = isInteriorKey(key) && a1 - a0 > 0.25 ? outsideFrom(dir, line, a0, a1) : 99;
+        if (y1 > free + 0.3) { // it stands over the roof next to it: outdoors from there on
+          if (free > y0 + 0.01) addFace(gbFor(P, key), dir, line, a0 - 0.002, a1 + 0.002, y0 - 0.002, free + 0.002);
+          addFace(P.g('x:' + facadeStyle(L.id, mx, mz)), dir, line, a0 - 0.002, a1 + 0.002, Math.max(y0, free) - 0.002, y1 + 0.002); continue;
+        }
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
-        // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines
-        const e = 0.002, face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
         const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : plinthTop(dir, mx, mz);
         if (plinth) {
-          face(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), y0, Math.min(y1, ptop));
-          if (y1 > ptop) face(gbFor(P, key), ptop, y1 + e);
-        } else face(gbFor(P, key), y0 - e, y1 + e);
+          addFace(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), dir, line, a0 - e, a1 + e, y0, Math.min(y1, ptop));
+          if (y1 > ptop) wallPiece(gbFor(P, key), dir, line, a0, a1, ptop, y1);
+        } else wallPiece(gbFor(P, key), dir, line, a0, a1, y0 - e, y1);
       }
     }
-    // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already)
-    const skirted = ([, , a0, a1, , mi]) => { const m = BLD.mats[mi], type = m.slice(4); return m.startsWith('int:') && a1 - a0 >= 0.03 && !['void', 'lift', 'plant'].includes(type) && finishOf(type)[0] !== 'p:tiles'; };
+    // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already), returned round the wall ends of open passages
+    const wayOf = ([dir, line, a0, a1, , mi]) => { const ns = dir === 'N' || dir === 'S', am = (a0 + a1) / 2; return BLD.mats[mi] === 'reveal' && openWay(L, ns ? am : line, ns ? line : am); };
+    const skirted = (f) => { const m = BLD.mats[f[5]], type = m.slice(4), way = wayOf(f); return (way || m.startsWith('int:')) && f[3] - f[2] >= 0.03 && !['void', 'lift', 'plant'].includes(type) && (way ? wayFinish(L, way) : finishOf(type)[0]) !== 'p:tiles'; };
     const turn = new Set(), corner = (dir, x, z, s) => [dir, x.toFixed(2), z.toFixed(2), s].join('|'); // outer corners: there the skirting of the N or S face runs round the end of the other one
     for (const f of L.faces) if ((f[0] === 'W' || f[0] === 'E') && skirted(f)) { const s = f[0] === 'W' ? 1 : -1; turn.add(corner('S', f[1], f[2], s)); turn.add(corner('N', f[1], f[3], s)); }
     for (const F of L.faces) {
       const [dir, line, a0, a1, ivs] = F;
       if (!skirted(F)) continue;
-      const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
+      const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1, way = wayOf(F);
       const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
-      const fl = L.floors.find((f) => f.rect && f.room !== 'door' && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
-      if (!fl) { rampSkirting(L, dir, line, a0, a1, ivs); continue; }
+      const fl = L.floors.find((f) => f.rect && (f.room === 'door') === !!way && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
+      if (!fl) { if (!way) rampSkirting(L, dir, line, a0, a1, ivs); continue; }
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
       const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1;
@@ -119,7 +146,7 @@ function buildWalls() {
     for (const [kind, y, x0, x1, z0, z1] of L.caps) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
       if (kind === 'soffit') quadDown(P.g('x:reveal'), x0, x1, z0, z1, y);
-      else quadUp(P.g(kind === 'sill' ? 'x:sill' : 'x:cap'), x0, x1, z0, z1, y);
+      else if (kind === 'sill' || !underRoof(y, (x0 + x1) / 2, (z0 + z1) / 2)) quadUp(P.g(kind === 'sill' ? 'x:sill' : 'x:cap'), x0, x1, z0, z1, y);
     }
     // the round end of the stair tower, smooth: a blank wall (plans and survey), at the top its parapet, coping and roof
     for (const C of L.curved) {
@@ -831,6 +858,7 @@ function buildRoofs() {
     retainedSeams(L);
     for (const [dir, line, pa0, pa1, tp, rt, drop] of L.parapets) {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
+      if (pa1 - pa0 < 0.15 && (drop === undefined || drop > tp - 0.01)) continue;     // a left-over at a corner of the plan
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
       const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32, neu = rt === 'edge' || tp > 8, cap = neu ? 0.15 : 0.05, o = neu ? 0.08 : 0.03;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard); cap, o: face and overhang of the coping, on the new building as on the elevations and section F-F
@@ -978,6 +1006,7 @@ function buildSpecialRoof(L, rt, bb) {
     const { hi, o } = WING[rt], east = rt === 'mono_east', k = (hi - top) / (east ? x1 - x0 : z1 - z0);
     const hAt = roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, hi, east ? '-x' : '-z', o, 0.3, roofExposed);
     for (const f of L.foot) if (f[5] === rt) monoInfill(L, P, f[0], f[1], f[2], f[3], hAt, bb[4], 0.3);
+    if (east) P.g('x:render').box(x1, x1 + 0.1, 7.69, hi - 0.2, z0, z0 + 0.95, undefined, { nx: false });     // the thicker piece of its west wall beside stairs 2 goes on up to the roof
     eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true, pipes: EAVES_PIPES.E }
       : { ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true, pipes: EAVES_PIPES.S }]);
   } else if (rt === 'hall') {
@@ -1005,6 +1034,8 @@ function monoInfill(L, P, x0, x1, z0, z1, hAt, yLow, thick) {
     const cuts = new Set([a0, a1]);
     for (const f of own) { cuts.add(Math.max(a0, f[2])); cuts.add(Math.min(a1, f[3])); }
     for (const c of rooms) for (const v of ns ? [c.rect[0], c.rect[1]] : [c.rect[2], c.rect[3]]) if (v > a0 && v < a1) cuts.add(v);
+    const beside = L.roofs.filter((r) => { const o = line + out * 0.06; return ns ? o > r[3] && o < r[4] : o > r[1] && o < r[2]; });
+    for (const r of beside) for (const v of ns ? [r[1], r[2]] : [r[3], r[4]]) if (v > a0 && v < a1) cuts.add(v);
     const ks = [...cuts].sort((a, b) => a - b);
     const pt = (s, y) => (ns ? V3(s, y, line) : V3(line, y, s));
     const h = (s) => (ns ? hAt(s, line) : hAt(line, s)) - thick;
@@ -1031,7 +1062,9 @@ function monoInfill(L, P, x0, x1, z0, z1, hAt, yLow, thick) {
         grew = false;
         for (const f of own) if (f[2] <= p + 0.01 && f[3] >= q - 0.01) for (const [y0, y1] of f[4]) if (y0 <= from + 0.02 && y1 > from + 0.001) { from = y1; grew = true; }
       }
-      const m = (p + q) / 2, room = rooms.find((c) => (ns ? c.rect[0] <= m && c.rect[1] >= m : c.rect[2] <= m && c.rect[3] >= m));
+      const m = (p + q) / 2;
+      if (from === yLow) { const r = beside.find((r) => (ns ? m > r[1] && m < r[2] : m > r[3] && m < r[4])); if (r && r[0] < from) from = r[0]; }     // no wall of the plan on this line: from the flat roof beside it
+      const room = rooms.find((c) => (ns ? c.rect[0] <= m && c.rect[1] >= m : c.rect[2] <= m && c.rect[3] >= m));
       if (room && room.y > from + 0.01) {
         band(gbFor(P, finishOf(room.type)[0]), p, q, from, room.y + 0.05);
         from = room.y + 0.05;

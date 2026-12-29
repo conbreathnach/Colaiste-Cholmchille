@@ -80,10 +80,12 @@ function plantSite(S, R) {
       TUFTS.push([px, y, pz, k, q < 0.42 ? look.blooms[(R() * look.blooms.length) | 0] : q < 0.75 || mix === 3 ? 'grass' : 'meadow', ['#ffffff', '#f3f4dc', '#e6efd8'][(R() * 3) | 0]]);
     }
   }
-  // the wildflower meadow over the sand filter
-  groundPoly(S, 'meadow', [[97.5, -96], [114, -96], [108.6, -67], [97.5, -67]], 0.05);
-  for (const M of [[[97.5, -96], [114, -96], [110, -79], [97.5, -79]], [[84.4, -61], [84.4, -57], [88, -54.5], [96.3, -54.5], [96.3, -61]]]) for (let x = M[0][0] + 0.5; x < M[1][0] + 14; x += 1.1) for (let z = -95.5; z < -54; z += 1.1) {
-    const px = x + R(), pz = z + R(); if (!inPoly(px, pz, M)) continue;
+  // the wildflower meadow from the ballcourt to the old wall, over the sand filter, with its narrow concrete path (both plans)
+  const track = [[99.5, -61.3], [104.8, -65.7], [101.7, -81.6], [104.2, -87]], trackFoot = [...lineAside(track, 0.275), ...lineAside(track, -0.275).reverse()], clear = [...lineAside(track, 0.5), ...lineAside(track, -0.5).reverse()];
+  const field = [[95.6, -100.1], [117.6, -100.1], [115.1, -88.6], [112.2, -75], [111.9, -74.4], [110.55, -70], [109, -66.5], [105.6, -54.1], [103.4, -54.1], [103.4, -56.7], [99.4, -56.7], [99.4, -54.1], [96.9, -54.1], [96.9, -61.2], [95.6, -61.2]];
+  groundPoly(S, 'meadow', field, 0.05); groundPoly(S, 'pathConcrete', trackFoot, 0.07);
+  for (const M of [field, [...MEADOW_LINE, [96.9, -61.2]]]) for (let x = Math.min(...M.map((p) => p[0])) + 0.3; x < 117.5; x += 1.1) for (let z = -99.7; z < -54; z += 1.1) {
+    const px = x + R(), pz = z + R(); if (!inPoly(px, pz, M) || inPoly(px, pz, clear) || [[0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]].some(([a, b]) => !inPoly(px + a, pz + b, M))) continue; // clear of the path and of the walls
     const y = terrainY(px, pz) - 0.004;
     TUFTS.push([px, y, pz, 0.4 + R() * 0.24, R() < 0.55 ? ['daisy', 'buttercup', 'poppy', 'knapweed', 'clover'][(R() * 5) | 0] : 'meadow', R() < 0.5 ? '#ffffff' : '#f3f4dc']);
   }

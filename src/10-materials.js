@@ -308,17 +308,18 @@ function buildMaterials() {
   MAT.fieldStone = std({ color: 0xf4f4f0, map: TEX.fieldStone, roughness: 1 });
   MAT.slate = std({ color: 0xffffff, map: TEX.slate, roughness: 0.75, metalness: 0.05, side: THREE.DoubleSide });
   MAT.tile = std({ color: 0xffffff, map: TEX.tile, roughness: 0.85, side: THREE.DoubleSide });
-  MAT.metalRoof = std({ color: 0x4b5157, map: TEX.seam, roughness: 0.5, metalness: 0.45, side: THREE.DoubleSide });
+  // coated metal of roofs, frames and trims: neutral greys as on the elevations and in the architects' views, no mirror of the sky (navy from the south, pale from the north-east)
+  MAT.metalRoof = std({ color: 0x6e6e6f, map: TEX.seam, roughness: 0.65, side: THREE.DoubleSide });
   MAT.roofWhite = std({ color: 0xeceeec, map: TEX.seam, roughness: 0.6, metalness: 0.1, side: THREE.DoubleSide });
   MAT.metalLight = std({ color: 0xb7bcbf, map: TEX.seam, roughness: 0.5, metalness: 0.35, side: THREE.DoubleSide });
-  MAT.flatRoof = std({ color: 0x3c3f42, roughness: 0.95 });
+  MAT.flatRoof = std({ color: 0x6e6f70, roughness: 0.95 });
   MAT.flatRoofLight = std({ color: 0x8c9094, roughness: 0.9 });
   MAT.flatRoof.shadowSide = MAT.flatRoofLight.shadowSide = THREE.DoubleSide;   // single planes that face up: drawn from both sides in the shadow picture, or the sun shines through them
-  MAT.fascia = std({ color: 0x33373b, roughness: 0.55, metalness: 0.5 });
+  MAT.fascia = std({ color: 0x3b3c3e, roughness: 0.55, metalness: 0.1 });
   MAT.timber = std({ color: 0xffffff, map: TEX.timber, roughness: 0.75 });
   MAT.glass = std({ color: 0x6f8994, roughness: 0.06, metalness: 0.75, envMapIntensity: 1.3, emissive: 0xffd8a0, emissiveIntensity: 0 });
   MAT.shelterGlass = std({ color: 0x8aa3ad, roughness: 0.06, metalness: 0.7, envMapIntensity: 1.3 });
-  MAT.frame = std({ color: 0x34383c, roughness: 0.5, metalness: 0.55 });
+  MAT.frame = std({ color: 0x323435, roughness: 0.5, metalness: 0.1 });
   MAT.frameWhite = std({ color: 0xf2f2ee, roughness: 0.6 });
   MAT.door = std({ color: 0x2f4f5e, roughness: 0.6, metalness: 0.2 });
   MAT.concrete = std({ color: 0xb9b6ae, roughness: 0.95 });

@@ -166,6 +166,10 @@ function doorFloor(r) {
   }
   return out;
 }
+// chairs and stools stand as drawn, give or take a centimetre and a few degrees, as in a room in use; whoever sits there sits exactly as drawn. wob: -1 to 1, always the same for one place
+const wob = (x, z, k = 0) => { const s = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return (s - Math.floor(s)) * 2 - 1; };
+const setStool = (x, y, z, rot, room, col) => { put('stool', x + wob(x, z, 1) * 0.015, y, z + wob(x, z, 2) * 0.015, rot + wob(x, z, 3) * 0.14, col); SEATS.push({ x, y, z, h: rot, room, stool: true }); };
+const setChair = (x, y, z, rot, col, sit, room) => { put('chair', x + wob(x, z, 1) * 0.012, y, z + wob(x, z, 2) * 0.012, rot + wob(x, z, 3) * 0.08, col); if (sit) SEATS.push({ x, y, z, h: rot, room }); };
 const lookAt2 = (x, z, tx, tz) => Math.atan2(-(tz - z), tx - x); // turn of somebody at (x, z) who looks at (tx, tz)
 // yellow line on the floor round the place where one works at a machine: a rectangle without its sides along the walls, or the corners of a longer way round
 function floorLine(r, pts) {
@@ -206,15 +210,15 @@ function teachStore(r, s, a0, a1, board, d, cell, front = UNIT.front) {
   return wallBox(r, s, (a0 + a1) / 2, a1 - a0, d); // the floor it takes
 }
 function teacherDesk(r, x, z, rot, sx, sz, cx, cz) { // desk with its computer, the teacher on the side away from rot
-  put('tdesk', x, r.y, z, rot, null, [sx, 1, sz]); pcAt(...P2(lp(x, z, rot, 0.12 * sx, -0.12 * sz), r.y + 0.75), rot); put('swivel', cx, r.y, cz, rot, '#2b3a4a');
+  put('tdesk', x, r.y, z, rot, null, [sx, 1, sz]); pcAt(...P2(lp(x, z, rot, 0.12 * sx, -0.02), r.y + 0.75), rot); put('swivel', cx, r.y, cz, rot, '#2b3a4a');
 }
 function handBasin(r, s, near, occ = []) { // washbasin with soap and towels
   const a = fitAlong(r, s, 0.5, 0.45, occ, near, 1.6, 0); if (a === null) return null;
   atWall(r, s, a, 'basinUA', r.y); atWall(r, s, a + 0.12, 'towelDisp', r.y + 1.15); return a;
 }
-function doorSafety(r, s, near, occ, must = 'suile') { // extinguishers on the floor, the first aid box beside the door and what has to be worn in here
-  const e = fitAlong(r, s, 0.52, 0.34, occ, near, 1.3, 0); if (e !== null) atWall(r, s, e, 'extinguishers', r.y, null, 1, 0.02);
-  const f = wallFit(r, s, e === null ? near : e, 'firstAidBox', 1.3, { w: 0.4, d: 0.14, top: 2.25, occ }); if (e !== null) occ.push(wallBox(r, s, e, 0.52, 0.34)); // the box above them where the wall is free if (f !== null) { wallSign(r, s, f, r.y + 1.86, safeCell('garchabhair'), 0.2, 0.264); occ.push(wallBox(r, s, f, 0.42, 0.14)); }
+function doorSafety(r, s, near, occ, must = 'suile') { // extinguishers on the floor, the first aid box above them where the wall is free, and what has to be worn in here
+  const e = fitAlong(r, s, 0.49, 0.34, occ, near, 1.3, 0); if (e !== null) atWall(r, s, e, 'extinguishers', r.y, null, 1, 0.02);
+  const f = wallFit(r, s, e === null ? near : e, 'firstAidBox', 1.3, { w: 0.4, d: 0.14, top: 2.25, occ }); if (e !== null) occ.push(wallBox(r, s, e, 0.52, 0.34)); if (f !== null) { wallSign(r, s, f, r.y + 1.86, safeCell('garchabhair'), 0.2, 0.264); occ.push(wallBox(r, s, f, 0.42, 0.14)); }
   if (must) safety(r, s, near, occ, [must]);
 }
 const board2 = (r, occ, s, near) => { // electrical distribution board
@@ -228,7 +232,7 @@ const stockRack = (r, arms, x0, x1) => { // steel stock on cantilever arms along
 function pcBench(r, s, a0, a1, d, places, off) { // worktop with a computer and a chair at each place
   runBox(r, s, a0, a1, 0, d, 0.7, 0.73, PC.beech); runBox(r, s, a0, a1, 0.03, 0.05, 0.3, 0.7, PC.off); const n = Math.max(2, Math.round((a1 - a0) / 1.4) + 1);
   for (let k = 0; k < n; k++) { const a = a0 + 0.02 + (k * (a1 - a0 - 0.04)) / (n - 1); runBox(r, s, a - 0.015, a + 0.015, 0.02, d - 0.03, 0, 0.7, PC.off); }
-  const S = side(r, s); for (const a of places) { pcAt(...P2(S.at(a, 0.2), r.y + 0.73), S.rot + Math.PI, a * 10 % 3 < 1.5 ? 'desktop' : 'cad'); chair(...P2(S.at(a, d + off), r.y), S.rot + Math.PI, '#3a8f9a', true, r.code); }
+  const S = side(r, s); for (const a of places) { pcAt(...P2(S.at(a, 0.2), r.y + 0.73), S.rot + Math.PI, a * 10 % 3 < 1.5 ? 'desktop' : 'cad'); setChair(...P2(S.at(a, d + off), r.y), S.rot + Math.PI, '#3a8f9a', true, r.code); }
 }
 
 // ---- engineering block -----------------------------------------------------------------------------------------------
@@ -236,7 +240,7 @@ SPECIAL_ROOMS['GR.019'] = (r) => { // construction studies: twelve benches for 2
   const y = r.y, occ = doorFloor(r);
   occ.push(teachStore(r, 'x1', -13.73, -5.22, -9.05, 0.42, topicCell('balla')), [6.9, 7.65, -19.7, -16.3]);
   teacherDesk(r, 6.82, -13.41, LOOKS.s, 0.9, 0.55, 6.83, -12.67);
-  for (const x of [2.65, 4.52]) for (const z of [-16.43, -13.96, -11.42, -8.9, -6.36, -3.81]) { put('woodBench', x, y, z); stoolSeat(x - 0.58, y, z - 0.19, LOOKS.w, r.code, '#4a5560'); stoolSeat(x + 0.59, y, z + 0.11, LOOKS.e, r.code, '#4a5560'); }
+  for (const x of [2.65, 4.52]) for (const z of [-16.43, -13.96, -11.42, -8.9, -6.36, -3.81]) { put('woodBench', x, y, z); setStool(x - 0.58, y, z - 0.19, LOOKS.w, r.code, '#4a5560'); setStool(x + 0.59, y, z + 0.11, LOOKS.e, r.code, '#4a5560'); }
   for (const z of [-19.12, -18.0, -16.88]) atWall(r, 'x1', z, 'shelving', y, null, [1.62, 1.1, 1.08]); // deep racks for timber and projects
   atWall(r, 'x0', -11.1, 'lowCupboard', y, null, [1.02, 0.92, 1.18]); sinkRun(r, 'x0', -10.4, -9.47); baseRun(r, 'x0', -9.47, -8.83, { d: 0.4, h: 0.84, up: false }); sinkRun(r, 'x0', -8.83, -7.92);
   put('bandsaw', 1.26, y, -18.92); zone(r, 0.05, 2.99, -19.7, -17.6); put('sander', 3.6, y, -19.14); zone(r, 2.73, 4.49, -19.7, -17.75);
@@ -251,14 +255,14 @@ SPECIAL_ROOMS['GR.017'] = (r) => { // engineering: six long benches for 24, mach
   const y = r.y, occ = doorFloor(r), free = (b) => !occ.some((o) => boxHit(o, b));
   occ.push(teachStore(r, 'x1', -42.15, -33.73, -37.93, 0.38, topicCell('cruach')));
   teacherDesk(r, 6.85, -34.02, LOOKS.n, 0.88, 0.55, 6.78, -34.75);
-  for (const x of [3.07, 5.07]) for (const z of [-42.59, -38.15, -33.72]) { put('metalBench', x, y, z); for (const k of [-1.35, -0.6, 0.62, 1.36]) stoolSeat(x - 0.65, y, z + k, LOOKS.w, r.code, '#4a5560'); }
+  for (const x of [3.07, 5.07]) for (const z of [-42.59, -38.15, -33.72]) { put('metalBench', x, y, z); for (const k of [-1.35, -0.6, 0.62, 1.36]) setStool(x - 0.65, y, z + k, LOOKS.w, r.code, '#4a5560'); }
   put('centreLathe', 0.6, y, -46.0, 0, null, [1.2, 1, 0.77]); zone(r, 0.05, 2.1, -47.45, -44.58);
   for (const [x, a, b] of [[3.77, 2.25, 4.88], [6.38, 5.13, 7.65]]) if (free([x - 0.77, x + 0.77, -47.24, -46.5])) { put('centreLathe', x, y, -46.88, LOOKS.n, null, [1.2, 1, 0.77]); zone(r, a, b, -47.45, -45.45); } // the first one waits until the model's outside door is gone
   put('folder', 0.62, y, -43.89); put('grinder', 0.5, y, -42.33); zone(r, 0.05, 1.82, -43.13, -41.5); put('hacksaw', 0.72, y, -40.84, LOOKS.s);
   put('mill', 0.62, y, -38.45); zone(r, 0.05, 2.05, -40.25, -37.13); put('sander', 0.5, y, -36.43, 0, null, [0.85, 1, 0.85]); zone(r, 0.05, 1.85, -37.39, -35.73);
   for (const z of [-34.82, -33.23]) put('pillarDrill', 0.48, y, z); zone(r, 0.05, 1.93, -35.73, -34.15); zone(r, 0.05, 1.93, -34.15, -32.3);
   stockRack(r, free([0.05, 0.67, -30.4, -28.2]) ? [-30.23, -29.77, -29.31, -28.87, -28.4] : [-32.1, -31.7, -31.3], 0.1, 0.67); // drawn where the outside door now is: then between the windows beside it
-  sinkRun(r, 'z1', 1.07, 2.0); // hot metal area: sink, cupboards back to back, brazing hearth, forge under its hood
+  sinkRun(r, 'z1', 1.07, 2.0); occ.push(wallBox(r, 'z1', 1.53, 0.98, 0.6)); // hot metal area: sink, cupboards back to back, brazing hearth, forge under its hood
   for (const [x, z, t, d, w] of [[3.0, -29.655, LOOKS.e, 1.06, 1.23], [3.0, -28.47, LOOKS.e, 1.06, 1.11], [3.02, -29.31, 0, 0.87, 1.1], [3.02, -28.33, 0, 0.87, 0.83]]) put('lowCupboard', x, y, z, t, null, [d, 1, w]);
   put('hearth', 4.35, y, -29.33, LOOKS.s, null, [1.15, 1, 0.64]); atWall(r, 'x1', -30.22, 'hearth', y, '#ffffff', [0.62, 1, 0.9], 0.31); zone(r, 5.83, 7.65, -31.35, -29.09); put('lowCupboard', 5.02, y, -30.0, 0, null, [0.9, 1, 1.12]);
   runBox(r, 'x1', -29.03, -27.92, 0, 0.55, 0.1, 0.8, MACHINE.metal); runBox(r, 'x1', -29.03, -27.92, 0, 0.57, 0.8, 0.86, '#b9a790'); fb(7.4, y + 0.875, -28.2, 0.3, 0.03, 0.3, 0, PC.black);
@@ -281,13 +285,13 @@ SPECIAL_ROOMS['GR.015'] = (r) => { // technology: eight three-sided benches for 
   occ.push(teachStore(r, 'z1', 21.38, 29.75, 25.57, 0.41, topicCell('ciorcad')), [14.5, 18.05, -42.5, -41.4]);
   teacherDesk(r, 29.48, -42.24, LOOKS.w, 0.93, 0.54, 28.6, -42.3);
   for (const [x, z] of [[17.91, -44.64], [20.06, -46.79], [21.63, -44.64], [23.64, -46.74], [25.49, -44.64], [27.21, -46.69], [29.26, -44.64], [31.13, -46.67]]) {
-    put('techPod', x, y, z); for (const [u, v] of [[-0.88, -0.46], [0.86, -0.46], [0, 1.07]]) stoolSeat(x + u, y, z + v, lookAt2(u, v, 0, 0), r.code, '#4a5560');
+    put('techPod', x, y, z); for (const [u, v] of [[-0.88, -0.46], [0.86, -0.46], [0, 1.07]]) setStool(x + u, y, z + v, lookAt2(u, v, 0, 0), r.code, '#4a5560');
   }
   put('turnLathe', 16.25, y, -48.8, LOOKS.n, null, [1, 1, 0.79]); zone(r, 14.77, 17.58, -49.2, -47.69); put('sander', 18.2, y, -48.6, LOOKS.n); zone(r, 17.33, 19.09, -49.2, -47.13); put('laserCutter', 19.7, y, -48.6, LOOKS.n);
   baseRun(r, 'z0', 20.38, 21.77, { d: 0.63, h, up: false }); baseRun(r, 'z0', 21.79, 33.95, { d: 0.77, h, up: false, gaps: [[25.4, 26.6]] }); baseRun(r, 'x1', -48.43, -41.42, { d: 0.9, h, up: false, gaps: [[-46.0, -44.9]] });
   for (const [n, x, s] of [['benchDrill', 20.77, 1], ['vacFormer', 21.45, 0.9], ['vacFormer', 22.49, 1], ['benchDrill', 23.11, 1.1], ['benchDrill', 28.24, 1], ['stripHeater', 28.99, 1], ['benchDrill', 29.92, 1], ['stripHeater', 30.72, 1], ['stripHeater', 31.68, 1.05], ['vacFormer', 32.75, 1]]) put(n, x, y + h, -48.78, LOOKS.n, null, s);
   for (const z of [-48.05, -47.38, -46.75]) put('scrollSaw', 33.5, y + h, z, LOOKS.e); put('printer3d', 33.5, y + h, -46.2, LOOKS.e); for (const z of [-43.92, -42.3]) put('benchDrill', 33.6, y + h, z, LOOKS.e, null, 1.1); zone(r, 32.22, 33.95, -44.85, -42.98); zone(r, 32.22, 33.95, -42.98, -41.6);
-  put('bandsaw', 15.05, y, -46.5); zone(r, 14.5, 16.61, -47.47, -45.0); ductDown(r, 14.75, -47.0, 0.4); put('mill', 15.0, y, -42.0, LOOKS.s, null, [0.85, 0.92, 0.6]); put('laserCutter', 15.95, y, -41.8, LOOKS.s, '#dfe6ea', [1.1, 1, 0.8]); put('folder', 17.25, y, -41.8, LOOKS.s, null, [1, 1, 1.15]);
+  put('bandsaw', 15.05, y, -46.5); zone(r, 14.5, 16.61, -47.47, -45.0); put('ductDrop', 14.75, y + 0.4, -47.0, 0, null, [1, ceilOf(r) - y - 0.4, 1]); put('mill', 15.0, y, -42.0, LOOKS.s, null, [0.85, 0.92, 0.6]); put('laserCutter', 15.95, y, -41.8, LOOKS.s, '#dfe6ea', [1.1, 1, 0.8]); put('folder', 17.25, y, -41.8, LOOKS.s, null, [1, 1, 1.15]);
   stops(r, occ, [['z0', 14.75], ['z0', 18.95], ['x1', -44.0], ['x0', -46.4], ['z1', 16.4]]);
   const b = handBasin(r, 'z1', 21.0, occ); if (b !== null) occ.push(wallBox(r, 'z1', b, 0.5, 0.45)); board2(r, occ, 'z1', 32.8); doorSafety(r, 'z1', 20.2, occ);
   dressSpecial(r, occ);
@@ -295,10 +299,11 @@ SPECIAL_ROOMS['GR.015'] = (r) => { // technology: eight three-sided benches for 
 
 // ---- graphics and music ------------------------------------------------------------------------------------------------
 SPECIAL_ROOMS['GR.008'] = (r) => { // technical graphics: 24 drawing desks in three rows, the wings turned towards the board
-  const y = r.y, S = side(r, 'z1'), R = mulberry32(8), col = '#2f63a8', occ = doorFloor(r);
-  const place = (x, z, rot, back) => { put('drawDesk', x, y, z, rot); const [cx, cz] = lp(x, z, rot, -back, 0); chair(cx, y, cz, rot, col, true, r.code); if (R() < 0.6) { const [px, pz] = lp(cx, cz, rot, 0, 0.36 * (R() < 0.5 ? -1 : 1)); put('bag', px, y, pz, rot + (R() - 0.5), ['#1f2f4d', '#2b2b2b', '#7a2531', '#24486b'][Math.floor(R() * 4)]); } };
+  const y = r.y, S = side(r, 'z1'), R = mulberry32(8), col = '#2f63a8', occ = doorFloor(r), bags = [];
+  const place = (x, z, rot, back) => { put('drawDesk', x, y, z, rot); const [cx, cz] = lp(x, z, rot, -back, 0); setChair(cx, y, cz, rot, col, true, r.code); if (R() < 0.6) bags.push([...lp(cx, cz, rot, 0, 0.36 * (R() < 0.5 ? -1 : 1)), rot + (R() - 0.5), Math.floor(R() * 4), cx, cz]); };
   for (const z of [-46.25, -44.44, -42.62]) for (const x of [59.89, 60.69, 61.5, 62.3]) place(x, z, LOOKS.n, 0.53);
   for (const [cx, zs, ux, uz] of [[57.6, [-46.28, -44.47, -42.64], 0.909, -0.417], [64.6, [-46.27, -44.45, -42.63], 0.907, 0.42]]) for (const z of zs) for (const k of [-0.403, 0.403]) place(cx + ux * k, z + uz * k, Math.atan2(-ux, -uz), 0.56);
+  bags.forEach(([x, z, t, c, cx, cz], i) => { if (!bags.slice(0, i).some((q) => Math.hypot(q[0] - x, q[1] - z) < 0.4) && !SEATS.some((q) => q.room === r.code && Math.hypot(q.x - cx, q.z - cz) > 0.1 && Math.hypot(q.x - x, q.z - z) < 0.46)) put('bag', x, y, z, t, ['#1f2f4d', '#2b2b2b', '#7a2531', '#24486b'][c]); }); // beside the chairs, clear of one another
   const [bx, bz] = S.at(61.1); put('ifpd', bx, y + 0.95, bz, S.rot); signQuad(topicCell('teilgean'), bx, y + 1.45, bz - 0.093, S.rot, 1.66, 0.94, 'lit'); atWall(r, 'z1', 61.1, 'clock', y + 2.45);
   for (const a of [59.59, 62.61, 63.85]) atWall(r, 'z1', a, 'wboard', y + 0.9);
   STANDS.push({ x: 62.5, y, z: -40.45, h: S.rot, room: r.code });
@@ -309,7 +314,7 @@ SPECIAL_ROOMS['GR.008'] = (r) => { // technical graphics: 24 drawing desks in th
   dressSpecial(r, occ);
 };
 SPECIAL_ROOMS['GR.005'] = (r) => { // music: trapezoid tables in a horseshoe, two rows before them and two beside them, 30 chairs
-  const y = r.y, occ = doorFloor(r), sit = (x, z, rot) => chair(x, y, z, rot, '#b2423b', true, r.code);
+  const y = r.y, occ = doorFloor(r), sit = (x, z, rot) => setChair(x, y, z, rot, '#b2423b', true, r.code);
   occ.push(teachStore(r, 'z0', 48.56, 53.91, 51.06, 0.38, topicCell('scala')), [58.4, 58.9, -36.85, -29.2]); put('swivel', 48.87, y, -35.92, LOOKS.n, '#2b3a4a'); put('digiPiano', 48.43, y, -35.17, 1.09); put('drumkit', 49.1, y, -33.5, -0.535); put('table', 51.53, y, -34.31, 0, PC.beech, [1.21, 1, 0.59]);
   for (const x of [50.15, 50.79, 51.44, 52.08, 52.75, 53.41]) sit(x, -32.78, LOOKS.s); for (const x of [51.02, 51.68, 52.33, 52.98, 53.63, 54.29]) sit(x, -31.8, LOOKS.s);
   for (const [x, z] of [[55.58, -34.45], [55.19, -33.93], [54.79, -33.42], [54.39, -32.89], [56.17, -33.7], [55.79, -33.19], [55.4, -32.63], [55.02, -32.11]]) sit(x, z, Math.atan2(0.61, -0.79));
@@ -325,23 +330,24 @@ SPECIAL_ROOMS['GR.005'] = (r) => { // music: trapezoid tables in a horseshoe, tw
 // L-shaped places in two rows of three, the third of each row the other way round. x: outer edge of the angle, z: front edge of the row
 function furnishLabRoom(r, T) {
   const y = r.y, occ = doorFloor(r), seat = '#2e4a62';
-  occ.push(teachStore(r, 'z0', T.store[0], T.store[1], T.board, 0.42, topicCell(T.lesson === 9 ? 'ph' : 'fotai')), wallBox(r, 'x0', -35.1, 3.5, 0.6), wallBox(r, 'x1', -33.0, 7.7, 0.65)); gasOff(r, occ, 'z0', T.gas, 1.5, 1.7); waterOff(r, occ, 'z0', T.gas - 0.25, 1.5);
-  teacherDesk(r, T.desk, -36.03, LOOKS.w, 0.8, 0.55, T.desk - 0.72, -35.97); put('demoTrolley', T.trolley, y, -35.72, LOOKS.s);
+  occ.push(teachStore(r, 'z0', T.store[0], T.store[1], T.board, 0.42, topicCell(T.lesson === 9 ? 'ph' : 'fotai')), wallBox(r, 'x0', -35.1, 3.5, 0.6), wallBox(r, 'x1', -33.0, 7.7, 0.65)); gasOff(r, occ, 'z0', T.gas, 1.5, 1.7); if (T.ext) waterOff(r, [], 'x1', T.aid - 0.58, 1.5); else waterOff(r, occ, 'z0', T.gas - 0.25, 1.5);
+  teacherDesk(r, T.desk, -35.99, LOOKS.w, 0.8, 0.55, T.desk - 0.72, -35.95); put('demoTrolley', T.trolley, y, -35.72, LOOKS.s);
   for (const [z, xs] of T.rows) xs.forEach((x, i) => {
     const m = i === 2 ? -1 : 1; put(m > 0 ? 'labCorner' : 'labCornerM', x, y, z, m > 0 ? 0 : Math.PI);
-    for (const dz of [-0.94, -0.34]) stoolSeat(x - m * 0.27, y, z + dz, m > 0 ? LOOKS.w : LOOKS.e, r.code, seat); for (const dx of [0.89, 1.48]) stoolSeat(x + m * dx, y, z + 0.255, LOOKS.s, r.code, seat);
+    for (const dz of [-0.94, -0.34]) setStool(x - m * 0.27, y, z + dz, m > 0 ? LOOKS.w : LOOKS.e, r.code, seat); for (const dx of [0.89, 1.48]) setStool(x + m * dx, y, z + 0.255, LOOKS.s, r.code, seat);
   });
   T.tall.forEach((z, i) => atWall(r, 'x0', z, i === 1 ? 'glassCab' : 'cupboard', y, null, [i === 1 ? 1.3 : 1.12, 1, T.tallW])); atWall(r, 'z1', T.press, 'cupboard', y, null, [0.8, 1, 0.82]);
   const lab = { h: 0.92, top: PC.epoxy, front: '#d9ddde' }; for (const [a0, a1] of T.tops) baseRun(r, 'x1', a0, a1, { d: 0.63, ...lab }); wallRun(r, 'x1', ...T.tops[0], { d: 0.33 }); sinkRun(r, 'x1', ...T.sink, lab);
   for (const [x, w] of T.rads) atWall(r, 'z1', x, 'radiator', y, null, [1, 1, w]);
   const m = (T.sink[0] + T.sink[1]) / 2; atWall(r, 'x1', m, 'eyewash', y + 1.35); wallSign(r, 'x1', m, y + 1.98, safeCell('folcadh'), 0.2, 0.264);
   const p = T.tops[1]; wallSign(r, 'x1', Math.max(p[0] + 0.62, (p[0] + p[1]) / 2), y + 1.72, elementsCell(), 1.1, 0.68);
-  const q = wallFit(r, 'z0', T.door, 'fireBlanket', 1.35, { w: 0.4, d: 0.16, top: 1.9, occ }); if (q !== null) occ.push(wallBox(r, 'z0', q, 0.42, 0.16)); doorSafety(r, 'z0', T.door, occ);
+  if (T.ext) { atWall(r, 'z0', T.ext, 'extinguishers', y, null, 1, 0.02); atWall(r, 'z0', T.ext, 'fireBlanket', y + 1.35); occ.push(wallBox(r, 'z0', T.ext, 0.5, 0.34)); atWall(r, 'x1', T.aid, 'firstAidBox', y + 1.3); wallSign(r, 'x1', T.aid, y + 1.86, safeCell('garchabhair'), 0.2, 0.264); safety(r, 'z0', T.door, occ, ['suile']); } // little free wall beside the door: one above the other, first aid over the worktop
+  else { const q = wallFit(r, 'z0', T.door, 'fireBlanket', 1.35, { w: 0.4, d: 0.16, top: 1.9, occ }); if (q !== null) occ.push(wallBox(r, 'z0', q, 0.42, 0.16)); doorSafety(r, 'z0', T.door, occ); }
   dressSpecial(r, occ, T);
 }
 SPECIAL_ROOMS['FR.127'] = (r) => furnishLabRoom(r, { store: [45.88, 51.24], board: 48.6, gas: 45.55, desk: 47.09, trolley: 48.59, lesson: 8, door: 52.2, tall: [-36.27, -35.12, -33.97], tallW: 1.14, press: 43.87,
   rows: [[-32.84, [45.33, 47.82, 52.82]], [-30.39, [45.35, 47.86, 52.82]]], tops: [[-36.85, -34.45], [-33.44, -31.16]], sink: [-34.44, -33.45], rads: [[49.15, 2.4], [52.75, 2.4]] });
-SPECIAL_ROOMS['FR.128'] = (r) => furnishLabRoom(r, { store: [57.78, 63.19], board: 60.49, gas: 57.45, desk: 59.0, trolley: 60.49, lesson: 9, door: 65.2, tall: [-36.27, -35.13, -33.99], tallW: 1.14, press: 55.66,
+SPECIAL_ROOMS['FR.128'] = (r) => furnishLabRoom(r, { store: [57.78, 63.19], board: 60.49, gas: 57.45, desk: 59.0, trolley: 60.49, lesson: 9, door: 65.2, ext: 65.43, aid: -32.7, tall: [-36.27, -35.13, -33.99], tallW: 1.14, press: 55.66,
   rows: [[-32.8, [57.06, 59.56, 64.62]], [-30.35, [57.1, 59.6, 64.62]]], tops: [[-36.85, -34.42], [-33.42, -29.22]], sink: [-34.41, -33.43], rads: [[60.8, 2.4], [64.5, 2.4]] });
 
 // ---- art and clay ----------------------------------------------------------------------------------------------------------
@@ -350,7 +356,7 @@ SPECIAL_ROOMS['FR.111'] = (r) => {
   const y = r.y, occ = doorFloor(r), st = '#e0a526';
   occ.push(teachStore(r, 'x1', -41.47, -34.85, -38.18, 0.42, topicCell('roth')), [3.1, 7.65, -32.5, -31.85]); teacherDesk(r, 6.84, -41.2, LOOKS.s, 0.74, 0.52, 6.78, -40.5);
   for (const [x, zs] of [[2.75, [-42.97, -42.2, -40.27, -39.5, -37.53, -36.77, -34.81, -34.06]], [4.36, [-42.2, -40.27, -39.5, -37.53, -36.77, -34.81, -34.06]]]) for (const z of zs) artTable(r, x, z, 1.6, 0.76);
-  for (const [z, rot] of [[-43.6, 'n'], [-41.59, 's'], [-40.88, 'n'], [-38.88, 's'], [-38.15, 'n'], [-36.15, 's'], [-35.42, 'n'], [-33.43, 's']]) for (const x of z < -43 ? [2.31, 3.15] : [2.31, 3.15, 3.93, 4.75]) stoolSeat(x, y, z, LOOKS[rot], r.code, st);
+  for (const [z, rot] of [[-43.6, 'n'], [-41.59, 's'], [-40.88, 'n'], [-38.88, 's'], [-38.15, 'n'], [-36.15, 's'], [-35.42, 'n'], [-33.43, 's']]) for (const x of z < -43 ? [2.31, 3.15] : [2.31, 3.15, 3.93, 4.75]) setStool(x, y, z, LOOKS[rot], r.code, st);
   baseRun(r, 'x0', -44.3, -35.85, { d: 0.65, h: 0.84, up: false, top: '#e6e3dc', gaps: [[-42.0, -40.8]] }); for (const z of [-37.6, -36.45]) atWall(r, 'x0', z, 'sinkOne', y + 0.84, null, [1.1, 1, 0.92]);
   atWall(r, 'x0', -34.2, 'radiator', y, null, [1, 1, 2.0]); for (const x of [0.84, 2.33]) atWall(r, 'z1', x, 'planChest', y, null, [1.2, 1, 1.13]); pcBench(r, 'z1', 3.17, 7.52, 0.57, [3.7, 4.4, 5.09, 5.79, 6.48, 7.17], 0.24);
   doorSafety(r, 'x1', -41.2, occ, null);
@@ -359,14 +365,14 @@ SPECIAL_ROOMS['FR.111'] = (r) => {
 SPECIAL_ROOMS['FR.111k'] = (r) => { // kiln in its guard under an extract hood, three wheels, clay table
   const y = r.y;
   put('kilnCage', 2.285, y, -47.45, LOOKS.n); put('kilnBody', 2.25, y, -47.45, LOOKS.n); hood(r, 2.25, -47.0, 1.36, 0.8, 1.95); for (const x of [4.4, 5.45, 6.5]) put('wheel', x, y, -46.85, LOOKS.s); fb(3.78, y + 0.005, -46.15, 0.22, 0.01, 0.22, 0, '#7d858b');
-  artTable(r, 4.91, -44.85, 2.02, 1.04); stoolSeat(3.65, y, -44.85, LOOKS.w, r.code, '#7b5ea7'); stoolSeat(6.17, y, -44.87, LOOKS.e, r.code, '#7b5ea7'); for (const z of [-46.92, -45.9, -44.95]) atWall(r, 'x1', z, 'shelving', y, null, [1.13, 1, 0.94]); atWall(r, 'x0', -46.97, 'artSink', y, null, [0.85, 1, 0.74]);
+  artTable(r, 4.91, -44.85, 2.02, 1.04); setStool(3.65, y, -44.85, LOOKS.w, r.code, '#7b5ea7'); setStool(6.17, y, -44.87, LOOKS.e, r.code, '#7b5ea7'); for (const z of [-46.92, -45.9, -44.95]) atWall(r, 'x1', z, 'shelving', y, null, [1.13, 1, 0.94]); atWall(r, 'x0', -46.97, 'artSink', y, null, [0.85, 1, 0.74]);
   dressSpecial(r, []);
 };
 SPECIAL_ROOMS['FR.102'] = (r) => {
   const y = r.y, occ = doorFloor(r), st = '#3a8f9a';
   occ.push(teachStore(r, 'z1', 54.25, 60.87, 57.54, 0.44, topicCell('solas')), [51.25, 51.85, -44.4, -39.75]); teacherDesk(r, 60.56, -40.64, LOOKS.w, 0.8, 0.55, 59.75, -40.71);
   for (const x of [53.44, 54.2, 56.14, 56.9, 58.83, 59.6, 61.53, 62.29]) for (const z of x > 62 ? [-44.8] : [-44.8, -43.17]) artTable(r, x, z, 0.76, 1.62);
-  for (const [x, rot] of [[52.82, 'w'], [54.8, 'e'], [55.53, 'w'], [57.51, 'e'], [58.23, 'w'], [60.2, 'e'], [60.91, 'w'], [62.91, 'e']]) for (const z of x > 62.5 ? [-45.23, -44.39] : [-45.23, -44.39, -43.61, -42.77]) stoolSeat(x, y, z, LOOKS[rot], r.code, st);
+  for (const [x, rot] of [[52.82, 'w'], [54.8, 'e'], [55.53, 'w'], [57.51, 'e'], [58.23, 'w'], [60.2, 'e'], [60.91, 'w'], [62.91, 'e']]) for (const z of x > 62.5 ? [-45.23, -44.39] : [-45.23, -44.39, -43.61, -42.77]) setStool(x, y, z, LOOKS[rot], r.code, st);
   baseRun(r, 'z0', 55.25, 63.63, { d: 0.66, h: 0.84, up: false, top: '#e6e3dc', gaps: [[59.6, 60.8]] }); for (const x of [55.88, 57.0]) atWall(r, 'z0', x, 'sinkOne', y + 0.84, null, [1.1, 1, 0.92]);
   atWall(r, 'z0', 53.55, 'radiator', y, null, [1, 1, 2.0]); for (const z of [-46.72, -45.2]) atWall(r, 'x0', z, 'planChest', y, null, [1.14, 1, 1.15]); pcBench(r, 'x0', -44.37, -39.95, 0.58, [-43.81, -43.11, -42.4, -41.7, -41.0, -40.32], 0.24);
   doorSafety(r, 'z1', 54.2, occ, null);
@@ -375,7 +381,7 @@ SPECIAL_ROOMS['FR.102'] = (r) => {
 SPECIAL_ROOMS['FR.102k'] = (r) => {
   const y = r.y;
   put('kilnCage', 66.75, y, -45.24, LOOKS.e, null, [1, 1, 1.01]); put('kilnBody', 66.72, y, -45.28, LOOKS.e); hood(r, 66.3, -45.28, 0.8, 1.36, 1.95); for (const z of [-43.11, -42.03, -41.0]) put('wheel', 66.15, y, z); fb(65.45, y + 0.005, -43.73, 0.22, 0.01, 0.22, 0, '#7d858b');
-  artTable(r, 64.18, -42.6, 1.02, 2.02); stoolSeat(64.17, y, -43.9, LOOKS.n, r.code, '#7b5ea7'); stoolSeat(64.18, y, -41.33, LOOKS.s, r.code, '#7b5ea7'); for (const x of [64.26, 65.25, 66.24]) atWall(r, 'z1', x, 'shelving', y, null, [1.3, 1, 0.95]); atWall(r, 'z0', 66.3, 'artSink', y, null, [0.85, 1, 0.74]);
+  artTable(r, 64.18, -42.6, 1.02, 2.02); setStool(64.17, y, -43.9, LOOKS.n, r.code, '#7b5ea7'); setStool(64.18, y, -41.33, LOOKS.s, r.code, '#7b5ea7'); for (const x of [64.26, 65.25, 66.24]) atWall(r, 'z1', x, 'shelving', y, null, [1.3, 1, 0.95]); atWall(r, 'z0', 66.3, 'artSink', y, null, [0.85, 1, 0.74]);
   dressSpecial(r, []);
 };
 
@@ -386,17 +392,17 @@ SPECIAL_ROOMS['FR.112'] = (r) => { // four double cooking islands, each with a t
   [[-28.47, -28.48, [-29.31, -27.67]], [-25.39, -25.41, [-26.25, -24.55]], [-22.29, -22.3, [-23.13, -21.47]], [-19.09, -19.1, [-19.93, -18.28]]].forEach(([z, t, c], i) => {
     put('cookSide', 1.775, y, z, LOOKS.s); put(i === 3 ? 'cookEasyM' : 'cookSideM', 1.775, y, z, LOOKS.n); put('cooker', 1.275, y, z - 0.03, LOOKS.s); if (i < 3) put('cooker', 1.275, y, z + 0.03, LOOKS.n); hood(r, 1.275, z, 0.66, 1.24, 1.95);
     for (const k of [-0.297, 0.297]) put('table', 3.785, y, t + k, 0, '#e9e4d8', [1.21, 1, 0.593]); put('table', 4.69, y, t, 0, '#e9e4d8', [0.6, 1, 1.186]);
-    for (const x of [3.5, 4.07, 4.69]) { chair(x, y, c[0], LOOKS.n, col, true, r.code); chair(x, y, c[1], LOOKS.s, col, true, r.code); }
+    for (const x of [3.5, 4.07, 4.69]) { setChair(x, y, c[0], LOOKS.n, col, true, r.code); setChair(x, y, c[1], LOOKS.s, col, true, r.code); }
   });
   baseRun(r, 'z0', 0.1, 6.29, { ...worktop, gaps: [[2.26, 2.87], [5.07, 5.68]] }); baseRun(r, 'z1', 0.25, 7.09, { ...worktop, gaps: [[2.25, 2.87], [4.49, 5.11]] }); baseRun(r, 'x1', -18.18, -15.95, worktop);
-  for (const [s, a] of [['z0', 2.565], ['z0', 5.375], ['z1', 2.56], ['z1', 4.8]]) { atWall(r, s, a, 'cooker', y + 0.003); const [hx, hz] = side(r, s).at(a, 0.26); hood(r, hx, hz, 0.6, 0.5, 1.6, 0.16); }
+  for (const [s, a] of [['z0', 2.565], ['z0', 5.375], ['z1', 2.56], ['z1', 4.8]]) { atWall(r, s, a, 'cooker', y + 0.003, null, 1, 0.008); const [hx, hz] = side(r, s).at(a, 0.26); hood(r, hx, hz, 0.6, 0.5, 1.6, 0.16); }
   for (const [s, a] of [['z0', 1.21], ['z0', 3.99], ['z1', 1.22], ['z1', 3.55], ['x1', -17.64]]) atWall(r, s, a, 'sinkOne', y + 0.9, null, [1.1, 1, 0.93]);
   for (const [s, a, b] of [['z0', 0.1, 2.2], ['z0', 2.93, 5.01], ['z0', 5.75, 6.29], ['z1', 0.25, 2.19], ['z1', 2.93, 4.43]]) wallRun(r, s, a, b, { front: UNIT.sage }); atWall(r, 'z0', 6.72, 'fridge', y); atWall(r, 'z0', 7.34, 'fridge', y);
   for (const z of [-30.05, -23.78, -17.57]) atWall(r, 'x0', z, 'radiator', y, null, [1, 1, 1.15]); board2(r, occ, 'z1', 6.4); doorSafety(r, 'x1', -20.5, occ, null);
   dressSpecial(r, occ);
 };
 SPECIAL_ROOMS['FR.109'] = (r) => { // textiles: machines along both side walls, three groups of tables for cutting and hand work
-  const y = r.y, occ = doorFloor(r), col = '#c0392b', sit = (x, z, rot) => chair(x, y, z, rot, col, true, r.code), white = '#e9e4d8';
+  const y = r.y, occ = doorFloor(r), col = '#c0392b', sit = (x, z, rot) => setChair(x, y, z, rot, col, true, r.code), white = '#e9e4d8';
   occ.push(teachStore(r, 'z1', 16.51, 20.49, 19.3, 0.32, topicCell('leine')), [20.4, 22.1, -41.95, -41.35], [25.4, 26.1, -49.1, -41.35], [14.55, 15.25, -49.1, -41.35]); sinkRun(r, 'z1', 20.5, 22.09, { d: 0.59 }); teacherDesk(r, 16.8, -42.1, LOOKS.e, 0.8, 0.54, 17.55, -42.07);
   for (const [s, d, m, c, rot] of [['x0', 0.66, 14.98, 15.59, LOOKS.e], ['x1', 0.68, 25.63, 25.05, LOOKS.w]]) {
     runBox(r, s, -49.08, -41.37, 0, d, 0.7, 0.73, PC.beech); runBox(r, s, -49.08, -41.37, 0.02, 0.04, 0.35, 0.7, PC.off); for (const z of [-49.06, -47.53, -45.99, -44.45, -42.9, -41.39]) runBox(r, s, z - 0.015, z + 0.015, 0.01, d - 0.02, 0, z < -49 || z > -41.5 ? 0.7 : 1.15, '#c9d2cf');

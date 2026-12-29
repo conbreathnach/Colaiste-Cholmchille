@@ -21,6 +21,10 @@ function hallRoof(P, [x0, x1, z0, z1]) {
   roofRing(P.g('fascia'), lip, 9.88, slab, 9.86, 'up'); roofRing(w, slab, 9.86, slab, 10.06, 'out');
   const a = rectAt(slab, 10.06), r0 = V3(21.0, 10.33, -21.04), r1 = V3(31.44, 10.33, -21.04), low = V3(26.3, 0, -21.04);
   for (const f of [[a[0], a[1], r1, r0], [a[2], a[3], r0, r1], [a[1], a[2], r1], [a[3], a[0], r0]]) top.face(f, undefined, low);
+  for (const [p, q] of [[r0, r1], [a[0], r0], [a[3], r0], [a[1], r1], [a[2], r1]]) {     // cappings on the ridge and the four hips
+    const s = q.clone().sub(p).setY(0).normalize().multiplyScalar(0.14), n = V3(-s.z, 0.012, s.x), m = V3(s.z, 0.012, -s.x), u = V3(0, 0.055, 0), at = (v, d) => v.clone().add(d);
+    w.face([at(p, n), at(q, n), at(q, u), at(p, u)], undefined, low); w.face([at(p, m), at(q, m), at(q, u), at(p, u)], undefined, low);
+  }
   const u = [12.72, 39.87, -29.52, -12.58], r = P.g('x:render'), c = P.g('fascia'), NT = { top: false }, t = 0.04;
   r.box(u[0], x0, 7.8, 8.17, u[2], -13.1, undefined, NT); r.box(u[0], x0, 7.5, 8.17, -13.1, u[3], undefined, NT);
   r.box(x1, u[1], 7.5, 8.17, u[2], u[3], undefined, NT); r.box(x0, x1, 7.8, 8.17, u[2], z0, undefined, NT); r.box(x0, x1, 7.5, 8.17, z1, u[3], undefined, NT);
@@ -96,5 +100,5 @@ function roofPlant(P) {
   for (const [x0, x1] of [[34.85, 36.07], [37.3, 38.6]]) { const y = top(x0, -36), xm = (x0 + x1) / 2; // extract units of the fume cupboards
     st.box(x0, x1, y + 0.12, y + 1.3, -37.67, -34.93); P.g('fascia').box(x0 + 0.05, x1 - 0.05, y, y + 0.12, -37.6, -35.0); st.cyl(xm, -35.5, 0.2, y + 1.3, y + 2.1, 12); st.cyl(xm, -35.5, 0.26, y + 2.1, y + 2.2, 12); }
   for (const z of [-24.89, -20.78, -16.67]) skylightBox(P, 43.33, z, 1.5, 1.3, top(43.33, z), 0.4);                       // smoke vents over the atrium
-  for (const [x, z] of [[12.37, -45.24], [12.37, -10.76]]) { const y = top(x, z), w = P.g('frameWhite'); w.box(x - 0.55, x + 0.55, y, y + 0.32, z - 0.55, z + 0.55); w.box(x - 0.62, x + 0.62, y + 0.32, y + 0.4, z - 0.62, z + 0.62, undefined, { bottom: true }); } // roof hatches over the fire stairs
+  for (const [x, z] of [[12.39, -45.23], [12.39, -10.76]]) skylightBox(P, x, z, 1.2, 1.2, top(x, z), 0.35);                   // smoke vents over fire stairs 2 and 1: the crossed squares of the roof plan
 }

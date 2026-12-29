@@ -28,15 +28,15 @@ function buildFittings() {
 }
 
 // ---- student lockers: the seven rows drawn on the approved plans, all on the south side of the two wide corridors (3.9 m, so 2.4 m
-// stay clear in front of the pupils at their lockers, SDG 02-03 9.5): [first edge x, number of 300 mm units]. No other corridor has any ----
-const LOCKER_ROWS = { 'R.034b': [[14.58, 13], [20.8, 30], [32.14, 6]], 'R.131': [[14.59, 26], [24.72, 22], [33.5, 4], [36.9, 4]] };
+// stay clear in front of the pupils at their lockers, SDG 02-03 9.5): [first edge x, number of 300 mm units, depth]: the last four are shallow, the cupboard door beside them opens along their front. No other corridor has any ----
+const LOCKER_ROWS = { 'R.034b': [[14.58, 13], [20.8, 30], [32.14, 6]], 'R.131': [[14.59, 26], [24.72, 22], [33.5, 4], [36.9, 4, 0.5]] };
 function lockersPass() {
   let n = 0;
   for (const [code, rows] of Object.entries(LOCKER_ROWS)) {
     const r = SCHOOL.rooms.find((q) => q.code === code && q.rect); if (!r) continue;
     CUR_FY = r.y;
-    for (const [a0, k] of rows) {
-      for (let i = 0; i < k; i++) atWall(r, 'z0', a0 + 0.15 + i * 0.3, r.y > 1 ? 'locker2' : 'locker', r.y); // blue on the ground floor, green upstairs
+    for (const [a0, k, deep = 1] of rows) {
+      for (let i = 0; i < k; i++) atWall(r, 'z0', a0 + 0.15 + i * 0.3, r.y > 1 ? 'locker2' : 'locker', r.y, null, [deep, 1, 1]); // blue on the ground floor, green upstairs
       claim(r, 'z0', a0, a0 + k * 0.3); n += k;
     }
     CUR_FY = null;
@@ -57,7 +57,8 @@ function windowsPass(R) {
       if (sg) { if (ns) nz = -sg; else nx = -sg; }
     }
     const rot = rotFacing(-nx, -nz);
-    const len = W.a1 - W.a0, mid = (W.a0 + W.a1) / 2, d = W.depth || 0.35;
+    const len = W.a1 - W.a0, mid = (W.a0 + W.a1) / 2, own = r.rect ? Math.abs(W.plane - r.rect[ns ? (nz > 0 ? 3 : 2) : nx > 0 ? 1 : 0]) : 0, dep = W.depth || 0.35;
+    const d = own > dep && own < dep + 0.1 ? own : dep; // a window across two rooms: each has its own wall face
     const at = (a) => (ns ? [a, W.plane - nz * d] : [W.plane - nx * d, a]);
     const [x, z] = at(mid);
     CUR_FY = r.y;
@@ -67,17 +68,32 @@ function windowsPass(R) {
       const h = W.head - W.sill, k = R(), drop = calm ? h * 0.3 : k < 0.72 ? 0.12 + k * 0.14 : h * (0.25 + (k - 0.72) * 1.1);
       const col = lab ? '#41474e' : calm ? '#cfc6b3' : { G: '#d3c4a2', E: '#d3c4a2', F: '#9fb3a6', S: '#93a9ba' }[L.id] || '#d3c4a2';
       const [lo, hi] = r.rect ? (ns ? [r.rect[0], r.rect[1]] : [r.rect[2], r.rect[3]]) : [-1e9, 1e9], up = L.ceils.find((c) => c.slope && c.room === r.code), top = Math.min(W.head + 0.05, (up ? ceilAt(up, z) : ceilOf(r)) - 0.01); // under a sloping ceiling: as high as it is at the window
-      for (const [p0, p1] of W.lights || [[W.a0, W.a1]]) {   // one blind to each light of a mullioned group
-        const e = W.lights ? 0.03 : 0.05, b0 = Math.max(p0 - e, lo + 0.01), b1 = Math.min(p1 + e, hi - 0.01), [bx, bz] = at((b0 + b1) / 2), [cx, cz] = at(b1 - 0.03);
+      const row = L.windows.filter((V) => V.dir === W.dir && Math.abs(V.plane - W.plane) < 0.05 && V.sill < W.head && V.head > W.sill).flatMap((V) => V.lights || [[V.a0, V.a1]]);
+      for (const [p0, p1] of W.lights || [[W.a0, W.a1]]) {   // one blind to each light of a mullioned group, two neighbours meet at the mullion
+        const e = W.lights ? 0.03 : 0.05, meets = (v, k) => row.some((q) => Math.abs(q[k] - v) < 0.05), b0 = Math.max(p0 - (meets(p0, 1) ? -0.004 : e), lo + 0.01), b1 = Math.min(p1 + (meets(p1, 0) ? -0.004 : e), hi - 0.01), [bx, bz] = at((b0 + b1) / 2), [cx, cz] = at(b1 - 0.03);
         put('blindBox', bx, top, bz, rot, null, [1, 1, b1 - b0]);
         put('blindFabric', bx, top - 0.09, bz, rot, col, [1, drop, b1 - b0 - 0.02]);
         put('blindBar', bx, top - 0.09 - drop, bz, rot, null, [1, 1, b1 - b0 - 0.02]);
         put('blindChain', cx, top - 0.09, cz, rot, null, [1, Math.max(0.3, Math.min(1.5, top - r.y - 1.0)), 1]);
       }
     }
-    if (!noRad.has(r.type) && !CLASS_PLAN[r.code] && !SPECIAL_ROOMS[r.level + r.code] && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) put('radiator', x, r.y, z, rot, null, [1, 1, Math.min(2.0, len * 0.85)]);
+    if (!noRad.has(r.type) && !CLASS_PLAN[r.code] && !SPECIAL_ROOMS[r.level + r.code] && r.code !== 'ER.021' && W.kind !== 'clerestory' && W.sill - r.y >= 0.6 && len >= 0.6) underWindow(r, W, ns, at, rot);
     CUR_FY = null;
   }
+}
+
+// a radiator under a window, in the longest stretch where no cupboard stands at the wall; a worktop over it makes it lower
+function underWindow(r, W, ns, at, rot) {
+  const len = W.a1 - W.a0, mid = (W.a0 + W.a1) / 2, k = ns ? 0 : 1, wall = at(mid)[1 - k], near = [];
+  for (const it of PROP.items) {
+    if (it.g < 0 || Math.abs(it.y - r.y) > 2 || Math.hypot(it.x - at(mid)[0], it.z - at(mid)[1]) > len + 3 || !(SOLID.has(it.name) || it.name === 'unitBox')) continue;
+    const o = obbOf(it), ext = (j) => o.h[0] * Math.abs(o.u[0][j]) + o.h[1] * Math.abs(o.u[1][j]);
+    if (Math.abs(o.c[1 - k] - wall) - ext(1 - k) < 0.12 && o.y1 > r.y + 0.16 && o.y0 < r.y + 0.76) near.push([o.c[k] - ext(k), o.c[k] + ext(k), o.y0 - r.y]);
+  }
+  const runs = minusTaken([[W.a0, W.a1]], near.filter((n) => n[2] < 0.55), 0.6, 0.03).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0])); if (!runs.length) return;
+  const [q0, q1] = runs[0], L = Math.min(2.0, len * 0.85, q1 - q0), a = clamp(mid, q0 + L / 2, q1 - L / 2), [x, z] = at(a);
+  const top = Math.min(0.77, ...near.filter((n) => n[2] >= 0.55 && n[0] < a + L / 2 && n[1] > a - L / 2).map((n) => n[2] - 0.02));
+  put('radiator', x, r.y, z, rot, null, [1, top / 0.77, L]);
 }
 
 // ---- fire safety, drinking water, hygiene ----
@@ -131,7 +147,7 @@ function safetyPass() {
     const solid = ([px, pz], half) => !overWindow(px, pz, I.u, half, I.y + 1.75), steps = door.d.look || door.d.top ? [0, 0.3, 0.6, 0.9, 1.2, 1.5, 1.8, 2.1, 2.4, 2.7, 3, 3.3, 3.6] : [0];
     const kSide = [1, -1].find((k) => inside(side(k * (I.w / 2 + 0.3))) && !onPanel(side(k * (I.w / 2 + 0.3)), I.y)) ?? 0;
     const sd = door.d.side || [0, 0], clear = (a) => Math.abs(a) > I.w / 2 + sd[a * (I.u.x + I.u.z) < 0 ? 0 : 1] + 0.05; // not in front of a side light of the door
-    if (kSide) { const at = (d) => [kSide, -kSide].map((k) => k * (I.w / 2 + d)).filter(clear).map(side), cp = steps.flatMap((t) => at(0.3 + t)).find((p) => steps.length < 2 || (inside(p) && solid(p, 0.09))) || at(0.14).find((p) => inside(p) && solid(p, 0.07)) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
+    if (kSide) { const at = (d) => [kSide, -kSide].map((k) => k * (I.w / 2 + d)).filter(clear).map(side), cp = steps.flatMap((t) => at(0.3 + t)).find((p) => inside(p) && solid(p, 0.09)) || at(0.14).find((p) => inside(p) && solid(p, 0.07)) || side(kSide * (I.w / 2 + 0.3)); put('callPoint', cp[0], I.y + 1.4, cp[1], rot); }
     const key = Math.round(I.c.x) + '|' + Math.round(I.c.z) + '|' + inRoom.level;
     if (!usedExt.has(key) && (toStair || door.d.kind === 'ext2' || door.d.kind === 'double')) {
       usedExt.add(key);
