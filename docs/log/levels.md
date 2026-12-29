@@ -62,6 +62,14 @@ From the site layout plan 1010, the landscape plan 1020, the elevations 2000 and
 - Culvert: head wall and parapet of 2.5 m at z 18.45 to 19.05 as drawn, upstand to the old stone wall from x 135.5; north wall at x 131.3 to 138.9.
 - The 2.4 m rail runs from the car park round the turning head to the parapet: (118.95, 4.85) (126.15, 14.2) (126.15, 18.9) (131.6, 18.85).
 - Planting mixes NV1 and NV2 as far as the water, three more trees by the turning head, old wall piece at z -39.4 to x 126.2.
+- The height grid under the bank keeps complete `flat` and `real` values, because site code (the walk, the right of way, meadows) asks for them there.
+- The normal map of the water runs over its edge into itself, so no line shows every 5 m on the stream (30 m on the sea).
+
+## Checks changed
+- `tools/floatcheck.cjs`: trees of the grounds are measured against the finished surface under the trunk (lawns and beds may be raised).
+- `tools/flicker.cjs`: two planes are compared at the place where their faces overlap, not only by their distance from the middle of the world.
+  Sloping planes that lean 0.001 differently can agree there and lie 2 to 3 cm apart at x 35. The line `treeGrate <> wall:paving` at (35.4, 6.5)
+  was such a pair: mulch 0.560, paving 0.536. Nothing is wrong at the grille.
 
 ## Left
 - Nothing on the drawings' lines that I know of. Not on any drawing: the exact level of the stream's bed at the culvert and south of z -27.

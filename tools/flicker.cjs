@@ -88,6 +88,8 @@ const [,, html, outJson = 'out/flicker.json'] = process.argv, THREE_DIR = path.j
             if (Math.abs(D[i] - D[j]) > 0.0007 || !far(COL[i], COL[j])) continue;
             const pk = Math.min(la, lb) * 2e6 + Math.max(la, lb); if (seen.has(pk)) continue; seen.add(pk);
             const poly = clip(P2[la], P2[lb]); if (poly.length < 3) continue; const ov = Math.abs(area(poly)); if (ov < 0.0002) continue;
+            // D is measured from the middle of the world: planes that lean a little differently can share it and still lie centimetres apart here
+            const cen = [0, 1].map((k) => poly.reduce((q, r) => q + r[k], 0) / poly.length), off = (t) => { const m = [nx[t], ny[t], nz[t]]; return (D[t] - m[uu] * cen[0] - m[vv] * cen[1]) / m[ax]; }; if (Math.abs(off(i) - off(j)) > 0.0015) continue;
             const n = [nx[i], ny[i], nz[i]], id = (SRC[i] < SRC[j] ? SRC[i] + '|' + SRC[j] : SRC[j] + '|' + SRC[i]) + '|' + n.map((q) => q.toFixed(1)); let h = hits.get(id);
             const cu = poly.reduce((s, q) => s + q[0], 0) / poly.length, cv = poly.reduce((s, q) => s + q[1], 0) / poly.length, spot = (u, v) => { const m = [0, 0, 0]; m[uu] = u; m[vv] = v; m[ax] = (D[i] - n[uu] * u - n[vv] * v) / n[ax]; return m.map((q) => +q.toFixed(4)); };
             if (!h) hits.set(id, (h = { a: srcs[SRC[i]].n, b: srcs[SRC[j]].n, cm2: 0, n: n.map((q) => +q.toFixed(2)), pts: [] }));
