@@ -85,7 +85,7 @@ const BANK_TOP = [[-0.48, -40], [-0.48, -62], [-0.92, -73], [-1.95, -84.5], [-2.
 
 // The ground at the west wall of the special needs wing: [level, z] (drawing 2402, and 2100 section C-C). In front of the two new doors the play area lies
 // level with the floor; there the drawings have the ground of the survey, 0.24 lower. From the wall it falls away 1 in 21, inside the rail and beside it.
-const WING_LINE = [[0.02, -9.6], [0.02, -22.4], [-0.25, -24.6], [-0.28, -25.2], [-0.82, -27], [-0.82, -29.9]], playY = (x, z) => alongLine(WING_LINE, z) - 0.0475 * (x - 85.5);
+const WING_LINE = [[-0.012, -9.6], [-0.012, -22.4], [-0.25, -24.6], [-0.28, -25.2], [-0.82, -27], [-0.82, -29.9]], playY = (x, z) => alongLine(WING_LINE, z) - 0.0475 * (x - 85.5);
 const PLAY_RAIL = [[85.36, -29.85], [92.05, -21.45], [86.95, -9.74]];
 
 function levelPoints() {
@@ -156,7 +156,7 @@ function pointLevel(x, z) {
 const YARD_FALL = [[-27.5, -0.92], [-36, -0.92], [-40, -1.06], [-44, -1.27], [-46, -1.36], [-47.8, -1.5], [-50, -1.55]]; // [z, level] on from the play area, from the same drawings
 function southLevel(x, z) {
   const Q = fieldPlane(x, z) - 0.05 + 0.05 * smoothstep(-58, -52, z) * smoothstep(60, 80, x);
-  let h = -1.125 * smoothstep(-46.2, -48.3, z) + (Q + 1.125) * smoothstep(-51.4, -53.6, z);
+  let h = -1.19 * smoothstep(-46.2, -47.4, z) + (Q + 1.19) * smoothstep(-50.2, -53.8, z); // paving 1.5 cm below the floor (-1.125) at the lower doors, then down to the printed levels at the grass
   if (x > 70 && z < -26.5 && (x > 70.5 || z < -47.5)) {
     let y = Q; for (let i = 1; i < YARD_FALL.length; i++) { const [za, ya] = YARD_FALL[i - 1], [zb, yb] = YARD_FALL[i]; if (z > zb) { y = ya + (((i === YARD_FALL.length - 1 ? Q : yb) - ya) * (z - za)) / (zb - za); break; } }
     h = lerp(h, y, z > -45 ? smoothstep(84.2, 85.4, x) : z > -47.5 ? 1 : smoothstep(70, 73.4, x));
@@ -166,7 +166,7 @@ function southLevel(x, z) {
 }
 function southShare(x, z) { // 1 where that shape counts, 0 where the level points do
   const s = southWallZ(x); if (z > -26.5 || z < s - 1.6 || x > 100) return 0;
-  const e = z < -50.2 ? alongLine(WALL_EAST, z) : lerp(-0.35, -2.8, smoothstep(-45.6, -46.6, z)), w = lerp(92.5, 96, smoothstep(-34, -37, z)), f = smoothstep(-49, -54, z);
+  const e = z < -50.2 ? alongLine(WALL_EAST, z) : lerp(-0.1, -2.8, smoothstep(-45.6, -46.6, z)), w = lerp(92.5, 96, smoothstep(-34, -37, z)), f = smoothstep(-49, -54, z);
   return smoothstep(e - 0.3, e + 0.3, x) * (1 - smoothstep(lerp(w, 96.7, f), lerp(w + 4, 97.1, f), x)) * smoothstep(-26.5, -28.5, z) * smoothstep(s - 1.6, s - 0.5, z);
 }
 // ---- the courtyard as the landscape plan draws it: paving that falls from the glass front and the wing to a straight stone wall; behind
@@ -205,7 +205,7 @@ function courtLevel(x, z) {
     return 0.575 + 0.145 * clamp((z + 13) / 6.15, 0, 1) * clamp(w / 2.5, 0, 1) * clamp(q / 2, 0, 1);
   }
   if (p > 0 && t > 9 && inPoly(x, z, COURTYARD.inBed)) { // level with the floor of the wing, down to the ramp at its foot
-    const s = 0.615 * (x - 69.61) + 0.788 * (z + 24.44), q = 0.788 * (x - 69.61) - 0.615 * (z + 24.44); return Math.min(-0.04, -0.155 + 0.076 * Math.max(0, s) + 0.3 * Math.max(0, q));
+    const s = 0.615 * (x - 69.61) + 0.788 * (z + 24.44), q = 0.788 * (x - 69.61) - 0.615 * (z + 24.44); return Math.min(-0.02, -0.155 + 0.076 * Math.max(0, s) + 0.3 * Math.max(0, q));
   }
   const d1 = x < 47.6 || z < -28.8 ? 0 : Math.min(x - 47.6, z + 28.8), d2 = p < 0 ? (Math.abs(t) > 5.3 ? -p : Math.hypot(p, 5.3 - Math.abs(t))) : Math.max(0, 5.3 - r);
   return -0.02 - Math.min(0.18, 0.045 * d1, (0.18 * d1) / (d1 + d2 + 1e-6)) - LEVEL_OFF.p;

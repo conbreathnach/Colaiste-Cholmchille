@@ -801,7 +801,7 @@ function retainedEntrance(d) {
   };
   // landing
   flat(con, [[xT, zC], [xE, zC], [xE, zU], [xT, zU]], Y0); flat(con, [[cx - R[0], zU], [xE, zU], [xE, cz], [cx - R[0], cz]], Y0); flat(con, [[cx, cz], ...arc(R[0])], Y0);
-  flat(con, [[cx, cz], [xW, cz], [xW, cz + R[0]], [cx, cz + R[0]]], Y0); if (zN < cz) flat(con, [[xE, zN], [xW, zN], [xW, cz], [xE, cz]], Y0); flat(con, [[xW, zN], [xS[0], zN], [xS[0], zS], [xW, zS]], Y0);
+  flat(con, [[cx, cz], [xW, cz], [xW, cz + R[0]], [cx, cz + R[0]]], Y0); if (zN < cz) flat(con, [[xE, zN - 0.15], [xW, zN - 0.15], [xW, cz], [xE, cz]], Y0); flat(con, [[xW, zN], [xS[0], zN], [xS[0], zS], [xW, zS]], Y0);
   side(con, [xT, zo(xT)], [xT, zU], low, Y0, [xE, 6]); side(con, [xW, zS], [xS[0], zS], low, Y0, [xW, 7]);
   // curved flight: treads, risers, ends, coloured edges
   band(con, R[0], R[1], Y[1]); band(con, R[1], R[2], Y[2]);
