@@ -294,7 +294,7 @@ const DRESS = {
   'FR.109': (r, y) => {
     const occ = [], busy = []; // above the benches
     hangProp(r, 'x0', -46.8, occ, 'threadRack', 0.7, 1.25, 0.48); hangProp(r, 'x1', -46.6, occ, 'clothRack', 1.3, 1.2, 0.76, { d: 0.26 }); poster(r, 'x1', -44.6, occ, 'curam', 1.65); hangProp(r, 'x0', -44.6, occ, 'threadRack', 0.7, 1.25, 0.48); poster(r, 'x0', -43.4, occ, 'dearadh', 1.65);
-    for (const [x, t, col] of [[18.35, 1.2, '#2f5f7a'], [18.95, 1.9, '#b9583f']]) { put('dressForm', x, y, -48.85, t); put('garment', x, y, -48.85, t, col); } put('ironBoard', 21.2, y, -43.2, LOOKS.n);
+    for (const [x, t, col] of [[18.28, 1.2, '#2f5f7a'], [19.02, 1.9, '#b9583f']]) { put('dressForm', x, y, -48.85, t); put('garment', x, y, -48.85, t, col); } put('ironBoard', 21.2, y, -43.2, LOOKS.n);
     for (const [x, z, sx, sz, t, col] of [[17.7, -46.7, 0.5, 0.7, 0.2, '#d9c48f'], [20.4, -46.6, 0.6, 0.5, -0.15, '#2f5f7a'], [22.9, -47.5, 0.7, 0.35, 0.1, '#b9583f'], [20.3, -44.5, 0.6, 0.3, 0.1, '#f6f1e2']]) { fb(x, y + 0.734, z, sx, 0.006, sz, t, col); busy.push([x, z, 0.42]); } papers(r, 0.732, 0.42, 0.6, 109, busy, (s) => s.x > 16.2 && s.x < 24.5);
   },
 };

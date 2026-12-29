@@ -18,22 +18,23 @@ The owner's newest wish (22 December, evening): focus on the school, compare it 
 | rooms, ext1955, people, pattern sizes, lens and opening view, planting, fittings at real size | merged |
 | south side of the school, special-needs wing ground floor, outer walls and second floor, vehicles | merged (6.8) |
 | facades (wt/extnew): roof and eaves heights (6.9), entrance side (6.10), south, courtyard and east (6.12), second floor, flues, link (6.13), copings, second floor roof (6.14); neutral greys as on the elevations, cappings, holes beside stairs 2 (6.17); wall over the atrium roof, architects' three views compared (6.18) | merged, finished |
-| levels (wt/levels): front, lane ends, car park, stone wall, entrance rail and gates on the printed levels (6.13); courtyard, tree grates, treatment plant, service road gates, south wall, play area (6.14); wildflower meadow with its path in place of an invented school garden (6.15); stream on its drawn line with the terraced bank, rail to the culvert (6.18) | merged; door thresholds and the east yard running |
+| levels (wt/levels): printed levels of the whole site (6.13 to 6.17), stream (6.18), door thresholds, east yard, benches on the slope (6.19) | merged, finished |
 | senwing (wt/shell): the 1955 floor at 28.96 m, its inner walls and doors merged (6.10); the wing's upper floor (6.11); its facade: see senfacade | merged |
 | sizes (wt/scale): ceiling and door heights; the special-needs wing's first floor; night light; the 1955 ceilings at 3.6 m | merged (6.11, 1955 in 6.12) |
-| intclass (wt/intclass): all general classrooms (6.10), corridors (6.12), stairs and lesson slides (6.13); stairs closed from below, the atrium's last flight clear, ceiling lines that run on, softer hair (6.15) | merged; second look at the classrooms running |
+| intclass (wt/intclass): all general classrooms, corridors and stairs, second look (6.10 to 6.19) | merged, finished |
 | soft shading where surfaces meet, first picture before the loading screen goes, wall backs only in the cutaway | merged (6.10) |
-| intpublic (wt/intpublic): entrance hall, atrium, dining space, servery merged (6.10); sports hall merged (6.12); library, offices, fitness suite merged (6.13); 1955 ground floor (6.14); stores, first-aid office, shower rooms (6.16); its upper rooms | running |
+| intpublic (wt/intpublic): entrance hall, atrium, dining, sports hall, library, offices, 1955 rooms, upper floor of the wing (6.10 to 6.19) | merged, finished |
 | intspecial: labs, workshops, art, home economics, music furnished as drawn (6.13); what hangs and stands there (6.14); second look: pieces apart, extinguishers, traces of work (6.16) | merged, finished |
 | props2: small objects with floating or missing parts rebuilt (6.13); plants with real leaves, faces nobody can see left out (6.15); kitchens, appliances, printers, fitness equipment with real shapes (6.17); every object compared from 14 sides (6.18) | merged, finished |
-| senfacade (wt/senfacade): outside of the special-needs wing as on drawing 2402 (6.14); courtyard side and link | running |
+| senfacade (wt/senfacade): outside of the special-needs wing as on drawing 2402 (6.14), courtyard side, link and stair tower (6.19) | merged, finished |
 | big meshes and the land drawn only as far as they are in view (src/88-ring.js, checked by tools/ringcheck.cjs): a fifth fewer triangles | merged (6.14) |
 | finishes, care rooms | next, as fresh helpers with the briefs in the scratchpad's prompts/ |
 | nearworld, farworld: roadside walls further out, boulders along the shore, colours into the far land (6.18) | merged |
-| neighbours (wt/neighbours): planning files and models of the larger buildings round the school | running since 29 December |
-| landmarks (forts, lighthouses, piers, cliffs) | paused, 436 lines unmerged on w6/landmarks |
+| neighbours (wt/neighbours): facts and planning files in docs/neighbours.md (6.19); models of the larger buildings | running |
+| landmarks (forts, lighthouses, piers, cliffs) | running |
 | room sweep: every room photographed from two corners (tools/roomsweep.cjs) and looked at; faults go to the strand that has the room | all floors looked at (29 December): a skirting gap, now closed |
 | flickering: tools/flicker.cjs finds two colours in one plane between different objects; 55 spots down to a few; switchboard, pump set, bin store rebuilt (6.16) | merged; part of every release check |
+| own pictures of the grounds (tools/sitesweep.cjs): long thin strips laid in pieces, wires in the mesh fences, paved corner, crossing and kerbs of the car park as on the site plan (6.19) | merged |
 | second swarm: independent checks | after the merges |
 
 **Found by the plan overlays:** the second floor sat 0.51 m too far south (wrong sheet offset), the old stair tower was 5.7 m wide
