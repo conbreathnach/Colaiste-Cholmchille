@@ -307,7 +307,7 @@ function flatLevels(on) {
       q.y += siteLift(q.x, q.z);
       const c = Math.cos(q.rot) / 2, s = Math.sin(q.rot) / 2, slope = (a, b) => Math.atan(siteLift(q.x + a, q.z + b) - siteLift(q.x - a, q.z - b));
       if (q.name === 'bicycle' || q.name === 'treeGrate') q.tilt = slope(c, -s);   // both wheels on the slope
-      if (q.name === 'treeGrate') { q.lean = slope(s, c); q.y += 0.003; }           // a wide plate lies in it both ways
+      if (q.name === 'treeGrate') { q.lean = slope(s, c); q.y += 0.004; }           // a wide plate lies in it both ways
     }
   });
 }

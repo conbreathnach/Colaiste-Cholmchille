@@ -34,6 +34,28 @@ function gridLine(a0, a1) {
   return h < 1.6 || (h + TILE_C / 2) % TILE_C > (h % TILE_C) + 0.01 ? c + TILE_C / 2 : c;
 }
 // height of a ceiling at z: the rooms of the second floor have theirs parallel to the roof
+// The grid of one ceiling [x, z]. Where ceilings run on into each other with no wall between, the lines run on too: the longest corridor with
+// one row of lights keeps its lights in the middle, the others follow it (each direction on its own: only lines that cross the joint matter)
+const GRIDS = new Map();
+function ceilGrid(c) {
+  if (!GRIDS.size) {
+    const C = BLD.levels.flatMap((L) => L.ceils.filter((q) => q.rect && !q.slope && finishOf(q.type)[2] === 'c:tile').map((q) => [q, L])), size = (q, k) => q.rect[k * 2 + 1] - q.rect[k * 2];
+    const wall = (L, k, at, u, y) => L.faces.some((f) => (f[0] === 'N' || f[0] === 'S') === (k === 0) && Math.abs(f[1] - at) < 0.35 && f[2] < u && f[3] > u && f[4].some(([y0, y1]) => y0 < y - 0.1 && y1 > y - 0.1));
+    const runsOn = ([p, L], [q, M], k) => Math.abs(p.y - q.y) < 0.01 && [0, 1].some((e) => {
+      const n = 1 - k, at = p.rect[n * 2 + e], a = Math.max(p.rect[k * 2], q.rect[k * 2]), b = Math.min(p.rect[k * 2 + 1], q.rect[k * 2 + 1]);
+      return Math.abs(at - q.rect[n * 2 + 1 - e]) < 0.03 && b - a > 0.3 && [0.2, 0.5, 0.8].some((t) => { const u = a + (b - a) * t; return !wall(L, k, at, u, p.y) && !wall(M, k, at, u, p.y); });
+    });
+    for (const [q] of C) GRIDS.set(q, [gridLine(q.rect[0], q.rect[1]), gridLine(q.rect[2], q.rect[3])]);
+    for (const k of [0, 1]) {
+      const first = ([q]) => (size(q, k) < 3.2 && size(q, 1 - k) >= size(q, k) ? 1000 + size(q, 1 - k) : size(q, 0) * size(q, 1)), done = new Set();
+      for (const s of [...C].sort((p, q) => first(q) - first(p))) if (!done.has(s)) for (const Q = [s]; Q.length;) {
+        const p = Q.shift(); done.add(p);
+        for (const q of C) if (!done.has(q) && runsOn(p, q, k)) { GRIDS.get(q[0])[k] = GRIDS.get(p[0])[k]; done.add(q); Q.push(q); }
+      }
+    }
+  }
+  return GRIDS.get(c) || [gridLine(c.rect[0], c.rect[1]), gridLine(c.rect[2], c.rect[3])];
+}
 const ceilAt = (c, z) => (c.slope ? c.slope[0] + (c.slope[1] - c.slope[0]) * clamp((z - c.rect[2]) / (c.rect[3] - c.rect[2]), 0, 1) : c.y);
 const onTile = (a, line) => line + TILE_C * (Math.floor((a - line) / TILE_C) + 0.5);
 function addFace(gb, dir, line, a0, a1, y0, y1) {
@@ -58,45 +80,71 @@ function faceKey(mname) {
 
 const wayFinish = (L, d) => finishOf((L.rooms.find((r) => d.rooms.includes(r.code)) || { type: 'corridor' }).type)[0]; // paint of the room beside an open doorway
 // ---------------------------------------------------------------- walls
+const openWay = (L, x, z) => L.doors.find((d) => d.kind === 'open' && x > d.box[0] - 0.02 && x < d.box[1] + 0.02 && z > d.box[2] - 0.02 && z < d.box[3] + 0.02);
+// height over which the side of a wall is outdoors: the top of the building next to it (99: the check does not apply, no building there)
+function outsideFrom(dir, line, a0, a1) {
+  const n = dir === 'N' || dir === 'W' ? 0.06 : -0.06, m = (a0 + a1) / 2, [x, z] = dir === 'N' || dir === 'S' ? [m, line + n] : [line + n, m];
+  let top = -99; for (const M of BLD.levels) for (const f of M.foot) if (x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > top) top = f[4];
+  return top > 0 ? top : 99;
+}
+// top of a wall with the roof lying on it: never seen, and its edge came through the outside of the wall as a dotted line
+const underRoof = (y, x, z) => BLD.levels.some((M) => M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y - 0.02 && f[4] < y + 0.4))
+  && !BLD.levels.some((M) => M.foot.some((f) => x > f[0] && x < f[1] && z > f[2] && z < f[3] && f[4] > y + 0.4));
 function buildWalls() {
+  // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines. Where a piece
+  // ends under a floor of the storey above it stops a centimetre short of it, or its edge draws a light line across that floor
+  const upper = BLD.levels.flatMap((L) => L.floors.filter((f) => f.rect && f.y > 2)), e = 0.002;
+  const wallPiece = (gb, dir, line, a0, a1, y0, y1) => {
+    const ns = dir === 'N' || dir === 'S', low = []; let rest = [[a0, a1]];
+    for (const { y, rect: [x0, x1, z0, z1] } of upper) {
+      if (Math.abs(y - y1) > 0.003 || !(ns ? line > z0 && line < z1 : line > x0 && line < x1)) continue;
+      const s = Math.max(a0, ns ? x0 : z0), t = Math.min(a1, ns ? x1 : z1); if (t - s < 0.001) continue;
+      low.push([s, t]); rest = rest.flatMap(([p, q]) => [[p, Math.min(q, s)], [Math.max(p, t), q]]).filter(([p, q]) => q - p > 0.001);
+    }
+    for (const [p, q] of low) addFace(gb, dir, line, p - e, q + e, y0, y1 - 0.01);
+    for (const [p, q] of rest) addFace(gb, dir, line, p - e, q + e, y0, y1 + e);
+  };
   for (const L of BLD.levels) {
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
       const mx = dir === 'N' || dir === 'S' ? (a0 + a1) / 2 : line, mz = dir === 'N' || dir === 'S' ? line : (a0 + a1) / 2;
-      const way = BLD.mats[mi] === 'reveal' && L.doors.find((d) => d.kind === 'open' && mx > d.box[0] - 0.02 && mx < d.box[1] + 0.02 && mz > d.box[2] - 0.02 && mz < d.box[3] + 0.02); // an open doorway inside: painted like the room, not rendered
+      const way = BLD.mats[mi] === 'reveal' && openWay(L, mx, mz); // an open doorway inside: painted like the room, not rendered
       const key = way ? wayFinish(L, way) : faceKey(BLD.mats[mi]);
       const P = spart(L.id, mx, mz);
       for (const [y0, y1] of ivs) {
         if (key === 'x:stone' && L.id === 'G') { stoneFace(P, L, dir, line, a0, a1, y0, y1); continue; }
+        const free = isInteriorKey(key) && a1 - a0 > 0.25 ? outsideFrom(dir, line, a0, a1) : 99;
+        if (y1 > free + 0.3) { // it stands over the roof next to it: outdoors from there on
+          if (free > y0 + 0.01) addFace(gbFor(P, key), dir, line, a0 - 0.002, a1 + 0.002, y0 - 0.002, free + 0.002);
+          addFace(P.g('x:' + facadeStyle(L.id, mx, mz)), dir, line, a0 - 0.002, a1 + 0.002, Math.max(y0, free) - 0.002, y1 + 0.002); continue;
+        }
         const plinth = L.id === 'G' && key.startsWith('x:') && key !== 'x:reveal' && y0 < 0.25;
-        // neighbouring pieces lap over each other by 2 mm: without it the dark behind the wall shows in the joints as dotted lines
-        const e = 0.002, face = (gb, ya, yb) => addFace(gb, dir, line, a0 - e, a1 + e, ya, yb);
         const ptop = key === 'x:sen' ? senPlinth(dir, mx, mz) : key === 'x:stone' ? 0.45 : plinthTop(dir, mx, mz);
         if (plinth) {
-          face(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), y0, Math.min(y1, ptop));
-          if (y1 > ptop) face(gbFor(P, key), ptop, y1 + e);
-        } else face(gbFor(P, key), y0 - e, y1 + e);
+          addFace(P.g(ptop > 0.5 ? 'x:plinthDark' : 'x:plinth'), dir, line, a0 - e, a1 + e, y0, Math.min(y1, ptop));
+          if (y1 > ptop) wallPiece(gbFor(P, key), dir, line, a0, a1, ptop, y1);
+        } else wallPiece(gbFor(P, key), dir, line, a0, a1, y0 - e, y1);
       }
     }
-    // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already)
+    // skirting along the foot of every painted interior wall (tiled rooms have a coved tile skirting already), returned round the wall ends of open passages
     for (const [dir, line, a0, a1, ivs, mi] of L.faces) {
-      const m = BLD.mats[mi];
-      if (!m.startsWith('int:') || a1 - a0 < 0.03) continue;
+      const m = BLD.mats[mi], ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1, am = (a0 + a1) / 2;
+      const way = m === 'reveal' && openWay(L, ns ? am : line, ns ? line : am);
+      if (!(way || m.startsWith('int:')) || a1 - a0 < 0.03) continue;
       const type = m.slice(4);
-      if (['void', 'lift', 'plant'].includes(type) || finishOf(type)[0] === 'p:tiles') continue;
-      const ns = dir === 'N' || dir === 'S', nrm = dir === 'N' || dir === 'W' ? 1 : -1;
-      const am = (a0 + a1) / 2, px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
-      const fl = L.floors.find((f) => f.rect && f.room !== 'door' && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
-      if (!fl) { rampSkirting(L, dir, line, a0, a1, ivs); continue; }
+      if (['void', 'lift', 'plant'].includes(type) || (way ? wayFinish(L, way) : finishOf(type)[0]) === 'p:tiles') continue;
+      const px = ns ? am : line + nrm * 0.3, pz = ns ? line + nrm * 0.3 : am;
+      const fl = L.floors.find((f) => f.rect && (f.room === 'door') === !!way && px >= f.rect[0] && px <= f.rect[1] && pz >= f.rect[2] && pz <= f.rect[3]);
+      if (!fl) { if (!way) rampSkirting(L, dir, line, a0, a1, ivs); continue; }
       const y = fl.y;
       if (!ivs.some(([y0, y1]) => y0 <= y + 0.02 && y1 >= y + 0.12)) continue;
-      const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1;
-      if (ns) g.box(a0, a1, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
-      else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0, a1, undefined, nrm > 0 ? { nx: false } : { px: false });
+      const P = spart(L.id, ns ? am : line, ns ? line : am), g = P.g('skirting'), t = 0.012, h = 0.1, u = way ? t : 0; // u: closes the outer corner
+      if (ns) g.box(a0 - u, a1 + u, y, y + h, Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), undefined, nrm > 0 ? { nz: false } : { pz: false });
+      else g.box(Math.min(line, line + nrm * t), Math.max(line, line + nrm * t), y, y + h, a0 - u, a1 + u, undefined, nrm > 0 ? { nx: false } : { px: false });
     }
     for (const [kind, y, x0, x1, z0, z1] of L.caps) {
       const P = spart(L.id, (x0 + x1) / 2, (z0 + z1) / 2);
       if (kind === 'soffit') quadDown(P.g('x:reveal'), x0, x1, z0, z1, y);
-      else quadUp(P.g(kind === 'sill' ? 'x:sill' : 'x:cap'), x0, x1, z0, z1, y);
+      else if (kind === 'sill' || !underRoof(y, (x0 + x1) / 2, (z0 + z1) / 2)) quadUp(P.g(kind === 'sill' ? 'x:sill' : 'x:cap'), x0, x1, z0, z1, y);
     }
     // the round end of the stair tower, smooth: a blank wall (plans and survey), at the top its parapet, coping and roof
     for (const C of L.curved) {
@@ -397,7 +445,7 @@ function buildFloorsCeilings() {
       if (!c.slope && (c.type === 'stair' || ceilCuts(L, c).length)) cutCeiling(L, P, fin, c);
       else {
         const n = LIGHTS.length, [ya, yb] = c.slope || [c.y, c.y]; if (!c.slope) CEILS.push({ x0, x1, z0, z1, y: c.y, P, wall: fin[0], L });
-        P.g(fin[2]).face([V3(x0, ya, z0), V3(x1, ya, z0), V3(x1, yb, z1), V3(x0, yb, z1)], undefined, V3((x0 + x1) / 2, c.y + 1, (z0 + z1) / 2), fin[2] === 'c:tile' ? [-gridLine(x0, x1) / UVS['c:tile'], gridLine(z0, z1) / UVS['c:tile']] : null);
+        P.g(fin[2]).face([V3(x0, ya, z0), V3(x1, ya, z0), V3(x1, yb, z1), V3(x0, yb, z1)], undefined, V3((x0 + x1) / 2, c.y + 1, (z0 + z1) / 2), fin[2] === 'c:tile' ? [-ceilGrid(c)[0] / UVS['c:tile'], ceilGrid(c)[1] / UVS['c:tile']] : null);
         addLights(c, x0, x1, z0, z1, fin[2] === 'c:tile');
         if (c.slope) for (const l of LIGHTS.slice(n)) { l[1] = ceilAt(c, l[2]) - 0.012; l[5] = Math.atan2(ya - yb, z1 - z0); }     // the fittings lie in the slope
         if (c.slope) for (const w of L.windows) if (w.room === c.room) { // a window that reaches higher: the ceiling runs on over its recess to the glass
@@ -444,7 +492,7 @@ function addLights(c, x0, x1, z0, z1, tiled = false) {
   if (c.type === 'hall') return; // lamps on rods: furnishHall
   const w = x1 - x0, d = z1 - z0, y = c.y - 0.012;
   if (tiled) {
-    const gx = gridLine(x0, x1), gz = gridLine(z0, z1), put = (x, z) => LIGHTS.push([onTile(x, gx), y, onTile(z, gz), 0.57, 0.57]);
+    const [gx, gz] = ceilGrid(c), put = (x, z) => LIGHTS.push([onTile(x, gx), y, onTile(z, gz), 0.57, 0.57]);
     if (Math.min(w, d) < 3.2) { // corridors: one line, every 3 m
       const alongX = w >= d, len = alongX ? w : d, n = Math.max(1, Math.round(len / 3.0));
       for (let k = 0; k < n; k++) { const t = (k - (n - 1) / 2) * 3.0 + 1e-4; put((x0 + x1) / 2 + (alongX ? t : 1e-4), (z0 + z1) / 2 + (alongX ? 1e-4 : t)); }
@@ -507,7 +555,11 @@ function ceilingBeams(L) {
         if (Math.abs(at - r.rect[k + 1 - e]) > 0.06 || b - a < 0.3) continue;
         const n0 = e ? at - T : at, n1 = e ? at : at + T, P = spart(L.id, k ? (a + b) / 2 : at, k ? at : (a + b) / 2);
         const top = o && o.slope ? Math.max(ceilAt(o, k ? at : a), ceilAt(o, k ? at : b)) : y1;
-        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, top, k ? n0 : a, k ? n1 : b, undefined, { bottom: false }); BEAMS.push([k ? 'SN'[e] : 'EW'[e], at, a, b, [[c.y, top]]]);
+        gbFor(P, finishOf(r.type)[0]).box(k ? a : n0, k ? b : n1, c.y, top, k ? n0 : a, k ? n1 : b, undefined, { bottom: false });
+        for (const M of BLD.levels) for (const f of M.floors) if (f.type === 'threshold' && Math.abs(f.y - 0.32 - top) < 0.01 && at > f.rect[k] - 0.03 && at < f.rect[k + 1] + 0.03) { // a doorway right above: the edge of its floor
+          const u = Math.max(a, f.rect[2 - k]), v = Math.min(b, f.rect[3 - k]); if (v - u > 0.1) gbFor(P, finishOf(r.type)[0]).box(k ? u : n0, k ? v : n1, top, f.y - 0.004, k ? n0 : u, k ? n1 : v, undefined, { top: false, bottom: false });
+        }
+        BEAMS.push([k ? 'SN'[e] : 'EW'[e], at, a, b, [[c.y, top]]]);
       }
     }
   }
@@ -518,7 +570,7 @@ function ceilingBeams(L) {
 function cutCeiling(L, P, fin, c) {
   const [x0, x1, z0, z1] = c.rect, R = 0.05;
   const nx = Math.max(1, Math.round((x1 - x0) / R)), nz = Math.max(1, Math.round((z1 - z0) / R));
-  const h = new Float32Array(nx * nz).fill(c.y), top = new Float32Array(nx * nz).fill(NaN);
+  const h = new Float32Array(nx * nz).fill(c.y), top = new Float32Array(nx * nz).fill(NaN), raised = new Uint8Array(nx * nz);
   const inR = (q, x, z) => x > q[0] && x < q[1] && z > q[2] && z < q[3];
   const ups = BLD.levels.filter((M) => M.y > L.y + 0.3);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -529,7 +581,7 @@ function cutCeiling(L, P, fin, c) {
       if (!M.foot.some((f) => inR(f, x, z))) continue;
       const r = M.rooms.find((rr) => rr.rect && rr.type !== 'void' && inR(rr.rect, x, z));
       if (r && r.type === 'stair' && c.type === 'stair') { y = NaN; top[q] = r.y; break; }
-      if (r) { if (r.y - 0.3 < y) y = Math.min(y, r.y - 0.42); } else if (M.y - 0.3 < y) y = M.y - 0.3;
+      if (r) { if (r.y - 0.3 < y) y = Math.min(y, r.y - 0.42); } else { const o = (M.over || []).find((q2) => inR(q2, x, z)); if (o) { y = o[4]; raised[q] = 1; } else if (M.y - 0.3 < y) y = M.y - 0.3; }     // over: this wall starts at the ceiling
     }
     h[q] = y;
   }
@@ -549,6 +601,7 @@ function cutCeiling(L, P, fin, c) {
   // where neighbouring cells differ: a bulkhead face at a ceiling step, a downstand beam round an open shaft
   const segs = new Map();
   const note = (ax, line, s, a, b) => {
+    if (raised[a] || raised[b]) return;      // the wall over it has faces of its own there
     const key = [ax, line.toFixed(3), h[a], h[b], top[a], top[b]].join('|');
     const l = segs.get(key) || segs.set(key, { ax, line, a, b, runs: [] }).get(key);
     const last = l.runs[l.runs.length - 1];
@@ -639,14 +692,17 @@ function buildStairs() {
       // plastered soffit under the steps (through the back corner of every step, so no step pokes below it),
       // faces closing it up to the landing slabs at both ends, and a plastered string on each side up to the pitch line
       const ps = (s, w, y) => (ax === 'z' ? V3(w, y, sAt(s)) : V3(sAt(s), y, w));
-      const sA = y0 - rise - 0.16, sB = y1 - 2 * rise - 0.16, wm = (wid[0] + wid[1]) / 2;
-      P.g('c:plaster').face([ps(0, wid[0], sA), ps(run, wid[0], sB), ps(run, wid[1], sB), ps(0, wid[1], sA)], undefined, ps(run / 2, wm, (y0 + y1) / 2 + 3));
+      const sA = y0 - rise - 0.17, sB = y1 - 2 * rise - 0.17, wm = (wid[0] + wid[1]) / 2, sE = own ? run + 0.01 : run; // sE: soffit and strings reach the face that closes the top end
+      const [we0, we1] = [-1, 1].map((sd, i) => wid[i] + (own && open !== 2 && open !== sd ? 0 : sd * 0.012));      // as far as the strings, or it leaves a dark slot beside them
+      P.g('c:plaster').face([ps(0, we0, sA), ps(sE, we0, sB), ps(sE, we1, sB), ps(0, we1, sA)], undefined, ps(run / 2, wm, (y0 + y1) / 2 + 3));
       // at the top end, 1 cm proud of the last step's end so the two faces never share a plane
       P.g('c:plaster').face([ps(run + 0.01, wid[0], sB), ps(run + 0.01, wid[1], sB), ps(run + 0.01, wid[1], y1 - 0.25), ps(run + 0.01, wid[0], y1 - 0.25)], undefined, ps(run - 1, wm, y1 - 0.3));
       P.g('c:plaster').face([ps(0, wid[0], sA), ps(0, wid[1], sA), ps(0, wid[1], y0 - 0.25), ps(0, wid[0], y0 - 0.25)], undefined, ps(1, wm, y0 - 0.3));
       for (const [wv, out] of [[wid[0] - 0.012, -1], [wid[1] + 0.012, 1]]) { // 12 mm of plaster: clear of the step ends
         if (own && open !== 2 && open !== out) continue; // the wall
-        P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(run, wv, sB), ps(run, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
+        P.g('c:plaster').face([ps(0, wv, own ? sA : Math.max(sA, y0 - 0.25)), ps(sE, wv, sB), ps(sE, wv, y1 - 0.02), ps(0, wv, y0 + rise - 0.02)], undefined, ps(run / 2, wv - out, (y0 + y1) / 2));
+        if (own) for (const [s, lo, hi, q] of [[0, sA, y0 + rise - 0.02, 1], [sE, sB, y1 - 0.02, run - 1]]) // the ends of the string: no slot beside the landing
+          P.g('c:plaster').face([ps(s, wv, lo), ps(s, wv - out * 0.012, lo), ps(s, wv - out * 0.012, hi), ps(s, wv, hi)], undefined, ps(q, wv, (lo + hi) / 2));
       }
     }
     for (const l of st.landings) {
@@ -684,7 +740,8 @@ function buildStairs() {
         }
         else if (pieces.length) {
           // where a room floor covers part of it, drop the coplanar top there
-          P.g('c:plaster').box(x0, x1, y - 0.25, y - 0.006, z0, z1, undefined, { top: false, bottom: true });
+          const g0 = !own ? 0 : st.landings.some((m) => m !== l && m[4] === y && m[0] <= x0 && m[1] >= x1 && m[3] === z0) ? -1 : st.landings.some((m) => m !== l && m[4] === y && m[0] <= x0 && m[1] >= x1 && m[2] === z1) ? 1 : 0; // a strip beside a larger landing laps under it
+          P.g('c:plaster').box(x0, x1, y - 0.25, y - 0.006, z0 - (g0 < 0 ? 0.02 : 0), z1 + (g0 > 0 ? 0.02 : 0), undefined, { top: false, bottom: true });
           for (const [a0, a1, b0, b1] of pieces) quadUp(P.g('tread'), a0, a1, b0, b1, y + 0.003); // over the tops of the wall faces below, which lap 2 mm
         } else if (y > 1) P.g('c:plaster').box(x0 - 0.005, x1 + 0.005, y - 0.306, y - 0.007, z0 - 0.005, z1 + 0.005, undefined, { top: false, bottom: true }); // a casing round the room floor's slab
         SCHOOL.surfaces.push({ x0, x1, z0, z1, y, kind: 'landing' });
@@ -799,6 +856,7 @@ function buildRoofs() {
     retainedSeams(L);
     for (const [dir, line, pa0, pa1, tp, rt, drop] of L.parapets) {
       if (rt === 'flat' && retainedFlatEdge(L, dir, line, pa0, pa1, tp)) continue;
+      if (pa1 - pa0 < 0.15 && (drop === undefined || drop > tp - 0.01)) continue;     // a left-over at a corner of the plan
       const ns = dir === 'N' || dir === 'S';
       const P = spart(L.id, ns ? (pa0 + pa1) / 2 : line, ns ? line : (pa0 + pa1) / 2, 'Roof');
       const h = rt === 'edge' ? 0.05 : tp > 8 ? 0.33 : 0.42, t = 0.32, neu = rt === 'edge' || tp > 8, cap = neu ? 0.15 : 0.05, o = neu ? 0.08 : 0.03;     // the terraces' parapets end at 8.58 (printed 9850 above the lower yard); cap, o: face and overhang of the coping, on the new building as on the elevations and section F-F
@@ -946,6 +1004,7 @@ function buildSpecialRoof(L, rt, bb) {
     const { hi, o } = WING[rt], east = rt === 'mono_east', k = (hi - top) / (east ? x1 - x0 : z1 - z0);
     const hAt = roofMono(P.g('metalRoof'), P.g('fascia'), null, x0, x1, z0, z1, top, hi, east ? '-x' : '-z', o, 0.3, roofExposed);
     for (const f of L.foot) if (f[5] === rt) monoInfill(L, P, f[0], f[1], f[2], f[3], hAt, bb[4], 0.3);
+    if (east) P.g('x:render').box(x1, x1 + 0.1, 7.69, hi - 0.2, z0, z0 + 0.95, undefined, { nx: false });     // the thicker piece of its west wall beside stairs 2 goes on up to the roof
     eavesKit(P, [], [east ? { ax: 'z', w: x0, e: x0 - o[0], out: -1, s0: z0 - o[2], s1: z1 + o[3], w0: z0, w1: z1, ey: top - o[0] * k, side: true, slab: true, pipes: EAVES_PIPES.E }
       : { ax: 'x', w: z0, e: z0 - o[2], out: -1, s0: x0 - o[0], s1: x1 + o[1], w0: x0, w1: x1, ey: top - o[2] * k, side: true, slab: true, pipes: EAVES_PIPES.S }]);
   } else if (rt === 'hall') {
@@ -973,6 +1032,8 @@ function monoInfill(L, P, x0, x1, z0, z1, hAt, yLow, thick) {
     const cuts = new Set([a0, a1]);
     for (const f of own) { cuts.add(Math.max(a0, f[2])); cuts.add(Math.min(a1, f[3])); }
     for (const c of rooms) for (const v of ns ? [c.rect[0], c.rect[1]] : [c.rect[2], c.rect[3]]) if (v > a0 && v < a1) cuts.add(v);
+    const beside = L.roofs.filter((r) => { const o = line + out * 0.06; return ns ? o > r[3] && o < r[4] : o > r[1] && o < r[2]; });
+    for (const r of beside) for (const v of ns ? [r[1], r[2]] : [r[3], r[4]]) if (v > a0 && v < a1) cuts.add(v);
     const ks = [...cuts].sort((a, b) => a - b);
     const pt = (s, y) => (ns ? V3(s, y, line) : V3(line, y, s));
     const h = (s) => (ns ? hAt(s, line) : hAt(line, s)) - thick;
@@ -999,7 +1060,9 @@ function monoInfill(L, P, x0, x1, z0, z1, hAt, yLow, thick) {
         grew = false;
         for (const f of own) if (f[2] <= p + 0.01 && f[3] >= q - 0.01) for (const [y0, y1] of f[4]) if (y0 <= from + 0.02 && y1 > from + 0.001) { from = y1; grew = true; }
       }
-      const m = (p + q) / 2, room = rooms.find((c) => (ns ? c.rect[0] <= m && c.rect[1] >= m : c.rect[2] <= m && c.rect[3] >= m));
+      const m = (p + q) / 2;
+      if (from === yLow) { const r = beside.find((r) => (ns ? m > r[1] && m < r[2] : m > r[3] && m < r[4])); if (r && r[0] < from) from = r[0]; }     // no wall of the plan on this line: from the flat roof beside it
+      const room = rooms.find((c) => (ns ? c.rect[0] <= m && c.rect[1] >= m : c.rect[2] <= m && c.rect[3] >= m));
       if (room && room.y > from + 0.01) {
         band(gbFor(P, finishOf(room.type)[0]), p, q, from, room.y + 0.05);
         from = room.y + 0.05;

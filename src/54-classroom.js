@@ -111,7 +111,7 @@ function furnishClassroom(r) {
   const y = r.y, R = mulberry32(Math.round(T.board * 100) + r.code.charCodeAt(r.code.length - 1) * 977), D = DISPLAYS[T.sub], S = side(r, T.wall), rot = S.rot;
   const along = ([x, z]) => (S.alongX ? x : z), clock = Math.min(y + 2.5, ceilOf(r) - 0.22), occ = doorZones(r);
   const box = (x, z, h, k = h) => occ.push([x - h, x + h, z - k, z + k]);
-  if (T.shaft && !LEVEL_BY_ID[r.level].windows.some((w) => w.room === r.code && w.dir === 'S' && w.a0 < T.shaft[1] - 0.02)) { const [a0, a1, b0, b1] = T.shaft, h = ceilOf(r) - y; fb((a0 + a1) / 2, y + h / 2, (b0 + b1) / 2, a1 - a0, h, b1 - b0, 0, '#eceff0'); occ.push(T.shaft); }
+  if (T.shaft) { const [a0, a1, b0, b1] = T.shaft, h = ceilOf(r) - y; fb((a0 + a1) / 2, y + h / 2, (b0 + b1) / 2, a1 - a0, h, b1 - b0, 0, '#eceff0'); occ.push(T.shaft); }
   // ---- teaching wall: panel on the board line drawn, whiteboards beside it where there is room, clock above, the two presses ----
   const [bx, bz] = S.at(T.board), [fx, fz] = facing(rot), runs = freeRuns(r, S, { top: 2.2, min: 1.2 }), fits = (a, h) => runs.some(([p, q]) => a - h > p - 0.13 && a + h < q + 0.13);
   put('ifpd', bx, y + 0.95, bz, rot);
@@ -123,10 +123,8 @@ function furnishClassroom(r) {
     put('cupboard', px, y, pz, rot, i ? '#e6e2d8' : D.press || '#dcc49c', [0.9, 1, 0.9]); occ.push(wallBox(r, T.wall, a, 0.9, 0.45));
     if (ceilOf(r) - y > 2.45) { if (i === 0) put('books', qx, y + 2.0, qz, rot + (R() - 0.5) * 0.1); }
   });
-  // ---- teacher's desk and chair where they are drawn; clear of the outside doors as long as the room has them ----
-  let [dx, dz, end, ux, uz] = T.desk;
-  const ext = SCHOOL.doors.find((d) => d.ext && d.d.rooms && d.d.rooms.includes(r.code));
-  if (ext && Math.hypot(ext.center.x - dx, ext.center.z - dz) < 1.9) { dz -= 1.0; uz -= 1.0; }
+  // ---- teacher's desk and chair where they are drawn ----
+  const [dx, dz, end, ux, uz] = T.desk;
   put(end > 0 ? 'ldeskA' : 'ldeskB', dx, y, dz, rot);
   for (const [a0, a1, b0, b1] of [[-0.41, 0.41, -1.03, 1.03], [-0.81, 0, 0.4 * end, 1.03 * end]]) { const p = lp(dx, dz, rot, a0, b0), q = lp(dx, dz, rot, a1, b1); occ.push([Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1])]); }
   const [mx, mz] = lp(dx, dz, rot, 0.04, 0.44 * end), look = Math.atan2(-(mz - uz), mx - ux);
@@ -175,7 +173,8 @@ function furnishClassroom(r) {
     else for (const s of [dS, ...walls]) { const W = side(r, s), b = fitAlong(r, s, 0.66, 0.32, occ, W.alongX ? doors[0][0] : doors[0][1], 0.5); if (b === null) continue; for (const k of [-1, 1]) atWall(r, s, b + k * 0.17, 'wasteBin', y, k > 0 ? '#2e7d32' : null, 1, 0.17); occ.push(wallBox(r, s, b, 0.66, 0.34)); break; }
     // light switch beside the door at 1.1 m, the fire notice above it; not in front of a glazed panel next to the door
     const lv = LEVEL_BY_ID[r.level].doors.find((d) => d.rooms && d.rooms.includes(r.code) && !d.ext), half = lv ? lv.w / 2 : 0.5, along = V3(Q.alongX ? 1 : 0, 0, Q.alongX ? 0 : 1);
-    const spot = [1, 1.6, 1.8, 2.1, -1, -1.6, -1.8, -2.1].map((k) => a + Math.sign(k) * (half - 0.76 + Math.abs(k))).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !overWindow(...Q.at(q, 0), along, 0.12, y + 1.6) && !occ.slice(doors.length, stood).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));   // above the bins there is room for it
+    const lock = lv && lv.hi ? -1 : 1;      // on the side of the handle, not behind the open leaf
+    const spot = [1, 1.6, 1.8, 2.1, -1, -1.6, -1.8, -2.1].map((k) => a + lock * Math.sign(k) * (half - 0.76 + Math.abs(k))).find((q) => q > Q.a0 + 0.1 && q < Q.a1 - 0.1 && sideIsWall(r, Q, q) && !overWindow(...Q.at(q, 0), along, 0.12, y + 1.6) && !occ.slice(doors.length, stood).some((o) => boxHit(o, wallBox(r, dS, q, 0.2, 0.1), 0)));   // above the bins there is room for it
     if (spot !== undefined) { atWall(r, dS, spot, 'lightSwitch', y + 1.1); wallSign(r, dS, spot, y + 1.62, fireNoticeCell(), 0.21, 0.297); }
   }
   for (const s of [T.wall, ...walls]) for (const [p, q] of freeRuns(r, s, { top: 0.6, min: 1.2, margin: 0.1 }).slice(0, 1)) atWall(r, s, p + (q - p) * (0.2 + R() * 0.6), 'socket2', y + 0.45);

@@ -57,6 +57,24 @@ Staff toilets ER.007 and ER.008 already matched the plan. The plan names the pla
 Dates on the panel in the lobby (1955, 1995, 2013) come from the planning file and the buildings survey (reg. 30409201).
 A seat can carry `staff: true`: an adult always sits there (71-crowd.js).
 
+## Second look: first-aid office, stores, shower rooms, waiting area
+| Was wrong | Now |
+|---|---|
+| First-aid office R.023 furnished by rule: wheelchair in the swing of the door, first-aid box inside a wall cupboard, couch where the plan draws a worktop | Worktop with sink on the long wall, desk across the end, tall press in the corner, easy chair, as on plan 1110 |
+| Shower rooms R.028 and R.029: both laid out alike, in R.029 the shower stood before the door; no shower rails, basin and towels in the shower | Mirror images of each other as drawn: pan between two drop-down rails, shower with its seat and basin on one wall, turning space free |
+| Toilet of the servery staff R.004: a shower the plan does not have, with the basin and the bin in it | Pan, rails and basin where they are drawn, a bench with hooks for changing |
+| Stores R.116 and R.117: shelves and stacked chairs in the swing of the doors | Shelving 0.6 m deep along the walls where the plan draws it, floor free |
+| Stores ER.105 and R.104 (nothing drawn): shelf in the swing of the door | Shelves on two walls clear of the door |
+| Store beside the hall R.013: desks stacked in front of the shelves | Desks and chairs against the walls, shelves reachable |
+| Waiting area ER.010b: table inside two armchairs that were too big | Chairs of the drawn size, table between them |
+| Radiators ran through cupboards (ER.106, ER.109, ER.S01) and a worktop (R.203) | A radiator stands in the longest stretch under its window that is free, lower under a worktop (`underWindow`, 58-fittings.js) |
+| Roller blinds of neighbouring lights overlapped by 60 mm (134 places) | They meet at the mullion |
+| Plates standing half in the food well of the servery | Beside it |
+| Thin light lines across the floors of 50 upper rooms (676 m): the walls below ended 2 mm above the floor | They end 1 mm under it (`buildWalls`, 50-school.js) |
+| Wall ends in open passages without skirting (44 places) | The skirting goes round them |
+| Door leaves that met furniture: soft mat in the sensory room ER.S03, bench in the lobby R.038b, lockers beside the hoist cupboard R.131h | Mat and bench moved clear; the four lockers have the front the plan draws, so the leaf passes. No other leaf in the building meets a fitting |
+| Alarm sounder and emergency light in the same place in the changing corridor R.026 | Apart |
+
 ## For others
 - Plaza paving lies at y 0.10, a tenth of a metre above the floor, and comes 0.1 m through the leaves of the east entrance doors (x 39.1 to 39.2, z -12.3 to -10.1): a strip of brick inside the hall.
 - Sun patches on the walls of rooms without windows, for example the servery kitchen R.002.

@@ -926,9 +926,9 @@ function definePrefabs() {
     P.lathe(0, 0, [[0.098, 1.055], [0.098, 1.105], [0.088, 1.105], [0.088, 1.055]], '#23262a', 7);
   });
   prefab('treeGrate', 'prop', (P) => { // cast iron grille 1500 x 1500 in square rings, bark mulch in the opening
-    P.box(-0.73, 0.73, 0, 0.004, -0.73, 0.73, '#17191c'); P.cyl(0, 0, 0.27, 0.004, 0.012, '#4f3d2e', 12);
-    for (const r of [0.33, 0.44, 0.55, 0.66, 0.75]) { const w = r > 0.7 ? 0.05 : 0.035; for (const s of [-1, 1]) { P.box(s > 0 ? r - w : -r, s > 0 ? r : w - r, 0.004, 0.02, -r, r, '#454a50'); P.box(w - r, r - w, 0.004, 0.02, s > 0 ? r - w : -r, s > 0 ? r : w - r, '#454a50'); } }
-    for (const s of [-1, 1]) { P.box(s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, 0.004, 0.019, -0.025, 0.025, '#454a50'); P.box(-0.025, 0.025, 0.004, 0.019, s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, '#454a50'); }
+    P.box(-0.73, 0.73, 0, 0.01, -0.73, 0.73, '#17191c'); P.cyl(0, 0, 0.27, 0.01, 0.017, '#4f3d2e', 12); // the plate stays clear of paving that lies up to 8 mm higher than reckoned
+    for (const r of [0.33, 0.44, 0.55, 0.66, 0.75]) { const w = r > 0.7 ? 0.05 : 0.035; for (const s of [-1, 1]) { P.box(s > 0 ? r - w : -r, s > 0 ? r : w - r, 0.01, 0.024, -r, r, '#454a50'); P.box(w - r, r - w, 0.01, 0.024, s > 0 ? r - w : -r, s > 0 ? r : w - r, '#454a50'); } }
+    for (const s of [-1, 1]) { P.box(s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, 0.01, 0.023, -0.025, 0.025, '#454a50'); P.box(-0.025, 0.025, 0.01, 0.023, s > 0 ? 0.3 : -0.73, s > 0 ? 0.73 : -0.3, '#454a50'); }
   });
   prefab('planterX', 'prop', (P) => { // outdoor planter 1 x 2 m: two boards high with a cap; grasses, lavender, mounds of thyme and broad leaves
     for (const s of [-1, 1]) {
@@ -946,72 +946,6 @@ function definePrefabs() {
       }
       for (const [x, z] of [[-0.28, -0.82], [0.3, -0.12]]) for (let k = 0; k < 9; k++) { const q = k / 9; leaf(x, 0.47 + (1 - q) * 0.05, z, k * 2.4 + z, 1.25 - q * 0.7, 1.3, 0.2, 0.055, '#6d3b46', '#a35a62'); }
     });
-  });
-  // school garden raised bed 2.4 x 1.2 m: boards on corner posts, soil 4 cm below their edge; three looks with different crops
-  const bedBox = (P) => {
-    for (const s of [-1, 1]) { P.box(-0.6, 0.6, 0, 0.5, s * 1.2, s * 1.155, '#9a6f45'); P.box(s * 0.6, s * 0.555, 0, 0.5, -1.155, 1.155, '#a3774b'); P.quad([[s * 0.602, 0.24, -1.2], [s * 0.602, 0.25, -1.2], [s * 0.602, 0.25, 1.2], [s * 0.602, 0.24, 1.2]], '#6f4e30', [s, 0, 0]); P.quad([[-0.6, 0.24, s * 1.202], [-0.6, 0.25, s * 1.202], [0.6, 0.25, s * 1.202], [0.6, 0.24, s * 1.202]], '#6f4e30', [0, 0, s]); }
-    P.quad([[-0.555, 0.46, -1.155], [0.555, 0.46, -1.155], [0.555, 0.46, 1.155], [-0.555, 0.46, 1.155]], '#4a3527', [0, 1, 0]);
-  };
-  const HEAD_LEAF = [[0, 0.35], [0.6, 1], [1, 0.5]]; // blunt leaf of lettuce, cabbage and chard
-  prefab('raisedBed', 'prop', (P) => { // leeks and lettuce
-    bedBox(P); const R = mulberry32(41);
-    P.foliage((leaf) => {
-      for (let i = 0; i < 9; i++) { const z = -1.0 + i * 0.25, b = 1.57 + (R() - 0.5) * 0.7; P.rod(-0.3, 0.44, z, -0.3, 0.56, z, 0.016, '#dfe6cd'); for (let k = 0; k < 5; k++) leaf(-0.3, 0.52 + k * 0.012, z, b + (k % 2) * Math.PI, 1.2 + k * 0.08, 1.3 - k * 0.22, 0.34 - k * 0.015, 0.023, '#7ba27b', '#3f6f58', [[0, 0.7], [0.4, 1], [1, 0]]); }
-      for (let i = 0; i < 6; i++) { const z = -0.95 + i * 0.38, x = 0.2 + (i % 2) * 0.12, red = i % 3 === 1; for (let k = 0; k < 8; k++) { const q = k / 8; leaf(x, 0.455, z, k * 2.4 + i, 0.35 + q * 0.95, -0.55, 0.18 - q * 0.06, 0.075 - q * 0.015, red ? '#7f8f4a' : '#a9cf72', red ? '#8a3f4a' : '#7cb245', HEAD_LEAF); } }
-    });
-  });
-  prefab('raisedBedB', 'prop', (P) => { // look 2 of raisedBed: cabbages and potatoes
-    bedBox(P); const R = mulberry32(43);
-    for (let i = 0; i < 5; i++) P.sph(-0.28, 0.53, -0.95 + i * 0.47, 0.085, i % 2 ? '#8db27c' : '#9dbf86', 1, 0.9, 1, 6, 4);
-    P.foliage((leaf) => {
-      for (let i = 0; i < 5; i++) for (let k = 0; k < 7; k++) leaf(-0.28, 0.46, -0.95 + i * 0.47, k * 0.9 + i, 0.42 + (k % 2) * 0.25, -0.7, 0.2, 0.075, '#a8c795', '#5f8f6e', HEAD_LEAF);
-      for (let i = 0; i < 4; i++) { const z = -0.86 + i * 0.57, x = 0.26; for (let k = 0; k < 10; k++) { const q = k / 10, a = k * 2.4 + i; leaf(x + Math.cos(a) * 0.05 * q, 0.46 + (1 - q) * 0.13, z - Math.sin(a) * 0.05 * q, a, 0.95 - q * 0.35, 1.0, 0.2 + R() * 0.03, 0.05, '#2f6130', '#588f42'); } for (const a of [0.6, 2.7]) leaf(x, 0.6, z, a + i, 1.0, 0.2, 0.07, 0.02, '#e9e6f4', '#f7f5fb', [[0, 0.2], [0.7, 1], [1, 0.6]]); }
-    });
-  });
-  prefab('raisedBedC', 'prop', (P) => { // look 3 of raisedBed: runner beans on canes and red chard
-    bedBox(P); const R = mulberry32(47), Z = [-0.95, -0.32, 0.31, 0.94];
-    for (const z of Z) for (const s of [-1, 1]) P.rod(-0.3 + s * 0.2, 0.44, z, -0.3 - s * 0.035, 1.72, z, 0.009, '#c2a466');
-    P.rod(-0.3, 1.6, -1.05, -0.3, 1.6, 1.04, 0.009, '#c2a466');
-    P.foliage((leaf) => {
-      for (const z of Z) for (const s of [-1, 1]) for (let k = 0; k < 7; k++) { const t = (k + 0.3) / 7.2, x = -0.3 + s * (0.2 - 0.19 * t), y = 0.48 + t * 1.13, a = k * 2.4 + z * 5 + s; leaf(x, y, z, a, 0.75, 1.9, 0.19 + R() * 0.03, 0.078, '#35692f', '#66a044', [[0, 0.2], [0.35, 1], [1, 0]]); if (k % 3 === 1) leaf(x, y + 0.05, z, a + 1.5, 0.9, 0.4, 0.06, 0.02, '#c43a2e', '#e2543f', [[0, 1], [1, 0.4]]); if (k % 3 === 2) leaf(x, y, z, a - 1.4, -0.9, 0.6, 0.17, 0.008, '#5f9a3d', '#7db04f', [[0, 1], [1, 0]]); }
-      for (let i = 0; i < 8; i++) for (let k = 0; k < 4; k++) { // a coloured stalk each, the green blade from its end
-        const z = -0.98 + i * 0.28, a = k * 1.7 + i * 0.8, up = 1.38 - (k % 2) * 0.28, L = 0.12 + R() * 0.03, u = Math.cos(up) * (L - 0.01), v = Math.sin(up) * (L - 0.01), c = i % 3 === 2 ? '#e0a83a' : '#b8304a';
-        leaf(0.3, 0.455, z, a, up, 0, L, 0.011, c, c, [[0, 1], [1, 0.7]]); leaf(0.3 + Math.cos(a) * u, 0.455 + v, z - Math.sin(a) * u, a, up, 0.9, 0.19, 0.06, '#2f6b33', '#5f9a48', HEAD_LEAF);
-      }
-    });
-  });
-  prefab('polytunnel', 'prop', (P) => { // 3 x 6 m polytunnel: hoops, translucent cover, door end
-    for (let k = 0; k < 12; k++) {
-      const a0 = (k / 12) * Math.PI, a1 = ((k + 1) / 12) * Math.PI;
-      const x0 = Math.cos(a0) * 1.5, y0 = Math.sin(a0) * 2.0, x1 = Math.cos(a1) * 1.5, y1 = Math.sin(a1) * 2.0;
-      P.rbox((x0 + x1) / 2, (y0 + y1) / 2, 0, Math.hypot(x1 - x0, y1 - y0) + 0.01, 0.03, 6.0, 0, '#e3ebe4', 0, Math.atan2(y1 - y0, x1 - x0));
-    }
-    for (const z of [-1.5, 0, 1.5]) for (let k = 0; k < 12; k++) { const a0 = (k / 12) * Math.PI, a1 = ((k + 1) / 12) * Math.PI; P.rod(Math.cos(a0) * 1.52, Math.sin(a0) * 2.02, z, Math.cos(a1) * 1.52, Math.sin(a1) * 2.02, z, 0.02, '#9aa1a6'); }
-    for (const z of [-3.0, 3.0]) P.box(-1.5, 1.5, 0, 0.1, z - 0.04, z + 0.04, '#8b6b43');
-    P.box(-0.45, 0.45, 0, 1.9, 3.0, 3.03, '#9a6f45');
-  });
-  prefab('compost', 'prop', (P) => { P.cyl(0, 0, 0.4, 0, 0.85, '#263238', 10, 0.3); P.cyl(0, 0, 0.32, 0.85, 0.92, '#263238', 10); });
-  prefab('waterButt', 'prop', (P) => { P.cyl(0, 0, 0.32, 0.25, 1.15, '#2e5b3a', 12); P.box(-0.3, 0.3, 0, 0.25, -0.3, 0.3, '#5b4636'); P.box(0.3, 0.36, 0.35, 0.4, -0.03, 0.03, PC.black); });
-  prefab('shed', 'prop', (P) => { // timber garden shed: boarded walls, felt roof on the walls, door with hinges and latch
-    P.box(-0.9, 0.9, 0, 2.22, -1.2, 1.2, '#7b5a3c'); P.box(-1.05, 1.05, 2.22, 2.28, -1.3, 1.3, '#3b3f44');
-    for (let k = 1; k < 9; k++) P.box(0.9, 0.903, 0, 2.22, -1.2 + k * 0.266, -1.19 + k * 0.266, '#63472f');
-    P.box(0.9, 0.92, 0.05, 1.85, -0.45, 0.35, '#5d4630'); for (const y of [0.3, 1.55]) P.box(0.92, 0.93, y, y + 0.05, -0.45, -0.15, PC.black); P.box(0.92, 0.94, 0.95, 1.05, 0.24, 0.3, PC.black);
-  });
-  prefab('weatherStation', 'prop', (P) => { // school weather station: mast with anemometer and vane, Stevenson screen with louvres on its stand, rain gauge
-    P.box(-0.12, 0.12, 0, 0.015, -0.12, 0.12, PC.grey); P.cyl(0, 0, 0.03, 0.015, 3.0, PC.grey, 8); for (let k = 0; k < 3; k++) { const a = (k / 3) * Math.PI * 2; P.rod(0, 3.0, 0, Math.cos(a) * 0.18, 3.0, Math.sin(a) * 0.18, 0.006, PC.grey); P.sph(Math.cos(a) * 0.18, 3.0, Math.sin(a) * 0.18, 0.035, PC.off, 1, 1, 1, 6, 4); }
-    P.box(-0.25, 0.25, 2.7, 2.72, -0.015, 0.015, PC.grey); P.box(0.2, 0.3, 2.63, 2.79, -0.006, 0.006, PC.grey); P.sph(-0.25, 2.71, 0, 0.028, PC.grey, 1, 1, 1, 6, 4);
-    P.box(0.52, 0.98, 1.0, 1.5, -0.28, 0.28, '#c9cdc9'); for (let k = 0; k < 6; k++) P.box(0.5, 1.0, 1.02 + k * 0.08, 1.075 + k * 0.08, -0.3, 0.3, PC.white); P.box(0.46, 1.04, 1.5, 1.55, -0.34, 0.34, PC.white); P.box(0.5, 1.0, 0.97, 1.0, -0.3, 0.3, PC.white);
-    for (const [x, z] of [[0.55, -0.25], [0.55, 0.25], [0.95, -0.25], [0.95, 0.25]]) P.box(x - 0.025, x + 0.025, 0, 0.97, z - 0.025, z + 0.025, PC.white);
-    P.lathe(-0.6, 0, [[0.07, 0], [0.07, 0.34], [0.08, 0.35], [0.072, 0.35], [0.02, 0.28], [0, 0.28]], '#2e7d32', 10);
-  });
-  prefab('sundial', 'prop', (P) => { // stone baluster with a round bronze plate; gnomon and hour lines are set for this latitude and for true north, so it tells the time by the sun of the model
-    P.lathe(0, 0, [[0.25, 0], [0.25, 0.07], [0.19, 0.1], [0.15, 0.18], [0.13, 0.45], [0.15, 0.72], [0.2, 0.84], [0.3, 0.89], [0.32, 0.9], [0.32, 0.95], [0, 0.95]], '#c8c2b6', 14); P.lathe(0, 0, [[0.21, 0.95], [0.21, 0.962], [0, 0.962]], '#8d6e46', 20);
-    const LAT = 0.9293, TN = 0.1854, dir = (b) => [-Math.sin(b + TN), Math.cos(b + TN)], [nx, nz] = dir(0), fx = -nx * 0.07, fz = -nz * 0.07; // true north lies 10.6 degrees from +z towards the east; the lines meet south of the middle
-    for (let h = -6; h <= 6; h++) { // from six in the morning (west) to six in the evening
-      const [dx, dz] = dir(Math.atan2(Math.sin(LAT) * Math.sin((h * Math.PI) / 12), Math.cos((h * Math.PI) / 12))), q = fx * dx + fz * dz, t1 = -q + Math.sqrt(q * q + 0.195 * 0.195 - 0.0049), t0 = h % 3 ? t1 - 0.05 : 0.03, w = h % 3 ? 0.0016 : 0.0026;
-      P.quad([[fx + dx * t0 - dz * w, 0.9628, fz + dz * t0 + dx * w], [fx + dx * t1 - dz * w, 0.9628, fz + dz * t1 + dx * w], [fx + dx * t1 + dz * w, 0.9628, fz + dz * t1 - dx * w], [fx + dx * t0 + dz * w, 0.9628, fz + dz * t0 - dx * w]], '#2f2417', [0, 1, 0]);
-    }
-    P.sub(fx, 0.961, fz, 0, 0, -TN, (Q) => Q.prism([[0, 0], [0.125, 0], [0.125, 0.125 * Math.tan(LAT)], [0.105, 0.105 * Math.tan(LAT)], [0.09, 0.03]], -0.004, 0.004, '#6f5433', 'x')); // the style rises towards the pole
   });
   prefab('signpost', 'prop', (P) => { P.cyl(0, 0, 0.06, 0, 2.8, '#1f2f4d', 8); P.sph(0, 2.82, 0, 0.07, '#d4af37', 1, 1, 1, 6, 4); });
   prefab('postSign', 'prop', (P) => { for (const z of [-0.35, 0.35]) P.box(-0.04, 0.04, 0, 2.2, z - 0.04, z + 0.04, '#3a4046'); P.box(-0.03, 0.0, 1.2, 2.1, -0.45, 0.45, '#3a4046'); });

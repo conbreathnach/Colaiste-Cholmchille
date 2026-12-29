@@ -325,7 +325,7 @@ function flatDecal(cell, x, y, z, rot, w, h) { if (cell) SIGN.quads.push({ cell,
 // spatial cells (15 m east-west x two north-south halves) so the frustum and the walker's position can drop far ones
 const BAND = (x, z = 0) => Math.max(0, Math.min(6, Math.floor((x + 3) / 15))) * 2 + (z < -25 ? 0 : 1);
 // objects that come in several looks: which one stands at a place follows from the place; the items keep the first name
-const PROP_LOOKS = { plantPot: ['plantPot', 'plantDragon', 'plantLeaf'], raisedBed: ['raisedBed', 'raisedBedB', 'raisedBedC'] };
+const PROP_LOOKS = { plantPot: ['plantPot', 'plantDragon', 'plantLeaf'] };
 const propLook = (it) => { const L = PROP_LOOKS[it.name]; return L ? { ...it, name: L[(((Math.round(it.x / 2.6) + Math.round(it.z / 3.6)) % L.length) + L.length) % L.length] } : it; };
 function buildProps() {
   MAT.prop = emissiveByColor(new THREE.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }));
