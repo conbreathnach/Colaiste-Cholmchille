@@ -6,6 +6,7 @@
 // ---------------------------------------------------------------------------
 const PROP = { defs: {}, items: [], meshes: [], visKey: '' };
 const _pcol = new THREE.Color();
+const BOX_FACES = ['+x', '-x', '+y', '-y', '+z', '-z']; // order of the faces of a BoxGeometry
 const LEAF_LINE = [[0, 0.12], [0.45, 1], [1, 0]]; // plain outline of a leaf: narrow foot, widest near the middle, pointed
 class PGeo {
   constructor() { this.geos = []; }
@@ -160,6 +161,32 @@ class PGeo {
       return [[x - nx, y - ny, z - h], [x + nx, y + ny, z - h], [x + nx, y + ny, z + h], [x - nx, y - ny, z + h]];
     }), col);
   }
+  // the box drawn last: one of its faces ('+x', '-x', '+y' ...) in a colour of its own / without the faces named (a carcass open at the top)
+  face(f, col) { const c = this.geos[this.geos.length - 1].attributes.color, k = BOX_FACES.indexOf(f) * 4; _pcol.set(col); for (let i = k; i < k + 4; i++) c.setXYZ(i, _pcol.r, _pcol.g, _pcol.b); return this; }
+  open(...f) { const g = this.geos[this.geos.length - 1]; g.setIndex([...g.index.array].filter((_, i) => !f.includes(BOX_FACES[Math.floor(i / 6)]))); g.userData.open = true; return this; }
+  // upright rectangle facing +x (label, display, grip) and level rectangle [x0, x1, z0, z1] with a rectangular hole (worktop round a sink)
+  label(x, y0, y1, z0, z1, col) { return this.quad([[x, y0, z0], [x, y1, z0], [x, y1, z1], [x, y0, z1]], col, [1, 0, 0]); }
+  frame(o, h, y, col) {
+    const c = ([a, b, d, e]) => [[a, y, d], [b, y, d], [b, y, e], [a, y, e]], O = c(o), H = c(h);
+    for (let i = 0; i < 4; i++) this.quad([O[i], O[(i + 1) % 4], H[(i + 1) % 4], H[i]], col, [0, 1, 0]);
+    return this;
+  }
+  // bowl seen from above: four walls leaning in by d from the rectangle [x0, x1, z0, z1] at y1 to the floor at y0
+  bowl([x0, x1, z0, z1], y1, y0, d, col, floor = col) {
+    const c = (e, y) => [[x0 + e, y, z0 + e], [x1 - e, y, z0 + e], [x1 - e, y, z1 - e], [x0 + e, y, z1 - e]], O = c(0, y1), B = c(d, y0);
+    for (let i = 0; i < 4; i++) this.quad([O[i], O[(i + 1) % 4], B[(i + 1) % 4], B[i]], col, [[0, 0, 1], [-1, 0, 0], [0, 0, -1], [1, 0, 0]][i]);
+    return this.quad(B, floor, [0, 1, 0]);
+  }
+  // tube with four sides through the points [[x, y, z]...], mitred at the bends (taps, hoses, rails); 8 triangles a piece
+  hose(pts, r, col) {
+    const p = pts.map((q) => V3(...q)), u = V3(), t = V3(), w = V3();
+    return this.loft(p.map((q, k) => {
+      t.copy(p[Math.min(k + 1, p.length - 1)]).sub(p[Math.max(k - 1, 0)]).normalize();
+      if (!k) u.set(0, 0, 1).addScaledVector(t, -t.z), u.lengthSq() < 0.05 && u.set(1, 0, 0);
+      u.addScaledVector(t, -u.dot(t)).normalize(); w.crossVectors(t, u);
+      return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => [q.x + (u.x * a + w.x * b) * r * 0.75, q.y + (u.y * a + w.y * b) * r * 0.75, q.z + (u.z * a + w.z * b) * r * 0.75]);
+    }), col);
+  }
   // parts built in a frame of their own, then turned about z, x and y (in this order) and moved into place
   sub(x, y, z, rz, rx, ry, fn) {
     const Q = new PGeo(); fn(Q);
@@ -197,7 +224,7 @@ class PGeo {
   // One geometry of all parts. Faces nobody can see are left out: those inside or flat against another solid part, and those lying in the
   // planes named in unseen: 'y' (y = 0, the object stands on it), 'x' (x = 0, it is fixed to it)
   build(unseen = []) {
-    const solid = (g) => g.userData.solid || g.type === 'BoxGeometry' || g.type === 'SphereGeometry' || (g.type === 'CylinderGeometry' && !g.parameters.openEnded);
+    const solid = (g) => g.userData.open ? false : g.userData.solid || g.type === 'BoxGeometry' || g.type === 'SphereGeometry' || (g.type === 'CylinderGeometry' && !g.parameters.openEnded);
     const S = this.geos.map((g) => { g.computeBoundingBox(); return { g, B: g.boundingBox, P: g.attributes.position.array, I: g.index.array, solid: solid(g), planes: null }; });
     const normal = (P, a, b, c) => { // unit normal of a triangle and its distance from the origin
       const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c] - P[a], vy = P[c + 1] - P[a + 1], vz = P[c + 2] - P[a + 2];
@@ -208,23 +235,33 @@ class PGeo {
       if (!s.planes) { s.planes = []; for (let i = 0; i < s.I.length; i += 3) { const n = normal(s.P, s.I[i] * 3, s.I[i + 1] * 3, s.I[i + 2] * 3); if (!s.planes.some((q) => q[0] * n[0] + q[1] * n[1] + q[2] * n[2] > 0.99999 && Math.abs(q[3] - n[3]) < 1e-5)) s.planes.push(n); } }
       return s.planes;
     };
+    // could the triangle lie within the convex part o? By its box first, that settles most; then each corner, moved out of its face by less than a millimetre
+    const inBox = ({ min: a, max: b }, P, v) => P[v] > a.x - 2e-3 && P[v] < b.x + 2e-3 && P[v + 1] > a.y - 2e-3 && P[v + 1] < b.y + 2e-3 && P[v + 2] > a.z - 2e-3 && P[v + 2] < b.z + 2e-3;
+    const within = (o, P, v, n) => {
+      const x = P[v] + n[0] * 8e-4, y = P[v + 1] + n[1] * 8e-4, z = P[v + 2] + n[2] * 8e-4;
+      for (const q of planes(o)) if (q[0] * x + q[1] * y + q[2] * z > q[3] + 3e-5) return false;
+      return true;
+    };
+    const lists = unseen.map((a) => (a === 'x' ? 0 : 1));
     for (const s of S) {
-      const near = S.filter((o) => o !== s && o.solid && o.B.min.x <= s.B.max.x + 1e-3 && o.B.max.x >= s.B.min.x - 1e-3 && o.B.min.y <= s.B.max.y + 1e-3 && o.B.max.y >= s.B.min.y - 1e-3 && o.B.min.z <= s.B.max.z + 1e-3 && o.B.max.z >= s.B.min.z - 1e-3);
-      if (!near.length && !unseen.length) continue;
-      const keep = [];
-      for (let i = 0; i < s.I.length; i += 3) {
-        const t = [s.I[i] * 3, s.I[i + 1] * 3, s.I[i + 2] * 3], n = normal(s.P, ...t);
-        if (unseen.some((a) => { const k = a === 'x' ? 0 : 1; return n[k] < -0.99 && t.every((v) => Math.abs(s.P[v + k]) < 0.0015); })) continue;
-        if (near.some((o) => planes(o).every((q) => t.every((v) => q[0] * (s.P[v] + n[0] * 8e-4) + q[1] * (s.P[v + 1] + n[1] * 8e-4) + q[2] * (s.P[v + 2] + n[2] * 8e-4) <= q[3] + 3e-5)))) continue;
-        keep.push(s.I[i], s.I[i + 1], s.I[i + 2]);
+      const { B, P, I } = s, near = S.filter((o) => o !== s && o.solid && o.B.min.x <= B.max.x + 1e-3 && o.B.max.x >= B.min.x - 1e-3 && o.B.min.y <= B.max.y + 1e-3 && o.B.max.y >= B.min.y - 1e-3 && o.B.min.z <= B.max.z + 1e-3 && o.B.max.z >= B.min.z - 1e-3);
+      if (!near.length && !lists.length) continue;
+      s.keep = [];
+      for (let i = 0; i < I.length; i += 3) {
+        const a = I[i] * 3, b = I[i + 1] * 3, c = I[i + 2] * 3; let n = null, seen = true;
+        for (const k of lists) if (seen && Math.abs(P[a + k]) < 0.0015 && Math.abs(P[b + k]) < 0.0015 && Math.abs(P[c + k]) < 0.0015 && (n = n || normal(P, a, b, c))[k] < -0.99) seen = false;
+        for (let j = 0; seen && j < near.length; j++) {
+          const o = near[j]; if (!inBox(o.B, P, a) || !inBox(o.B, P, b) || !inBox(o.B, P, c)) continue;
+          n = n || normal(P, a, b, c); if (within(o, P, a, n) && within(o, P, b, n) && within(o, P, c, n)) seen = false;
+        }
+        if (seen) s.keep.push(I[i], I[i + 1], I[i + 2]);
       }
-      s.keep = keep;
     }
     for (const s of S) if (s.keep && s.keep.length < s.I.length) { // without the points no face uses any more
-      const at = new Map(), src = s.g.attributes, A = {};
-      for (const v of s.keep) if (!at.has(v)) at.set(v, at.size);
-      for (const k in src) { const a = A[k] = new Float32Array(at.size * 3); for (const [v, w] of at) for (let c = 0; c < 3; c++) a[w * 3 + c] = src[k].array[v * 3 + c]; }
-      s.g = new THREE.BufferGeometry(); for (const k in A) s.g.setAttribute(k, new THREE.BufferAttribute(A[k], 3)); s.g.setIndex(s.keep.map((v) => at.get(v)));
+      const src = s.g.attributes, at = new Int32Array(src.position.count).fill(-1), used = [];
+      const I = s.keep.map((v) => { if (at[v] < 0) at[v] = used.push(v) - 1; return at[v]; });
+      s.g = new THREE.BufferGeometry(); s.g.setIndex(I);
+      for (const k in src) { const f = src[k].array, a = new Float32Array(used.length * 3); used.forEach((v, w) => { a[w * 3] = f[v * 3]; a[w * 3 + 1] = f[v * 3 + 1]; a[w * 3 + 2] = f[v * 3 + 2]; }); s.g.setAttribute(k, new THREE.BufferAttribute(a, 3)); }
     }
     const g = mergeGeometries(S.filter((s) => !s.keep || s.keep.length).map((s) => s.g));
     g.computeBoundingSphere(); return g;
@@ -234,7 +271,7 @@ class PGeo {
 // objects placed so often that the faces nobody ever sees are left out: undersides of what always stands on a floor or a table (y), backs of
 // what is always fixed to a wall (x)
 const UNSEEN = {
-  y: 'copies swivel monitor pencilCase bag shelving workbench desk1 table tdesk showerKit parkBench changingBench armchair sofa locker locker2 cupboard filing eurobin bollard litBollard bins3 sewing extinguishers flagpole copier wc wcUA labBench phone'.split(' '),
+  y: 'copies swivel monitor pencilCase bag shelving desk1 table tdesk showerKit parkBench changingBench armchair locker locker2 cupboard filing eurobin bollard litBollard bins3 sewing extinguishers flagpole copier wc wcUA labBench phone'.split(' '),
   x: 'pinboard wboard grabRail grabRailV sounder basin basinUA towelDisp soapDisp callPoint emLight hooks'.split(' '),
 };
 function prefab(name, kind, fn) { const P = new PGeo(); fn(P); PROP.defs[name] = { geo: P.build(['x', 'y'].filter((a) => UNSEEN[a].includes(name))), kind }; }
