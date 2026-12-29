@@ -242,6 +242,12 @@ function paintLand(water, px) {
   TEX.land = toTex(c, { repeat: false }); TEX.land.name = 'land';
   LAND.canvas = c;
 }
+// the far land's colours are known a little later: the outer 420 m of this map run over into them
+function onFarTint() {
+  if (!LAND.canvas) return; const n = 600, [m, mg] = mkCanvas(n, n), im = mg.createImageData(n, n), O = im.data, c = [0, 0, 0];
+  for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < n; i++, q += 4) { const e = Math.min(i, j, n - 1 - i, n - 1 - j) * 8; if (e > 420) continue; if (!farTint(LAND.X0 + (i + 0.5) * 8, LAND.Z1 - (j + 0.5) * 8, c)) return; O[q] = c[0] * 255; O[q + 1] = c[1] * 255; O[q + 2] = c[2] * 255; O[q + 3] = 255 * (1 - smoothstep(20, 420, e)); }
+  mg.putImageData(im, 0, 0); const g = LAND.canvas.getContext('2d'); g.drawImage(m, 0, 0, LAND.canvas.width, LAND.canvas.height); TEX.land.needsUpdate = true;
+}
 // each field between its walls and roads gets its own shade: found by flooding the gaps between the lines on a 4 m raster
 function fieldTints(g, k, D, grade) {
   const x0 = -1100, z1 = 760, c = 4, w = 590, h = 390, cv = document.createElement('canvas'); cv.width = w; cv.height = h;

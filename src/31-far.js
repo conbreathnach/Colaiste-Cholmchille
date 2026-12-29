@@ -458,7 +458,7 @@ function buildNearSea() { // Galway Bay inside the detailed square: the same wat
 
 // ---- map data: read in slices of a few milliseconds, so the picture never stalls ----
 const SLICE = { t: 0, async rest(ms = 6) { if (performance.now() - this.t > ms) { await new Promise((r) => setTimeout(r, 0)); this.t = performance.now(); } } };
-async function sliced(n, fn) { for (let k = 0; k < n; k++) { fn(k); if ((k & 7) === 7) await SLICE.rest(); } }
+async function sliced(n, fn) { for (let k = 0; k < n; k++) { fn(k); if (performance.now() - SLICE.t > 6) await SLICE.rest(); } }
 async function loadGridSliced(name) { // as loadGrid; the numbers stay packed: value = q * scale + offset
   if (WGRID[name] && WGRID[name].q) return WGRID[name];
   const u = await worldBlob(name); if (!u) return null;
