@@ -1197,6 +1197,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth01 = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const smoothstep = (e0, e1, x) => smooth01((x - e0) / (e1 - e0));
+const alongLine = (pts, z) => { let i = 1; while (i < pts.length - 1 && z < pts[i][1]) i++; const [a, za] = pts[i - 1], [b, zb] = pts[i]; return a + (b - a) * clamp((z - za) / (zb - za), 0, 1); }; // a value along a table [[value, z], ...] with falling z
 const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // ---- value noise ---------------------------------------------------------
@@ -1759,9 +1760,13 @@ function texWaterNormal() {
   const [c, x] = mkCanvas(S, S);
   const img = x.createImageData(S, S);
   const hgt = (i, j) => fbm(i / 24, j / 24, 4) + 0.5 * fbm(i / 7 + 9, j / 7 + 3, 2);
+  const H = new Float32Array(S * S), at = (i, j) => H[((j + S) % S) * S + ((i + S) % S)]; // the last pixels run over into the first ones, so that no line shows between two tiles
   for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
-    const hx = hgt((i + 1) % S, j) - hgt((i - 1 + S) % S, j);
-    const hz = hgt(i, (j + 1) % S) - hgt(i, (j - 1 + S) % S);
+    const u = smoothstep(S - 40, S, i), v = smoothstep(S - 40, S, j), row = (q) => (u ? lerp(hgt(i, q), hgt(i - S, q), u) : hgt(i, q));
+    H[j * S + i] = v ? lerp(row(j), row(j - S), v) : row(j);
+  }
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const hx = at(i + 1, j) - at(i - 1, j), hz = at(i, j + 1) - at(i, j - 1);
     const n = new THREE.Vector3(-hx * 2.2, -hz * 2.2, 1).normalize();
     const k = (j * S + i) * 4;
     img.data[k] = (n.x * 0.5 + 0.5) * 255; img.data[k + 1] = (n.y * 0.5 + 0.5) * 255; img.data[k + 2] = (n.z * 0.5 + 0.5) * 255; img.data[k + 3] = 255;
@@ -2348,9 +2353,6 @@ const HAZE_UNIFORMS = { uHaze: { value: HAZE_U }, fogColor: { value: new THREE.C
 // Terrain, sea, sky, sun
 // ---------------------------------------------------------------------------
 const SEA_LEVEL = SEA_Y;
-// Aille Stream along the western boundary of the school, from just north of the R336 to the south boundary. Its real
-// course beyond that comes with the map data (59-land.js) and joins on at both ends.
-const STREAM = [[126.2, 44], [126.5, 40], [127.5, 22], [128, 8], [127.5, -20], [126, -50], [126.2, -62], [125.7, -70], [127.1, -78], [127.4, -90], [126.1, -99], [125.2, -106], [124.6, -113], [126.5, -120], [134, -127]];
 function distToPolyline(x, z, pl) {
   let best = 1e9;
   for (let i = 0; i < pl.length - 1; i++) {
@@ -2393,10 +2395,7 @@ function flatHeightF(x, z) { // the flat reference; the real levels: siteLevel (
 function siteDesignY(x, z) {
   if (!LEVELS.flat) return channelLevel(x, z);
   let h = flatHeightF(x, z);
-  if (x > 95 && Math.abs(z - 24.4) > 4.7) {
-    const d = distToPolyline(x, z, STREAM), w = 9 - 2.5 * smoothstep(-20, -6, z); // steeper banks beside the west turning head
-    if (d < w) h -= 1.1 * (1 - smoothstep(1.2, w, d));
-  }
+  if (x > 95 && (z > 29.1 || z < -103.9)) { const d = distToPolyline(x, z, STREAM); if (d < 9) h -= 1.1 * (1 - smoothstep(1.2, 9, d)); } // between them the stepped bank (38-stream.js), which the flat reference does not know
   return h;
 }
 // ground level: as designed on the site, the drawn land elsewhere in the detailed square, the map beyond it
@@ -2418,6 +2417,7 @@ function terrainY(x, z, of = 'h') {
     if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
     const i = gridCell(T.xs, x), j = gridCell(T.zs, z), k = j * T.xs.length + i, m = k + T.xs.length;
     const H = T[of], ha = H[k], hb = H[k + 1], hc = H[m], hd = H[m + 1];
+    if (T.off && T.off[k] && H === T.real) { const y = bankY(x, z); if (y !== null) return y; }
     if (ha + hb + hc + hd !== ha + hb + hc + hd) continue;
     const u = (x - T.xs[i]) / (T.xs[i + 1] - T.xs[i]), v = (z - T.zs[j]) / (T.zs[j + 1] - T.zs[j]); // cells are split along the b-c diagonal (u + v = 1)
     return u + v <= 1 ? ha + u * (hb - ha) + v * (hc - ha) : hd + (1 - u) * (hc - hd) + (1 - v) * (hb - hd);
@@ -2432,7 +2432,7 @@ function buildTerrain() {
   // vertices), so the levels join without cracks. The land beyond is drawn by 59-land.js.
   const LV = [
     { x: [[-70, 170, 8]], z: [[-140, 100, 8]], rect: SITE_GRID },
-    { x: [[-52, 148, 4], [98, 138, 4]], z: [[-124, 36, 2], [17.35, 17.35, 1], [19.4, 19.4, 1], [19.65, 19.8, 0.15], [20.6, 28.2, 3.8], [29, 29.15, 0.15], [29.4, 29.4, 1]], rect: [-52, 148, -124, 36] }, // the lines at 19.7 and 29.1: the walls at the ends of the culvert
+    { x: [[-52, 148, 4], [98, 138, 4]], z: [[-124, 36, 2], [17.35, 17.35, 1], [19.4, 19.4, 1], [18.8, 18.8, 1], [20.6, 28.2, 3.8], [29, 29.15, 0.15], [29.4, 29.4, 1]], rect: [-52, 148, -124, 36] }, // the lines at 18.8 and 29.1: in the walls at the ends of the culvert
     { x: [[-32, -20, 2], [-20, 96, 1]], z: [[-66, 20, 1], [17.35, 17.35, 1], [19.4, 19.4, 1]], rect: [-32, 96, -66, 20.6] },
   ];
   // under the building the ground drops away: just inside the walls to below the ground floor, and well inside
@@ -2465,6 +2465,7 @@ function buildTerrain() {
     if (L === 0) { xs = uniq(xs); zs = uniq(zs); }     // the lattice's own lines plus the edges of the site grid
     xs = uniq(xs.filter((v) => inR(v, R[0], R[1]))); zs = uniq(zs.filter((v) => inR(v, R[2], R[3])));
     const nx = xs.length, nz = zs.length, vid = new Int32Array(nx * nz).fill(-1), hs = new Float32Array(nx * nz).fill(NaN), fs = new Float32Array(nx * nz).fill(NaN), dip = new Uint8Array(nx * nz);
+    const off = L === 1 ? bankCells(xs, zs) : null; // the stepped bank of the stream takes the place of these cells
     // height on this grid's border: the parent's drawn edge, so the two grids meet exactly
     const V = (i, j) => {
       const k = j * nx + i;
@@ -2482,10 +2483,15 @@ function buildTerrain() {
     for (let j = 0; j < nz - 1; j++) for (let i = 0; i < nx - 1; i++) {
       if (child && xs[i] >= child[0] - 1e-6 && xs[i + 1] <= child[1] + 1e-6 && zs[j] >= child[2] - 1e-6 && zs[j + 1] <= child[3] + 1e-6) continue; // the finer grid covers this cell
       if (L === 0 && fineCell(xs[i] + 0.01, zs[j] + 0.01) >= 0) { fineCellMesh(pos, idx, xs[i], xs[i + 1], zs[j], zs[j + 1]); V(i, j); V(i + 1, j); V(i, j + 1); V(i + 1, j + 1); continue; } // stream banks
+      if (off && off[j * nx + i]) continue;
       const a = V(i, j), b = V(i + 1, j), c = V(i, j + 1), d = V(i + 1, j + 1);
       if (L > 1 && hiddenGround(xs[i], xs[i + 1], zs[j], zs[j + 1])) continue;
       if (Math.max(pos[a * 3 + 1], pos[b * 3 + 1], pos[c * 3 + 1], pos[d * 3 + 1]) < -1.699 && dip[j * nx + i] && dip[j * nx + i + nx + 1]) continue; // deep under the building
       idx.push(a, c, b, b, c, d);
+    }
+    if (off) {
+      bankMesh(xs, zs, off, V, pos, idx);
+      for (let k = 0; k < off.length; k++) if (off[k]) for (const m of [k, k + 1, k + nx, k + nx + 1]) if (fs[m] !== fs[m]) { const x = xs[m % nx], z = zs[Math.floor(m / nx)]; hs[m] = hAt(x, z, L); LEVELS.flat = true; fs[m] = hAt(x, z, L); LEVELS.flat = false; } // site code asks for heights there too
     }
     // the next level needs this grid's heights along its hole edge (and its lines)
     if (child) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) {
@@ -2493,7 +2499,7 @@ function buildTerrain() {
       if ((x === child[0] || x === child[1]) && z >= child[2] && z <= child[3] || (z === child[2] || z === child[3]) && x >= child[0] && x <= child[1]) V(i, j);
     }
     parent = { xs, zs, rect: R, vid, h: hs, flat: fs };
-    if (L) TERRAIN_LV.push({ rect: R, xs, zs, h: hs, real: hs, flat: fs, dip });
+    if (L) TERRAIN_LV.push({ rect: R, xs, zs, h: hs, real: hs, flat: fs, dip, off });
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -3177,7 +3183,7 @@ function buildNearSea() { // Galway Bay inside the detailed square: the same wat
 
 // ---- map data: read in slices of a few milliseconds, so the picture never stalls ----
 const SLICE = { t: 0, async rest(ms = 6) { if (performance.now() - this.t > ms) { await new Promise((r) => setTimeout(r, 0)); this.t = performance.now(); } } };
-async function sliced(n, fn) { for (let k = 0; k < n; k++) { fn(k); if ((k & 7) === 7) await SLICE.rest(); } }
+async function sliced(n, fn) { for (let k = 0; k < n; k++) { fn(k); if (performance.now() - SLICE.t > 6) await SLICE.rest(); } }
 async function loadGridSliced(name) { // as loadGrid; the numbers stay packed: value = q * scale + offset
   if (WGRID[name] && WGRID[name].q) return WGRID[name];
   const u = await worldBlob(name); if (!u) return null;
@@ -3606,6 +3612,110 @@ HOOK.site.push(() => {
 });
 
 // ---------------------------------------------------------------------------
+// The Aille along the west boundary of the school: its middle is the boundary line of the site layout plan (1010). On the school's
+// side the bank goes down in terraces (landscape plan 1020, type 9), whose edges the plans draw as thin lines; the far bank is low.
+// The stepped bank is a mesh of its own, sewn into the 2 m grid of the ground (buildTerrain): bankMesh(), bankY().
+// ---------------------------------------------------------------------------
+// From just north of the R336 to the south boundary, every 2 m. The real course beyond comes with the map data (59-land.js) and joins on.
+const STREAM = (() => {
+  let p = [[130.9, 48], [133.8, 38], [134.9, 33], [133.8, 29.5], [133.2, 22], [132.9, 18.3], [130, 12], [127.3, 6], [125.5, 2], [124.4, -0.5], [123.7, -4.5], [124.8, -9], [124.1, -14], [125, -21], [125.4, -24.3], [128.2, -28.8],
+    [129.1, -34], [129.7, -41], [128.6, -48], [126.8, -56.4], [125.8, -61.5], [126.7, -64.5], [125.4, -70], [127.2, -78], [128.4, -89], [126.2, -96.5], [125.2, -103], [125.2, -106], [124.6, -113], [126.5, -120], [134, -127]];
+  for (let k = 0; k < 2; k++) p = p.flatMap((a, i) => { const b = p[i + 1]; if (!b) return [a]; const q = [[0.75 * a[0] + 0.25 * b[0], 0.75 * a[1] + 0.25 * b[1]], [0.25 * a[0] + 0.75 * b[0], 0.25 * a[1] + 0.75 * b[1]]]; return i ? q : [a, ...q]; }); // round the corners
+  const out = [p[0]]; let rest = 2;
+  for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], l = Math.hypot(bx - ax, bz - az); let s = rest; for (; s <= l; s += 2) out.push([ax + ((bx - ax) * s) / l, az + ((bz - az) * s) / l]); rest = s - l; }
+  out.push(p[p.length - 1]); return out;
+})();
+const streamX = (z) => alongLine(STREAM, z); // its middle where it runs north to south
+// The bank from the culvert's wall to the south boundary. Tables of [value, z]: level of the bed, of the ground beside the bank and of
+// the field opposite (sections B-B and E-E, spot levels of the survey); how far the edges of the terraces lie from the middle of the
+// stream (thin lines on the plans; from z -38 south there is one terrace), and the strip between the upper edge and the ground beside it.
+const BANK = {
+  z1: 18.65, z0: -103.4, far: 4.4,
+  bed: [[-2.95, 18.65], [-3.05, 8], [-3.17, -6], [-3.3, -26.6], [-3.5, -50], [-3.7, -75], [-3.93, -95], [-4.03, -103.4]],
+  top: [[-0.6, 18.65], [-0.9, 15], [-1.15, 10], [-1.25, 4], [-1.12, 2], [-0.92, 0], [-0.95, -4], [-1, -8.2], [-1.14, -12.5], [-1.28, -17.5], [-1.45, -25], [-1.55, -30], [-1.75, -34.2], [-1.85, -38], [-1.9, -41], [-1.95, -47], [-2.03, -55], [-2.08, -60], [-2.16, -67], [-2.3, -75], [-2.47, -84], [-2.62, -92], [-2.76, -97], [-2.84, -100], [-2.92, -103.4]],
+  field: [[-1.1, 18.65], [-1.45, 16.4], [-2.15, 14], [-2.34, 11.5], [-2.34, 7], [-2.55, -6], [-2.7, -26.6], [-2.85, -50], [-3, -75], [-3.2, -95], [-3.25, -103.4]],
+  low: [[1.5, 18.65], [2.2, 15], [2.6, 10], [2.6, -6], [4.6, -8.3], [2.65, -13.7], [2.7, -20], [4.3, -24.9], [4, -30], [2.5, -33.9], [2.7, -40.8], [3.2, -43.7], [4.2, -47], [2, -55], [2.1, -59], [1.8, -62], [1.75, -67], [2.2, -71], [3.2, -75], [4.3, -78.2], [3.1, -87], [3.2, -92], [2.5, -96], [1.75, -100], [1.7, -103.4]],
+  high: [[2, 18.65], [3.2, 15], [4.2, 10], [4.4, 2.7], [7.4, -8.2], [4.4, -17.5], [6.1, -25], [8.6, -30], [5, -34.2], [3.6, -38], [3.05, -41], [3.5, -43.7], [4.5, -47], [2.3, -55], [2.4, -59], [2.1, -62], [2.05, -67], [2.5, -71], [3.5, -75], [4.6, -78.2], [3.4, -87], [3.5, -92], [2.8, -96], [2.05, -100], [2, -103.4]],
+  rim: [[0.9, -30], [0.3, -38]],
+};
+const bedLevel = (z) => alongLine(BANK.bed, z), streamWater = (z) => bedLevel(z) + 0.24 + 0.14 * smoothstep(-80, -103, z);
+// its cross-sections: points [x, y, z] from the field across the stream to the top of the bank
+const BANK_ROWS = (() => {
+  const S = STREAM.filter(([, z]) => z < BANK.z1 - 0.8 && z > BANK.z0 + 0.8), rows = [[streamX(BANK.z1), BANK.z1], ...S, [streamX(BANK.z0), BANK.z0]], n = rows.length;
+  const dir = rows.map((_, i) => { let x = 0, z = 0; for (let k = -6; k <= 6; k++) { const a = rows[clamp(i + k - 1, 0, n - 1)], b = rows[clamp(i + k + 1, 0, n - 1)], w = 7 - Math.abs(k); x += (b[0] - a[0]) * w; z += (b[1] - a[1]) * w; } const l = Math.hypot(x, z); return [z / l, -x / l]; }); // towards the school
+  return rows.map(([cx, cz], i) => {
+    const e = smoothstep(0, 9, Math.min(BANK.z1 - cz, cz - BANK.z0)), nx = lerp(-1, dir[i][0], e), nz = lerp(0, dir[i][1], e), at = (T) => alongLine(T, cz), bed = at(BANK.bed), top = at(BANK.top), a = at(BANK.low), b = at(BANK.high), rim = at(BANK.rim);
+    const H = top - 0.11 * rim - bed, up = (h) => bed + (H > 1.67 ? (h * H) / 1.67 : Math.min(h, H)), rough = (k) => (Math.sin(i * 1.7 + k * 2.3) + Math.sin(i * 0.61 + k)) * 0.018 * e; // the heights of type 9, stretched where the bank is higher
+    return [[-BANK.far, at(BANK.field)], [-2.45, bed + 0.6 + rough(1)], [-1.5, bed + 0.32 + rough(2)], [-0.95, bed], [0, bed - 0.06], [0.95, bed], [1.27, up(0.72) + rough(3)], [a - 0.2, up(0.74) + rough(4)], [a, up(1.19) + rough(5)], [b - 0.2, up(1.22) + rough(6)], [b, up(1.67)], [b + rim, top]].map(([d, y]) => [cx + nx * d, y, cz + nz * d]);
+  });
+})();
+const BANK_EDGE = [...BANK_ROWS.map((r) => r[r.length - 1]), ...BANK_ROWS[BANK_ROWS.length - 1].slice(0, -1).reverse(), ...BANK_ROWS.slice(0, -1).reverse().map((r) => r[0]), ...BANK_ROWS[0].slice(1, -1)]; // its outline
+const BANK_FOOT = BANK_EDGE.map((p) => [p[0], p[2]]), BANK_BOX = BANK_FOOT.reduce((b, [x, z]) => [Math.min(b[0], x), Math.max(b[1], x), Math.min(b[2], z), Math.max(b[3], z)], [1e9, -1e9, 1e9, -1e9]);
+const onBank = (x, z, m = 0) => x > BANK_BOX[0] - m && x < BANK_BOX[1] + m && z > BANK_BOX[2] - m && z < BANK_BOX[3] + m && (inPoly(x, z, BANK_FOOT) || (m > 0 && [[m, 0], [-m, 0], [0, m], [0, -m]].some(([a, b]) => inPoly(x + a, z + b, BANK_FOOT))));
+// Triangles by 2 m cell, for the height of the finished ground: the bank itself, and later the seam between it and the grid
+const BANK_TRIS = new Map();
+function bankTriangle(a, b, c) {
+  const X = [a[0], b[0], c[0]], Z = [a[2], b[2], c[2]], t = [a, b, c];
+  for (let i = Math.floor(Math.min(...X) / 2); i <= Math.floor(Math.max(...X) / 2); i++) for (let j = Math.floor(Math.min(...Z) / 2); j <= Math.floor(Math.max(...Z) / 2); j++) { const k = i * 4096 + j, L = BANK_TRIS.get(k); if (L) L.push(t); else BANK_TRIS.set(k, [t]); }
+}
+function bankFaces(fn) { // both triangles of every piece, across the shorter diagonal
+  for (let i = 1; i < BANK_ROWS.length; i++) for (let k = 1; k < BANK_ROWS[i].length; k++) {
+    const a = [i - 1, k - 1], b = [i - 1, k], c = [i, k], d = [i, k - 1], P = ([r, s]) => BANK_ROWS[r][s], far = (u, v) => Math.hypot(P(u)[0] - P(v)[0], P(u)[2] - P(v)[2]);
+    if (far(a, c) < far(b, d)) { fn(a, b, c); fn(a, c, d); } else { fn(a, b, d); fn(b, c, d); }
+  }
+}
+bankFaces((a, b, c) => bankTriangle(...[a, b, c].map(([r, s]) => BANK_ROWS[r][s])));
+function bankY(x, z) { // null beside it
+  const L = BANK_TRIS.get(Math.floor(x / 2) * 4096 + Math.floor(z / 2)); if (!L) return null;
+  for (const [a, b, c] of L) {
+    const d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]); if (Math.abs(d) < 1e-9) continue;
+    const u = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d, v = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d; if (u > -1e-6 && v > -1e-6 && u + v < 1 + 1e-6) return u * a[1] + v * b[1] + (1 - u - v) * c[1];
+  }
+  return null;
+}
+// ==== THREE below ====
+// Which cells of a grid the bank takes the place of
+function bankCells(xs, zs) {
+  const nx = xs.length, off = new Uint8Array(nx * zs.length), g = 0.12;
+  for (let j = 0; j + 1 < zs.length; j++) for (let i = 0; i + 1 < nx; i++) {
+    const x0 = xs[i] - g, x1 = xs[i + 1] + g, z0 = zs[j] - g, z1 = zs[j + 1] + g; if (x1 < BANK_BOX[0] || x0 > BANK_BOX[1] || z1 < BANK_BOX[2] || z0 > BANK_BOX[3]) continue;
+    const meets = inPoly((x0 + x1) / 2, (z0 + z1) / 2, BANK_FOOT) || BANK_FOOT.some(([ax, az], k) => {
+      const [bx, bz] = BANK_FOOT[(k + 1) % BANK_FOOT.length]; let t0 = 0, t1 = 1;
+      for (const [o, e, lo, hi] of [[ax, bx - ax, x0, x1], [az, bz - az, z0, z1]]) { if (Math.abs(e) < 1e-9) { if (o < lo || o > hi) return false; continue; } const u = (lo - o) / e, v = (hi - o) / e; t0 = Math.max(t0, Math.min(u, v)); t1 = Math.min(t1, Math.max(u, v)); }
+      return t0 <= t1;
+    });
+    if (meets) off[j * nx + i] = 1;
+  }
+  return off;
+}
+// Draws the bank and the seam to the grid's cells around it into the ground's mesh. V(i, j) gives the number of a grid point.
+function bankMesh(xs, zs, off, V, pos, idx) {
+  const nx = xs.length, at = (v) => [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]], next = new Map();
+  const up = (a, b, c) => { const [ax, , az] = at(a), [bx, , bz] = at(b), [cx, , cz] = at(c), s = (bz - az) * (cx - ax) - (bx - ax) * (cz - az); if (Math.abs(s) < 1e-7) return null; const t = s > 0 ? [a, b, c] : [a, c, b]; idx.push(...t); return t; };
+  const own = BANK_ROWS.map((r) => r.map((p) => { pos.push(...p); return pos.length / 3 - 1; }));
+  bankFaces((a, b, c) => up(...[a, b, c].map(([r, s]) => own[r][s])));
+  // the rim of the cells left out, walked round once
+  const out = (i, j) => i >= 0 && j >= 0 && i < nx && off[j * nx + i];
+  for (let j = 0; j + 1 < zs.length; j++) for (let i = 0; i + 1 < nx; i++) {
+    if (!off[j * nx + i]) continue;
+    for (const [oi, oj, a, b] of [[0, -1, [i, j], [i + 1, j]], [1, 0, [i + 1, j], [i + 1, j + 1]], [0, 1, [i + 1, j + 1], [i, j + 1]], [-1, 0, [i, j + 1], [i, j]]]) if (!out(i + oi, j + oj)) next.set(a.join(), b);
+  }
+  let p = next.values().next().value; const rim = [], stop = p.join(); do { rim.push(V(...p)); p = next.get(p.join()); } while (p && p.join() !== stop && rim.length < 2000);
+  const n = BANK_ROWS.length, m = BANK_ROWS[0].length, edge = [...own.map((r) => r[m - 1]), ...own[n - 1].slice(0, -1).reverse(), ...own.slice(0, -1).reverse().map((r) => r[0]), ...own[0].slice(1, -1)], all = [...rim, ...edge], flat = (L) => L.map((v) => { const [x, , z] = at(v); return new THREE.Vector2(x, z); });
+  const T = THREE.ShapeUtils.triangulateShape(flat(rim), [flat(edge)]).map((f) => f.map((k) => all[k])), angle = (p, q, r) => { const [a, , b] = at(p), [c, , d] = at(q), [e, , f] = at(r), x = c - a, y = d - b, u = e - a, v = f - b; return Math.atan2(Math.abs(x * v - y * u), x * u + y * v); };
+  for (let round = 0, turned = 1; turned && round < 60; round++) { // those triangles are long and thin: shared edges are turned until they are well shaped
+    const sides = new Map(), done = new Set(); turned = 0;
+    T.forEach((t, k) => t.forEach((a, i) => { const b = t[(i + 1) % 3], key = Math.min(a, b) * 1e6 + Math.max(a, b); if (sides.has(key)) sides.get(key).push([k, i]); else sides.set(key, [[k, i]]); }));
+    for (const two of sides.values()) {
+      if (two.length < 2) continue; const [[k, i], [m, j]] = two; if (done.has(k) || done.has(m)) continue;
+      const a = T[k][i], b = T[k][(i + 1) % 3], c = T[k][(i + 2) % 3], d = T[m][(j + 2) % 3]; if (angle(c, a, b) + angle(d, a, b) < Math.PI + 1e-6) continue;
+      T[k] = [c, a, d]; T[m] = [c, d, b]; done.add(k); done.add(m); turned++;
+    }
+  }
+  for (const f of T) { const t = up(...f); if (t) bankTriangle(...t.map(at)); }
+}
+
+// ---------------------------------------------------------------------------
 // The real levels of the site, from the approved site layout plan (spot levels), the landscape plan and the elevations
 // ---------------------------------------------------------------------------
 // The site is drawn by code that knows a flat reference: paving at 0.10, roads at 0.03, grass at 0, the ground behind the
@@ -3629,8 +3739,8 @@ const LEVEL_LINES = [ // [surface, spacing of the points along the line, [x, z, 
   ['r', 6, [-60, 24.4, 2.06], [-42, 24.4, 1.97], [-26, 24.4, 1.81], [114.4, 24.4, -0.3], [124, 24.4, -0.43], [136, 24.4, -0.52], [160, 24.4, -0.56]],
   ['r', 4, [-60, 20.6, 2.06], [-45, 20.6, 1.94], [-26, 20.6, 1.76], [114.4, 20.6, -0.35], [124, 20.6, -0.48], [136, 20.6, -0.565], [150, 20.6, -0.6], [160, 20.6, -0.56]],
   ['r', 6, [-60, 28.2, 2.06], [-45, 28.2, 1.94], [-26, 28.2, 1.76], [114.4, 28.2, -0.35], [124, 28.2, -0.48], [136, 28.2, -0.565], [150, 28.2, -0.6], [160, 28.2, -0.56]],
-  ['g', 6, [-60, 29.6, 2.03], [-45, 29.6, 1.91], [-26, 29.6, 1.73], [114.4, 29.6, -0.38], [121, 29.6, -0.5], [124.5, 29.6, -0.95], [130, 29.6, -0.95], [134, 29.6, -0.63], [150, 29.6, -0.63], [160, 29.6, -0.59]],
-  ['g', 10, [-60, 36, 1.35], [-40, 36, 1.25], [-20, 36, 1.1], [20, 36, 0.85], [40, 36, 0.75], [60, 36, 0.5], [80, 36, 0.2], [100, 36, -0.05], [118, 36, -0.25], [123, 36, -0.7], [130, 36, -0.7], [136, 36, -0.35], [160, 36, -0.3]],
+  ['g', 6, [-60, 29.6, 2.03], [-45, 29.6, 1.91], [-26, 29.6, 1.73], [114.4, 29.6, -0.38], [127.5, 29.6, -0.55], [131, 29.6, -0.95], [136.6, 29.6, -0.95], [140.5, 29.6, -0.62], [150, 29.6, -0.63], [160, 29.6, -0.59]],
+  ['g', 10, [-60, 36, 1.35], [-40, 36, 1.25], [-20, 36, 1.1], [20, 36, 0.85], [40, 36, 0.75], [60, 36, 0.5], [80, 36, 0.2], [100, 36, -0.05], [118, 36, -0.25], [127, 36, -0.3], [131.3, 36, -0.7], [137.2, 36, -0.7], [142, 36, -0.35], [160, 36, -0.3]],
   // the verge between the R336 and the lane falls from the one to the other between z 19.4 and the kerb
   ['g', 4, [-60, 19.08, 2.01], [-45, 19.08, 1.89], [-38, 19.08, 1.82]], ['g', 0.9, [-38, 19.08, 1.82], [-28.6, 19.08, 1.73]], ['p', 1, [-28.6, 19.08, 1.83], [-26.4, 19.2, 1.79], [-25.6, 19.4, 1.76], [-25, 19.2, 1.7], [-24.75, 18.6, 1.63]],
   ['g', 1, [-25.5, 18.25, -0.15], [-26.4, 18.35, -0.2], [-27.4, 18.35, -0.2], [-28, 18.4, 0], [-28.7, 18.4, 0.75], [-29.4, 18.4, 1.15], [-33, 18.4, 1.5], [-37.5, 18.4, 1.62]], // the ground south of the pier and of the old wall along the road
@@ -3669,11 +3779,12 @@ const LEVEL_LINES = [ // [surface, spacing of the points along the line, [x, z, 
   ['g', 3, [113, -2.6, -0.76], [113, -26.8, -1.36], [113.8, -28.6, -1.4], [117.2, -40.8, -1.66], [118, -43.2, -1.71], [123, -65.5, -2.12]],
   ['g', 3, [95, -2.75, -0.6], [95, -11.6, -0.85], [94.6, -18.5, -0.85], [92.7, -24.2, -0.5], [94.9, -27.8, -0.8]], ['g', 3, [96.9, -49, -1.63], [96.9, -53.9, -1.68], [96.9, -61, -1.74]],
   ['a', 4, [112.2, -67, -2], [110.9, -69.9, -2.01], [112.55, -75, -2.08], [115.45, -88.6, -2.45], [118.5, -102.4, -2.88]], ['a', 4, [118.3, -67, -2.02], [120.4, -75, -2.12], [121.9, -85, -2.4], [122.9, -95, -2.7], [123.2, -102.6, -2.9]],
-  // the walk beside the bays, the banks and the stream on the west side
-  ['g', 5, [116.7, -2.5, -0.82], [116.5, -12, -1.02], [118.9, -20, -1.25], [117.6, -28, -1.42]], ['g', 5, [116.5, 1, -1.05], [119.5, 4.5, -1.4], [122.2, 9.5, -1.4], [123.5, 15, -1.1]],
-  ['g', 5, [124.3, 18.9, -1.1], [124.4, 13, -1.8], [124.6, 5, -2.2], [124.4, -13, -2.1], [123.4, -30, -2.1], [122.7, -50, -2.15], [124.2, -66, -2.35], [123.8, -75, -2.45], [124.6, -95, -2.85], [122.5, -106, -3], [121.4, -113, -3.1], [123, -125, -3.3]],
-  ['g', 5, [131.4, 18.9, -1.1], [131, 13, -1.8], [131.2, 4, -2.5], [131, -13, -2.45], [130, -50, -2.45], [130, -75, -2.6], [131, -95, -2.9], [129, -106, -3.05], [128, -113, -3.15], [131, -125, -3.3]],
-  ['g', 12, [140, 14, -1], [140, 0, -1.3], [140, -20, -1.6], [140, -60, -2], [140, -100, -2.6], [140, -125, -3]], ['g', 12, [160, 12, -0.85], [160, 0, -1], [160, -20, -1.3], [160, -40, -1.6], [160, -60, -1.8], [160, -80, -2], [160, -100, -2.3], [160, -125, -2.75]],
+  // the outer edge of the walk beside the bays; the bank of the stream beyond it: 38-stream.js. The verge and the field on the other side of the stream (spot levels of the survey)
+  ['g', 2.5, [118.6, 0.3, -0.84], [118.5, -0.4, -0.84], [116.05, -8.2, -0.96], [119, -17.5, -1.23], [118.25, -24.7, -1.4], [114.8, -28, -1.42]],
+  ['g', 2, [123.2, 18.4, -0.58], [126, 19.05, -0.51], [130, 19.05, -0.55], [137.5, 19.15, -0.58]], ['g', 5, [137.5, 19.15, -0.58], [150, 19.1, -0.6], [157, 19, -0.6]], ['g', 5, [138.2, 18.1, -1.1], [146, 18, -1.1], [157, 17.3, -1]], ['g', 5, [141, 16.3, -1.45], [147, 16.3, -1.35]],
+  ['g', 12, [136.7, 13.6, -2.22], [138.3, 12.2, -2.27], [142.2, 12.3, -2.18], [146.1, 11.6, -1.99]], ['g', 12, [135.2, 8.1, -2.27], [138.3, 7.6, -2.27], [142, 6.5, -1.95], [145.2, 5.8, -1.53]],
+  ['g', 5, [122.5, -106, -3], [121.4, -113, -3.1], [123, -125, -3.3]], ['g', 5, [129, -106, -3.05], [128, -113, -3.15], [131, -125, -3.3]],
+  ['g', 12, [140, 0, -2.05], [140, -20, -2.15], [140, -60, -2.4], [140, -100, -2.85], [140, -125, -3.1]], ['g', 12, [160, 12, -0.85], [160, 0, -1], [160, -20, -1.3], [160, -40, -1.6], [160, -60, -1.8], [160, -80, -2], [160, -100, -2.3], [160, -125, -2.75]],
   // outside the old wall to the east: the fields as sections A-A, B-B, D-D and G-G cut them
   ['g', 5, [-29.3, 18, 1.1], [-28.3, 14, 0.2], [-26, 6, -0.5], [-21.4, -10, -0.62], [-17.1, -20.8, -0.7], [-11.9, -30, -0.72], [-10.2, -34.4, -0.4], [-8.4, -42, -0.5], [-5.9, -47.5, -0.55], [-5.2, -51.7, -0.45], [-4.9, -62, -0.45], [-4, -73, -0.85], [-2, -84.5, -1.95], [0, -95, -2.4], [1.2, -106, -2.7]],
   ['g', 5, [-27.2, 17.6, -0.35], [-26.2, 14, -0.6], [-24.2, 5.5, -0.65], [-19.8, -10, -0.65], [-15.4, -20.8, -0.66], [-10.2, -30, -0.66], [-8.6, -34.4, -0.6], [-6.8, -42, -0.5], [-4.6, -47, -0.45], [-3.6, -51.7, -0.42]],
@@ -3684,7 +3795,6 @@ const LEVEL_LINES = [ // [surface, spacing of the points along the line, [x, z, 
 ];
 // the old wall on the east side of the ground behind the school, by z; the field outside and the ground inside meet under it
 const WALL_EAST = [[-28.6, 18.7], [-24.8, 5], [-20.6, -10], [-16.3, -20.8], [-11.1, -30], [-9.4, -34.4], [-7.6, -42], [-5.1, -47.5], [-4.4, -51.7], [-4.1, -62], [-3.2, -73], [-1.2, -84.5], [0.75, -95], [2, -105.2]];
-const alongLine = (pts, z) => { let i = 1; while (i < pts.length - 1 && z < pts[i][1]) i++; const [a, za] = pts[i - 1], [b, zb] = pts[i]; return a + (b - a) * clamp((z - za) / (zb - za), 0, 1); };
 // the old wall on the south side holds the field: the land beyond it lies lower (landscape plan, section A-A)
 const WALL_SOUTH = [[2, -105.2], [22, -104.4], [44, -103.8], [69.5, -103.4], [118.4, -102.2]];
 const southWallZ = (x) => { let i = 1; while (i < WALL_SOUTH.length - 1 && x > WALL_SOUTH[i][0]) i++; const [a, za] = WALL_SOUTH[i - 1], [b, zb] = WALL_SOUTH[i]; return za + (zb - za) * clamp((x - a) / (b - a), 0, 1); };
@@ -3719,6 +3829,7 @@ function levelPoints() {
     const [a, t, b] = PLAY_RAIL, e = 0.3 + (z > t[1] ? lerp(t[0], b[0], (t[1] - z) / (t[1] - b[1])) : lerp(t[0], a[0], (t[1] - z) / (t[1] - a[1]))), n = Math.ceil((e - 85.45) / 2.4); for (let i = 0; i <= n; i++) { const x = lerp(85.45, e, i / n); P.push([x, z, playY(x, z) - 0.11]); }
   }
   for (let z = -61; z > -104; z -= 6) P.push([96.9, z, fieldPlane(96.9, z) - 0.05]); // the meadow meets the field there
+  BANK_ROWS.forEach((r, i) => { if (i % 2 === 0 || i === BANK_ROWS.length - 1) for (const p of [r[0], r[r.length - 1]]) P.push([p[0], p[2], p[1]]); }); // both sides of the stream's bank
   return P;
 }
 // Delaunay triangles over the points [x, z, y] (Bourke's sweep); between three points the ground is even
@@ -3834,8 +3945,8 @@ function streamAt(x, z) { // nearest point of the stream's centre line, and how 
   }
   return o;
 }
-function channelLevel(x, z) { // with the channel: 1.1 m deep between the banks, level across, not inside the culvert under the road
-  const h = siteLevel(x, z); if (x < 118 || Math.abs(z - 24.4) <= 4.7) return h;
+function channelLevel(x, z) { // with the stepped bank of the stream (38-stream.js); north of the road and south of the site a channel 1.1 m deep, level across
+  const h = siteLevel(x, z); if (x < 112) return h; if (z < 29.1 && z > -103.9) { const y = z < BANK.z1 + 0.15 ? bankY(x, z) : null; return y === null ? h : y; }
   const s = streamAt(x, z); return s.d < 3.6 ? lerp(h, siteLevel(s.x, s.z) - 1.1, 1 - smoothstep(1.2, 3.6, s.d)) : h;
 }
 // Where the front of the school is surfaced (paving, roads, verges, islands), on a half-metre raster: how far a point is from
@@ -3888,6 +3999,7 @@ function drawnLift(x, z) { // from the flat reference's drawn ground to the real
   for (let L = TERRAIN_LV.length - 1; L >= 0; L--) {
     const T = TERRAIN_LV[L], R = T.rect; if (x < R[0] || x > R[1] || z < R[2] || z > R[3]) continue;
     const i = gridCell(T.xs, x), j = gridCell(T.zs, z), n = T.xs.length, k = j * n + i, m = k + n, A = T.real, B = T.flat;
+    if (T.off && T.off[k]) { const y = bankY(x, z); if (y !== null) return y - terrainY(x, z, 'flat'); }
     const a = A[k] - B[k], b = A[k + 1] - B[k + 1], c = A[m] - B[m], d = A[m + 1] - B[m + 1]; if (!(a + b + c + d < 1e9)) continue;
     if (T.dip[k] || T.dip[k + 1] || T.dip[m] || T.dip[m + 1]) return siteLevel(x, z) - flatHeightF(x, z); // beside the building the ground dips under the walls
     const u = (x - T.xs[i]) / (T.xs[i + 1] - T.xs[i]), v = (z - T.zs[j]) / (T.zs[j + 1] - T.zs[j]);
@@ -4193,7 +4305,11 @@ function buildCommon() {
   lineMark(P, 'yellowPaint', -60, 21.0, 160, 21.0, 0.12, Y_ROAD + 0.012);
   lineMark(P, 'yellowPaint', -60, 27.8, 160, 27.8, 0.12, Y_ROAD + 0.012);
   // stream culvert parapets, down to the bed of the stream (its openings: 61-roads.js)
-  realLevels(P, () => { for (const [z0, z1] of [[19.6, 20.2], [28.6, 29.2]]) P.g('concrete').box(124.0, 131.5, -3.4, siteLevel(127.7, 24.4) + 0.95, z0, z1); });
+  realLevels(P, () => { // the south one as on the site plan: a wall that holds the verge, a parapet of 2.5 m on it, and an upstand to the old stone wall
+    const c = P.g('concrete'), y = siteLevel(132.9, 24.4), v = siteLevel(131, 19.2) + 0.03;
+    c.box(130.4, 135.6, -3.7, v, 18.45, 19.05); c.box(131.65, 134.15, v, y + 0.95, 18.45, 19.05); c.box(134.15, 135.6, v, y + 0.75, 18.65, 18.85); c.box(131.3, 138.9, -3.4, y + 0.95, 28.6, 29.2);
+    blockBox(133.6, 18.75, 1, 0, 1.97, 0.3); blockBox(135.1, 28.9, 1, 0, 3.8, 0.3);
+  });
   P.build();
 
   // Grass playing pitch (retained) + goals
@@ -4226,15 +4342,15 @@ function buildCommon() {
     for (let k = 0; k < n; k++) sp.push([ax + (bx - ax) * k / n, az + (bz - az) * k / n]);
   }
   sp.push(STREAM[STREAM.length - 1]);
-  const north = [...sp.filter((p) => p[1] > 30), [127.1, 29.22]], south = [[127.6, 19.58], ...sp.filter((p) => p[1] < 19)]; // up to the culvert's walls
-  realLevels(st, () => { for (const seg of [north, south]) strip(st, 'water', seg, 2.6, (x, z) => { const s = streamAt(x, z); return siteLevel(s.x, s.z) - 0.65; }); // 0.45 m deep, level across
+  const north = [...sp.filter((p) => p[1] > 30), [streamX(29.22), 29.22]], south = [[streamX(18.43), 18.43], ...sp.filter((p) => p[1] < 18)]; // up to the culvert's walls
+  realLevels(st, () => { for (const seg of [north, south]) strip(st, 'water', seg, 2.5, (x, z) => { const s = streamAt(x, z); return s.z < 19 && s.z > BANK.z0 ? streamWater(s.z) : siteLevel(s.x, s.z) - 0.65; }); // level across
     strip(st, 'water', bendLine(DRAIN, 0.02), 0.8, (x, z) => terrainY(x, z) + 0.05); }); // the open drain inside the east wall
   st.build({ cast: false });
-  for (let i = 0; i < sp.length; i += 2) {
-    const [x, z] = sp[i]; if (Math.abs(z - 24.4) < 8 || z < -400) continue;
+  for (let i = 0; i < sp.length; i += 4) {
+    const [x, z] = sp[i]; if (Math.abs(z - 24.4) < 8) continue;
     if (rnd() < 0.55) {
       const tx = x + rr(2.5, 5) * (rnd() < 0.5 ? -1 : 1), tz = z + rr(-2, 2), ts = rr(0.7, 1.25), ty = rnd() < 0.3 ? 'shrub' : 'broad';
-      if (tz > -108 && tz < 19 && tx < 126) continue; // the school's side of the stream is planted to the landscape plan
+      if (tz > -108 && tz < 19 && tx < streamX(tz)) continue; // the school's side of the stream is planted to the landscape plan
       tree(tz > -110 && tz < 25 ? TREE_SITE : TREE_CTX, tx, tz, ts, ty);
     }
   }
@@ -4544,7 +4660,7 @@ const PLANT = {
     [101.2, -31.75, 'alder', 0.6], [100.3, -29.2, 'alder', 0.55], [110.0, -27.7, 'birch', 0.8], [109.9, -10.9, 'birch', 0.8], [115.0, -22.8, 'alder', 0.65], [114.2, -16.1, 'rowan', 0.7], [114.4, -3.6, 'alder', 0.6], [115.1, 2.0, 'birch', 0.8],
     [115.2, -42.5, 'birch', 0.8], [117.5, -36.3, 'rowan', 0.65], [119.7, -44.2, 'alder', 0.65], [121.5, -48.9, 'alder', 0.65], [123.3, -43.0, 'alder', 0.65], [119.9, -69.1, 'birch', 0.8],
     // the two turning heads
-    [-10.4, 12.3, 'broad', 0.85], [-12.4, 15.0, 'broad', 1.0], [-6.8, 14.3, 'broad', 0.95], [104.4, 13.8, 'broad', 0.95], [107.3, 15.9, 'broad', 1.0], [101.6, 16.3, 'broad', 0.8], [122.0, 14.8, 'broad', 0.95], [120.2, 9.4, 'alder', 0.6],
+    [-10.4, 12.3, 'broad', 0.85], [-12.4, 15.0, 'broad', 1.0], [-6.8, 14.3, 'broad', 0.95], [104.4, 13.8, 'broad', 0.95], [107.3, 15.9, 'broad', 1.0], [101.6, 16.3, 'broad', 0.8], [122.0, 14.8, 'broad', 0.95], [120.2, 9.4, 'alder', 0.6], [122.0, 10.2, 'rowan', 0.55], [120.2, 12.2, 'birch', 0.55], [125.0, 17.6, 'alder', 0.5],
     // east end of the new building
     [-10.0, -6.0, 'alder', 0.7], [-8.8, -6.4, 'birch', 0.7], [-12.2, -4.5, 'rowan', 0.6], [-9.4, -3.0, 'broad', 0.85], [-12.4, -1.8, 'rowan', 0.6],
     // behind the treatment plant and round the sand filter (willow)
@@ -4569,10 +4685,11 @@ const PLANT = {
     [3, [[86.8, -35], [95, -35], [94.6, -30.5], [91, -26], [86.8, -30]]],
     [3, [[92.2, -19.6], [95.4, -16.6], [94.9, -11], [89.5, -9.2], [87.6, -11.6]]],
     [3, [[97.4, -27], [101.7, -27], [102.6, -31], [101, -34.5], [99.8, -32]]],
-    [1, [[118.9, -27], [124, -32.5], [124.1, -5], [122.4, 0], [119.6, 0], [118.2, -5.5], [119.4, -13], [119.2, -24]]],
-    [1, [[116.2, -38.5], [124.4, -38.5], [123.6, -31], [118, -27.8], [115.9, -30.4]]],
-    [1, [[118.2, -50], [123.8, -50], [124.8, -40.8], [116.8, -40.8], [116.3, -44.5]]],
-    [2, [[121.4, -61], [123.8, -64], [124.6, -51], [121.2, -52]]],
+    // the west side as far as the stream: beside the turning head, outside the rail, between the walk or the bays and the water
+    [1, [[111.6, 1.2], [118.4, 0.6], [118.5, 5], [125.7, 14.4], [125.7, 18.2], [122.9, 18], [120.6, 14.5], [118.9, 9], [115.9, 4.4]]],
+    [1, [[118.9, 0.6], [119.3, 4.9], [126.5, 14.4], [130.4, 14.4], [128.9, 11], [126.3, 6], [124.6, 2], [123.4, -0.5], [122.6, -4.5], [123.7, -9], [123, -14], [123.9, -21], [124.3, -24.5], [127, -28.9], [128, -34], [128.5, -38.4], [116.9, -38.4], [115, -31], [114.7, -28.7], [118.7, -25], [119.4, -17.4], [116.4, -8.2]]],
+    [2, [[117.9, -40.8], [128.6, -40.4], [127.6, -48], [125.9, -56.4], [124.8, -61.5], [124.6, -65.3], [122.9, -61], [118.5, -43.2]]],
+    [2, [[119.1, -67.9], [124.2, -66.6], [124.2, -70], [126, -78], [127.2, -89], [125, -96.5], [124.1, -101.5], [123.6, -101.5], [123.2, -95], [122.3, -85], [120.8, -75]]],
   ],
 };
 // blooms per mix: NV1 wet ground (buttercup, iris, loosestrife), NV2 (poppy, clover, meadowsweet), NV3 (white clover), NV4 (knapweed, daisy)
@@ -4599,7 +4716,7 @@ function plantSite(S, R) {
       const q = [[x, z], [x + 1, z], [x + 1, z + 1], [x, z + 1]];
       if (!inPoly(x + 0.5, z + 0.5, poly) || insideFoot(x + 0.5, z + 0.5) || q.some(([a, b]) => insideFoot(a, b) || onHard(a, b))) continue;
       // mixes 2 and 4 are tall flowering swards; 1 and 3 stay plain grass under their tufts
-      if ((mix === 2 || mix === 4) && !paved(x + 0.5, z + 0.5)) groundQuad(S, 'meadow', q, 0.015);
+      if ((mix === 2 || mix === 4) && !paved(x + 0.5, z + 0.5) && !onBank(x + 0.5, z + 0.5, 0.8)) groundQuad(S, 'meadow', q, 0.015);
     }
     for (let x = Math.min(...xs); x < Math.max(...xs); x += 1.05) for (let z = Math.min(...zs); z < Math.max(...zs); z += 1.05) {
       const px = x + R() * 0.9, pz = z + R() * 0.9;
@@ -4985,7 +5102,7 @@ function groundPoly(part, key, poly, lift) {
 }
 // An old dry stone wall that follows the ground: wider at the foot, uneven on top, loose cope stones; the same section as the
 // field walls of the surroundings (63-walls.js). Stops the walker.
-function stoneWall(part, pts, { h = 1.05, t = 0.5, cope = true, seed = 5 } = {}) {
+function stoneWall(part, pts, { h = 1.05, t = 0.5, cope = true, seed = 5, size = 1.15 } = {}) {
   const g = part.g('fieldStone'), R = mulberry32(seed), N = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     const [ax, az] = pts[i], [bx, bz] = pts[i + 1], l = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(l / 1.1));
@@ -5001,7 +5118,7 @@ function stoneWall(part, pts, { h = 1.05, t = 0.5, cope = true, seed = 5 } = {})
   });
   for (let i = 0; i + 1 < S.length; i++) {
     const p = S[i], q = S[i + 1], m = p.m.clone().add(q.m).multiplyScalar(0.5);
-    g.face([p.a, q.a, q.b, p.b], 1.15, m); g.face([p.d, q.d, q.c, p.c], 1.15, m); g.face([p.b, q.b, q.c, p.c], 1.15, m);
+    g.face([p.a, q.a, q.b, p.b], size, m); g.face([p.d, q.d, q.c, p.c], size, m); g.face([p.b, q.b, q.c, p.c], size, m);
     if (!cope) continue;
     const U = q.t.clone().sub(p.t), L = U.length(); U.multiplyScalar(1 / L);
     for (let s = 0; s < L - 0.08;) {
@@ -5043,10 +5160,10 @@ function buildSouthSide(S) {
   stoneWall(S, [[110.55, -70], [109, -66.5]], { seed: 6 });
   stoneWall(S, [[100.1, -39.2], [98.7, -34.2], [97.8, -30.8], [96.6, -28.1], [95.1, -25], [93.7, -22.8]], { seed: 7 });
   stoneWall(S, [[91, -18.3], [89.6, -13.8]], { seed: 8 }); stoneWall(S, [[88.4, -11.8], [88.4, -10.3]], { seed: 9 }); stoneWall(S, [[88.4, -9.3], [88.4, -7.8]], { seed: 10 });
-  stoneWall(S, [[87.9, -3.7], [87.2, 5.1]], { seed: 11 }); stoneWall(S, [[118, -39.8], [124, -39.45]], { seed: 12 });
+  stoneWall(S, [[87.9, -3.7], [87.2, 5.1]], { seed: 11 }); stoneWall(S, [[118.1, -39.65], [126.2, -39.2]], { seed: 12 });
   // new low walls of salvaged stone, and the high ones round the ESB kiosk
   stoneWall(S, [[109, -66.5], [105.6, -54], [103.75, -53.9]], { h: 0.6, t: 0.6, seed: 13 }); stoneWall(S, [[118.3, -67.2], [123.7, -65.8], [122.5, -61.6]], { h: 0.6, t: 0.6, seed: 14 });
-  stoneWall(S, [[97.05, -53.95], [99.2, -53.95]], { h: 2.15, seed: 15 }); stoneWall(S, [[99.45, -53.5], [99.45, -56.6], [103.35, -56.6], [103.35, -53.5]], { h: 2.15, seed: 16 });
+  stoneWall(S, [[97.05, -53.95], [99.2, -53.95]], { h: 2.15, size: 0.8, seed: 15 }); stoneWall(S, [[99.45, -53.5], [99.45, -56.6], [103.35, -56.6], [103.35, -53.5]], { h: 2.15, size: 0.8, seed: 16 });
   { // field gate, standing open into the meadow
     const [x, z] = [110.62, -70.2], U = V3(-0.86, 0, 0.51), W = V3(-U.z, 0, U.x), y = terrainY(x, z), g = S.g('steel'), at = (s, up) => V3(x + U.x * s, y + up, z + U.z * s);
     for (const [px, pz] of [[x, z], [111.8, -74.25]]) S.g('timber').box(px - 0.09, px + 0.09, terrainY(px, pz) - 0.3, terrainY(px, pz) + 1.35, pz - 0.09, pz + 0.09);
@@ -5230,7 +5347,7 @@ function buildEntrance(S) {
   // the gate for people between that wall and the corner of the east wing: two leaves, folded back against wall and building
   { const A = [-1.52, 2.2], B = [-0.58, 0.5]; postAt(S, ...A, 2.45, 0.045); postAt(S, ...B, 2.45, 0.045); gateLeaf(S, ...A, -0.86, -0.51, 0.98); gateLeaf(S, ...B, -0.2, -0.98, 0.98); }
   // ---- the way to the car park: railing from the SEN play area to the road, the sliding gate drawn back beside it, two gates for people ----
-  railing(S, [[86.05, -10.9], [94.35, 0.1]]); railing(S, [[95.45, 0.1], [101.85, 0.1]]); railing(S, [[109.6, 0.1], [118.85, 0.1], [118.95, 4.85], [124, 11.35]]);
+  railing(S, [[86.05, -10.9], [94.35, 0.1]]); railing(S, [[95.45, 0.1], [101.85, 0.1]]); railing(S, [[109.6, 0.1], [118.85, 0.1], [118.95, 4.85], [126.15, 14.2], [126.15, 18.9], [131.6, 18.85]]);
   for (const [x, z, dz, xb] of [[94.4, 0.1, 1, 95.4], [108.2, 0.1, -1, 109.55]]) { postAt(S, x, z, 2.45, 0.05); postAt(S, xb, z, 2.45, 0.05); gateLeaf(S, x, z, 0, dz, Math.abs(xb - x) - 0.06); }
   postAt(S, 101.9, 0.1, 2.5, 0.06); postAt(S, 108.05, 0.1, 2.5, 0.06);
 }
@@ -7680,6 +7797,7 @@ function bandRoofs() {
   quadDown(P.g('c:slats'), 14.75, 39.6, -12.85, zn - t, Y0); quadDown(P.g('c:slats'), 39.6, xw - t, -14.0, zn - t, Y0); quadDown(Q.g('frameWhite'), 47.6, xw - t, -28.8, -14.0, Y0);
   quadUp(P.g('flatRoof'), 14.75, 39.6, -12.85, zn - t, top); quadUp(P.g('flatRoof'), 39.6, xw - t, -14.0, zn - t, top); quadUp(Q.g('flatRoof'), 47.6, xw - t, -28.8, -14.0, top);
   const band = (p, x0, x1, z0, z1, c) => { p.g('x:render').box(x0, x1, Y0, Y1, z0, z1, undefined, { top: false, bottom: true }); p.g('fascia').box(x0 - c[0], x1 + c[1], Y1, Y1 + 0.025, z0 - c[2], z1 + c[3], undefined, { bottom: true }); };
+  Q.g('x:render').box(43.1, 47.2, 7.5, 8.21, -28.95, -28.8, undefined, { top: false });     // foot of the three-storey wing's wall over the atrium roof
   band(P, 14.75, xw, zn - t, zn, [0, 0.02, 0.02, 0.02]); band(Q, xw - t, xw, -28.8, zn - t, [0.02, 0.02, 0, -0.02]);
   band(F1, 8.12, 14.85, -4.2, -4.1, [0, 0.02, 0.1, 0.02]); band(F1, 14.75, 14.85, zn, -4.2, [0.1, 0.02, 0, -0.1]);
   const blade = (p, x0, x1, z0, z1) => { p.g('x:render').box(x0, x1, -0.6, Y0, z0, z1, undefined, { top: false }); LVL.G.coll.push([x0, x1, z0, z1]); };
@@ -8761,10 +8879,10 @@ function definePrefabs() {
   prefab('planChest', 'prop', (P) => { P.box(0, 0.9, 0, 0.75, -0.65, 0.65, PC.oak); for (let k = 0; k < 6; k++) P.box(0.9, 0.905, 0.07 + k * 0.115, 0.165 + k * 0.115, -0.6, 0.6, PC.ply); for (let k = 0; k < 6; k++) P.box(0.905, 0.92, 0.1 + k * 0.115, 0.13 + k * 0.115, -0.1, 0.1, PC.chrome); });
   prefab('artSink', 'prop', (P) => { // two deep glazed sinks side by side in a cupboard, a tap over each
     P.box(0, 0.55, 0, 0.1, -0.58, 0.58, PC.dark); P.box(0, 0.578, 0.1, 0.62, -0.6, 0.6, PC.off).face('+x', KIT.gap); for (const s of [-1, 1]) { kFront(P, 0.6, 0.112, 0.614, s * 0.003, s * 0.597); kBar(P, 0.6, 0.52, s * 0.06, 0.14, true); }
-    P.box(0, 0.08, 0.62, 0.9, -0.6, 0.6, PC.ceramic);
+    P.box(0, 0.08, 0.62, 0.894, -0.6, 0.6, PC.ceramic);
     for (const z of [-0.3, 0.3]) {
-      P.box(0.08, 0.605, 0.62, 0.9, z - 0.3, z + 0.3, PC.ceramic).open('+y'); P.frame([0.08, 0.605, z - 0.3, z + 0.3], [0.115, 0.57, z - 0.262, z + 0.262], 0.9, PC.ceramic); P.bowl([0.115, 0.57, z - 0.262, z + 0.262], 0.9, 0.67, 0.02, '#dfe3e1', '#d3d8d6'); P.lathe(0.34, z, [[0.03, 0.6715], [0, 0.6715]], '#6e7477', 8);
-      P.lathe(0.045, z, [[0.024, 0.9], [0.016, 0.93], [0, 0.93]], PC.chrome, 8); P.hose([[0.045, 0.925, z], [0.045, 1.1, z], [0.07, 1.15, z], [0.13, 1.165, z], [0.2, 1.15, z], [0.225, 1.1, z]], 0.012, PC.chrome); for (const s of [-1, 1]) P.hose([[0.045, 0.945, z + s * 0.01], [0.05, 0.96, z + s * 0.055]], 0.009, PC.chrome);
+      P.box(0.08, 0.605, 0.62, 0.894, z - 0.3, z + 0.3, PC.ceramic).open('+y'); P.frame([0.08, 0.605, z - 0.3, z + 0.3], [0.115, 0.57, z - 0.262, z + 0.262], 0.894, PC.ceramic); P.bowl([0.115, 0.57, z - 0.262, z + 0.262], 0.894, 0.67, 0.02, '#dfe3e1', '#d3d8d6'); P.lathe(0.34, z, [[0.03, 0.6715], [0, 0.6715]], '#6e7477', 8);
+      P.lathe(0.045, z, [[0.024, 0.893], [0.016, 0.93], [0, 0.93]], PC.chrome, 8); P.hose([[0.045, 0.925, z], [0.045, 1.1, z], [0.07, 1.15, z], [0.13, 1.165, z], [0.2, 1.15, z], [0.225, 1.1, z]], 0.012, PC.chrome); for (const s of [-1, 1]) P.hose([[0.045, 0.945, z + s * 0.01], [0.05, 0.96, z + s * 0.055]], 0.009, PC.chrome);
     }
   });
   prefab('wheel', 'prop', (P) => { // potter's wheel: tray, wheel head with a thrown pot, seat
@@ -13267,7 +13385,8 @@ function paintLand(water, px) {
   for (const l of NV.landuse) if (LU[l.k]) { ring(l.p); g.fillStyle = LU[l.k]; g.fill(); }
   fieldTints(g, k, D, grade);
   // the school grounds
-  ring([[-34, 20], [-21.5, -8.5], [-9.5, -42.6], [-6, -54], [-3.5, -70], [1.5, -106], [119, -106], [124, -50], [127, 20]]); g.fillStyle = `rgb(${LAWN})`; g.fill();
+  ring([[-34, 20], [-21.5, -8.5], [-9.5, -42.6], [-6, -54], [-3.5, -70], [1.5, -106], [119, -106], ...STREAM.filter((p) => p[1] > -105 && p[1] < 20).reverse()]); g.fillStyle = `rgb(${LAWN})`; g.fill();
+  ring([...BANK_ROWS.map((r) => [r[11][0], r[11][2]]), ...BANK_ROWS.map((r) => [r[4][0], r[4][2]]).reverse()]); g.fillStyle = 'rgba(92,110,52,0.5)'; g.fill(); // the bank of the stream is not mown
   // roads and tracks a little narrower than they are: the road surfaces themselves are laid on top near the viewer
   g.lineCap = g.lineJoin = 'round';
   for (const [cls, col, less] of [[4, 'rgba(142,131,108,0.8)', 0.9], [3, 'rgba(140,136,126,0.85)', 0.8], [2, '#77776f', 0.6], [1, '#6c6e6c', 0.7], [0, '#5e6163', 1.2]]) {
@@ -13279,6 +13398,12 @@ function paintLand(water, px) {
   for (const s of STREAMS) { g.strokeStyle = 'rgba(58,66,44,0.55)'; g.lineWidth = (s.big ? 5 : 2.6) * k; path(s.pts); g.stroke(); }
   TEX.land = toTex(c, { repeat: false }); TEX.land.name = 'land';
   LAND.canvas = c;
+}
+// the far land's colours are known a little later: the outer 420 m of this map run over into them
+function onFarTint() {
+  if (!LAND.canvas) return; const n = 600, [m, mg] = mkCanvas(n, n), im = mg.createImageData(n, n), O = im.data, c = [0, 0, 0];
+  for (let j = 0, q = 0; j < n; j++) for (let i = 0; i < n; i++, q += 4) { const e = Math.min(i, j, n - 1 - i, n - 1 - j) * 8; if (e > 420) continue; if (!farTint(LAND.X0 + (i + 0.5) * 8, LAND.Z1 - (j + 0.5) * 8, c)) return; O[q] = c[0] * 255; O[q + 1] = c[1] * 255; O[q + 2] = c[2] * 255; O[q + 3] = 255 * (1 - smoothstep(20, 420, e)); }
+  mg.putImageData(im, 0, 0); const g = LAND.canvas.getContext('2d'); g.drawImage(m, 0, 0, LAND.canvas.width, LAND.canvas.height); TEX.land.needsUpdate = true;
 }
 // each field between its walls and roads gets its own shade: found by flooding the gaps between the lines on a 4 m raster
 function fieldTints(g, k, D, grade) {
@@ -13978,7 +14103,7 @@ function namePlate(mb, id, w) {
   const [ly, u0, v0, uw, vh] = cell, a = [p[0] - sx * 0.62, p[1] - sz * 0.62], b = [p[0] + sx * 0.62, p[1] + sz * 0.62]; mb.set('#f4f4ef', NL.plain).box(p[0], p[1], px, pz, 0.62, 0.02, y + 0.78, y + 1.0, 1);
   mb.set('#ffffff', ly, 3); mb.wall(...a, ...b, y + 0.785, y + 0.995, 1, [u0, v0 + vh * 0.92, u0 + uw, v0 + 0.005], 0.024);
 }
-TILE_PARTS.push((mb, t) => { mb.casts = 0; for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); mb.casts = 1; for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); if (t.id === tileOf(127, 24)) { for (const [x, z, nz] of [[127.1, 29.22, 1], [127.6, 19.58, -1]]) arch(mb, x, z, 0, nz, 1.05, groundHeight(x, z + nz * 0.6) - 0.05, siteLevel(x, 24.4) - 0.3); } for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });
+TILE_PARTS.push((mb, t) => { mb.casts = 0; for (const k of roadTiles.seg[t.id]) vergeStrip(mb, k); mb.casts = 1; for (const i of roadTiles.cross[t.id]) culvert(mb, CROSSINGS[i]); if (t.id === tileOf(133, 24)) { for (const [x, z, nz] of [[streamX(29.22), 29.22, 1], [streamX(18.43), 18.43, -1]]) arch(mb, x, z, 0, nz, 1.05, groundHeight(x, z + nz * 0.6) - 0.05, siteLevel(x, 24.4) - 0.3); } for (const i of roadTiles.signs[t.id]) namePlate(mb, ...roadTiles.list[i]); });
 
 // ---------------------------------------------------------------------------
 // Houses, sheds and other buildings of the detailed square, one for every footprint on the map
@@ -14308,11 +14433,12 @@ TILE_PARTS.push((mb, t) => {
 // Walls, poles, trees and car parks stand where the map has them. The gaps come from the roads, lanes and drives that cross
 // a wall. Garden fronts beside a drive, bushes along the walls, rushes and stones are illustrative.
 const WALLS = { X: null, Z: null, H: null, S: null, C: null, n: 0, grid: new Map(), piers: [], gates: [] }; // points about every 2.5 m; H: height (0 = gap), S: style, C: number of the wall
-const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], [126.5, -50], [130.5, 20.6]]; // the school's own boundaries are in 40-site.js
+const SCHOOL_PLOT = [[-37, 20.6], [-26.5, -9.5], [-14.5, -43.4], [-11, -55], [-8.5, -70], [-3, -108], [120, -108], ...STREAM.filter((p) => p[1] > -106 && p[1] < 20).reverse(), [133.2, 20.6]]; // the school's own boundaries are in 40-site.js
 const SCHOOL_WALLS = [ // the old walls round the school (site sections): line, least height, level of the top
   { line: WALL_EAST, low: 0.6, top: (x, z) => lerp(-0.3, -0.05, smoothstep(6, -8, z)) + 0.42 * smoothstep(-12, -50, z) - 0.6 * smoothstep(-62, -104, z) },
   { line: WALL_SOUTH, low: 0.6, top: (x, z) => siteLevel(x, z + 1) + 1, deep: 0.9 },
   { line: [[-26.1, 18.85], [-31, 18.8], [-37.5, 18.75]], low: 0.3, top: (x) => siteLevel(x, 19.4) + 0.8, deep: 2.2 }, // it holds the verge of the main road at its pier
+  { line: [[135.5, 18.75], [138, 18.5]], low: 0.3, top: (x) => siteLevel(x, 19.6) + 0.75, deep: 2.4 }, // from the culvert to the wall on the map
 ];
 const inHandPlot = (x, z) => typeof NEIGHBOUR_PLOTS !== 'undefined' && NEIGHBOUR_PLOTS.some((p) => inPoly(x, z, p)), inPlot = (x, z) => inPoly(x, z, SCHOOL_PLOT) || inHandPlot(x, z); // plots of the neighbours modelled by hand
 const WALL_DEEP = new Map(); // by wall: how far its foot goes below the ground in its middle, where that is not 0.3 m
@@ -14321,6 +14447,17 @@ function* prepWalls() {
   const X = [], Z = [], C = [], S = [], DX = [], DZ = [], occ = new Set(), key = (x, z) => Math.round(x / 3) * 4001 + Math.round(z / 3); let id = 0;
   const add = (p, style) => { let any = false; for (let i = 0; i < p.length - 1; i++) { const [ax, az] = p[i], [bx, bz] = p[i + 1], l = Math.hypot(bx - ax, bz - az); if (l < 0.05) continue; const n = Math.max(1, Math.round(l / 2.5)); for (let k = 0; k <= n; k++) { if (k === n && i < p.length - 2) break; X.push(lerp(ax, bx, k / n)); Z.push(lerp(az, bz, k / n)); C.push(id); S.push(style); DX.push((bx - ax) / l); DZ.push((bz - az) / l); any = true; } } if (any) id++; };
   for (const w of NV.walls) add(w.p, WSTYLE.stone); const own = X.length; for (const w of SCHOOL_WALLS) add(w.line, WSTYLE.stone); const mapped = X.length; for (let i = 0; i < mapped; i++) occ.add(key(X[i], Z[i])); yield;
+  // beyond the reach of the council's map (about 700 m) few walls are recorded: the roads there get walls beside the fields, broken by gaps
+  for (const c of ROADS.chains) if (c.c <= 2) for (const side of [1, -1]) {
+    const R = mulberry32(c.o * 2 + side + 5); let P = [], on = R() < 0.8, left = 30 + R() * 70; const end = () => { if (P.length > 3) add(P, WSTYLE.stone); P = []; };
+    for (let k = c.o; k < c.o + c.n; k++) {
+      const [dx, dz] = roadDir(k), o = (ROADS.W[k] + (c.c ? 1.5 : 2.6)) * side, x = ROADS.X[k] + dz * o, z = ROADS.Z[k] - dx * o; left -= k > c.o ? Math.hypot(ROADS.X[k] - ROADS.X[k - 1], ROADS.Z[k] - ROADS.Z[k - 1]) : 0; if (left < 0) { on = R() < 0.8; left = 30 + R() * 90; end(); }
+      let ok = on && inNear(x, z) && Math.hypot(x - 48, z) > 720 && !houseAt(x, z, 2) && landY(x, z) > SEA_Y + 2.5; if (ok) { const t = groundTint(x, z); if (t[0] > t[1] * 0.95) ok = false; } for (let a = -9; ok && a <= 9; a += 3) for (let b = -9; b <= 9; b += 3) if (occ.has(key(x + a, z + b))) { ok = false; break; }
+      if (ok) P.push([x, z]); else end();
+    }
+    end(); if (R() < 0.2) yield;
+  }
+  yield; for (let i = mapped; i < X.length; i++) occ.add(key(X[i], Z[i])); const fronts = X.length;
   // garden fronts: a low rendered wall or a hedge along the road where a house has a drive and the map shows no wall
   for (const D of DRIVES.list) {
     const R = mulberry32(D.H.i + 333), q = R(); if (q > 0.8) continue; const r = roadNear(D.x + D.ux * D.len, D.z + D.uz * D.len, 12, 3); if (!r) continue; const k = r.k, side = r.side, half = Math.min(D.H.rects[0].area ** 0.5 + 5, 16), style = q < 0.5 ? WSTYLE.render : WSTYLE.hedge, P = [], ch = ROADS.C[k];
@@ -14341,7 +14478,7 @@ function* prepWalls() {
     if (i % 1500 === 1499) yield;
   }
   for (let i = 0; i < n; i++) if (H[i] && (i === 0 || C[i - 1] !== C[i] || !H[i - 1]) && (i === n - 1 || C[i + 1] !== C[i] || !H[i + 1])) H[i] = 0; // no single points
-  for (let i = mapped, j; i < n; i = j) { for (j = i + 1; j < n && C[j] === C[i] && !!H[j] === !!H[i]; j++); if (H[i] && j - i < 4) H.fill(0, i, j); } // garden fronts: no short bits
+  for (let i = fronts, j; i < n; i = j) { for (j = i + 1; j < n && C[j] === C[i] && !!H[j] === !!H[i]; j++); if (H[i] && j - i < 4) H.fill(0, i, j); } // garden fronts: no short bits
   for (let i = 1; i < n - 1; i++) if (H[i]) for (const o of [-1, 1]) if (C[i + o] === C[i] && why[i + o] === 2) WALLS.piers.push([WALLS.X[i], WALLS.Z[i], S[i], i]); // a pier where a drive goes through
   for (const g of gates) if (g[3] !== null) WALLS.gates.push([g[0], g[1], DX[g[3]], DZ[g[3]], 0]);
   for (let i = 1; i < n - 1; i++) if (why[i] === 3 && C[i - 1] === C[i] && why[i - 1] !== 3 && H[i - 1]) { const r = roadNear(WALLS.X[i], WALLS.Z[i], 9); if (r) { const [dx, dz] = roadDir(r.k), gx = WALLS.X[i - 1] + DX[i] * 0.3, gz = WALLS.Z[i - 1] + DZ[i] * 0.3; if (![0, 1.6, 3.2].some((q) => nearRoad(gx + dx * q, gz + dz * q, 0.1))) WALLS.gates.push([gx, gz, dx, dz, 1]); } } // tracks: the gate stands open beside the way
@@ -14355,7 +14492,7 @@ const BLOCKG = new Map(), BLOCKK = new Set();
 function nearBlock(p, m = 0.28) { const k = p[0].map((v) => Math.round(v * 10)).join(); if (BLOCKK.has(k)) return; BLOCKK.add(k); let area = 0, x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; p.forEach(([x, z], i) => { const [u, w] = p[(i + 1) % p.length]; area += x * w - u * z; x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }); const b = { p: area > 0 ? p : p.slice().reverse(), m }; for (let j = Math.floor((z0 - m) / 8); j <= Math.floor((z1 + m) / 8); j++) for (let i = Math.floor((x0 - m) / 8); i <= Math.floor((x1 + m) / 8); i++) { const c = j * 4001 + i; if (!BLOCKG.has(c)) { BLOCKG.set(c, []); } BLOCKG.get(c).push(b); } }
 const blockBox = (x, z, dx, dz, a, b, m) => nearBlock([[-a, -b], [a, -b], [a, b], [-a, b]].map(([s, t]) => [x + dx * s - dz * t, z + dz * s + dx * t]), m);
 function blockedNear(x, z) { const l = BLOCKG.get(Math.floor(z / 8) * 4001 + Math.floor(x / 8)); if (l) for (const { p, m } of l) { let inside = true; for (let i = 0; inside && i < p.length; i++) { const a = p[i], b = p[(i + 1) % p.length], dx = b[0] - a[0], dz = b[1] - a[1]; if ((x - a[0]) * dz - (z - a[1]) * dx > m * Math.hypot(dx, dz)) inside = false; } if (inside) return true; } return false; }
-const STONEC = ['#a4a198', '#99978f', '#aca89d', '#93928b', '#a69f93'], HEDGEC = ['#4f6b38', '#5a7440', '#476236'];
+const STONEC = ['#94918a', '#8a8881', '#9b978d', '#84837d', '#958e83'], HEDGEC = ['#4f6b38', '#5a7440', '#476236'];
 function wallDir(i) { const { X, Z, C, n } = WALLS, a = i && C[i - 1] === C[i] ? i - 1 : i, b = i < n - 1 && C[i + 1] === C[i] ? i + 1 : i, dx = X[b] - X[a], dz = Z[b] - Z[a], l = Math.hypot(dx, dz) || 1; return [dx / l, dz / l]; }
 const HEDGE = [[-0.4, -0.3, -0.9, 0.1], [-0.52, 0.42, -1, 0.15], [-0.36, 0.86, -0.75, 0.7], [0, 1, 0, 1], [0.36, 0.86, 0.75, 0.7], [0.52, 0.42, 1, 0.15], [0.4, -0.3, 0.9, 0.1]]; // across, height (of 1), normal
 function hedgePiece(mb, i) {
@@ -14446,21 +14583,23 @@ function farThings(mb, inside) {
   }
   for (const t of TREES) if (inside(t.x, t.z)) plantTree(mb, t, true);
 }
-TILE_PARTS.push((mb, t) => { const T = plantTiles; for (const i of T.wall[t.id]) wallPiece(mb, i); for (const i of T.pier[t.id]) { const [x, z, st] = WALLS.piers[i], [dx, dz] = wallDir(WALLS.piers[i][3]), y = landY(x, z); if (st === 2) continue; mb.set(st ? '#eceae3' : '#a4a198', st ? NL.render : NL.dry).box(x, z, dx, dz, 0.24, 0.24, y - 0.3, y + 1.3, 2); mb.set('#b9b7ae', NL.conc).box(x, z, dx, dz, 0.29, 0.29, y + 1.3, y + 1.38, 2); } for (const i of T.gate[t.id]) fieldGate(mb, ...WALLS.gates[i]); });
+TILE_PARTS.push((mb, t) => { const T = plantTiles; for (const i of T.wall[t.id]) wallPiece(mb, i); for (const i of T.pier[t.id]) { const [x, z, st] = WALLS.piers[i], [dx, dz] = wallDir(WALLS.piers[i][3]), y = landY(x, z); if (st === 2) continue; mb.set(st ? '#eceae3' : '#94918a', st ? NL.render : NL.dry).box(x, z, dx, dz, 0.24, 0.24, y - 0.3, y + 1.3, 2); mb.set('#b9b7ae', NL.conc).box(x, z, dx, dz, 0.29, 0.29, y + 1.3, y + 1.38, 2); } for (const i of T.gate[t.id]) fieldGate(mb, ...WALLS.gates[i]); });
 TILE_PARTS.push((mb, t) => {
   const T = plantTiles, R = mulberry32(t.id * 31 + 5), free = (x, z, m) => !inPlot(x, z) && !nearRoad(x, z, m) && !houseAt(x, z, m + 0.3) && !driveAt(x, z, m) && !yardAt(x, z, m), k = IS_TOUCH ? 0.5 : 1;
   for (const i of T.tree[t.id]) plantTree(mb, TREES[i], false); for (const i of T.pole[t.id]) poleShape(mb, POLES[i]); mb.casts = 0; for (const i of T.span[t.id]) wires(mb, SPANS[i]); for (const i of T.park[t.id]) carPark(mb, NV.parking[i], i); mb.casts = 1;
   for (const i of T.wall[t.id]) if (WALLS.S[i] === 0 && ((i * 2654435761) >>> 0) / 4294967296 < 0.042 * k) { const [dx, dz] = wallDir(i), s = 0.6 + R() * 0.75, o = (0.55 + s * 0.4) * (R() < 0.5 ? 1 : -1), x = WALLS.X[i] - dz * o, z = WALLS.Z[i] + dx * o; if (free(x, z, s * 0.9) && fineCell(x, z) < 0) bush(mb, x, z, s, i); } // bushes and gorse in the shelter of the walls
-  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes
+  mb.casts = 0; for (const [s, i] of T.stream[t.id]) { // wet earth along the water, with rushes; beside the school the bank is a stepped one without it (38-stream.js)
     const S = STREAMS[s], a = S.pts[i - 1], b = S.pts[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l, own = b[0] > 95 && b[0] < 150 && b[1] < 42 && b[1] > -126, m = Math.max(1, Math.round(l / 2)); if (landY(b[0], b[1]) < SEA_Y + 0.5) continue;
     for (const sg of [1, -1]) {
-      mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
+      mb.set('#4d4835', NL.gravel, 1); let pr = null; for (let j = 0; j <= m; j++) { const u = j / m, x = lerp(a[0], b[0], u), z = lerp(a[1], b[1], u), hw = own ? 1.3 : channel(S, x, z)[2] * 1.55 + 0.35, P = [hw - 0.35, hw + 0.45 + 0.2 * Math.sin((i + u) * 2.1 + sg)].map((o) => { const px = x + nx * o * sg, pz = z + nz * o * sg; return mb.v(px, landY(px, pz) + 0.035, pz, 0, 1, 0, px / 2, pz / 2); }), ok = !nearRoad(x, z, 0.3) && !(own && z < 30 && z > BANK.z0) && !NV.lakes.some((L) => inPoly(x, z, L.p)); if (pr && ok) { if (sg > 0) { mb.tri(pr[0], pr[1], P[0]); mb.tri(P[0], pr[1], P[1]); } else { mb.tri(pr[0], P[0], pr[1]); mb.tri(P[0], P[1], pr[1]); } } pr = ok ? P : null; }
       for (let q = 0; q < 2; q++) if (R() < 0.75 * k) { const u = R(), [w, , bw] = channel(S, b[0], b[1]), o = (bw * 1.55 + 0.5 + R() * R() * (w - bw)) * sg; rushTuft(mb, lerp(a[0], b[0], u) + nx * o, lerp(a[1], b[1], u) + nz * o, R, i * 7 + q, free, 2 + Math.floor(R() * 3)); }
     }
   }
   for (let q = 0; q < 14 * k; q++) { const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, c = groundTint(x, z); if (c[0] < c[1] * 0.86 || fineCell(x, z) >= 0 || landY(x, z) < SEA_Y + 3) continue; for (let j = 0; j < 5; j++) rushTuft(mb, x + (R() - 0.5) * 14, z + (R() - 0.5) * 14, R, q * 50 + j, free, 3); } // rushes in the poorer fields
-  const w = WGRID.near_water; for (let q = 0; q < 90 * k; q++) { // stones on the shore, a few in the rough ground
-    const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, d = w ? w.at(x, z) : 99, c = groundTint(x, z), rough = c[0] > c[1] * 0.98; if (!(d > -9 && d < 13 && landY(x, z) < SEA_Y + 4) && !(rough && R() < 0.12 && d > 20)) continue; if (!free(x, z, 0.8)) continue; const s = 0.3 + R() * R() * 1.3; lump(mb, x, landY(x, z) + 0.12 * s, z, s * (0.8 + R() * 0.5), s * 0.5, s, R() < 0.5 ? '#a39f94' : '#8d8a82', NL.conc, q * 3 + t.id, s > 0.7 ? 1 : 0, 0.35, null, -0.3);
+  const w = WGRID.near_water, shore = w && [0, 0.5, 1].some((a) => [0, 0.5, 1].some((b) => Math.abs(w.at(t.x0 + a * TILE, t.z0 + b * TILE)) < 180)), sand = shore ? NV.coast.filter((l) => l.k === 'beach' || l.k === 'sand') : []; // boulders, slabs and stones along the shore, a few in the rough ground
+  for (let q = 0; q < (shore ? 1500 : 90) * k; q++) {
+    const x = t.x0 + R() * TILE, z = t.z0 + R() * TILE, d = w ? w.at(x, z) : 99; if (d > -11 && d < 15 && landY(x, z) < SEA_Y + 4.5) { if (d > 5 && R() < 0.5 || sand.some((l) => inPoly(x, z, l.p)) && R() < 0.93) continue; } else if (q > 90 || d < 20 || R() > 0.12 || groundTint(x, z)[0] < groundTint(x, z)[1] * 0.98) continue; if (!free(x, z, 0.8)) continue;
+    const y = landY(x, z), big = R() < 0.07 && d < 15, s = big ? 1.6 + R() * 2.2 : 0.22 + R() * R() * R() * 1.5, wet = d < 0 ? 0.72 : 1, c = rgbOf(R() < 0.5 ? '#a19d93' : '#8b8881').map((v) => v * wet); mb.casts = big ? 1 : 0; lump(mb, x, y + (big ? 0.02 : 0.1) * s, z, s * (0.8 + R() * 0.6), s * (big ? 0.26 : 0.52), s, c, NL.conc, q * 3 + t.id, big ? 1 : 0, 0.4, null, -0.3);
   }
   mb.casts = 1;
 });
